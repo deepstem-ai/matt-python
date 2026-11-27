@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r17 — November 2026
+- **Find your data** (`tools/find_data.py`, read only): lists every DeepDistrict database on the computer — program
+  folder, version, last change (from the records), learners / lessons / payments, admin accounts, recent actions —
+  newest first; can write the records older copies have and the newest lacks, to add them (add only).
+- **Forgot password** (`tools/reset_password.py`): on the computer that holds the data, set a new password for an
+  account (backup first; that account is signed out everywhere).
+- **Fix everything in one go** (`DeepDistrict-Fix-All.bat` + `tools/fix_all.py`): finds the newest data, backs it up,
+  updates that folder to the newest release without touching `server/data` (checked byte for byte), adds records only
+  older copies have (asks), offers a new password, and starts DeepDistrict.
+
 ## 6.5 r16 — November 2026
 - **Clean up old release zips** (`tools/windows/DeepDistrict-Cleanup.bat` + `.ps1`, also offered at the end of
   DeepDistrict-Update): only files named exactly `deepdistrict-web-v<x>.<y>r<n>.zip` next to the tool; the newest

@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""DeepDistrict — check and fix everything in one go, keeping every bit of the real data.
+
+Put this file, find_data.py and the newest  deepdistrict-web-v*.zip  in the same folder (normally Downloads) and run
+it (DeepDistrict-Fix-All.bat on Windows). It:
+
+  1. finds every DeepDistrict database on this computer and shows which one has the NEWEST data;
+  2. copies that program folder's server/data to  deepdistrict-data-backup-<time>  (copy only);
+  3. updates that program folder to the newest release in this folder — server/data is never touched, and the
+     database file is checked byte for byte afterwards;
+  4. if older copies hold records the newest data lacks, adds them (add only, backup first, asks you);
+  5. lets you set a new password if you forgot it (backup first, asks you);
+  6. starts DeepDistrict.
+
+Nothing is deleted. Every step that changes something asks first (or use --yes for the update step only).
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import find_data  # noqa: E402
+
+YES = "--yes" in sys.argv
+ROOTS = [a for a in sys.argv[1:] if not a.startswith("--")]
+
+
+def ask(q, default=False):
+    if YES and default:
+        return True
+    a = input(q + (" (Y/n) " if default else " (y/N) ")).strip().lower()
+    return default if a == "" else a in ("y", "yes")
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def newest_zip():
+    rx = re.compile(r"^deepdistrict-web-v(\d+)\.(\d+)r(\d+)\.zip$")
+    zs = [(tuple(map(int, rx.match(p.name).groups())), p) for p in HERE.iterdir() if p.is_file() and rx.match(p.name)]
+    return max(zs)[1] if zs else None
+
+
+def server_running():
+    for port in range(8000, 8011):
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return port
+    return 0
+
+
+def update_folder(target, zpath):
+    """extract the release and copy program files into target — never server/data"""
+    data = target / "server" / "data"
+    db = data / "deepdistrict.db"
+    before = sha(db) if db.exists() else None
+    with tempfile.TemporaryDirectory(prefix="dd-update-") as tmp:
+        with zipfile.ZipFile(zpath) as z:
+            names = z.namelist()
+            if not any(n.endswith("server/app.py") for n in names):
+                raise SystemExit("The zip does not look like a DeepDistrict release — nothing changed.")
+            if any("/server/data/" in n for n in names):
+                raise SystemExit("The zip contains server/data — refusing to use it so your data stays safe.")
+            z.extractall(tmp)
+        src = Path(tmp) / "deepdistrict-web"
+        n = 0
+        for f in src.rglob("*"):
+            rel = f.relative_to(src)
+            if rel.parts[:2] == ("server", "data"):
+                continue
+            dest = target / rel
+            if f.is_dir():
+                dest.mkdir(parents=True, exist_ok=True)
+            else:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dest)
+                n += 1
+    if before and sha(db) != before:
+        raise SystemExit("STOPPED: the database changed during the update — restore it from the backup folder.")
+    return n, before is not None
+
+
+def main():
+    print("DeepDistrict — check and fix everything (your data is kept)\n")
+    roots = ROOTS or find_data.default_roots(HERE)
+    found = find_data.scan(roots)
+    if not found:
+        raise SystemExit("No DeepDistrict data found. Put this tool in Downloads (next to your DeepDistrict folders) and run it again.")
+    for i, f in enumerate(found[:8], 1):
+        c = f["count"]
+        print(f"{'★' if i == 1 else ' '} {i}. {f['kind'][:6]:6}  last change {f['last'][:16].replace('T', ' ') or '–':16}  "
+              f"{len(f['students'])} learners · {c['sessions']} lessons · {c['payments']} payments   v{f['version'] or '?'}   {f['path']}")
+    live = [f for f in found if f["kind"].startswith("LIVE")]
+    if not live:
+        raise SystemExit("\nNo program folder with data found (only backups). Nothing changed — send the list above for help.")
+    best = found[0]
+    if best is not live[0]:
+        print(f"\n! The newest data is a {best['kind']} ({best['path']}), newer than every program folder's data.")
+        print("  Nothing is changed automatically in that case — send this list for help.")
+        raise SystemExit(1)
+    target = best["folder"] or best["path"].parent.parent.parent
+    print(f"\nNewest data: {best['path']}\nProgram folder: {target}  (v{best['version'] or '?'})")
+    if not ask("Use this folder as the one and only DeepDistrict from now on?", True):
+        raise SystemExit("Stopped — nothing changed.")
+    port = server_running()
+    if port:
+        raise SystemExit(f"DeepDistrict is still running (port {port}). Close its black window, then run this again. Nothing changed.")
+
+    # 2) backup
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    bak = HERE / f"deepdistrict-data-backup-{stamp}"
+    shutil.copytree(target / "server" / "data", bak)
+    print(f"✓ Data backed up to {bak}")
+
+    # 3) update the program
+    z = newest_zip()
+    if z:
+        if ask(f"Update the program in that folder to {z.name}? (server/data is never touched)", True):
+            n, checked = update_folder(target, z)
+            ver = (target / "VERSION").read_text(encoding="utf-8").strip() if (target / "VERSION").exists() else "?"
+            print(f"✓ Program updated to {ver} ({n} files)" + (" · data checked: exactly as before" if checked else ""))
+    else:
+        print("(no deepdistrict-web-v*.zip next to this tool — program not updated)")
+
+    # 4) records only in older copies
+    missing, differ = find_data.missing_from_newest(found)
+    if missing:
+        byc = {}
+        for (col, _) in missing:
+            byc[col] = byc.get(col, 0) + 1
+        print("\nOlder copies hold records the newest data does not have: " + ", ".join(f"{v} {k}" for k, v in byc.items()))
+        if ask("Add them to the newest data? (add only — nothing existing changes; a backup is made first)", False):
+            f = find_data.missing_file(missing, HERE / f"deepdistrict-missing-{stamp}.json")
+            subprocess.run([sys.executable, str(target / "tools" / "add_records.py"), str(f)], cwd=str(target),
+                           env=dict(os.environ, DD_DATA_DIR=str(target / "server" / "data"), PYTHONIOENCODING="utf-8"))
+    else:
+        print("✓ The newest data already contains everything found in the other copies.")
+    if differ:
+        print(f"  ({len(differ)} record(s) were edited differently in another folder — kept as they are; not merged.)")
+
+    # 5) password
+    admins = best["admins"]
+    print("\nAccounts that can sign in as admin: " + ("; ".join(admins) or "–"))
+    if ask("Forgot the password? Set a new one now?", False):
+        subprocess.run([sys.executable, str(target / "tools" / "reset_password.py")], cwd=str(target),
+                       env=dict(os.environ, DD_DATA_DIR=str(target / "server" / "data"), PYTHONIOENCODING="utf-8"))
+
+    # 6) start
+    print(f"\nFrom now on use only: {target}\\start.bat")
+    if os.name == "nt" and ask("Start DeepDistrict now?", True):
+        os.startfile(str(target / "start.bat"))  # noqa: S606 (Windows only)
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()
