@@ -281,30 +281,50 @@
     return { n: live.length, first: live.length ? live[0].date : e.start, last: live.length ? live[live.length - 1].date : "", d: d,
              started: started, taught: taught, next: next, dueBy: dueBy };
   }
+  /* renew: next round of the same course · returning: a learner we know, in a new course · new: first course with us */
+  function noticeKind(e) {
+    if (e.renewOf) return "renew";
+    var others = A.db.enrolments.filter(function (x) { return x.id !== e.id && x.studentId === e.studentId && !x.example && (x.start || "") <= (e.start || "9999"); });
+    if (others.some(function (x) { return x.courseCode === e.courseCode; })) return "renew";
+    return others.length ? "returning" : "new";
+  }
+  A.noticeKind = noticeKind;
+  function noticeWords(e, who) {
+    var k = noticeKind(e), c = A.courseName(e.courseCode), kid = who.kid;
+    if (k === "renew") return { k: k, titleEn: "Payment notice · course renewal", titleTh: "แจ้งชำระค่าเรียน · ต่อคอร์ส", roundEn: "New round", roundTh: "รอบเรียนใหม่", itemEn: "next round", itemTh: "รอบใหม่", beforeEn: " before the first lesson on ", beforeTh: " ก่อนวันเริ่มเรียนรอบใหม่ (",
+      en: "Thank you very much for your continued trust in DeepDistrict" + (kid ? " to look after " + kid + "'s learning" : "") + ". We are delighted to continue with the next round of ",
+      th: "ขอขอบพระคุณเป็นอย่างสูงที่ไว้วางใจให้ DeepDistrict ได้ดูแลการเรียนของน้อง" + kid + " มาโดยตลอด ทางเรายินดีเป็นอย่างยิ่งที่ได้ดูแลน้องต่อในคอร์ส ", thEnd: " รอบใหม่" };
+    var base = { k: k, titleEn: "Payment notice · new course", titleTh: "แจ้งชำระค่าเรียน · คอร์สใหม่", roundEn: "Course dates", roundTh: "ช่วงเวลาเรียน", itemEn: "course", itemTh: "คอร์สเรียน", beforeEn: " before the first lesson on ", beforeTh: " ก่อนวันเริ่มเรียน (", thEnd: "" };
+    if (k === "returning") return Object.assign(base, {
+      en: "Thank you very much for your continued trust in DeepDistrict" + (kid ? " to look after " + kid + "'s learning" : "") + ". We are delighted to welcome " + (kid || "your child") + " to a new course, ",
+      th: "ขอขอบพระคุณเป็นอย่างสูงที่ไว้วางใจให้ DeepDistrict ได้ดูแลการเรียนของน้อง" + kid + " มาโดยตลอด ทางเรายินดีเป็นอย่างยิ่งที่ได้ดูแลน้องต่อในคอร์สใหม่ " });
+    return Object.assign(base, {
+      en: "Thank you very much for choosing DeepDistrict" + (kid ? " for " + kid + "'s learning" : "") + ". We are delighted to welcome " + (kid || "your child") + " to ",
+      th: "ขอขอบพระคุณเป็นอย่างสูงที่ไว้วางใจให้ DeepDistrict ได้ดูแลการเรียนของน้อง" + kid + " ทางเรายินดีเป็นอย่างยิ่งที่ได้ต้อนรับน้องเข้าสู่คอร์ส " });
+  }
   function addressee(e) {
     var stu = A.byId("users", e.studentId) || {}, g = stu.guardianId && A.byId("users", stu.guardianId), kid = stu.nick || stu.name || "";
     return { kid: kid, th: g ? "คุณ" + g.name : "ผู้ปกครองของน้อง" + kid, en: g ? g.name : "Parent of " + kid };
   }
   A.paymentNoticeHTML = function (e) {
-    var st = A.stats(e), r = roundInfo(e), who = addressee(e), due = Math.max(0, st.balance), prevE = e.renewOf && A.byId("enrolments", e.renewOf);
+    var st = A.stats(e), r = roundInfo(e), who = addressee(e), due = Math.max(0, st.balance);
     var when = r.first ? r.d(r.first) + (r.last && r.last !== r.first ? " – " + r.d(r.last) : "") : "";
-    var fee = e.fee == null || e.feeTBD;
-    return '<article class="report doc pn" id="report">' +
-      head(L("Payment notice · course renewal", "แจ้งชำระค่าเรียน · ต่อคอร์ส"), "", "PN-" + e.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase(), A.today()) +
+    var fee = e.fee == null || e.feeTBD, w = noticeWords(e, who);
+    return '<article class="report doc pn pn--' + w.k + '" id="report">' +
+      head(L(w.titleEn, w.titleTh), "", "PN-" + e.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase(), A.today()) +
       '<div class="pn-msg"><p>' + L("Dear " + esc(who.en) + ",", "เรียน " + esc(who.th)) + "</p>" +
-      "<p>" + L("Thank you very much for your continued trust in DeepDistrict" + (who.kid ? " to look after " + esc(who.kid) + "'s learning" : "") + ". We are delighted to continue with the next round of <b>" + esc(A.courseName(e.courseCode)) + "</b>" + (prevE ? "" : "") + ".",
-        "ขอขอบพระคุณเป็นอย่างสูงที่ไว้วางใจให้ DeepDistrict ได้ดูแลการเรียนของน้อง" + esc(who.kid) + " มาโดยตลอด ทางเรายินดีเป็นอย่างยิ่งที่ได้ดูแลน้องต่อในคอร์ส <b>" + esc(A.courseName(e.courseCode)) + "</b> รอบใหม่") + "</p>" +
+      "<p>" + L(esc(w.en) + "<b>" + esc(A.courseName(e.courseCode)) + "</b>.", esc(w.th) + "<b>" + esc(A.courseName(e.courseCode)) + "</b>" + w.thEnd) + "</p>" +
       "<p>" + (fee ? L("We will confirm the course fee for this round with you shortly.", "ทางเราจะแจ้งยืนยันค่าเรียนของรอบนี้ให้ทราบอีกครั้งในเร็ว ๆ นี้")
         : due > 0.009 ? (r.started && r.taught.length ? L(who.kid ? esc(who.kid) + " has already joined " + r.taught.length + " lesson(s) of this round (" + esc(r.taught.map(function (x) { return r.d(x.date); }).join(", ")) + "). " : "",
               "น้อง" + esc(who.kid) + "เริ่มเรียนรอบนี้แล้ว " + r.taught.length + " ครั้ง (" + esc(r.taught.map(function (x) { return r.d(x.date); }).join(", ")) + ") ") : "") +
-          L("May we kindly ask you to settle the course fee of <b>" + A.money(due) + "</b>" + (r.dueBy ? (r.started ? (r.next ? " before the next lesson on " : " by ") : " before the first lesson on ") + esc(r.d(r.dueBy)) : "") + ", using the bank account below.",
-            "จึงใคร่ขอความกรุณาชำระค่าเรียนจำนวน <b>" + A.money(due) + "</b>" + (r.dueBy ? (r.started ? (r.next ? " ก่อนคาบเรียนถัดไป (" : " ภายในวันที่ (") : " ก่อนวันเริ่มเรียนรอบใหม่ (") + esc(r.d(r.dueBy)) + ")" : "") + " ผ่านบัญชีธนาคารด้านล่างนี้")
+          L("May we kindly ask you to settle the course fee of <b>" + A.money(due) + "</b>" + (r.dueBy ? (r.started ? (r.next ? " before the next lesson on " : " by ") : w.beforeEn) + esc(r.d(r.dueBy)) : "") + ", using the bank account below.",
+            "จึงใคร่ขอความกรุณาชำระค่าเรียนจำนวน <b>" + A.money(due) + "</b>" + (r.dueBy ? (r.started ? (r.next ? " ก่อนคาบเรียนถัดไป (" : " ภายในวันที่ (") : w.beforeTh) + esc(r.d(r.dueBy)) + ")" : "") + " ผ่านบัญชีธนาคารด้านล่างนี้")
         : L("The fee for this round has been paid in full — thank you.", "ค่าเรียนของรอบนี้ชำระครบเรียบร้อยแล้ว ขอบพระคุณมากค่ะ/ครับ")) + "</p></div>" +
       learnerBlock(e) +
-      '<dl class="rp-meta rp-meta--small"><div><dt>' + L("New round", "รอบเรียนใหม่") + "</dt><dd>" + esc(when || "–") + "</dd></div>" +
+      '<dl class="rp-meta rp-meta--small"><div><dt>' + L(w.roundEn, w.roundTh) + "</dt><dd>" + esc(when || "–") + "</dd></div>" +
       "<div><dt>" + L("Lessons", "จำนวนครั้ง") + "</dt><dd>" + r.n + L(" lessons · ", " ครั้ง · ") + A.num(st.total) + " " + L("hours", "ชั่วโมง") + "</dd></div>" +
       (e.pattern && e.pattern.length ? "<div><dt>" + L("Regular time", "วันเวลาเรียน") + "</dt><dd>" + esc(A.patternText(e.pattern)) + "</dd></div>" : "") + "</dl>" +
-      (fee ? "" : '<table class="rp-tbl doc-items"><tbody><tr><td>' + esc(A.courseName(e.courseCode)) + " · " + L("next round", "รอบใหม่") + " · " + A.num(st.total) + " " + L("hours", "ชั่วโมง") + "</td><td>" + A.money(st.fee + (+e.discount || 0)) + "</td></tr>" +
+      (fee ? "" : '<table class="rp-tbl doc-items"><tbody><tr><td>' + esc(A.courseName(e.courseCode)) + " · " + L(w.itemEn, w.itemTh) + " · " + A.num(st.total) + " " + L("hours", "ชั่วโมง") + "</td><td>" + A.money(st.fee + (+e.discount || 0)) + "</td></tr>" +
         (+e.discount ? "<tr><td>" + L("Discount", "ส่วนลด") + "</td><td>−" + A.money(e.discount) + "</td></tr>" : "") +
         (st.paid > 0.009 ? "<tr><td>" + L("Paid", "ชำระแล้ว") + "</td><td>−" + A.money(st.paid) + "</td></tr>" : "") +
         '<tr class="doc-due"><th>' + L("Amount to pay", "ยอดที่ต้องชำระ") + "</th><th>" + A.money(due) + "</th></tr></tbody></table>" +
@@ -317,20 +337,19 @@
       foot(A.today()) + "</article>";
   };
   A.paymentNoticeText = function (e) {
-    var st = A.stats(e), r = roundInfo(e), who = addressee(e), b = A.bankOf(), due = Math.max(0, st.balance), fee = e.fee == null || e.feeTBD;
+    var st = A.stats(e), r = roundInfo(e), who = addressee(e), b = A.bankOf(), due = Math.max(0, st.balance), fee = e.fee == null || e.feeTBD, w = noticeWords(e, who);
     var when = r.first ? r.d(r.first) + (r.last && r.last !== r.first ? " – " + r.d(r.last) : "") : "";
     var lines = [L("Dear " + who.en + ",", "เรียน " + who.th), "",
-      L("Thank you very much for your continued trust in DeepDistrict. We are delighted to continue with the next round of " + A.courseName(e.courseCode) + ".",
-        "ขอขอบพระคุณเป็นอย่างสูงที่ไว้วางใจให้ DeepDistrict ดูแลการเรียนของน้อง" + who.kid + " มาโดยตลอด ทางเรายินดีที่ได้ดูแลน้องต่อในคอร์ส " + A.courseName(e.courseCode) + " รอบใหม่"), "",
-      L("New round: ", "รอบเรียนใหม่: ") + (when || "–"),
+      L(w.en + A.courseName(e.courseCode) + ".", w.th + A.courseName(e.courseCode) + w.thEnd), "",
+      L(w.roundEn + ": ", w.roundTh + ": ") + (when || "–"),
       L("Lessons: ", "จำนวน: ") + r.n + L(" lessons · ", " ครั้ง · ") + A.num(st.total) + " " + L("hours", "ชั่วโมง")];
     if (e.pattern && e.pattern.length) lines.push(L("Regular time: ", "วันเวลาเรียน: ") + A.patternText(e.pattern));
     lines.push("");
     if (fee) lines.push(L("We will confirm the course fee for this round with you shortly.", "ทางเราจะแจ้งยืนยันค่าเรียนของรอบนี้ให้ทราบอีกครั้งในเร็ว ๆ นี้"));
     else if (due > 0.009) {
       if (r.started && r.taught.length) lines.push(L("Lessons already taught in this round: " + r.taught.length + " (" + r.taught.map(function (x) { return r.d(x.date); }).join(", ") + ")", "เรียนรอบนี้ไปแล้ว " + r.taught.length + " ครั้ง (" + r.taught.map(function (x) { return r.d(x.date); }).join(", ") + ")"));
-      lines.push(L("Amount to pay: " + A.money(due) + (r.dueBy ? (r.started ? (r.next ? " (before the next lesson, " : " (by ") : " (before ") + r.d(r.dueBy) + ")" : ""),
-                   "ยอดที่ต้องชำระ: " + A.money(due) + (r.dueBy ? (r.started ? (r.next ? " (ก่อนคาบเรียนถัดไป " : " (ภายใน ") : " (ก่อนวันเริ่มเรียน ") + r.d(r.dueBy) + ")" : "")));
+      lines.push(L("Amount to pay: " + A.money(due) + (r.dueBy ? (r.started ? (r.next ? " (before the next lesson, " : " (by ") : " (before the first lesson, ") + r.d(r.dueBy) + ")" : ""),
+                   "ยอดที่ต้องชำระ: " + A.money(due) + (r.dueBy ? (r.started ? (r.next ? " (ก่อนคาบเรียนถัดไป " : " (ภายใน ") : (w.k === "renew" ? " (ก่อนวันเริ่มเรียนรอบใหม่ " : " (ก่อนวันเริ่มเรียน ")) + r.d(r.dueBy) + ")" : "")));
     }
     else lines.push(L("The fee for this round has been paid in full — thank you.", "ค่าเรียนของรอบนี้ชำระครบเรียบร้อยแล้ว ขอบพระคุณมากค่ะ/ครับ"));
     if (fee || due > 0.009) lines.push("", L("Please transfer to", "กรุณาโอนเข้าบัญชี"), L("Bank: ", "ธนาคาร: ") + L(b.bankEn, b.bank), L("Account name: ", "ชื่อบัญชี: ") + b.name, L("Account no.: ", "เลขที่บัญชี: ") + b.no, "",

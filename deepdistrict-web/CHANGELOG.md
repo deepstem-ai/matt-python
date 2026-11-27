@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r18 — November 2026
+- **Payment notice for a new course:** the notice now tells a renewal (same course, next round) from a new course.
+  A learner starting a different course gets "Payment notice · new course" with a thank-you for their continued
+  trust (or a welcome for a first course), "Course dates" instead of "New round", and "pay before the first lesson".
+  Renewals keep their wording. Nothing in the data changes — the kind is worked out when the notice is made.
+
 ## 6.5 r17 — November 2026
 - **Find your data** (`tools/find_data.py`, read only): lists every DeepDistrict database on the computer — program
   folder, version, last change (from the records), learners / lessons / payments, admin accounts, recent actions —
