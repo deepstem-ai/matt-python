@@ -104,7 +104,8 @@ def main():
         raise SystemExit("No DeepDistrict data found. Put this tool in Downloads (next to your DeepDistrict folders) and run it again.")
     for i, f in enumerate(found[:8], 1):
         c = f["count"]
-        print(f"{'★' if i == 1 else ' '} {i}. {f['kind'][:6]:6}  last change {f['last'][:16].replace('T', ' ') or '–':16}  "
+        k = "LIVE" if f["kind"].startswith("LIVE") else f["kind"].split()[0]
+        print(f"{'★' if i == 1 else ' '} {i}. {k:6}  last change {f['last'][:16].replace('T', ' ') or '–':16}  "
               f"{len(f['students'])} learners · {c['sessions']} lessons · {c['payments']} payments   v{f['version'] or '?'}   {f['path']}")
     live = [f for f in found if f["kind"].startswith("LIVE")]
     if not live:
@@ -114,7 +115,7 @@ def main():
         print(f"\n! The newest data is a {best['kind']} ({best['path']}), newer than every program folder's data.")
         print("  Nothing is changed automatically in that case — send this list for help.")
         raise SystemExit(1)
-    target = best["folder"] or best["path"].parent.parent.parent
+    target = Path(best["folder"] or best["path"].parent.parent.parent).resolve()
     print(f"\nNewest data: {best['path']}\nProgram folder: {target}  (v{best['version'] or '?'})")
     if not ask("Use this folder as the one and only DeepDistrict from now on?", True):
         raise SystemExit("Stopped — nothing changed.")
@@ -147,7 +148,7 @@ def main():
         print("\nOlder copies hold records the newest data does not have: " + ", ".join(f"{v} {k}" for k, v in byc.items()))
         if ask("Add them to the newest data? (add only — nothing existing changes; a backup is made first)", False):
             f = find_data.missing_file(missing, HERE / f"deepdistrict-missing-{stamp}.json")
-            subprocess.run([sys.executable, str(target / "tools" / "add_records.py"), str(f)], cwd=str(target),
+            subprocess.run([sys.executable, str(target / "tools" / "add_records.py"), str(f), "--yes"], cwd=str(target),   # you already said yes above
                            env=dict(os.environ, DD_DATA_DIR=str(target / "server" / "data"), PYTHONIOENCODING="utf-8"))
     else:
         print("✓ The newest data already contains everything found in the other copies.")
@@ -162,7 +163,7 @@ def main():
                        env=dict(os.environ, DD_DATA_DIR=str(target / "server" / "data"), PYTHONIOENCODING="utf-8"))
 
     # 6) start
-    print(f"\nFrom now on use only: {target}\\start.bat")
+    print(f"\nFrom now on use only: {target / 'start.bat'}")
     if os.name == "nt" and ask("Start DeepDistrict now?", True):
         os.startfile(str(target / "start.bat"))  # noqa: S606 (Windows only)
     print("Done.")

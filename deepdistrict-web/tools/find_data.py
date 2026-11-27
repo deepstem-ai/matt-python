@@ -38,7 +38,7 @@ def candidates(roots):
             for f in filenames:
                 fl = f.lower()
                 if fl.endswith(".db") and ("deepdistrict" in fl or "before-add" in fl or fl.startswith("deepdistrict-")):
-                    p = Path(dirpath) / f
+                    p = (Path(dirpath) / f).resolve()
                     if p.resolve() not in seen:
                         seen.add(p.resolve())
                         yield p
@@ -131,7 +131,21 @@ def missing_from_newest(found):
                     missing.setdefault((col, rid), (json.loads(val[0]), str(f["path"])))
             elif base[(col, rid)][0] != val[0] and f["kind"].startswith("LIVE"):
                 differ.append((col, rid, str(f["path"])))
-    return missing, differ
+    return consistent(missing, base), differ
+
+
+def consistent(missing, base_rows):
+    """drop records whose learner / enrolment is in neither the newest data nor the other missing records"""
+    have = lambda c: {rid for (col, rid) in base_rows if col == c} | {rid for (col, rid) in missing if col == c}
+    users, keep = have("users"), dict(missing)
+    for (col, rid), m in list(keep.items()):
+        if col == "enrolments" and m[0].get("studentId") not in users:
+            del keep[(col, rid)]
+    enrs = {rid for (col, rid) in base_rows if col == "enrolments"} | {rid for (col, rid) in keep if col == "enrolments"}
+    for (col, rid), m in list(keep.items()):
+        if col in ("sessions", "payments", "requests") and m[0].get("enrolmentId") and m[0].get("enrolmentId") not in enrs:
+            del keep[(col, rid)]
+    return keep
 
 
 def missing_file(missing, dest):
