@@ -592,7 +592,9 @@
         return '<section class="box stu-course"><header><h2><a href="#/enrolment/' + e.id + '">' + esc(A.courseName(e.courseCode)) + "</a> " + A.badge(e.status, A.enrStatusName(e.status)) + "</h2>" +
           '<div class="btnrow">' + (A.canEditEnrolment(e) ? '<button class="btn btn--sm btn--primary" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew", "ต่อคอร์ส") + "</button>" : "") +
           (A.isAdmin() && e.renewOf ? '<button class="btn btn--sm" data-act="doc-paynotice" data-enr="' + e.id + '">💳 ' + L("Payment notice", "แจ้งชำระค่าเรียน") + "</button>" : "") +
-          '<button class="btn btn--sm" data-act="doc-schedule" data-enr="' + e.id + '">' + L("Schedule report · PDF / image / text", "ใบรายงานวันเวลาเรียน · PDF / รูปภาพ / ข้อความ") + "</button></div></header>" +
+          '<button class="btn btn--sm" data-act="doc-schedule" data-enr="' + e.id + '">' + L("Schedule report · PDF / image / text", "ใบรายงานวันเวลาเรียน · PDF / รูปภาพ / ข้อความ") + "</button>" +
+          (A.canEditEnrolment(e) ? '<button class="btn btn--sm" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
+          (A.isAdmin() ? '<button class="btn btn--sm btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></header>" +
           '<p class="muted">' + esc(L("Teacher: ", "ครู: ") + A.userName(e.teacherId)) + (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + (e.goal ? " · " + esc(e.goal) : "") + "</p>" +
           A.timelineCard(e).replace('<section class="box tlc"', '<section class="tlc tlc--inner"') +
           (ls.length ? table(["#", L("Date", "วันที่"), L("Time", "เวลา"), L("Hours", "ชม."), L("Status", "สถานะ"), L("Total", "สะสม")], ls.map(function (s) {
@@ -691,11 +693,12 @@
         A.bar(st) + '<span class="muted">' + A.num(st.used) + " / " + A.num(st.total) + " " + L("h used", "ชม. ที่ใช้") + "</span>",
         "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : ""),
         A.isAdmin() ? (e.feeTBD ? '<span class="badge badge--scheduled">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>" : st.balance > 0.009 ? '<span class="neg">' + A.money(st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
-        A.badge(e.status, A.enrStatusName(e.status))
+        A.badge(e.status, A.enrStatusName(e.status)),
+        A.isAdmin() ? '<button class="btn btn--xs btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '" title="' + esc(L("Remove this enrolment", "นำการลงทะเบียนนี้ออก")) + '">🗑</button>' : ""
       ] };
     });
     var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
-      (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ")], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
+      (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ"), ""], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Enrolments", "การลงทะเบียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
   };
 
@@ -722,7 +725,9 @@
         '<a href="#/reports?student=' + e.studentId + "&enrolment=" + e.id + '">' + L("Progress report", "รายงานความก้าวหน้า") + "</a>" +
         (A.isAdmin() ? '<button data-act="doc-pack" data-enr="' + e.id + '">' + L("Enrolment pack for parents", "เอกสารยืนยันการลงทะเบียน") + "</button>" +
           '<button data-act="doc-paynotice" data-enr="' + e.id + '">' + L("Payment notice (bank transfer)", "แจ้งชำระค่าเรียน (โอนผ่านธนาคาร)") + "</button>" : "") + "</div></details>" +
-      (A.isAdmin() ? '<button class="btn" data-act="edit-enrolment" data-enr="' + e.id + '">' + L("Edit", "แก้ไข") + "</button>" : "") + "</div></section>" +
+      (A.canEditEnrolment(e) ? '<button class="btn" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
+      (A.isAdmin() ? '<button class="btn" data-act="edit-enrolment" data-enr="' + e.id + '">' + L("Edit", "แก้ไข") + "</button>" +
+        '<button class="btn btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></section>" +
       A.timelineCard(e, q.get("asof") || A.today()) +
       (st.unscheduled > 0.001 && e.status === "active" || st.used + st.planned > st.total + 0.001 ? A.hoursPanel(e, st) : "") +   // only when hours need booking or are over-booked
       (A.isAdmin() && e.feeTBD ? '<p class="alert">' + L("The fee for this enrolment has not been set yet — press Edit to add it.", "ยังไม่ได้ระบุค่าเรียนของการลงทะเบียนนี้ — กด แก้ไข เพื่อใส่ค่าเรียน") + "</p>" : "") +
@@ -1013,6 +1018,8 @@
       else if (act === "renew") A.renewEnrolment(enrId);
       else if (act === "new-enrolment") location.hash = "#/enrol" + (b.getAttribute("data-student") ? "?student=" + b.getAttribute("data-student") : "");
       else if (act === "edit-enrolment") A.editEnrolment(A.byId("enrolments", enrId));
+      else if (act === "change-start") A.changeStart(A.byId("enrolments", enrId));
+      else if (act === "remove-enrolment") A.askRemoveEnrolment(A.byId("enrolments", enrId));
       else if (act === "new-session") A.editSession(null, enrId ? { enrolmentId: enrId } : null);
       else if (act === "series") A.scheduleSeries(A.byId("enrolments", enrId));
       else if (act === "new-payment") A.editPayment(null, enrId ? { enrolmentId: enrId } : null);

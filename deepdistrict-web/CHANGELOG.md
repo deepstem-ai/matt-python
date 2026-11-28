@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r20 — November 2026
+- **Change the start date** (📅 on the enrolment page and on each course of the learner's page): pick the new first
+  day (and new days / times if needed); every lesson not yet taught gets a new date in order, filling the same hours;
+  a preview shows each old → new date before you confirm (clash check included). Taught lessons never move. If the
+  course has already started, moved lessons show ✎ with the old date and the reason.
+- **Remove an enrolment** (🗑) from the enrolment page, from each course on the learner's page, and from each row of
+  the Enrolments list — a card shows how many lessons / payments go with it; archived and restorable.
+- The download kit now uses plain English file names only, so Windows "Extract All" opens it.
+
 ## 6.5 r19 — November 2026
 - **Remove an enrolment from where it is:** enrolment page → Edit → "Archive" takes a wrong enrolment out with its
   lessons and payments (asks again if it has payments; restorable from Data: remove & restore). If a learner just

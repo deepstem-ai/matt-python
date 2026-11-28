@@ -165,6 +165,86 @@
     dlg.querySelector("[data-back]").focus();
   };
   /* Promise form for use inside A.form onSave: true = go ahead, false = keep the form open */
+  /* ------------------------------------------------------------ change the start date: re-plan the lessons not yet taught
+     Lessons already taught (or cancelled / moved) stay exactly as they are. The lessons still to come are given new
+     dates from the new first date, following the weekly days and times, filling the same hours. Staff action only. */
+  A.shiftPlan = function (e, first, pattern) {
+    var today = A.today(), from = first < today ? first : today;
+    var mov = A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && !A.counts(s) && s.date >= from; })
+      .sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
+    var hrs = Math.round(mov.reduce(function (t, s) { return t + (+s.hours || 0); }, 0) * 100) / 100;
+    var gen = hrs > 0 ? A.generateLessons(e, { pattern: pattern, from: first, hours: hrs }) : A.generateLessons(e, { pattern: pattern, from: first, endBy: "count", count: mov.length });
+    var taught = A.sessionsOf(e.id).filter(function (s) { return A.counts(s); }).length;
+    return { mov: mov, gen: gen, hours: hrs, taught: taught, started: taught > 0 };
+  };
+  A.changeStart = function (e) {
+    if (!A.canEditEnrolment(e)) return A.toast(L("Only an admin or this learner's teacher can change the timetable.", "เฉพาะผู้ดูแลระบบหรือครูของนักเรียนคนนี้เท่านั้นที่เปลี่ยนตารางเรียนได้"), "err");
+    var p0 = A.shiftPlan(e, A.today(), e.pattern || []);
+    if (!p0.mov.length) return A.toast(L("No lessons to come — nothing to re-plan.", "ไม่มีคาบเรียนที่ยังไม่ได้เรียน จึงไม่มีอะไรให้เลื่อน"), "err");
+    var w = function (x) { return A.fmtDate(x.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + (x.start ? " " + x.start : ""); };
+    return A.form({
+      title: L("Change the start date", "เปลี่ยนวันเริ่มเรียน") + " · " + A.courseName(e.courseCode),
+      intro: esc(A.enrolmentLabel(e)) + "<br>" + L(p0.mov.length + " lesson(s) still to come (" + A.num(p0.hours) + " h) will move; lessons already taught stay as they are.",
+        "คาบที่ยังไม่ได้เรียน " + p0.mov.length + " คาบ (" + A.num(p0.hours) + " ชม.) จะถูกเลื่อนตามวันใหม่ ส่วนคาบที่เรียนไปแล้วคงเดิม"),
+      submit: L("Preview the new dates", "ดูวันใหม่ก่อนยืนยัน"),
+      fields: [
+        { name: "first", label: L("New first lesson on or after", "เริ่มเรียนคาบแรกตั้งแต่วันที่"), type: "date", value: p0.mov[0].date, required: true },
+        { name: "pattern", label: L("Days & times (change them too if needed)", "วันและเวลาเรียน (เปลี่ยนได้ถ้าต้องการ)"), type: "slots", value: e.pattern || [] },
+        { name: "reason", label: L("Reason (optional — shown on the lessons if the course has started)", "เหตุผล (ไม่บังคับ — แสดงที่คาบเรียน หากเริ่มเรียนไปแล้ว)"), value: "", full: true }
+      ],
+      onReady: function (form) { A.reasonChips(form, "reason"); },
+      validate: function (v) { if (!v.pattern || !v.pattern.length) return L("Add at least one day and time.", "กรุณาเพิ่มวันและเวลาเรียนอย่างน้อย 1 รายการ"); },
+      onSave: function (v) {
+        var pl = A.shiftPlan(e, v.first, v.pattern);
+        if (!pl.gen.length) { A.toast(L("No dates found from that day with these days & times.", "ไม่พบวันเรียนตามวันและเวลาที่เลือก"), "err"); return false; }
+        var n = Math.max(pl.mov.length, pl.gen.length), rows = "";
+        for (var i = 0; i < n; i++) {
+          var a = pl.mov[i], b = pl.gen[i];
+          rows += "<tr><td>" + (i + 1) + "</td><td>" + (a ? esc(w(a)) : "<i>" + L("new", "เพิ่มใหม่") + "</i>") + "</td><td>→</td><td><b>" + (b ? esc(w(b)) + " · " + A.num(b.hours) + L(" h", " ชม.") : "<i>" + L("removed (hours already filled)", "นำออก (ชั่วโมงครบแล้ว)") + "</i>") + "</b></td></tr>";
+        }
+        var html = "<p>" + L("Please check the new dates:", "กรุณาตรวจสอบวันเรียนใหม่:") + "</p>" +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>' + L("Was", "เดิม") + "</th><th></th><th>" + L("New", "ใหม่") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
+          (pl.started ? '<p class="muted">' + L("The course has started: moved lessons show ✎ with the old date" + (v.reason ? " and the reason." : "."), "คอร์สนี้เริ่มเรียนแล้ว: คาบที่เลื่อนจะมีเครื่องหมาย ✎ พร้อมวันเดิม" + (v.reason ? " และเหตุผล" : "")) + "</p>" : "");
+        var cands = pl.gen.map(function (x) { return Object.assign({}, x, { _stu: e.studentId }); });
+        return A.confirmCard(L("New timetable", "ตารางเรียนใหม่"), html, L("Confirm new dates", "ยืนยันวันใหม่"), L("Change", "แก้ไข")).then(function (yes) {
+          if (!yes) return false;
+          return A.clashOK(cands, pl.mov.map(function (s) { return s.id; })).then(function (ok) {
+            if (!ok) return false;
+            var reason = String(v.reason || "").trim();
+            pl.mov.forEach(function (s, i) {
+              var g = pl.gen[i];
+              if (!g) { A.remove("sessions", s.id); return; }
+              if (pl.started && (s.date !== g.date || (s.start || "") !== g.start)) { s.changedFrom = { date: s.date, start: s.start || "", hours: s.hours }; if (reason) s.changeReason = reason; }
+              s.date = g.date; s.start = g.start; s.hours = g.hours; delete s.timeTBC;
+              s.updatedAt = new Date().toISOString();
+            });
+            pl.gen.slice(pl.mov.length).forEach(function (g) { A.db.sessions.push(g); });
+            e.pattern = v.pattern;
+            if (!pl.started) e.start = pl.gen[0].date;
+            A.logAct("Changed the start date of " + A.enrolmentLabel(e) + ": " + pl.mov.length + " lesson(s) re-planned from " + pl.gen[0].date + (reason ? " · " + reason : ""));
+            return A.save().then(function (saved) { if (saved) { A.toast(L("New dates saved", "บันทึกวันเรียนใหม่แล้ว")); A.route(); } });
+          });
+        });
+      }
+    });
+  };
+
+  /* ------------------------------------------------------------ remove an enrolment (asks; archived, restorable) */
+  A.askRemoveEnrolment = function (e) {
+    if (!A.isAdmin()) return A.toast(L("Only admins can remove an enrolment.", "เฉพาะผู้ดูแลระบบเท่านั้นที่นำการลงทะเบียนออกได้"), "err");
+    var ls = A.sessionsOf(e.id), pays = A.db.payments.filter(function (p) { return p.enrolmentId === e.id; });
+    var html = "<p><b>" + esc(A.enrolmentLabel(e)) + "</b></p><p>" + L("This takes the enrolment out together with its " + ls.length + " lesson(s) and " + pays.length + " payment(s). They are archived — an admin can restore them in Data: remove & restore.",
+        "การลงทะเบียนนี้จะถูกนำออก พร้อมคาบเรียน " + ls.length + " คาบ และรายการชำระเงิน " + pays.length + " รายการ ข้อมูลจะถูกเก็บถาวร กู้คืนได้ที่ จัดการข้อมูล (ลบ / กู้คืน)") + "</p>" +
+      (pays.length ? '<p class="neg">' + L("It has payments. If the learner simply stopped, use Edit → Status: Cancelled instead to keep the history.", "คอร์สนี้มีรายการชำระเงิน หากนักเรียนแค่เลิกเรียน แนะนำให้ใช้ แก้ไข → สถานะ: ยกเลิก แทน เพื่อเก็บประวัติไว้") + "</p>" : "");
+    return A.confirmCard(L("Remove this enrolment?", "นำการลงทะเบียนนี้ออก?"), html, L("Remove (archive)", "นำออก (เก็บถาวร)"), L("Back", "กลับ")).then(function (yes) {
+      if (!yes) return;
+      var back = location.hash.indexOf("#/enrolment/") === 0 ? "#/student/" + e.studentId : null;
+      A.deleteEnrolment(e.id);
+      A.toast(L("Enrolment removed — restore it from Data: remove & restore", "นำการลงทะเบียนออกแล้ว — กู้คืนได้ที่ จัดการข้อมูล (ลบ / กู้คืน)"));
+      if (back) location.hash = back; else A.route();
+    });
+  };
+
   A.clashOK = function (cands, ignoreIds) {
     return new Promise(function (res) { A.confirmConflicts(cands, function () { res(true); }, ignoreIds, function () { res(false); }); });
   };
