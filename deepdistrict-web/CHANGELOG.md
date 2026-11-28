@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5 r19 — November 2026
+- **Remove an enrolment from where it is:** enrolment page → Edit → "Archive" takes a wrong enrolment out with its
+  lessons and payments (asks again if it has payments; restorable from Data: remove & restore). If a learner just
+  stopped, set Status to Cancelled instead — that keeps the history.
+
 ## 6.5 r18 — November 2026
 - **Payment notice for a new course:** the notice now tells a renewal (same course, next round) from a new course.
   A learner starting a different course gets "Payment notice · new course" with a thank-you for their continued

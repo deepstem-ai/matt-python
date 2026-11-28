@@ -374,6 +374,15 @@
         }
       },
       history: isNew ? null : { col: "enrolments", id: e.id },
+      /* take a wrong enrolment out (archived with its lessons and payments, restorable from Data: remove & restore) */
+      onDelete: isNew ? null : function () {
+        var paid = A.db.payments.filter(function (p) { return p.enrolmentId === e.id; });
+        if (paid.length && !confirm(L("This enrolment has " + paid.length + " payment(s). They will be archived too. If the learner just stopped, set Status to Cancelled instead (keeps the history). Continue?",
+          "คอร์สนี้มีรายการชำระเงิน " + paid.length + " รายการ ซึ่งจะถูกเก็บถาวรไปด้วย หากนักเรียนแค่เลิกเรียน ให้เปลี่ยนสถานะเป็น \"ยกเลิก\" แทน (เก็บประวัติไว้) ต้องการทำต่อไหม?"))) return;
+        A.deleteEnrolment(e.id);
+        A.toast(L("Enrolment archived — restore it from Data: remove & restore", "นำการลงทะเบียนออกแล้ว — กู้คืนได้ที่ จัดการข้อมูล (ลบ / กู้คืน)"));
+        location.hash = "#/enrolments";
+      },
       validate: function (v) { if (v.studentId === "__new" && !(v.newName || "").trim()) return L("Type the new student's name.", "กรุณาพิมพ์ชื่อนักเรียนใหม่"); if (v.auto && !v.pattern.length) return L("Add at least one day and time, or untick 'Create the lessons'.", "กรุณาเพิ่มวันและเวลาอย่างน้อย 1 รายการ หรือเอาเครื่องหมายถูก 'สร้างคาบเรียน' ออก"); },
       onSave: function (v) {
         var auto = v.auto, payNow = +v.payNow || 0, method = v.payMethod, from = v.firstFrom;
