@@ -397,9 +397,10 @@
     var html = '<p class="lead">' + esc(L("Hello " + (A.me.nick || A.me.name) + " 👋", "สวัสดี " + (A.me.nick || A.me.name) + " 👋")) + "</p>";
     if (!learners.length) html += A.empty("No learners are linked to your account yet. Please contact DeepDistrict.", "ยังไม่มีผู้เรียนที่ผูกกับบัญชีของคุณ กรุณาติดต่อ DeepDistrict");
     learners.forEach(function (u) {
-      var enrs = A.db.enrolments.filter(function (e) { return e.studentId === u.id; });
+      var mineAll = A.db.enrolments.filter(function (e) { return e.studentId === u.id; });
+      var enrs = mineAll.filter(function (e) { return !A.isFinished(e); }), fin = mineAll.filter(A.isFinished);   // finished courses: one short line, not mixed in
       html += '<section class="learner"><h2>' + esc(u.name) + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + "</h2>";
-      if (!enrs.length) html += A.empty("No courses yet.", "ยังไม่มีหลักสูตร");
+      if (!enrs.length) html += fin.length ? '<p class="muted">' + L("No course in progress.", "ไม่มีคอร์สที่กำลังเรียน") + "</p>" : A.empty("No courses yet.", "ยังไม่มีหลักสูตร");
       enrs.forEach(function (e) {
         var st = A.stats(e), today = A.today();
         var next = st.sessions.filter(function (s) { return s.status === "scheduled" && s.date >= today; }).slice(0, 3);
@@ -414,6 +415,8 @@
           (st.fee ? '<p class="fees">' + L("Fees: ", "ค่าเรียน: ") + A.money(st.fee) + " · " + L("paid ", "ชำระแล้ว ") + A.money(st.paid) + (st.balance > 0.009 ? ' · <b class="neg">' + L("due ", "คงค้าง ") + A.money(st.balance) + "</b>" : ' · <span class="pos">' + L("fully paid", "ชำระครบ") + "</span>") + "</p>" : "") +
           "</article>";
       });
+      if (fin.length) html += '<p class="hist-note">🎓 ' + L("Finished courses: ", "คอร์สที่จบแล้ว: ") + fin.map(function (e) { var st = A.stats(e); return esc(A.courseName(e.courseCode)) + " (" + A.num(st.used) + L(" h", " ชม.") + ")"; }).join(" · ") +
+        ' · <a href="#/reports?student=' + u.id + '&enrolment=__done">' + L("Report", "รายงาน") + "</a></p>";
       html += "</section>";
     });
     return { title: L("My learning", "การเรียนของฉัน"), actions: '<a class="btn" href="#/calendar">' + L("Calendar", "ปฏิทิน") + "</a>", html: html };

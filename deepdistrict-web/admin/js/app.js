@@ -619,7 +619,7 @@
     var today = A.today(), in7 = A.addDays(today, 7), month = today.slice(0, 7);
     var enrs = A.visibleEnrolments(), ids = enrs.map(function (e) { return e.id; });
     var sess = A.db.sessions.filter(function (s) { return ids.indexOf(s.enrolmentId) !== -1; });
-    var active = enrs.filter(function (e) { return e.status === "active"; });
+    var active = enrs.filter(function (e) { return e.status === "active" && !A.isFinished(e); });   // finished courses are not mixed in
     var students = {}; active.forEach(function (e) { students[e.studentId] = 1; });
     var hoursMonth = sess.filter(function (s) { return A.counts(s) && s.date.slice(0, 7) === month; }).reduce(function (t, s) { return t + (+s.hours || 0); }, 0);
     var upcoming = sess.filter(function (s) { return s.status === "scheduled" && s.date >= today && s.date <= in7; }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
@@ -671,11 +671,11 @@
     }).join("");
     var rows = list.map(function (u) {
       var enrs = A.db.enrolments.filter(function (e) { return e.studentId === u.id || e.teacherId === u.id; });
-      var rem = 0; enrs.forEach(function (e) { if (e.studentId === u.id && e.status === "active") rem += A.stats(e).remaining; });
+      var rem = 0, nowN = 0, finN = 0; enrs.forEach(function (e) { if (e.studentId !== u.id) return; if (A.isFinished(e)) { finN++; return; } nowN++; if (e.status === "active") rem += A.stats(e).remaining; });
       return { attrs: ' data-person="' + u.id + '"', cells: [
         "<b>" + esc(u.name) + "</b>" + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + A.exTag(u) + (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : ""),
         esc(A.roleName(u.role)), esc(u.email || "–") + (u.phone ? "<br><span class=muted>" + esc(u.phone) + "</span>" : ""),
-        u.role === "student" ? enrs.length + " · " + L("left ", "เหลือ ") + A.hrs(rem) : u.role === "teacher" || u.role === "admin" ? enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"),
+        u.role === "student" ? (nowN ? nowN + " " + L("in progress", "กำลังเรียน") + " · " + L("left ", "เหลือ ") + A.hrs(rem) : '<span class="muted">' + L("none in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>") + (finN ? '<br><span class="muted">🎓 ' + finN + L(" finished", " จบแล้ว") + "</span>" : "") : u.role === "teacher" || u.role === "admin" ? enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"),
         u.consentDate ? "✓ " + esc(A.fmtDate(u.consentDate)) : '<span class="muted">–</span>',
         u.role === "student" ? '<a class="btn btn--xs" href="#/reports?student=' + u.id + '">' + L("Report", "รายงาน") + "</a>" : ""
       ] };

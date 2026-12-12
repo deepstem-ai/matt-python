@@ -59,9 +59,9 @@
     return WEEK.filter(function (k) { return days[k]; }).map(function (k) { return { day: k, start: days[k].start, end: A.fromMin(A.toMin(days[k].start) + Math.round(days[k].hours * 60)) }; });
   }
   function computePlan(e, S, all, today) {
-    var cut = S.from < today ? S.from : today;
-    var coming = all.filter(function (s) { return s.status === "scheduled" && s.date >= cut; });
-    var keep = all.filter(function (s) { return coming.indexOf(s) === -1 && s.status !== "cancelled" && s.status !== "rescheduled"; });
+    var cut = S.from < today ? S.from : today, past = S.past || {};
+    var coming = all.filter(function (s) { return s.status === "scheduled" && (s.date >= cut || past[s.id] === "replan"); });
+    var keep = all.filter(function (s) { return coming.indexOf(s) === -1 && s.status !== "cancelled" && s.status !== "rescheduled" && past[s.id] !== "cancel"; });
     var fixedH = r2(keep.reduce(function (t, s) { return t + (+s.hours || 0); }, 0));
     var toPlan = Math.max(0, r2(S.total - fixedH));
     var gen = A.planDates(S.from, S.days, toPlan, S.skip);
@@ -82,6 +82,13 @@
   /* write a computed plan onto the records (in memory — the caller saves) */
   function applyPlan(e, p, opt) {
     var now = new Date().toISOString(), started = opt.started, reason = opt.reason || "";
+    var past = opt.past || {};
+    Object.keys(past).forEach(function (id) {               // lessons whose date has passed but were never updated
+      var s = A.byId("sessions", id), v = past[id];
+      if (!s || s.status !== "scheduled") return;
+      if (v === "done" || v === "noshow") { s.status = v; s.updatedAt = now; s.updatedBy = A.me && A.me.id; }
+      else if (v === "cancel") Object.assign(s, { status: "cancelled", reason: reason || L("Not held", "ไม่ได้เรียน"), cancelledAt: now, cancelledBy: A.me && A.me.id, autoDone: false });
+    });
     p.rows.forEach(function (r) {
       if (r.k === "removed") { A.remove("sessions", r.a.id); return; }
       if (r.k === "new") {
@@ -208,10 +215,13 @@
     var S = startState(e, all, today, opts.fit), keepH = keepAllHours(all);
     if (opts.total != null) S.total = r2(opts.total);
     var fitReason0 = S.reason;
+    S.past = {};
+    function pastN() { return Object.keys(S.past).filter(function (k) { return S.past[k] !== "keep"; }).length; }
+    function overdue() { var cut = S.from < today ? S.from : today; return all.filter(function (s) { return s.status === "scheduled" && s.date < cut; }); }
 
     function plan() {
       var p = computePlan(e, S, all, today);
-      p.changed = p.moved + p.added + p.removed > 0 || r2(S.total) !== r2(e.hours) || pkey(patternOf()) !== pkey(e.pattern || []) || JSON.stringify(S.skip) !== JSON.stringify(e.daysOff || []);
+      p.changed = p.moved + p.added + p.removed > 0 || r2(S.total) !== r2(e.hours) || pkey(patternOf()) !== pkey(e.pattern || []) || JSON.stringify(S.skip) !== JSON.stringify(e.daysOff || []) || pastN() > 0;
       return p;
     }
     function patternOf() { return patternFrom(S.days); }
@@ -241,7 +251,13 @@
     }
     function drawLeft() {
       var per = perStep(), p = plan(), rate = +e.rate || 0, newFee = Math.max(0, r2(S.total * rate - (+e.discount || 0)));
-      dlg.querySelector("[data-left]").innerHTML =
+      var od = overdue(), OPT = [["keep", L("leave as is", "คงไว้")], ["done", L("learned ✓", "เรียนแล้ว ✓")], ["noshow", L("no-show", "ขาดเรียน")], ["replan", L("move to a new date", "เลื่อนไปวันใหม่")], ["cancel", L("cancel (not counted)", "ยกเลิก (ไม่นับ)")]];
+      var odHtml = od.length ? '<div class="pl-q pl-past"><h3><i>!</i>' + L("Past lessons not updated", "คาบที่ผ่านไปแล้วแต่ยังไม่อัปเดต") + " (" + od.length + ")</h3>" +
+        '<div class="pl-past__all">' + L("All:", "ทั้งหมด:") + " " + OPT.map(function (o) { return '<button type="button" class="btn btn--xs" data-pastall="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+        od.map(function (x) { var v = S.past[x.id] || "keep";
+          return '<div class="pl-past__row"><span>' + esc(when(x, true)) + " · " + A.num(x.hours) + L(" h", " ชม.") + '</span><select data-past="' + x.id + '">' + OPT.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>"; }).join("") +
+        '<p class="pl-hint">' + L("“Move to a new date” puts the lesson into the new plan; “cancel” frees its hours for a new lesson.", "“เลื่อนไปวันใหม่” = นำคาบนี้ไปจัดในตารางใหม่ · “ยกเลิก” = คืนชั่วโมงให้ไปจัดคาบใหม่") + "</p></div>" : "";
+      dlg.querySelector("[data-left]").innerHTML = odHtml +
         '<div class="pl-q"><h3><i>1</i>' + L("Start from", "เริ่มตั้งแต่วันที่") + '</h3><input type="date" data-f="from" value="' + esc(S.from) + '">' +
           '<p class="pl-hint">' + L("The first lesson of the new plan. Lessons already learned stay as they are.", "คาบแรกของแผนใหม่ คาบที่เรียนไปแล้วคงเดิม") + "</p></div>" +
         '<div class="pl-q"><h3><i>2</i>' + L("Days & times", "วันและเวลาเรียน") + '</h3><div class="pl-dayrow">' + WEEK.map(function (k) {
@@ -263,14 +279,17 @@
     }
     function drawRight() {
       var p = plan(), right = dlg.querySelector("[data-right]"), btn = dlg.querySelector("[data-save]");
-      var live = p.keep.concat(p.gen.map(function (g, i) { return { date: g.date, start: g.start, hours: g.hours, status: "scheduled", tag: p.rows[i].k === "new" ? "new" : p.rows[i].k === "moved" ? "moved" : "" }; }));
+      var live = p.keep.map(function (k) { var v = S.past[k.id]; return v === "done" || v === "noshow" ? Object.assign({}, k, { status: v }) : k; }).concat(p.gen.map(function (g, i) { return { date: g.date, start: g.start, hours: g.hours, status: "scheduled", tag: p.rows[i].k === "new" ? "new" : p.rows[i].k === "moved" ? "moved" : "" }; }));
       var lastD = live.slice().sort(sortL).pop();
       var head = !Object.keys(S.days).length ? '<p class="alert">' + L("Choose at least one day.", "เลือกวันเรียนอย่างน้อย 1 วัน") + "</p>"
         : '<div class="pl-sum"><b>' + p.gen.length + "</b> " + L("lessons to come", "คาบที่จะเรียน") + " · <b>" + A.num(p.gen.reduce(function (t, g) { return t + g.hours; }, 0)) + "</b> " + L("h", "ชม.") +
           (p.gen.length ? " · " + esc(A.fmtDate(p.gen[0].date, { day: "numeric", month: "short" })) + " → <b>" + esc(A.fmtDate(p.gen[p.gen.length - 1].date, { day: "numeric", month: "short", year: "numeric" })) + "</b>" : "") + "</div>" +
           '<div class="pl-tags">' + (p.moved ? '<span class="pl-tag pl-tag--moved">' + p.moved + L(" new date", " เปลี่ยนวัน") + "</span>" : "") + (p.added ? '<span class="pl-tag pl-tag--new">+' + p.added + L(" added", " เพิ่ม") + "</span>" : "") +
           (p.removed ? '<span class="pl-tag pl-tag--del">−' + p.removed + L(" removed", " นำออก") + (p.dups ? L(" (" + p.dups + " double)", " (ซ้ำ " + p.dups + ")") : "") + "</span>" : "") + (!p.changed ? '<span class="pl-tag">' + L("No changes yet — change something on the left", "ยังไม่มีการเปลี่ยนแปลง — ปรับค่าทางซ้าย") + "</span>" : "") + "</div>";
-      right.innerHTML = '<h3 class="pl-rh">' + L("New timetable", "ตารางเรียนใหม่") + "</h3>" + head +
+      var per = perStep();
+      var stepper = '<div class="pl-total"><span>' + L("Total hours", "ชั่วโมงทั้งหมด") + '</span><button type="button" class="btn" data-hstep="-' + per + '" title="' + esc(L("one lesson less", "ลด 1 คาบ")) + '">− ' + L("1 lesson", "1 คาบ") + "</button><b>" + A.num(S.total) + L(" h", " ชม.") + '</b><button type="button" class="btn" data-hstep="' + per + '" title="' + esc(L("one lesson more", "เพิ่ม 1 คาบ")) + '">+ ' + L("1 lesson", "1 คาบ") + "</button>" +
+        (r2(S.total) !== r2(e.hours) ? '<small class="muted">' + L("package " + A.num(e.hours) + " → " + A.num(S.total), "แพ็กเกจ " + A.num(e.hours) + " → " + A.num(S.total)) + "</small>" : "") + "</div>";
+      right.innerHTML = '<h3 class="pl-rh">' + L("New timetable", "ตารางเรียนใหม่") + "</h3>" + stepper + head +
         A.lessonSteps(live, { plan: true }) +
         (p.rows.length ? '<div class="pl-list"><table class="tbl tbl--compact"><thead><tr><th>#</th><th>' + L("Was", "เดิม") + "</th><th></th><th>" + L("New", "ใหม่") + "</th></tr></thead><tbody>" + p.rows.map(function (r, i) {
           return '<tr class="pl-r--' + r.k + '"><td>' + (p.keep.filter(function (s) { return s.status !== "cancelled"; }).length + i + 1) + "</td><td>" + (r.a ? esc(when(r.a)) : '<span class="muted">—</span>') + "</td><td>" + (r.k === "same" ? "" : "→") + "</td><td>" +
@@ -291,6 +310,7 @@
       if (t.closest("[data-offadd]")) { var v = dlg.querySelector("[data-offdate]").value; if (v && S.skip.indexOf(v) === -1) S.skip.push(v); return redraw(true); }
       var od = t.closest("[data-offdel]"); if (od) { S.skip = S.skip.filter(function (x) { return x !== od.getAttribute("data-offdel"); }); return redraw(true); }
       var hs = t.closest("[data-hstep]"); if (hs) { S.total = Math.max(0, r2(S.total + +hs.getAttribute("data-hstep"))); return redraw(true); }
+      var pa = t.closest("[data-pastall]"); if (pa) { overdue().forEach(function (x) { S.past[x.id] = pa.getAttribute("data-pastall"); }); return redraw(true); }
       var tt = t.closest("[data-tot]"); if (tt) { S.total = r2(tt.getAttribute("data-tot")); if (r2(S.total) === r2(e.hours)) S.fee = false; return redraw(true); }
       if (t.closest("[data-hreset]")) { S.total = r2(e.hours); S.fee = false; return redraw(true); }
       if (t.closest("[data-save]")) save();
@@ -302,6 +322,7 @@
       if (t.matches("[data-time]")) { S.days[t.getAttribute("data-time")].start = t.value || "17:00"; return redraw(false); }
       if (t.matches("[data-hrs]")) { S.days[t.getAttribute("data-hrs")].hours = +t.value; return redraw(true); }
       if (t.matches("[data-fee]")) { S.fee = t.checked; return; }
+      if (t.matches("[data-past]")) { S.past[t.getAttribute("data-past")] = t.value; return redraw(true); }
     });
     dlg.addEventListener("input", function (ev) { if (ev.target.name === "reason") S.reason = ev.target.value; });
     dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
@@ -312,14 +333,15 @@
       if (started && (p.moved || p.removed) && !reason) { A.toast(L("Please give the reason (step 5) — it is shown on the moved lessons.", "กรุณาระบุเหตุผล (ข้อ 5) — จะแสดงที่คาบที่เลื่อน"), "err"); var ri = dlg.querySelector("[name=reason]"); if (ri) ri.focus(); return; }
       A.clashOK(candsOf(e, p), p.coming.map(function (s) { return s.id; })).then(function (ok) {
         if (!ok) return;
-        applyPlan(e, p, { started: started, reason: reason });
+        var pastDone = {}; overdue().forEach(function (x) { var v = S.past[x.id]; if (v && v !== "keep" && v !== "replan") pastDone[x.id] = v; });
+        applyPlan(e, p, { started: started, reason: reason, past: pastDone });
         e.pattern = patternOf();
         if (S.skip.length || e.daysOff) e.daysOff = S.skip.slice().sort();
         var hoursWas = e.hours;
         if (r2(S.total) !== r2(e.hours)) { e.hours = r2(S.total); if (S.fee && A.isAdmin()) { e.fee = Math.max(0, r2(S.total * (+e.rate || 0) - (+e.discount || 0))); delete e.feeTBD; } }
         if (!started && p.gen.length) e.start = p.gen[0].date;
         A.logAct("Re-planned the timetable of " + A.enrolmentLabel(e) + " from " + S.from + ": " + p.moved + " new date, " + p.added + " added, " + p.removed + " removed" +
-          (hoursWas !== e.hours ? ", hours " + hoursWas + " → " + e.hours : "") + (S.skip.length ? ", no class " + S.skip.join(" ") : "") + (reason ? " · " + reason : ""));
+          (hoursWas !== e.hours ? ", hours " + hoursWas + " → " + e.hours : "") + (S.skip.length ? ", no class " + S.skip.join(" ") : "") + (pastN() ? ", " + pastN() + " past lesson(s) updated" : "") + (reason ? " · " + reason : ""));
         A.save().then(function (saved) { if (saved) { close(); A.toast(L("New timetable saved", "บันทึกตารางเรียนใหม่แล้ว")); A.route(); } });
       });
     }

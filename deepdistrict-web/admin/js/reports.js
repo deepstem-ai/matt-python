@@ -6,8 +6,14 @@
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$;
 
+  function allOf(studentId) { return A.visibleEnrolments().filter(function (e) { return e.studentId === studentId; }); }
+  /* "" = courses in progress (finished ones are not mixed in) · "__done" = finished courses · an id = that course */
   function scope(studentId, enrId) {
-    return A.visibleEnrolments().filter(function (e) { return e.studentId === studentId && (!enrId || e.id === enrId); });
+    var all = allOf(studentId);
+    if (enrId === "__done") return all.filter(A.isFinished);
+    if (enrId) return all.filter(function (e) { return e.id === enrId; });
+    var now = all.filter(function (e) { return !A.isFinished(e); });
+    return now.length ? now : all;
   }
   function inRange(d, from, to) { return (!from || d >= from) && (!to || d <= to); }
 
@@ -123,7 +129,7 @@
     A._report = m; A._docBase = null;
     var form = '<form class="filters" data-filters><input type="hidden" name="type" value="student">' +
       "<label>" + L("Learner", "ผู้เรียน") + '<select name="student">' + A.opts(students.map(function (s) { return [s.id, s.name + (s.nick ? " (" + s.nick + ")" : "")]; }), sid, L("Choose…", "เลือก…")) + "</select></label>" +
-      (sid ? "<label>" + L("Course", "หลักสูตร") + '<select name="enrolment">' + A.opts(scope(sid).map(function (e) { return [e.id, A.courseName(e.courseCode)]; }), q.get("enrolment"), L("All courses", "ทุกหลักสูตร")) + "</select></label>" : "") +
+      (sid ? "<label>" + L("Course", "หลักสูตร") + '<select name="enrolment">' + A.opts((allOf(sid).some(A.isFinished) ? [["__done", L("🎓 Finished courses only", "🎓 เฉพาะคอร์สที่จบแล้ว")]] : []).concat(allOf(sid).map(function (e) { return [e.id, A.courseName(e.courseCode) + (A.isFinished(e) ? L(" · finished", " · จบแล้ว") : "")]; })), q.get("enrolment"), L("Courses in progress", "คอร์สที่กำลังเรียน")) + "</select></label>" : "") +
       "<label>" + L("Version", "รูปแบบ") + '<select name="ver">' + A.opts([["full", L("Full", "แบบเต็ม")], ["summary", L("Summary", "แบบสรุป")]], q.get("ver") || "full") + "</select></label>" +
       "<label>" + L("From", "ตั้งแต่") + '<input type="date" name="from" value="' + esc(q.get("from") || "") + '"></label><label>' + L("To", "ถึง") + '<input type="date" name="to" value="' + esc(q.get("to") || "") + '"></label>' +
       (A.isAdmin() || !A.isStaff() ? "<label>" + L("Fees", "ค่าเรียน") + '<select name="fees">' + A.opts([["1", L("Show", "แสดง")], ["0", L("Hide", "ซ่อน")]], q.get("fees") || "1") + "</select></label>" : "") + "</form>";

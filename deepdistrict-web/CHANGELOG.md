@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r25 — December 2026
+- **Total hours − / + always in sight**: the planner shows "Total hours [− 1 lesson] 12 h [+ 1 lesson]" at the top
+  of the new timetable, so it is never hidden below the fold.
+- **Past lessons not updated** (date passed, still "scheduled") can be sorted out in the planner: for each one, or all
+  at once — learned ✓, no-show, move to a new date (goes into the new plan), cancel (not counted, frees its hours) or
+  leave as is. The preview shows the result before saving.
+- **Finished courses are not mixed with courses in progress**: the dashboard counts (active students, active
+  enrolments, low on hours), the Students list ("2 in progress · left 10 h", "🎓 1 finished" on its own line), the
+  progress report (default "Courses in progress"; "Finished courses only" or one course to choose) and the
+  parents' / learners' page (finished courses as one short line with their hours and a report link).
+
 ## 6.5 r24 — December 2026
 - **Fit the timetable — reduce or increase.** The fitted planner shows two choices, "Package 12 h" and "Keep every
   booked lesson — 33 h" (doubles counted once), plus − / + in step 4 for any other total; days, times, start date and
