@@ -65,6 +65,11 @@ def server_running():
     return 0
 
 
+def zip_version(zpath):
+    m = re.search(r"v(\d+)\.(\d+)r(\d+)\.zip$", zpath.name)
+    return f"{m.group(1)}.{m.group(2)} r{m.group(3)}" if m else ""
+
+
 def update_folder(target, zpath):
     """extract the release and copy program files into target — never server/data"""
     data = target / "server" / "data"
@@ -78,7 +83,9 @@ def update_folder(target, zpath):
             if any("/server/data/" in n for n in names):
                 raise SystemExit("The zip contains server/data — refusing to use it so your data stays safe.")
             z.extractall(tmp)
-        src = Path(tmp) / "deepdistrict-web"
+        # the release root is the folder that holds server/app.py — works whether the zip has one folder level or two
+        apps = sorted(Path(tmp).rglob("server/app.py"), key=lambda p: len(p.parts))
+        src = apps[0].parent.parent
         n = 0
         for f in src.rglob("*"):
             rel = f.relative_to(src)
@@ -135,7 +142,14 @@ def main():
         if ask(f"Update the program in that folder to {z.name}? (server/data is never touched)", True):
             n, checked = update_folder(target, z)
             ver = (target / "VERSION").read_text(encoding="utf-8").strip() if (target / "VERSION").exists() else "?"
+            want = zip_version(z)
+            if want and ver != want:
+                raise SystemExit(f"STOPPED: the program folder still says version {ver}, expected {want}. Your data was not touched — send this message for help.")
             print(f"✓ Program updated to {ver} ({n} files)" + (" · data checked: exactly as before" if checked else ""))
+            stray = target / "deepdistrict-web"
+            if (stray / "server" / "app.py").exists():
+                print(f"  Note: an extra program copy from an older kit is inside it: {stray}")
+                print("  It is not used. " + ("It holds its own data — keep it and ask for help." if (stray / "server" / "data").exists() else "You may delete that inner folder (it holds no data)."))
     else:
         print("(no deepdistrict-web-v*.zip next to this tool — program not updated)")
 

@@ -1017,7 +1017,7 @@
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("nav-more")) { try { localStorage.setItem("dd-nav-more", e.target.open ? "1" : "0"); } catch (x) {} } }, true);
   function shell() {
     root.innerHTML =
-      '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + "</small></span></a><nav>" +
+      '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
       navLinks(MAIN[A.me.role] || [], true) +
       (function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
@@ -1241,6 +1241,9 @@
     A.download("payments-" + A.today() + ".csv", A.csv(rows), "text/csv;charset=utf-8");
   }
 
+  /* the program version, read from this page's own script links (?v=6.5r28) — shown so anyone can see which version runs */
+  A.appVersion = (function () { var sc = document.querySelector('script[src*="js/app.js?v="]'); var m = sc && /v=([0-9.]+)r(\d+)/.exec(sc.getAttribute("src")); return m ? m[1] + " r" + m[2] : ""; })();
+
   /* ------------------------------------------------------------ sign-in / first-run setup */
   function authScreen(mode, msg) {
     var setup = mode === "setup", offline = mode === "offline";
@@ -1248,14 +1251,15 @@
       '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
       "<h1>" + (offline ? L("Start the DeepDistrict server", "กรุณาเปิดเซิร์ฟเวอร์ DeepDistrict") : setup ? L("Set up the back office", "ตั้งค่าระบบหลังบ้าน") : L("Sign in", "เข้าสู่ระบบ")) + "</h1>" +
       (offline ? '<p class="muted">' + L("The back office needs its server. On this computer run start.sh (Mac/Linux) or start.bat (Windows), then open", "ระบบหลังบ้านต้องใช้เซิร์ฟเวอร์ บนเครื่องนี้ให้รัน start.sh (Mac/Linux) หรือ start.bat (Windows) แล้วเปิด") + ' <a href="http://localhost:8000/admin/">http://localhost:8000/admin/</a></p><pre class="cmd">python3 server/app.py</pre><button class="btn btn--primary" type="button" data-retry>' + L("Try again", "ลองอีกครั้ง") + "</button>" :
-      (setup ? '<p class="muted">' + L("Create the first admin account.", "สร้างบัญชีผู้ดูแลระบบคนแรก") + '</p><label>' + L("Full name", "ชื่อ-นามสกุล") + '<input name="name" required autocomplete="name"></label>' :
+      (setup ? '<div class="alert">' + L("<b>This copy of DeepDistrict has no data yet.</b> If DeepDistrict is already in use, do NOT create an account here: close this window and start from the DeepDistrict icon on the Desktop or START-DeepDistrict.bat — your learners are in another folder.", "<b>โปรแกรมชุดนี้ยังไม่มีข้อมูล</b> ถ้าเคยใช้ DeepDistrict อยู่แล้ว อย่าสร้างบัญชีที่นี่ ให้ปิดหน้าต่างนี้ แล้วเปิดจากไอคอน DeepDistrict บนเดสก์ท็อป หรือ START-DeepDistrict.bat — ข้อมูลนักเรียนอยู่ในอีกโฟลเดอร์หนึ่ง") + "</div>" +
+        '<p class="muted">' + L("Create the first admin account.", "สร้างบัญชีผู้ดูแลระบบคนแรก") + '</p><label>' + L("Full name", "ชื่อ-นามสกุล") + '<input name="name" required autocomplete="name"></label>' :
         '<p class="muted">' + L("For staff, students and parents.", "สำหรับเจ้าหน้าที่ นักเรียน และผู้ปกครอง") + "</p>") +
       "<label>" + L("Email", "อีเมล") + '<input name="email" type="email" required autocomplete="username"></label>' +
       "<label>" + L("Password", "รหัสผ่าน") + '<input name="password" type="password" required minlength="' + (setup ? 8 : 1) + '" autocomplete="' + (setup ? "new-password" : "current-password") + '"></label>' +
       (setup ? '<label class="mf-check"><input type="checkbox" name="demo" checked> <span>' + L("Add demo data so I can try it", "เพิ่มข้อมูลตัวอย่างเพื่อทดลองใช้") + "</span></label>" : "") +
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
       (setup ? "" : '<p class="muted small">' + L("Forgot your password? Ask the DeepDistrict admin to set a new one.", "ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบ DeepDistrict เพื่อตั้งรหัสผ่านใหม่") + "</p>")) +
-      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></form></div>";
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });

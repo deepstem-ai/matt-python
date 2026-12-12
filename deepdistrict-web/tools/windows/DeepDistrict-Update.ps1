@@ -24,14 +24,42 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $Target) { $Target = Join-Path $Here "deepdistrict-web" }
+function Find-LiveFolder {
+  # the program folder that holds the REAL data: biggest databases first (a fresh, empty copy is tiny), then newest
+  $home2 = [Environment]::GetFolderPath('UserProfile')
+  $roots = @($Here, (Join-Path $home2 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Select-Object -Unique
+  $found = @()
+  foreach ($r in $roots) {
+    if (-not (Test-Path $r)) { continue }
+    Get-ChildItem -Path $r -Filter 'app.py' -Recurse -Depth 7 -File -ErrorAction SilentlyContinue | Where-Object { $_.Directory.Name -eq 'server' } | ForEach-Object {
+      $dir = $_.Directory.Parent.FullName
+      $db = Join-Path $dir 'server\data\deepdistrict.db'
+      if (Test-Path $db) {
+        $t = (Get-Item $db).LastWriteTime; $wal = $db + '-wal'
+        if ((Test-Path $wal) -and ((Get-Item $wal).LastWriteTime -gt $t)) { $t = (Get-Item $wal).LastWriteTime }
+        $found += [pscustomobject]@{ Dir = $dir; Size = (Get-Item $db).Length; Changed = $t }
+      }
+    }
+  }
+  $found = $found | Sort-Object Dir -Unique
+  if (-not $found) { return $null }
+  $max = ($found | Measure-Object Size -Maximum).Maximum
+  return ($found | Where-Object { $_.Size -ge ($max / 2) } | Sort-Object Changed -Descending | Select-Object -First 1).Dir
+}
+if (-not $Target) {
+  $Target = Find-LiveFolder
+  if (-not $Target) { $Target = Join-Path $Here "deepdistrict-web" }
+}
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 function Say($t, $c = "Gray") { Write-Host $t -ForegroundColor $c }
 function Stop-With($t) { Say ""; Say "STOPPED: $t" Red; Say "Nothing was changed." Yellow; Read-Host "Press Enter to close"; exit 1 }
 
 Say "DeepDistrict update" Cyan
-Say "Folder: $Target"
+Say "Program folder with your data: $Target" Yellow
+if (-not (Test-Path (Join-Path $Target "server\data\deepdistrict.db"))) { Say "(no data found in it - this will be a NEW, empty install)" Yellow }
+$ok = Read-Host "Update THIS folder? (Y/n)"
+if ($ok -ne "" -and $ok -notmatch "^[Yy]") { Stop-With "You chose not to update this folder." }
 
 # 1) files
 if (-not $Zip) { $z = Get-ChildItem -Path $Here -Filter "deepdistrict-web-v*.zip" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($z) { $Zip = $z.FullName } }
@@ -66,14 +94,17 @@ if (Test-Path $Data) {
 # 4) extract and copy program files - never server\data
 $Tmp = Join-Path $env:TEMP "dd-update-$Stamp"
 Expand-Archive -Path $Zip -DestinationPath $Tmp -Force
-$Src = Join-Path $Tmp "deepdistrict-web"
-if (-not (Test-Path (Join-Path $Src "server\app.py"))) { Stop-With "The zip does not look like a DeepDistrict release." }
+# the release root is the folder holding server\app.py (works with one folder level or two)
+$app = Get-ChildItem -Path $Tmp -Filter 'app.py' -Recurse -File | Where-Object { $_.Directory.Name -eq 'server' } | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+if (-not $app) { Stop-With "The zip does not look like a DeepDistrict release." }
+$Src = $app.Directory.Parent.FullName
 if (Test-Path (Join-Path $Src "server\data")) { Stop-With "The zip contains server\data - refusing to use it so your data stays safe." }
 New-Item -ItemType Directory -Force -Path $Target | Out-Null
 robocopy $Src $Target /E /XD (Join-Path $Src "server\data") $Data /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Stop-With "Copying the program files failed (robocopy code $LASTEXITCODE)." }
 if ($Tmp.StartsWith($env:TEMP) -and (Split-Path -Leaf $Tmp).StartsWith("dd-update-")) { Remove-Item -Recurse -Force $Tmp }
 $ver = (Get-Content (Join-Path $Target "VERSION") -ErrorAction SilentlyContinue | Select-Object -First 1)
+if ($Zip -match 'v(\d+)\.(\d+)r(\d+)\.zip$') { $want = "$($Matches[1]).$($Matches[2]) r$($Matches[3])"; if ($ver -ne $want) { Say "STOPPED: the folder still says version $ver, expected $want. Your data was not touched." Red; Read-Host "Press Enter to close"; exit 1 } }
 Say "Program files updated to version $ver" Green
 
 # 5) the database must be exactly the same

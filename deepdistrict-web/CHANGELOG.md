@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r28 — December 2026 (fixes the update itself)
+- **Updates from r21 to r27 never reached the computer**: their release zips had one folder level too many
+  (deepdistrict-web/deepdistrict-web/…), so the update tools stopped or copied the program into a sub-folder and the
+  program stayed on r20. The zip is built correctly again, and the tools now accept either layout.
+- **Fix-All / Update / START pick the right folder**: copies with real learners (the biggest database) come first, so
+  a fresh, empty copy is never taken for the real data; Update asks "Update THIS folder?" and shows its path.
+- **The tools check the result**: if the program folder does not show the new version afterwards they stop with a
+  clear message (data untouched). A stray inner copy from an older kit is pointed out.
+- **Version shown** in the back office (sidebar and sign-in page), e.g. "v6.5 r28".
+- **The first-run "create admin" screen warns** that this copy has no data and tells you to start from the
+  DeepDistrict icon instead — that screen is why no admin sign-in appeared.
+- Contains everything from r21–r27 (simpler back office, timetable fixing with − / +, finished courses apart,
+  website redesign).
+
 ## 6.5 r27 — December 2026 (everything since r25 in one update)
 - Includes all of 6.5 r26 (simpler back office).
 - **Website, more professional and calmer**: tidier type and spacing, thin-bordered cards, solid buttons, quiet
