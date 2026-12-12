@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r24 — December 2026
+- **Fit the timetable — reduce or increase.** The fitted planner shows two choices, "Package 12 h" and "Keep every
+  booked lesson — 33 h" (doubles counted once), plus − / + in step 4 for any other total; days, times, start date and
+  no-class days can still be changed and the new timetable updates at once. Saving a different total changes the
+  package (fee optional) and the reason says "Total hours 12 → 14".
+- **Fit all**: each course has a tick (leave it out), − / + total hours (changes the package), the change preview
+  updates as you go, and 🗓 opens that course's planner to change days and times.
+
 ## 6.5 r23 — December 2026
 - **Timetable ≠ package, fixed in one press.** When the lessons of a course add up to more (or less) than the package
   hours, or a lesson was entered twice on the same date and time, the course page and the learner page show a plain

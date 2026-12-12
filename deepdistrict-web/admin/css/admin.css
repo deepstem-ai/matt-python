@@ -1034,3 +1034,10 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .tab--warn { color: color-mix(in srgb, var(--amber) 75%, var(--text)); }
 .pl-fit { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--green, #16a34a) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--green, #16a34a) 40%, transparent); font-size: 0.9rem; }
 .cc-body .tbl { margin-top: 8px; font-size: 0.85rem; }
+.pl-fit p { margin: 0 0 6px; }
+.pl-fit__opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fit-tbl .fit-h { white-space: nowrap; }
+.fit-tbl .fit-h input { width: 64px; margin: 0 4px; padding: 3px 6px; text-align: center; }
+.fit-tbl .fit-h small { display: block; }
+.fit-tbl tr.is-off td:not(:first-child) { opacity: 0.4; text-decoration: line-through; }
+.confirm-card:has(.fit-tbl) .modal__box { width: min(780px, 96vw); max-width: 780px; }

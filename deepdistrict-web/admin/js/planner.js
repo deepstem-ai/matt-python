@@ -131,27 +131,67 @@
   A.fitPlanFor = function (e) {
     var all = A.sessionsOf(e.id).slice().sort(sortL), today = A.today(), S = startState(e, all, today, true);
     if (!Object.keys(S.days).length) return null;
-    return { e: e, S: S, p: computePlan(e, S, all, today), started: all.some(A.counts) };
+    return { e: e, S: S, all: all, today: today, p: computePlan(e, S, all, today), started: all.some(A.counts) };
   };
-  /* fit many courses at once — one summary, one confirmation, one save */
+  /* hours the course would have if every booked lesson stays (doubles counted once) */
+  function keepAllHours(all) {
+    var seen = {}, h = 0;
+    all.forEach(function (s) {
+      if (s.status === "cancelled" || s.status === "rescheduled") return;
+      if (s.status === "scheduled") { var k = s.date + "|" + (s.start || ""); if (seen[k]) return; seen[k] = 1; }
+      h += +s.hours || 0;
+    });
+    return r2(h);
+  }
+  function changeText(p) {
+    var t = [p.removed - p.dups ? "−" + (p.removed - p.dups) + L(" removed", " นำออก") : "", p.dups ? "−" + p.dups + L(" double", " คาบซ้ำ") : "", p.added ? "+" + p.added + L(" added", " เพิ่ม") : "", p.moved ? p.moved + L(" new date", " เปลี่ยนวัน") : ""].filter(Boolean).join(" · ");
+    return t || L("no lesson changes", "คาบไม่เปลี่ยน");
+  }
+  /* fit many courses at once — one summary (each course: on/off, total hours − / +), one confirmation, one save */
   A.fitAll = function (list) {
     var plans = list.map(A.fitPlanFor).filter(function (x) { return x && x.p.rows.some(function (r) { return r.k !== "same"; }); });
     if (!plans.length) return A.toast(L("Nothing to fit — every timetable already matches its package.", "ไม่มีอะไรต้องปรับ — ตารางทุกคอร์สตรงกับแพ็กเกจแล้ว"));
-    var body = '<p>' + L("Each timetable below is changed so the lessons add up to the package hours. Lessons already learned never change; removed lessons are archived (restorable).", "ตารางด้านล่างจะถูกปรับให้ชั่วโมงรวมตรงกับแพ็กเกจ คาบที่เรียนแล้วไม่เปลี่ยน คาบที่นำออกจะถูกเก็บถาวร (กู้คืนได้)") + '</p><table class="tbl tbl--compact"><thead><tr><th>' + L("Course", "คอร์ส") + "</th><th>" + L("Package", "แพ็กเกจ") + "</th><th>" + L("Change", "การเปลี่ยนแปลง") + "</th></tr></thead><tbody>" +
-      plans.map(function (x) { var p = x.p;
-        return "<tr><td>" + esc(A.enrolmentLabel(x.e)) + "</td><td>" + A.num(x.e.hours) + L(" h", " ชม.") + "</td><td>" +
-          [p.removed - p.dups ? "−" + (p.removed - p.dups) + L(" removed", " นำออก") : "", p.dups ? "−" + p.dups + L(" double", " คาบซ้ำ") : "", p.added ? "+" + p.added + L(" added", " เพิ่ม") : "", p.moved ? p.moved + L(" new date", " เปลี่ยนวัน") : ""].filter(Boolean).join(" · ") + "</td></tr>"; }).join("") + "</tbody></table>";
-    A.confirmCard(L("Fit " + plans.length + " timetable(s) to their packages?", "ปรับตาราง " + plans.length + " คอร์สให้ตรงกับแพ็กเกจ?"), body, L("Fit them", "ปรับเลย"), L("Cancel", "ยกเลิก")).then(function (yes) {
-      if (!yes) return;
+    plans.forEach(function (x) { x.on = true; });
+    var body = '<p>' + L("Each timetable is changed so the lessons add up to the total hours. Lessons already learned never change; removed lessons are archived (restorable). Change a total with − / + (it also changes the package), untick a course to leave it, or press 🗓 to change its days and times.", "ตารางจะถูกปรับให้ชั่วโมงรวมตรงกับจำนวนชั่วโมงทั้งหมด คาบที่เรียนแล้วไม่เปลี่ยน คาบที่นำออกเก็บถาวร (กู้คืนได้) ปรับชั่วโมงด้วย − / + (เปลี่ยนแพ็กเกจด้วย) เอาเครื่องหมายออกเพื่อข้ามคอร์สนั้น หรือกด 🗓 เพื่อเปลี่ยนวันและเวลา") +
+      '</p><table class="tbl tbl--compact fit-tbl"><thead><tr><th></th><th>' + L("Course", "คอร์ส") + "</th><th>" + L("Booked", "นัดไว้") + "</th><th>" + L("Total hours", "ชั่วโมงทั้งหมด") + "</th><th>" + L("Change", "การเปลี่ยนแปลง") + "</th><th></th></tr></thead><tbody>" +
+      plans.map(function (x, i) { var f = A.fitIssue(x.e) || {}, step = +(x.S.days[Object.keys(x.S.days)[0]] || {}).hours || 1;
+        return '<tr data-fr="' + i + '"><td><input type="checkbox" data-fi="' + i + '" checked aria-label="include"></td><td>' + esc(A.enrolmentLabel(x.e)) + "</td><td>" + A.num(f.booked) + L(" h", " ชม.") + "</td>" +
+          '<td class="fit-h"><button type="button" class="btn btn--xs" data-fs="' + i + '" data-d="-' + step + '">−</button><input type="number" min="0" step="0.5" data-fh="' + i + '" value="' + x.S.total + '"><button type="button" class="btn btn--xs" data-fs="' + i + '" data-d="' + step + '">+</button>' +
+          '<small class="muted" data-fpk="' + i + '"></small></td><td data-fc="' + i + '">' + changeText(x.p) + '</td><td><button type="button" class="btn btn--xs btn--ghost" data-fo="' + i + '" title="' + esc(L("Days, times, start date…", "วัน เวลา วันเริ่ม…")) + '">🗓</button></td></tr>'; }).join("") + "</tbody></table>";
+    function recalc(i, v) {
+      var x = plans[i]; x.S.total = Math.max(0, r2(v)); x.p = computePlan(x.e, x.S, x.all, x.today);
+      var row = document.querySelector('dialog.confirm-card [data-fr="' + i + '"]'); if (!row) return;
+      row.querySelector("[data-fh]").value = x.S.total;
+      row.querySelector("[data-fc]").textContent = changeText(x.p);
+      row.querySelector("[data-fpk]").textContent = r2(x.S.total) !== r2(x.e.hours) ? L(" package " + A.num(x.e.hours) + " → " + A.num(x.S.total), " แพ็กเกจ " + A.num(x.e.hours) + " → " + A.num(x.S.total)) : "";
+    }
+    function onClick(ev) {
+      var t = ev.target, b = t.closest && t.closest("dialog.confirm-card [data-fs]");
+      if (b) { var i = +b.getAttribute("data-fs"); return recalc(i, plans[i].S.total + +b.getAttribute("data-d")); }
+      var o = t.closest && t.closest("dialog.confirm-card [data-fo]");
+      if (o) { var x = plans[+o.getAttribute("data-fo")], back = document.querySelector("dialog.confirm-card [data-cc=back]"); if (back) back.click(); A.planTimetable(x.e, { fit: true, total: x.S.total }); }
+    }
+    function onChange(ev) {
+      var t = ev.target;
+      if (t.matches && t.matches("dialog.confirm-card [data-fh]")) recalc(+t.getAttribute("data-fh"), t.value);
+      if (t.matches && t.matches("dialog.confirm-card [data-fi]")) { var x = plans[+t.getAttribute("data-fi")]; x.on = t.checked; t.closest("tr").classList.toggle("is-off", !t.checked); }
+    }
+    document.addEventListener("click", onClick, true); document.addEventListener("change", onChange, true);
+    A.confirmCard(L("Fit " + plans.length + " timetable(s)?", "ปรับตาราง " + plans.length + " คอร์ส?"), body, L("Fit them", "ปรับเลย"), L("Cancel", "ยกเลิก")).then(function (yes) {
+      document.removeEventListener("click", onClick, true); document.removeEventListener("change", onChange, true);
+      var go = plans.filter(function (x) { return x.on; });
+      if (!yes || !go.length) return;
       var cands = [], ignore = [];
-      plans.forEach(function (x) { cands = cands.concat(candsOf(x.e, x.p)); ignore = ignore.concat(x.p.coming.map(function (s) { return s.id; })); });
+      go.forEach(function (x) { cands = cands.concat(candsOf(x.e, x.p)); ignore = ignore.concat(x.p.coming.map(function (s) { return s.id; })); });
       A.clashOK(cands, ignore).then(function (ok) {
         if (!ok) return;
-        plans.forEach(function (x) {
-          applyPlan(x.e, x.p, { started: x.started, reason: x.S.reason });
-          A.logAct("Fitted the timetable of " + A.enrolmentLabel(x.e) + " to " + x.e.hours + " h: " + x.p.moved + " new date, " + x.p.added + " added, " + x.p.removed + " removed (" + x.p.dups + " double)");
+        go.forEach(function (x) {
+          var was = x.e.hours, reason = r2(x.S.total) !== r2(was) ? L("Total hours " + A.num(was) + " → " + A.num(x.S.total) + " — timetable fitted", "ชั่วโมงรวม " + A.num(was) + " → " + A.num(x.S.total) + " — ปรับตารางให้ตรง") : x.S.reason;
+          applyPlan(x.e, x.p, { started: x.started, reason: reason });
+          if (r2(x.S.total) !== r2(was)) x.e.hours = r2(x.S.total);
+          A.logAct("Fitted the timetable of " + A.enrolmentLabel(x.e) + " to " + x.e.hours + " h" + (was !== x.e.hours ? " (package " + was + " → " + x.e.hours + ")" : "") + ": " + x.p.moved + " new date, " + x.p.added + " added, " + x.p.removed + " removed (" + x.p.dups + " double)");
         });
-        A.save().then(function (saved) { if (saved) { A.toast(L(plans.length + " timetable(s) fitted", "ปรับตารางแล้ว " + plans.length + " คอร์ส")); A.route(); } });
+        A.save().then(function (saved) { if (saved) { A.toast(L(go.length + " timetable(s) fitted", "ปรับตารางแล้ว " + go.length + " คอร์ส")); A.route(); } });
       });
     });
   };
@@ -165,7 +205,9 @@
     var taught = all.filter(A.counts), started = taught.length > 0;
     var futureSched = all.filter(function (s) { return s.status === "scheduled" && s.date >= today; });
     var lastTaught = taught.length ? taught[taught.length - 1].date : "";
-    var S = startState(e, all, today, opts.fit);
+    var S = startState(e, all, today, opts.fit), keepH = keepAllHours(all);
+    if (opts.total != null) S.total = r2(opts.total);
+    var fitReason0 = S.reason;
 
     function plan() {
       var p = computePlan(e, S, all, today);
@@ -177,7 +219,7 @@
 
     var dlg = document.createElement("dialog"); dlg.className = "modal tt-modal pl-modal";
     dlg.innerHTML = '<div class="modal__box"><header><h2>🗓 ' + L("Timetable", "ตารางเรียน") + ' <small class="muted">' + esc(A.enrolmentLabel(e)) + '</small></h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
-      '<div class="tt-body">' + (opts.fit ? '<p class="pl-fit">✓ ' + L("Fitted to the package of " + A.num(e.hours) + " h — check the new timetable on the right and press Save.", "ปรับให้ตรงกับแพ็กเกจ " + A.num(e.hours) + " ชม. แล้ว — ตรวจตารางใหม่ทางขวา แล้วกดบันทึก") + "</p>" : "") + '<div class="pl-strip" data-strip></div><div class="pl-grid"><div class="pl-left" data-left></div><div class="pl-right" data-right></div></div></div>' +
+      '<div class="tt-body">' + (opts.fit ? '<div class="pl-fit" data-fitbox></div>' : "") + '<div class="pl-strip" data-strip></div><div class="pl-grid"><div class="pl-left" data-left></div><div class="pl-right" data-right></div></div></div>' +
       '<footer><button type="button" class="btn btn--ghost" data-single>✏️ ' + L("Edit single lessons instead", "แก้ไขทีละคาบแทน") + '</button><span class="spacer"></span>' +
       '<button type="button" class="btn" data-x>' + L("Cancel", "ยกเลิก") + '</button><button type="button" class="btn btn--primary" data-save></button></footer></div>';
     document.body.appendChild(dlg);
@@ -189,6 +231,13 @@
         '<div><span>' + L("Learned", "เรียนแล้ว") + "</span><b>" + taught.length + L(" lessons", " คาบ") + " · " + A.num(tH) + L(" h", " ชม.") + "</b><small>" + L("never change", "ไม่ถูกเปลี่ยน") + "</small></div>" +
         '<div><span>' + L("Booked", "นัดไว้") + "</span><b>" + all.filter(function (s) { return s.status === "scheduled"; }).length + L(" lessons", " คาบ") + " · " + A.num(cH) + L(" h", " ชม.") + "</b><small>" + L("can be re-planned", "วางแผนใหม่ได้") + "</small></div>" +
         '<div><span>' + L("Package", "แพ็กเกจ") + "</span><b>" + A.num(e.hours) + L(" h", " ชม.") + "</b><small>" + (A.isAdmin() && +e.fee ? A.money(e.fee) : "&nbsp;") + "</small></div>";
+    }
+    function drawFit() {
+      var box = dlg.querySelector("[data-fitbox]"); if (!box) return;
+      var chip = function (h, label) { return '<button type="button" class="btn btn--xs' + (r2(S.total) === r2(h) ? " btn--primary" : "") + '" data-tot="' + h + '">' + label + "</button>"; };
+      box.innerHTML = "<p>✓ " + L("The timetable is fitted to <b>" + A.num(S.total) + " h</b>. Want a different total? Pick one or use − / + in step 4. Days, times, start date and no-class days can be changed on the left — the right side updates at once.", "ปรับตารางให้เป็น <b>" + A.num(S.total) + " ชม.</b> แล้ว ต้องการจำนวนอื่น เลือกด้านล่างหรือกด − / + ในข้อ 4 เปลี่ยนวัน เวลา วันเริ่ม และวันที่ไม่มีเรียนได้ทางซ้าย ทางขวาเปลี่ยนตามทันที") + "</p>" +
+        '<div class="pl-fit__opts">' + chip(r2(e.hours), L("Package " + A.num(e.hours) + " h", "ตามแพ็กเกจ " + A.num(e.hours) + " ชม.")) +
+        (r2(keepH) !== r2(e.hours) ? chip(keepH, L("Keep every booked lesson — " + A.num(keepH) + " h", "เก็บทุกคาบที่นัดไว้ — " + A.num(keepH) + " ชม.")) : "") + "</div>";
     }
     function drawLeft() {
       var per = perStep(), p = plan(), rate = +e.rate || 0, newFee = Math.max(0, r2(S.total * rate - (+e.discount || 0)));
@@ -231,7 +280,7 @@
       btn.disabled = !p.changed || !Object.keys(S.days).length;
       btn.textContent = L("Save new timetable", "บันทึกตารางเรียนใหม่");
     }
-    function redraw(left) { if (left) drawLeft(); drawRight(); }
+    function redraw(left) { if (left) { drawLeft(); drawFit(); } drawRight(); }
 
     dlg.addEventListener("click", function (ev) {
       var t = ev.target;
@@ -242,6 +291,7 @@
       if (t.closest("[data-offadd]")) { var v = dlg.querySelector("[data-offdate]").value; if (v && S.skip.indexOf(v) === -1) S.skip.push(v); return redraw(true); }
       var od = t.closest("[data-offdel]"); if (od) { S.skip = S.skip.filter(function (x) { return x !== od.getAttribute("data-offdel"); }); return redraw(true); }
       var hs = t.closest("[data-hstep]"); if (hs) { S.total = Math.max(0, r2(S.total + +hs.getAttribute("data-hstep"))); return redraw(true); }
+      var tt = t.closest("[data-tot]"); if (tt) { S.total = r2(tt.getAttribute("data-tot")); if (r2(S.total) === r2(e.hours)) S.fee = false; return redraw(true); }
       if (t.closest("[data-hreset]")) { S.total = r2(e.hours); S.fee = false; return redraw(true); }
       if (t.closest("[data-save]")) save();
     });
@@ -258,6 +308,7 @@
 
     function save() {
       var p = plan(), reason = String(S.reason || "").trim();
+      if (opts.fit && reason === fitReason0 && r2(S.total) !== r2(e.hours)) reason = L("Total hours " + A.num(e.hours) + " → " + A.num(S.total) + " — timetable fitted", "ชั่วโมงรวม " + A.num(e.hours) + " → " + A.num(S.total) + " — ปรับตารางให้ตรง");
       if (started && (p.moved || p.removed) && !reason) { A.toast(L("Please give the reason (step 5) — it is shown on the moved lessons.", "กรุณาระบุเหตุผล (ข้อ 5) — จะแสดงที่คาบที่เลื่อน"), "err"); var ri = dlg.querySelector("[name=reason]"); if (ri) ri.focus(); return; }
       A.clashOK(candsOf(e, p), p.coming.map(function (s) { return s.id; })).then(function (ok) {
         if (!ok) return;
@@ -272,7 +323,7 @@
         A.save().then(function (saved) { if (saved) { close(); A.toast(L("New timetable saved", "บันทึกตารางเรียนใหม่แล้ว")); A.route(); } });
       });
     }
-    drawStrip(); drawLeft(); drawRight();
+    drawStrip(); drawLeft(); drawFit(); drawRight();
     dlg.showModal();
   };
 })();
