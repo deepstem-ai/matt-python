@@ -448,6 +448,7 @@
       '<div class="tlc2__bar"><div class="hbar"><i class="hbar__done" style="width:' + x.pct + '%"></i></div>' +
       '<p>' + (x.projected ? L("learned by then (incl. booked) · ", "จะเรียนแล้วถึงวันนั้น (รวมที่นัด) · ") : L("learned · ", "เรียนแล้ว · ")) + "<b>" + A.num(x.left) + h + "</b> " + L("left", "คงเหลือ") +
         " · " + L("ends ", "จบ ") + "<b>" + esc(endD) + "</b>" + (x.unbooked > 0.001 ? ' · <span class="warn">' + L(A.num(x.unbooked) + " h not booked", "ยังไม่ได้นัด " + A.num(x.unbooked) + " ชม.") + "</span>" : "") + "</p></div></div>" +
+      (A.courseControls ? A.courseControls(e) : "") +
       (pts.length ? A.lessonSteps(pts, { today: asOf }) : '<p class="muted">' + L("No lessons yet.", "ยังไม่มีคาบเรียน") + "</p>") +
       '<div class="btnrow tlc2__act"><button class="btn btn--sm" data-act="doc-schedule" data-enr="' + esc(e.id) + '" data-asof="' + esc(asOf) + '">' + L("Schedule PDF as of this date", "PDF ตารางเรียน ณ วันที่นี้") + "</button></div></section>";
   };

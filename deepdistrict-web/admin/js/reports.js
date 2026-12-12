@@ -42,7 +42,7 @@
       '<dl class="rp-meta"><div><dt>' + L("Learner", "ผู้เรียน") + "</dt><dd>" + esc(m.stu.name) + (m.stu.nick ? " (" + esc(m.stu.nick) + ")" : "") + "</dd></div>" +
       (m.stu.school || m.stu.grade ? "<div><dt>" + L("School / grade", "โรงเรียน / ชั้น") + "</dt><dd>" + esc([m.stu.school, m.stu.grade].filter(Boolean).join(" · ")) + "</dd></div>" : "") +
       (m.guardian ? "<div><dt>" + L("Parent / guardian", "ผู้ปกครอง") + "</dt><dd>" + esc(m.guardian.name) + "</dd></div>" : "") +
-      "<div><dt>" + L("Period", "ช่วงเวลา") + "</dt><dd>" + esc(period) + "</dd></div><div><dt>" + L("Issued", "วันที่ออกรายงาน") + "</dt><dd>" + esc(A.fmtDate(m.issued)) + "</dd></div></dl>";
+      "<div><dt>" + L("Period", "ช่วงเวลา") + "</dt><dd>" + esc(period) + "</dd></div><div><dt>" + L("Issued", "วันที่ออกรายงาน") + "</dt><dd>" + esc(A.fmtDateEn(m.issued)) + "</dd></div></dl>";
     if (!m.enrs.length) h += '<p class="rp-empty">' + L("No enrolments for this learner yet.", "ผู้เรียนยังไม่มีการลงทะเบียน") + "</p>";
     m.enrs.forEach(function (x) {
       var e = x.e, st = x.st;

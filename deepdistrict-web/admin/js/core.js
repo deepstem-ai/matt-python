@@ -37,6 +37,7 @@
     if (!s) return "–";
     return A.parse(s).toLocaleDateString(A.lang === "th" ? "th-TH" : "en-GB", opts || { day: "numeric", month: "short", year: "numeric" });
   };
+  A.fmtDateEn = function (s) { return s ? A.parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"; };   // dates beside the logo, signature and seal: always English
   A.num = function (n, d) { return (Math.round((+n || 0) * 100) / 100).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { maximumFractionDigits: d == null ? 2 : d }); };
   A.money = function (n) { return A.num(n, 2) + " " + (A.db && A.db.org.currency || "THB"); };
   A.hrs = function (n) { return A.num(n, 2) + " " + A.L("h", "ชม."); };
