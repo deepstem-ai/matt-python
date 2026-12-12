@@ -9,20 +9,29 @@
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$;
   var LOGO = "../assets/images/brand/logo-horizontal.png", MARK = "../assets/images/brand/logo-mark.png";
 
-  // the stamp is an inline SVG; exporters cannot load files referenced inside SVG, so embed the mark
-  if (location.protocol !== "file:" && window.fetch) fetch(MARK).then(function (r) { return r.blob(); }).then(function (b) {
-    var fr = new FileReader(); fr.onload = function () { A._markData = fr.result; }; fr.readAsDataURL(b);
-  }).catch(function () {});
-
-  /* ------------------------------------------------------------ stamp & header */
+  /* ------------------------------------------------------------ stamp & header
+     The seal is drawn entirely in vector (the D mark included), in one ink colour, so it stays sharp on screen, in PDF,
+     PNG and print. A.markSVG(cls) gives the same mark in full colour for headers and signatures. */
+  var MARK_D = "M84,10 H298 C392,10 446,64 446,140 C446,216 392,270 298,270 H54 L186,166 V210 H298 C337,210 358,182 358,140 C358,98 337,70 298,70 H132 Z", MARK_SW = "M10,258 C70,190 300,58 592,2 C330,60 128,170 50,268 C40,280 18,276 10,258 Z";
+  A.markMono = function (x, y, w) {
+    var k = w / 600;
+    return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="' + MARK_SW + '" fill="none" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>' +
+      '<path d="' + MARK_D + '" fill="currentColor"/><path d="' + MARK_SW + '" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><path d="' + MARK_SW + '" fill="currentColor"/></g>';
+  };
   A.stampHTML = function (date) {
-    var o = A.db.org, name = (o.name || "DeepDistrict.si").toUpperCase();
-    return '<div class="stamp" aria-label="Official stamp"><svg viewBox="0 0 200 200" width="132" height="132">' +
-      '<defs><path id="st-top" d="M 30 100 A 70 70 0 0 1 170 100"/><path id="st-bot" d="M 32 112 A 70 70 0 0 0 168 112"/></defs>' +
-      '<circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
-      '<text font-size="15" font-weight="700" letter-spacing="2.4" fill="currentColor"><textPath href="#st-top" startOffset="50%" text-anchor="middle">' + esc(name.slice(0, 26)) + "</textPath></text>" +
-      '<text font-size="12" font-weight="600" letter-spacing="1.6" fill="currentColor"><textPath href="#st-bot" startOffset="50%" text-anchor="middle">OFFICIAL · ' + esc(A.fmtDate(date || A.today(), { day: "2-digit", month: "short", year: "numeric" })) + "</textPath></text>" +
-      '<image href="' + (A._markData || MARK) + '" x="62" y="58" width="76" height="76" preserveAspectRatio="xMidYMid meet"/></svg></div>';
+    var o = A.db.org, name = (o.name || "DeepDistrict.si").toUpperCase().slice(0, 24);
+    var when = A.parse(date || A.today()).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+    return '<div class="stamp" aria-label="Official seal"><svg viewBox="0 0 220 220" width="138" height="138" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs><path id="st-top" d="M 34 110 A 76 76 0 0 1 186 110"/><path id="st-bot" d="M 26 110 A 84 84 0 0 0 194 110"/></defs>' +
+      '<g fill="none" stroke="currentColor"><circle cx="110" cy="110" r="105" stroke-width="5"/><circle cx="110" cy="110" r="97.5" stroke-width="1.3"/>' +
+      '<circle cx="110" cy="110" r="64" stroke-width="1.8"/><circle cx="110" cy="110" r="59.5" stroke-width=".8"/>' +
+      '<circle cx="110" cy="110" r="91" stroke-width="2.6" stroke-dasharray=".1 6.2" stroke-linecap="round"/></g>' +
+      '<text font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="800" letter-spacing="3" fill="currentColor"><textPath href="#st-top" startOffset="50%" text-anchor="middle">' + esc(name) + "</textPath></text>" +
+      '<text font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.2" fill="currentColor"><textPath href="#st-bot" startOffset="50%" text-anchor="middle">' + "OFFICIAL SEAL" + " · " + esc(when) + "</textPath></text>" +
+      '<text x="27" y="115" font-size="13" fill="currentColor" text-anchor="middle">★</text><text x="193" y="115" font-size="13" fill="currentColor" text-anchor="middle">★</text>' +
+      A.markMono(58, 68, 104) +
+      '<path d="M 76 128 H 144" stroke="currentColor" stroke-width="1"/><text x="110" y="140" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" letter-spacing=".8" fill="currentColor" text-anchor="middle">BANGKOK · THAILAND</text>' +
+      "</svg></div>";
   };
   function head(title, sub, no, date) {
     var o = A.db.org;
@@ -32,7 +41,8 @@
       (sub ? '<p class="rp-sub">' + sub + "</p>" : "");
   }
   function foot(date, signLabel) {
-    return '<footer class="doc-sign"><div class="doc-sign__line"><span></span>' + esc(signLabel || L("Authorised by", "ผู้มีอำนาจลงนาม")) + "<br>" + esc(A.db.org.name) + "</div>" + A.stampHTML(date) + "</footer>" +
+    return '<footer class="doc-sign"><div class="doc-sign__line"><span></span>' + esc(signLabel || L("Authorised by", "ผู้มีอำนาจลงนาม")) + "<br><b>" + esc(A.db.org.name) + "</b><br>" + L("Date ", "วันที่ ") + esc(A.fmtDate(date || A.today())) + "</div>" +
+      '<div class="doc-sign__seal">' + A.stampHTML(date) + "</div></footer>" +
       '<p class="rp-foot">' + esc(A.db.org.name) + " · " + esc(A.db.org.email || "") + " · " + L("Generated by the DeepDistrict back office", "ออกโดยระบบหลังบ้าน DeepDistrict") + "</p>";
   }
   A.docHead = head; A.docFoot = foot;
@@ -142,13 +152,21 @@
       var pdf = new window.jspdf.jsPDF({ orientation: wide ? "landscape" : "portrait", unit: "mm", format: "a4" });
       var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 10;
       var iw = pw - m * 2, scale = iw / c.width, pageH = Math.floor((ph - m * 2) / scale);
-      for (var y = 0, page = 0; y < c.height; y += pageH, page++) {
-        var h = Math.min(pageH, c.height - y), part = document.createElement("canvas");
+      // break pages between rows / blocks, never through a line of text
+      var k = c.width / Math.max(1, el.getBoundingClientRect().width), top0 = el.getBoundingClientRect().top;
+      var cuts = A.$$("tr, section, .doc-sign, .rp-foot, p, li, dl > div, .s2-two, .s2-stats", el).map(function (n) { return Math.round((n.getBoundingClientRect().bottom - top0) * k); })
+        .filter(function (v) { return v > 0 && v < c.height; }).sort(function (a, b) { return a - b; });
+      for (var y = 0, page = 0, h; y < c.height; y += h, page++) {
+        h = Math.min(pageH, c.height - y);
+        if (y + h < c.height) { var best = cuts.filter(function (v) { return v > y + pageH * 0.6 && v <= y + pageH; }).pop(); if (best) h = best - y; }
+        var part = document.createElement("canvas");
         part.width = c.width; part.height = h;
         part.getContext("2d").drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
         if (page) pdf.addPage();
         pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", m, m, iw, h * scale);
       }
+      var n = pdf.internal.getNumberOfPages();
+      if (n > 1) for (var i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(7.5); pdf.setTextColor(120); pdf.text("DeepDistrict.si  ·  " + i + " / " + n, pw - m, ph - 4, { align: "right" }); }
       return pdf.output("blob");
     });
   };

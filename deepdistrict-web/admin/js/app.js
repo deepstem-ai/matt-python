@@ -45,6 +45,7 @@
     ["marking", "Writing marking", "ตรวจ Writing", "staff", "marking"],
     ["docs", "PDF documents", "เอกสาร PDF", "staff", "pdf"],
     ["enrolments", "Enrolments", "การลงทะเบียน", "staff", "enrol"],
+    ["history", "Completed courses", "คอร์สที่จบแล้ว", "staff", "reports"],
     ["sessions", "Lessons log", "บันทึกการสอน", "staff"],
     ["people", "Students & parents", "นักเรียนและผู้ปกครอง", "staff"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
@@ -56,6 +57,7 @@
     ["search", "Search", "ค้นหา", "staff"],
     ["reports", "Reports & export", "รายงานและส่งออก", "all"],
     ["data", "Data: remove & restore", "จัดการข้อมูล (ลบ / กู้คืน)", "admin", "settings"],
+    ["rawdata", "Raw data & backups", "ข้อมูลดิบและการสำรอง", "admin", "settings"],
     ["settings", "Settings", "ตั้งค่า", "all"]
   ];
 
@@ -593,7 +595,8 @@
           '<div class="btnrow">' + (A.canEditEnrolment(e) ? '<button class="btn btn--sm btn--primary" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew", "ต่อคอร์ส") + "</button>" : "") +
           (A.isAdmin() && e.renewOf ? '<button class="btn btn--sm" data-act="doc-paynotice" data-enr="' + e.id + '">💳 ' + L("Payment notice", "แจ้งชำระค่าเรียน") + "</button>" : "") +
           '<button class="btn btn--sm" data-act="doc-schedule" data-enr="' + e.id + '">' + L("Schedule report · PDF / image / text", "ใบรายงานวันเวลาเรียน · PDF / รูปภาพ / ข้อความ") + "</button>" +
-          (A.canEditEnrolment(e) ? '<button class="btn btn--sm" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
+          (A.canEditEnrolment(e) ? '<button class="btn btn--sm" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Edit timetable", "แก้ไขตารางเรียน") + "</button>" +
+            '<button class="btn btn--sm" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
           (A.isAdmin() ? '<button class="btn btn--sm btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></header>" +
           '<p class="muted">' + esc(L("Teacher: ", "ครู: ") + A.userName(e.teacherId)) + (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + (e.goal ? " · " + esc(e.goal) : "") + "</p>" +
           A.timelineCard(e).replace('<section class="box tlc"', '<section class="tlc tlc--inner"') +
@@ -680,7 +683,7 @@
 
   P.enrolments = function (q) {
     var status = q.get("status") || "active", term = (q.get("q") || "").toLowerCase();
-    var list = A.visibleEnrolments().filter(function (e) { return (status === "all" || e.status === status) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
+    var list = A.visibleEnrolments().filter(function (e) { return (status === "all" || e.status === status) && !(status === "active" && A.isFinished(e)) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
       .sort(function (a, b) { return (b.start || "").localeCompare(a.start || ""); });
     var tabs = ["active", "paused", "completed", "cancelled", "all"].map(function (s) {
       return '<a class="tab' + (s === status ? " is-on" : "") + '" href="#/enrolments?status=' + s + '">' + (s === "all" ? L("All", "ทั้งหมด") : A.enrStatusName(s)) + " <span>" + A.visibleEnrolments().filter(function (e) { return s === "all" || e.status === s; }).length + "</span></a>";
@@ -697,9 +700,53 @@
         A.isAdmin() ? '<button class="btn btn--xs btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '" title="' + esc(L("Remove this enrolment", "นำการลงทะเบียนนี้ออก")) + '">🗑</button>' : ""
       ] };
     });
-    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
+    var fin = A.visibleEnrolments().filter(function (e) { return e.status === "active" && A.isFinished(e); }).length;
+    var html = (status === "active" && fin ? '<p class="hist-note">🎓 ' + L(fin + " course(s) have taught every lesson and are kept in ", "มี " + fin + " คอร์สที่เรียนครบทุกคาบแล้ว แยกเก็บไว้ที่ ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
+      '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
       (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ"), ""], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Enrolments", "การลงทะเบียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
+  };
+
+  /* ------------------------------------------------------------ completed courses: a separate place to look them up any time.
+     Worked out from the records (status "completed", or every lesson taught and no lesson left to come) — nothing is
+     moved or rewritten; "Close course" sets the status only when a person presses it. */
+  A.isFinished = function (e) {
+    if (e.status === "completed") return true;
+    if (e.status !== "active" && e.status !== "paused") return false;
+    var ls = A.sessionsOf(e.id).filter(function (s) { return s.status !== "cancelled" && s.status !== "rescheduled"; });
+    if (!ls.length) return false;
+    var st = A.stats(e);
+    return !ls.some(function (s) { return s.status === "scheduled"; }) && st.used + 0.001 >= st.total && st.total > 0;
+  };
+  P.history = function (q) {
+    var term = (q.get("q") || "").toLowerCase(), year = q.get("year") || "";
+    var all = A.visibleEnrolments().filter(A.isFinished).map(function (e) {
+      var ls = A.sessionsOf(e.id).filter(function (s) { return A.counts(s); }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+      return { e: e, st: A.stats(e), first: ls.length ? ls[0].date : e.start, last: ls.length ? ls[ls.length - 1].date : e.start, n: ls.length };
+    }).sort(function (a, b) { return (b.last || "").localeCompare(a.last || ""); });
+    var years = all.map(function (x) { return (x.last || "").slice(0, 4); }).filter(function (y, i, a) { return y && a.indexOf(y) === i; });
+    var list = all.filter(function (x) { return (!year || (x.last || "").slice(0, 4) === year) && (!term || A.enrolmentLabel(x.e).toLowerCase().indexOf(term) !== -1); });
+    var rows = list.map(function (x) {
+      var e = x.e, closed = e.status === "completed";
+      return { attrs: ' data-enrolment="' + e.id + '"', cells: [
+        "<b>" + esc(A.userName(e.studentId)) + "</b><br><span class=muted>" + esc(A.courseName(e.courseCode)) + "</span>",
+        esc(A.fmtDate(x.first)) + " → " + esc(A.fmtDate(x.last)),
+        x.n + L(" lessons · ", " ครั้ง · ") + A.num(x.st.used) + "/" + A.num(x.st.total) + L(" h", " ชม."),
+        A.isAdmin() ? (x.st.balance > 0.009 ? '<span class="neg">' + A.money(x.st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
+        closed ? A.badge("completed", A.enrStatusName("completed")) : A.badge("done", L("All lessons taught", "เรียนครบแล้ว")),
+        '<span class="btnrow"><button class="btn btn--xs" data-act="doc-schedule" data-ver="full" data-enr="' + e.id + '">📄 ' + L("Report", "รายงาน") + "</button>" +
+          (!closed && A.isAdmin() ? '<button class="btn btn--xs" data-act="close-course" data-enr="' + e.id + '">✓ ' + L("Close course", "ปิดคอร์ส") + "</button>" : "") +
+          (A.canEditEnrolment(e) ? '<button class="btn btn--xs" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew", "ต่อคอร์ส") + "</button>" : "") + "</span>"
+      ] };
+    });
+    var html = '<p class="muted">' + L("Every course that has finished — all lessons taught — is kept here, apart from the courses in progress. Open one to see every lesson, print its report or renew it. Nothing here is deleted.",
+        "คอร์สที่จบแล้ว (เรียนครบทุกคาบ) ถูกแยกเก็บไว้ที่นี่ ไม่ปนกับคอร์สที่กำลังเรียน เปิดดูทุกคาบ พิมพ์รายงาน หรือต่อคอร์สได้ทุกเมื่อ ข้อมูลไม่ถูกลบ") + "</p>" +
+      '<div class="toolbar"><div class="tabs"><a class="tab' + (!year ? " is-on" : "") + '" href="#/history">' + L("All", "ทั้งหมด") + " <span>" + all.length + "</span></a>" +
+        years.map(function (y) { return '<a class="tab' + (y === year ? " is-on" : "") + '" href="#/history?year=' + y + '">' + (A.lang === "th" ? (+y + 543) : y) + " <span>" + all.filter(function (x) { return (x.last || "").slice(0, 4) === y; }).length + "</span></a>"; }).join("") +
+      '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search learner or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
+      (rows.length ? table([L("Learner · course", "นักเรียน · หลักสูตร"), L("First → last lesson", "คาบแรก → คาบสุดท้าย"), L("Taught", "เรียนไป"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ"), ""], rows, "tbl--click")
+        : A.empty("No completed courses yet.", "ยังไม่มีคอร์สที่จบแล้ว"));
+    return { title: L("Completed courses", "คอร์สที่จบแล้ว"), html: html };
   };
 
   P.enrolment = function (q, id) {
@@ -725,7 +772,8 @@
         '<a href="#/reports?student=' + e.studentId + "&enrolment=" + e.id + '">' + L("Progress report", "รายงานความก้าวหน้า") + "</a>" +
         (A.isAdmin() ? '<button data-act="doc-pack" data-enr="' + e.id + '">' + L("Enrolment pack for parents", "เอกสารยืนยันการลงทะเบียน") + "</button>" +
           '<button data-act="doc-paynotice" data-enr="' + e.id + '">' + L("Payment notice (bank transfer)", "แจ้งชำระค่าเรียน (โอนผ่านธนาคาร)") + "</button>" : "") + "</div></details>" +
-      (A.canEditEnrolment(e) ? '<button class="btn" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
+      (A.canEditEnrolment(e) ? '<button class="btn btn--primary" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Edit timetable", "แก้ไขตารางเรียน") + "</button>" +
+        '<button class="btn" data-act="change-start" data-enr="' + e.id + '">📅 ' + L("Change start date", "เปลี่ยนวันเริ่มเรียน") + "</button>" : "") +
       (A.isAdmin() ? '<button class="btn" data-act="edit-enrolment" data-enr="' + e.id + '">' + L("Edit", "แก้ไข") + "</button>" +
         '<button class="btn btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></section>" +
       A.timelineCard(e, q.get("asof") || A.today()) +
@@ -916,8 +964,8 @@
   }
 
   // everyday pages shown first for each role; everything else sits under "More menus"
-  var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "payments", "requests", "tests", "blog", "settings"],
-    teacher: ["dashboard", "calendar", "people", "sessions", "requests", "tests", "live", "marking", "settings"],
+  var MAIN = { admin: ["dashboard", "people", "enrolments", "history", "calendar", "payments", "requests", "tests", "blog", "rawdata", "settings"],
+    teacher: ["dashboard", "calendar", "people", "sessions", "history", "requests", "tests", "live", "marking", "settings"],
     student: ["home", "calendar", "tests", "requests", "inbox", "reports", "settings"], parent: ["home", "calendar", "requests", "inbox", "reports", "settings"] };
   function navLink(n) {
           if (!A.canOpen(n[0])) {
@@ -1019,6 +1067,13 @@
       else if (act === "new-enrolment") location.hash = "#/enrol" + (b.getAttribute("data-student") ? "?student=" + b.getAttribute("data-student") : "");
       else if (act === "edit-enrolment") A.editEnrolment(A.byId("enrolments", enrId));
       else if (act === "change-start") A.changeStart(A.byId("enrolments", enrId));
+      else if (act === "edit-timetable") A.editTimetable(A.byId("enrolments", enrId));
+      else if (act === "close-course") {
+        var ce = A.byId("enrolments", enrId);
+        if (ce && confirm(L("Close this course? Its status becomes Completed. Lessons and payments stay exactly as they are.", "ปิดคอร์สนี้ใช่ไหม? สถานะจะเป็น \"จบแล้ว\" คาบเรียนและการชำระเงินคงเดิมทุกอย่าง"))) {
+          ce.status = "completed"; A.logAct("Closed course " + A.enrolmentLabel(ce)); A.save().then(function () { A.route(); });
+        }
+      }
       else if (act === "remove-enrolment") A.askRemoveEnrolment(A.byId("enrolments", enrId));
       else if (act === "new-session") A.editSession(null, enrId ? { enrolmentId: enrId } : null);
       else if (act === "series") A.scheduleSeries(A.byId("enrolments", enrId));

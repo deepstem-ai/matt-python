@@ -1213,6 +1213,57 @@ def api(environ, start, path):
             audit(con, me, "Exported backup")
             return respond(start, "200 OK", data, extra=[("Content-Disposition", f'attachment; filename="deepdistrict-backup-{datetime.now():%Y-%m-%d}.json"')])
 
+        # ---- raw data & backups (read-only: nothing here changes a record)
+        if path == "rawdata/backups" and method == "GET":
+            items = []
+            for folder, where in ((BACKUP_DIR, "server/data/backups"), (SAFE_DIR, str(SAFE_DIR))):
+                try:
+                    for f in sorted(folder.glob("*.db"), reverse=True):
+                        st = f.stat()
+                        items.append({"name": f.name, "where": where, "size": st.st_size,
+                                      "at": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="minutes")})
+                except OSError:
+                    pass
+            info = {"db": str(DB_PATH), "dbSize": DB_PATH.stat().st_size if DB_PATH.exists() else 0,
+                    "backupDir": str(BACKUP_DIR), "safeDir": str(SAFE_DIR),
+                    "counts": {c: con.execute("SELECT COUNT(*) FROM records WHERE col=? AND archived=0", (c,)).fetchone()[0] for c in COLLECTIONS},
+                    "archived": {c: con.execute("SELECT COUNT(*) FROM records WHERE col=? AND archived=1", (c,)).fetchone()[0] for c in COLLECTIONS},
+                    "lastChange": (con.execute("SELECT MAX(updated_at) FROM records").fetchone()[0] or "")}
+            return respond(start, "200 OK", {"items": items[:200], "info": info}, extra=[("Cache-Control", "no-store")])
+        if path in ("rawdata/db", "rawdata/backup-file") and method == "GET":
+            # a consistent copy of the live database (sqlite online backup), or one of the daily copies
+            if path == "rawdata/db":
+                tmp = BACKUP_DIR / f".download-{secrets.token_hex(4)}.db"
+                BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+                src = sqlite3.connect(DB_PATH); dst = sqlite3.connect(tmp)
+                with dst:
+                    src.backup(dst)
+                src.close(); dst.close()
+                data = tmp.read_bytes(); tmp.unlink()
+                name = f"deepdistrict-{datetime.now():%Y-%m-%d-%H%M}.db"
+            else:
+                q = parse_qs(environ.get("QUERY_STRING", ""))
+                name = (q.get("name") or [""])[0]
+                if not re.fullmatch(r"(manual-)?deepdistrict-[0-9-]+\.db", name):
+                    return respond(start, "400 Bad Request", {"error": "bad name"})
+                f = next((d / name for d in (BACKUP_DIR, SAFE_DIR) if (d / name).is_file()), None)
+                if not f:
+                    return respond(start, "404 Not Found", {"error": "no such copy"})
+                data = f.read_bytes()
+            audit(con, me, "Downloaded database copy " + name)
+            return respond(start, "200 OK", data, "application/octet-stream",
+                           extra=[("Content-Disposition", f'attachment; filename="{name}"'), ("Cache-Control", "no-store")])
+        if path == "rawdata/backup-now" and method == "POST":
+            # an extra copy right now (a new file; nothing existing is changed)
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            target = BACKUP_DIR / f"manual-deepdistrict-{datetime.now():%Y-%m-%d-%H%M%S}.db"   # own name: never counted by the daily clean-up
+            src = sqlite3.connect(DB_PATH); dst = sqlite3.connect(target)
+            with dst:
+                src.backup(dst)
+            src.close(); dst.close()
+            audit(con, me, "Made a backup copy " + target.name)
+            return respond(start, "200 OK", {"ok": True, "name": target.name, "where": "server/data/backups"})
+
         if path == "restore" and method == "POST":
             if body.get("v") != 1 or not isinstance(body.get("users"), list):
                 return respond(start, "400 Bad Request", {"error": "not a backup file"})

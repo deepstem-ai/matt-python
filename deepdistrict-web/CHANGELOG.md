@@ -1,5 +1,30 @@
 # Changelog
 
+## 6.5 r21 — December 2026
+- **Completed courses** (new menu): every course whose lessons are all taught, or that was closed, is kept here by
+  year — search, open the 📄 report any time, ✓ close a course, ↻ renew. Active lists stay short. Nothing is moved:
+  "finished" is worked out from the lessons.
+- **Edit timetable** (🗓 on the enrolment page and on each course of the learner's page): change any lesson's date,
+  time, hours or status, add or delete lessons — also after the course started. The timetable revises itself:
+  the list stays in date order, later lessons move with a changed date, and deleted / shortened lessons are made up
+  at the end on the regular days so the package hours stay right (both can be switched off). Review card before
+  saving; changed lessons show ✎ with the old date and the reason; deleted lessons are archived (restorable).
+  Every report and the calendar use the new timetable at once.
+- **Schedule report**: new A4 layout — learner & course, schedule & fees, progress figures with timeline, full
+  lesson record (status, topic, changes, running totals), list of timetable changes, signature and seal; PDF pages
+  break between rows and carry page numbers.
+- **Sharper logo** (vector mark) and a new black-and-white **official seal** stamped on every document and report.
+- **Raw data & backups** (new menu, admin, view only): overview with counts and a health check, where every data
+  file is, "Back up now", download the database (.db), all data (.json) or spreadsheets (.csv), list and download
+  the daily copies, and a raw record viewer with search.
+- **Easy start**: `start.bat` puts a **DeepDistrict** icon on the Desktop and in the Start menu; the kit has
+  `START-DeepDistrict.bat` at the top, which finds the folder with the newest data and starts it.
+  `Backup-Now.bat` copies all data to Documents\DeepDistrict-Backups and writes a quick-look page
+  (`tools/quicklook.py`, read only) that opens in any browser even if the program will not start.
+- **Website**: shorter, focused home page (two tracks, tests, Innovation Lab, courses, how it works, news, mission);
+  calmer heading sizes and spacing.
+- No stored record is changed by this update.
+
 ## 6.5 r20 — November 2026
 - **Change the start date** (📅 on the enrolment page and on each course of the learner's page): pick the new first
   day (and new days / times if needed); every lesson not yet taught gets a new date in order, filling the same hours;

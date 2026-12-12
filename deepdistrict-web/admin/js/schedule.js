@@ -229,6 +229,166 @@
     });
   };
 
+  /* ------------------------------------------------------------ timetable editor: every lesson of a course on one screen.
+     Add, delete or change any date / time / hours / status at any time — also after the course has started. The list is
+     re-ordered by date on save, so reports, calendar and feeds show the latest timetable. Changed lessons keep a mark
+     with their original date and the reason; deleted lessons are archived (restorable). Staff action only. */
+  A.editTimetable = function (e) {
+    if (!A.canEditEnrolment(e)) return A.toast(L("Only an admin or this learner's teacher can change the timetable.", "เฉพาะผู้ดูแลระบบหรือครูของนักเรียนคนนี้เท่านั้นที่เปลี่ยนตารางเรียนได้"), "err");
+    var orig = A.sessionsOf(e.id).filter(function (s) { return s.status !== "rescheduled"; })
+      .sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
+    var rows = orig.map(function (s) { return { id: s.id, s: s, date: s.date, start: s.start || "", hours: +s.hours || 0, status: s.status, del: false }; });
+    var ST = ["scheduled", "done", "noshow"];
+    var liveH = function () { return rows.filter(function (r) { return !r.del && !r.fill && r.status !== "cancelled" && r.date; }).reduce(function (t, r) { return t + (+r.hours || 0); }, 0); };
+    var notBooked0 = Math.max(0, Math.round(((+e.hours || 0) - liveH()) * 100) / 100);   // hours not booked before this edit stay unbooked
+    var dlg = document.createElement("dialog"); dlg.className = "modal tt-modal";
+    function rowHTML(r, i) {
+      var off = r.status === "cancelled";
+      return '<tr data-i="' + i + '" class="' + (r.del ? "is-del" : "") + (off ? " is-off" : "") + (r.id ? "" : " is-new") + '"><td class="tt-n">' + (i + 1) + "</td>" +
+        '<td><input type="date" data-k="date" value="' + esc(r.date) + '"' + (off || r.del ? " disabled" : "") + "></td>" +
+        '<td><input type="time" data-k="start" value="' + esc(r.start) + '"' + (off || r.del ? " disabled" : "") + "></td>" +
+        '<td><input type="number" data-k="hours" min="0" step="0.25" value="' + r.hours + '"' + (off || r.del ? " disabled" : "") + "></td>" +
+        "<td>" + (off ? '<span class="muted">' + esc(A.statusName("cancelled")) + "</span>" : '<select data-k="status"' + (r.del ? " disabled" : "") + ">" + ST.map(function (k) { return '<option value="' + k + '"' + (k === r.status ? " selected" : "") + ">" + esc(A.statusName(k)) + "</option>"; }).join("") + "</select>") + "</td>" +
+        '<td class="tt-mk">' + (r.s ? A.markHtml(r.s) : '<span class="tt-newtag">' + (r.fill ? L("auto · keeps the package", "อัตโนมัติ · ครบแพ็กเกจ") : L("new", "ใหม่")) + "</span>") + (r.moved ? ' <span class="tt-newtag tt-moved">' + L("moved with the change", "เลื่อนตาม") + "</span>" : "") + "</td>" +
+        '<td><button type="button" class="btn btn--xs ' + (r.del ? "" : "btn--danger") + '" data-del>' + (r.del ? "↺ " + L("Keep", "คืน") : "🗑") + "</button></td></tr>";
+    }
+    function totals() {
+      var live = rows.filter(function (r) { return !r.del && r.status !== "cancelled"; }), h = live.reduce(function (t, r) { return t + (+r.hours || 0); }, 0);
+      return L(live.length + " lessons · " + A.num(h) + " h of a " + A.num(+e.hours || 0) + " h package", live.length + " คาบ · " + A.num(h) + " ชม. จากแพ็กเกจ " + A.num(+e.hours || 0) + " ชม.") +
+        (Math.abs(h - (+e.hours || 0)) > 0.001 ? ' <b class="' + (h > (+e.hours || 0) ? "neg" : "warn") + '">(' + (h > (+e.hours || 0) ? "+" : "") + A.num(h - (+e.hours || 0)) + L(" h", " ชม.") + ")</b>" : " ✓");
+    }
+    /* keep the timetable correct by itself: date order, later lessons follow a moved date, package hours kept */
+    function order() { rows.sort(function (a, b) { return ((a.date || "9999") + (a.start || "")).localeCompare((b.date || "9999") + (b.start || "")); }); }
+    function opt(k) { var c = dlg.querySelector("[data-" + k + "]"); return c && c.checked; }
+    function refill() {
+      rows = rows.filter(function (r) { return !r.fill; });
+      if (!opt("fill")) return;
+      var live = rows.filter(function (r) { return !r.del && r.status !== "cancelled" && r.date; }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
+      var short = Math.round(((+e.hours || 0) - notBooked0 - liveH()) * 100) / 100;
+      if (short <= 0.001 || !live.length) return;
+      var last = live[live.length - 1];
+      var pat = (e.pattern || []).filter(function (sl) { return A.slotHours(sl) > 0; });
+      if (!pat.length && last.start) pat = [{ day: A.parse(last.date).getDay(), start: last.start, end: A.fromMin(A.toMin(last.start) + Math.round((+last.hours || 1) * 60)) }];
+      A.generateLessons(e, { pattern: pat, from: A.addDays(last.date, 1), hours: short }).forEach(function (x) {
+        rows.push({ id: "", s: null, date: x.date, start: x.start, hours: x.hours, status: "scheduled", del: false, fill: true });
+      });
+    }
+    function redo() { refill(); order(); draw(); }
+    function draw() {
+      dlg.querySelector("tbody").innerHTML = rows.map(rowHTML).join("");
+      dlg.querySelector("[data-tot]").innerHTML = totals();
+    }
+    dlg.innerHTML = '<div class="modal__box"><header><h2>🗓 ' + L("Edit timetable", "แก้ไขตารางเรียน") + " · " + esc(A.enrolmentLabel(e)) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
+      '<div class="tt-body"><p class="muted">' + L("Change any date, time, hours or status; add or delete lessons — also after the course has started. The list keeps itself in date order, and every report uses the new timetable as soon as you save.",
+        "แก้วัน เวลา ชั่วโมง หรือสถานะของคาบใดก็ได้ เพิ่มหรือลบคาบได้ แม้เริ่มเรียนไปแล้ว ระบบเรียงตามวันที่ให้เอง และรายงานทุกฉบับใช้ตารางล่าสุดทันทีที่บันทึก") + "</p>" +
+      '<div class="tt-opts"><label><input type="checkbox" data-cascade checked> ' + L("Later lessons move with a changed date", "เลื่อนคาบถัดไปตามวันที่เปลี่ยน") + "</label>" +
+      '<label><input type="checkbox" data-fill checked> ' + L("Keep package hours (adds lessons at the end)", "คงชั่วโมงแพ็กเกจ (เพิ่มคาบต่อท้าย)") + "</label></div>" +
+      '<div class="tbl-wrap"><table class="tbl tt-tbl"><thead><tr><th>#</th><th>' + L("Date", "วันที่") + "</th><th>" + L("Start", "เริ่ม") + "</th><th>" + L("Hours", "ชม.") + "</th><th>" + L("Status", "สถานะ") + "</th><th>" + L("Marks", "เครื่องหมาย") + "</th><th></th></tr></thead><tbody></tbody></table></div>" +
+      '<div class="tt-bar"><button type="button" class="btn" data-add>+ ' + L("Add a lesson", "เพิ่มคาบ") + '</button><span data-tot class="tt-tot"></span></div>' +
+      '<label class="tt-reason"><span>' + L("Reason for the changes (shown on changed lessons)", "เหตุผลของการเปลี่ยนแปลง (แสดงที่คาบที่เปลี่ยน)") + '</span><input name="reason" type="text"></label></div>' +
+      '<footer><button type="button" class="btn" data-x>' + L("Close without saving", "ปิดโดยไม่บันทึก") + '</button><span class="spacer"></span><button type="button" class="btn btn--primary" data-save>' + L("Review & save", "ตรวจสอบและบันทึก") + "</button></footer></div>";
+    document.body.appendChild(dlg);
+    var fake = { elements: { reason: dlg.querySelector("[name=reason]") } };
+    A.reasonChips(fake, "reason");
+    order(); draw();
+    function close() { dlg.close(); dlg.remove(); }
+    A.$$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
+    dlg.addEventListener("input", function (ev) {
+      var tr = ev.target.closest("tr[data-i]"), k = ev.target.getAttribute("data-k"); if (!tr || !k || k === "date") return;
+      var r = rows[+tr.getAttribute("data-i")]; r[k] = k === "hours" ? +ev.target.value : ev.target.value;
+      dlg.querySelector("[data-tot]").innerHTML = totals();
+    });
+    dlg.addEventListener("change", function (ev) {
+      if (ev.target.matches("[data-cascade]")) return;
+      if (ev.target.matches("[data-fill]")) { redo(); return; }
+      var tr = ev.target.closest("tr[data-i]"), k = ev.target.getAttribute("data-k"); if (!tr || !k) return;
+      var r = rows[+tr.getAttribute("data-i")];
+      if (k === "status") { r.status = ev.target.value; redo(); return; }
+      if (k === "hours") { redo(); return; }
+      if (k === "date") {
+        var old = r.date, nv = ev.target.value;
+        if (!nv) { r.date = ""; return; }
+        var delta = old ? Math.round((A.parse(nv) - A.parse(old)) / 864e5) : 0;
+        r.date = nv;
+        if (opt("cascade") && delta && Math.abs(delta) < 400 && /^20\d\d-/.test(nv) && r.status === "scheduled") {
+          rows.forEach(function (o) {
+            if (o === r || o.del || o.fill || o.status !== "scheduled" || !o.date) return;
+            if ((o.date + o.start) > (old + r.start)) { o.date = A.addDays(o.date, delta); o.moved = true; }
+          });
+        }
+        redo();
+      }
+    });
+    dlg.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-del]");
+      if (b) {
+        var i = +b.closest("tr").getAttribute("data-i"), r = rows[i];
+        if (r.fill) { dlg.querySelector("[data-fill]").checked = false; }       // removing an automatic lesson: stop adding them
+        if (!r.id) rows.splice(i, 1); else r.del = !r.del;
+        redo(); return;
+      }
+      if (ev.target.closest("[data-add]")) {
+        var live = rows.filter(function (r) { return !r.del && r.status !== "cancelled" && r.date; }).sort(function (a, b) { return a.date.localeCompare(b.date); }), last = live[live.length - 1];
+        var p0 = (e.pattern || [])[0];
+        rows = rows.filter(function (r) { return !r.fill; });
+        live = rows.filter(function (r) { return !r.del && r.status !== "cancelled" && r.date; }).sort(function (a, b) { return a.date.localeCompare(b.date); }); last = live[live.length - 1];
+        var nr = { id: "", s: null, date: last ? A.addDays(last.date, 7) : A.today(), start: last ? last.start : (p0 ? p0.start : "16:00"), hours: last ? last.hours : (p0 ? A.slotHours(p0) : 1), status: "scheduled", del: false };
+        rows.push(nr); redo();
+        var at = rows.indexOf(nr), inp = dlg.querySelector('tr[data-i="' + at + '"] input[data-k=date]'); if (inp) inp.focus(); return;
+      }
+      if (ev.target.closest("[data-save]")) review();
+    });
+    function w(x) { return A.fmtDate(x.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + (x.start ? " " + x.start : "") + " · " + A.num(x.hours) + L(" h", " ชม."); }
+    function review() {
+      var reason = fake.elements.reason.value.trim();
+      var changed = [], added = [], removed = [], status = [];
+      rows.forEach(function (r) {
+        if (!r.id) { if (r.date) added.push(r); return; }
+        if (r.del) { removed.push(r); return; }
+        if (r.status === "cancelled") return;
+        if (r.date !== r.s.date || r.start !== (r.s.start || "") || +r.hours !== +r.s.hours) changed.push(r);
+        else if (r.status !== r.s.status) status.push(r);
+        if (r.status !== r.s.status && changed.indexOf(r) !== -1) status.push(r);
+      });
+      if (!changed.length && !added.length && !removed.length && !status.length) { A.toast(L("Nothing changed.", "ไม่มีการเปลี่ยนแปลง")); return; }
+      if (rows.some(function (r) { return !r.del && r.status !== "cancelled" && !r.date; })) { A.toast(L("Every lesson needs a date.", "ทุกคาบต้องมีวันที่"), "err"); return; }
+      if ((changed.length || removed.length) && !reason) { A.toast(L("Please give the reason for changing or deleting lessons.", "กรุณาระบุเหตุผลของการเปลี่ยนหรือลบคาบ"), "err"); fake.elements.reason.focus(); return; }
+      var li = function (arr, f) { return arr.map(function (r) { return "<li>" + f(r) + "</li>"; }).join(""); };
+      var html = (changed.length ? "<h3>✎ " + L("Changed", "เปลี่ยน") + " (" + changed.length + ")</h3><ul>" + li(changed, function (r) { return esc(w(r.s)) + " → <b>" + esc(w(r)) + "</b>"; }) + "</ul>" : "") +
+        (added.length ? "<h3>+ " + L("Added", "เพิ่ม") + " (" + added.length + ")</h3><ul>" + li(added, function (r) { return "<b>" + esc(w(r)) + "</b> · " + esc(A.statusName(r.status)); }) + "</ul>" : "") +
+        (removed.length ? "<h3>🗑 " + L("Deleted (archived, restorable)", "ลบ (เก็บถาวร กู้คืนได้)") + " (" + removed.length + ")</h3><ul>" + li(removed, function (r) { return esc(w(r.s)); }) + "</ul>" : "") +
+        (status.length ? "<h3>● " + L("Status", "สถานะ") + " (" + status.length + ")</h3><ul>" + li(status, function (r) { return esc(w(r)) + ": " + esc(A.statusName(r.s.status)) + " → <b>" + esc(A.statusName(r.status)) + "</b>"; }) + "</ul>" : "") +
+        (reason ? "<p>" + L("Reason: ", "เหตุผล: ") + "<b>" + esc(reason) + "</b></p>" : "") +
+        '<p class="muted">' + totals() + "</p>" + (function () {
+          var lv = rows.filter(function (r) { return !r.del && r.status !== "cancelled" && r.date; }).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
+          return lv.length ? "<p>" + L("New timetable: ", "ตารางใหม่: ") + "<b>" + esc(A.fmtDate(lv[0].date)) + " – " + esc(A.fmtDate(lv[lv.length - 1].date)) + "</b> · " + lv.length + L(" lessons", " คาบ") + "</p>" : "";
+        })();
+      A.confirmCard(L("Save these changes?", "บันทึกการเปลี่ยนแปลงนี้?"), html, L("Save timetable", "บันทึกตารางเรียน"), L("Back to edit", "กลับไปแก้ไข")).then(function (yes) {
+        if (!yes) return;
+        var cands = changed.concat(added).map(function (r) { return { id: r.id || "new", enrolmentId: e.id, date: r.date, start: r.start, hours: +r.hours, teacherId: e.teacherId, mode: e.mode, location: e.location || "", _stu: e.studentId }; });
+        A.clashOK(cands, changed.map(function (r) { return r.id; })).then(function (ok) {
+          if (!ok) return;
+          var now = new Date().toISOString();
+          changed.forEach(function (r) {
+            var s = r.s;
+            if (!s.changedFrom) s.changedFrom = { date: s.date, start: s.start || "", hours: s.hours };
+            s.changeReason = reason; s.date = r.date; s.start = r.start; s.hours = +r.hours; delete s.timeTBC; s.updatedAt = now;
+          });
+          status.forEach(function (r) { r.s.status = r.status; r.s.updatedAt = now; });
+          added.forEach(function (r) {
+            A.db.sessions.push({ id: A.uid("s"), enrolmentId: e.id, date: r.date, start: r.start, hours: +r.hours, status: r.status, mode: e.mode, location: e.location || "", teacherId: e.teacherId,
+              addedReason: reason || (r.fill ? L("Keeps the package hours", "ให้ครบชั่วโมงแพ็กเกจ") : ""), createdAt: now });
+          });
+          removed.forEach(function (r) { A.remove("sessions", r.id); });
+          A.logAct("Edited timetable of " + A.enrolmentLabel(e) + ": " + changed.length + " changed, " + added.length + " added, " + removed.length + " deleted, " + status.length + " status" + (reason ? " · " + reason : ""));
+          A.save().then(function (saved) { if (saved) { close(); A.toast(L("Timetable saved", "บันทึกตารางเรียนแล้ว")); A.route(); } });
+        });
+      });
+    }
+    dlg.showModal();
+  };
+
   /* ------------------------------------------------------------ remove an enrolment (asks; archived, restorable) */
   A.askRemoveEnrolment = function (e) {
     if (!A.isAdmin()) return A.toast(L("Only admins can remove an enrolment.", "เฉพาะผู้ดูแลระบบเท่านั้นที่นำการลงทะเบียนออกได้"), "err");

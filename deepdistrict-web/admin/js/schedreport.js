@@ -8,7 +8,6 @@
 (function () {
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc;
-  var LOGO_W = "../assets/images/brand/logo-horizontal-white.png", MARK = "../assets/images/brand/logo-mark.png";
   var ST = { done: ["#16a34a", "#dcfce7"], scheduled: ["#2563eb", "#dbeafe"], noshow: ["#d97706", "#fef3c7"], cancelled: ["#dc2626", "#fee2e2"],
              overdue: ["#dc2626", "#fee2e2"], rescheduled: ["#7c3aed", "#ede9fe"] };
 
@@ -25,60 +24,72 @@
     });
   }
 
-  /* ver: "full" (every lesson listed) or "summary" (one page: progress, timeline, key dates, lessons per month) */
+  /* ver: "full" (every lesson listed with topic, notes and changes) or "summary" (one page: progress, timeline, key dates, months).
+     A4 layout: white, thin rules, small type; logo header, signature and the official seal at the end. */
   A.scheduleReportHTML = function (e, from, asOf, ver) {
     asOf = asOf || A.today(); ver = ver === "summary" ? "summary" : "full";
     var o = A.db.org, s = stu(e), p = par(e), x = A.asOfStats(e, asOf), all = rows(e, ""), list = from ? all.filter(function (r) { return r.s.date >= from; }) : all;
     var st = A.stats(e), pct = Math.round(x.pct), no = "SC-" + e.id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase();
-    var info = function (k, v) { return v ? '<div class="sr-i"><span>' + esc(k) + "</span><b>" + v + "</b></div>" : ""; };
-    var tile = function (cls, k, v, sub) { return '<div class="sr-t sr-t--' + cls + '"><span>' + esc(k) + "</span><b>" + v + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>"; };
+    var short = function (iso) { return d(iso, { day: "numeric", month: "short", year: "numeric" }); };
+    var kv = function (k, v) { return v ? "<tr><th>" + esc(k) + "</th><td>" + v + "</td></tr>" : ""; };
     var pts = all.filter(function (r) { return r.s.status !== "rescheduled"; }).map(function (r) { return { date: r.s.date, mark: !!(r.s.movedFrom || r.s.makeUpFor || r.s.changedFrom), start: r.s.start, hours: r.s.hours, status: r.st }; });
     var mode = (A.MODES().filter(function (m) { return m[0] === e.mode; })[0] || [])[1] || "";
-    return '<article class="report sr" id="report"><div class="sr__frame"><div class="sr__in">' +
-      '<header class="sr-head"><img src="' + LOGO_W + '" alt="DeepDistrict" class="sr-logo"><div class="sr-head__t"><h1>' + L("Learning Schedule Report", "ใบรายงานวันเวลาเรียน") + "</h1><p>" +
-        '<span class="sr-ver">' + (ver === "summary" ? L("Summary", "ฉบับสรุป") : L("Full version", "ฉบับเต็ม")) + "</span> " +
-        (from ? L("Remaining lessons from ", "คาบเรียนที่เหลือ ตั้งแต่ ") + esc(d(from)) : L("Full schedule · from the first lesson to the last", "ตารางเรียนทั้งหมด ตั้งแต่คาบแรกถึงคาบสุดท้าย")) + "</p></div>" +
-        '<dl class="sr-no"><dt>' + L("No.", "เลขที่") + "</dt><dd>" + esc(no) + "</dd><dt>" + L("As of", "ณ วันที่") + "</dt><dd>" + esc(d(asOf, { day: "numeric", month: "short", year: "numeric" })) + "</dd></dl></header>" +
+    var cnt = function (k) { return all.filter(function (r) { return r.st === k; }).length; };
+    var changes = all.filter(function (r) { return A.lessonMarks(r.s).length; });
+    var total = +x.total || 0;
+    var stat = function (k, v, sub, cls) { return '<div class="s2-stat' + (cls ? " s2-stat--" + cls : "") + '"><span>' + esc(k) + "</span><b>" + v + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>"; };
+    var h = '<article class="report sr2" id="report">' +
+      A.docHead(L("Learning Schedule Report", "ใบรายงานวันเวลาเรียน") + ' <small class="s2-ver">· ' + (ver === "summary" ? L("Summary", "ฉบับสรุป") : L("Full version", "ฉบับเต็ม")) + "</small>",
+        from ? L("Remaining lessons from ", "คาบเรียนที่เหลือ ตั้งแต่ ") + esc(short(from)) : L("Complete schedule · first lesson to last lesson · as of ", "ตารางเรียนทั้งหมด ตั้งแต่คาบแรกถึงคาบสุดท้าย · ข้อมูล ณ วันที่ ") + esc(short(asOf)), no, asOf) +
 
-      '<section class="sr-reg"><h2><span class="sr-ico">👤</span>' + L("Registration", "ข้อมูลการลงทะเบียน") + '</h2><div class="sr-grid">' +
-        info(L("Student", "นักเรียน"), esc(s.name || "–") + (s.nick ? " (" + esc(s.nick) + ")" : "")) +
-        info(L("School · grade", "โรงเรียน · ชั้น"), esc([s.school, s.grade].filter(Boolean).join(" · "))) +
-        info(L("Parent / guardian", "ผู้ปกครอง"), p ? esc(p.name) + (p.phone ? " · " + esc(p.phone) : "") : "") +
-        info(L("Course", "หลักสูตร"), esc(A.courseName(e.courseCode))) +
-        info(L("Teacher", "ครูผู้สอน"), e.teacherId ? esc(A.userName(e.teacherId)) : "") +
-        info(L("Class days & time", "วันและเวลาเรียน"), esc(A.patternText(e.pattern || []))) +
-        info(L("How · where", "รูปแบบ · สถานที่"), esc([mode, e.location].filter(Boolean).join(" · "))) +
-        info(L("Enrolled on", "วันที่ลงทะเบียน"), esc(d(e.start, { day: "numeric", month: "long", year: "numeric" }))) +
-        info(L("First – last lesson", "คาบแรก – คาบสุดท้าย"), x.first ? esc(d(x.first, { day: "numeric", month: "short", year: "numeric" })) + " → " + esc(d(x.last, { day: "numeric", month: "short", year: "numeric" })) : "") +
-        info(L("Course fee", "ค่าเรียน"), A.money(st.fee) + (st.paid ? " · " + L("paid ", "ชำระแล้ว ") + A.money(st.paid) : "") + (st.balance > 0.009 ? " · " + L("due ", "ค้าง ") + A.money(st.balance) : "")) +
-      "</div></section>" +
+      '<div class="s2-two"><section class="s2-box"><h2>' + L("Learner & course", "ผู้เรียนและหลักสูตร") + '</h2><table class="s2-kv">' +
+        kv(L("Learner", "ผู้เรียน"), esc(s.name || "–") + (s.nick ? " (" + esc(s.nick) + ")" : "")) +
+        kv(L("School · grade", "โรงเรียน · ชั้น"), esc([s.school, s.grade].filter(Boolean).join(" · "))) +
+        kv(L("Parent / guardian", "ผู้ปกครอง"), p ? esc(p.name) + (p.phone ? " · " + esc(p.phone) : "") : "") +
+        kv(L("Course", "หลักสูตร"), "<b>" + esc(A.courseName(e.courseCode)) + "</b>") +
+        kv(L("Teacher", "ครูผู้สอน"), e.teacherId ? esc(A.userName(e.teacherId)) : "") +
+        kv(L("Status", "สถานะ"), esc(A.enrStatusName(e.status))) +
+      '</table></section><section class="s2-box"><h2>' + L("Schedule & fees", "ตารางและค่าเรียน") + '</h2><table class="s2-kv">' +
+        kv(L("Days & time", "วันและเวลาเรียน"), esc(A.patternText(e.pattern || [])) || "–") +
+        kv(L("Mode · place", "รูปแบบ · สถานที่"), esc([mode, e.location].filter(Boolean).join(" · "))) +
+        kv(L("Enrolled on", "วันที่ลงทะเบียน"), esc(short(e.start))) +
+        kv(L("First → last lesson", "คาบแรก → คาบสุดท้าย"), x.first ? esc(short(x.first)) + " → " + esc(short(x.last)) : "") +
+        kv(L("Package", "แพ็กเกจ"), A.num(total) + L(" hours", " ชั่วโมง")) +
+        kv(L("Fee", "ค่าเรียน"), A.money(st.fee) + (st.paid ? " · " + L("paid ", "ชำระแล้ว ") + A.money(st.paid) : "") + (st.balance > 0.009 ? ' · <span class="s2-due">' + L("due ", "ค้าง ") + A.money(st.balance) + "</span>" : st.fee ? " · " + L("paid in full", "ชำระครบ") : "")) +
+      "</table></section></div>" +
 
-      '<section class="sr-prog"><h2><span class="sr-ico">📈</span>' + L("Progress", "ความคืบหน้า") + "</h2>" +
-        '<div class="sr-tiles">' +
-        tile("done", x.projected ? L("Learned (incl. booked)", "เรียนแล้ว (รวมที่นัด)") : L("Learned", "เรียนแล้ว"), A.num(x.learned) + " " + L("h", "ชม."), x.learnedN + " " + L("lessons", "ครั้ง")) +
-        tile("left", L("Left", "คงเหลือ"), A.num(x.left) + " " + L("h", "ชม."), x.leftN + " " + L("lessons booked", "ครั้งที่นัดไว้")) +
-        tile("total", L("Total", "ทั้งหมด"), A.num(x.total) + " " + L("h", "ชม."), pct + "%") +
-        tile("gap", L("Not booked yet", "ยังไม่ได้นัด"), A.num(x.unbooked) + " " + L("h", "ชม."), "") + "</div>" +
-        '<div class="sr-bar"><i style="width:' + pct + '%"></i></div><p class="sr-pct">' + L("Course progress: ", "ความคืบหน้าของหลักสูตร: ") + "<b>" + pct + "%</b></p></section>" +
-
-      (pts.length ? '<section class="sr-tl"><h2><span class="sr-ico">🗓️</span>' + L("Timeline", "ไทม์ไลน์") + "</h2>" + A.timelineStrip(pts, { from: x.first, to: x.last, asOf: asOf, big: true, fill: asOf }) +
-        '<p class="sr-leg">' + [["done", L("learned", "เรียนแล้ว")], ["scheduled", L("booked", "นัดแล้ว")], ["noshow", L("no-show", "ขาดเรียน")], ["cancelled", L("cancelled", "ยกเลิก")], ["overdue", L("past, not updated", "ผ่านแล้วยังไม่อัปเดต")]]
-          .map(function (k) { return '<span><i style="background:' + ST[k[0]][0] + '"></i>' + esc(k[1]) + "</span>"; }).join("") + '<span class="lm-leg"><i></i>' + L("replacement lesson", "คาบทดแทน") + "</span></p></section>" : "") +
+      '<section class="s2-sec"><h2>' + L("Progress", "ความคืบหน้า") + ' <span class="s2-h-note">' + pct + "% " + L("of the package", "ของแพ็กเกจ") + "</span></h2>" +
+        '<div class="s2-stats">' +
+        stat(x.projected ? L("Learned (incl. booked)", "เรียนแล้ว (รวมที่นัด)") : L("Learned", "เรียนแล้ว"), A.num(x.learned) + L(" h", " ชม."), x.learnedN + L(" lessons", " ครั้ง"), "done") +
+        stat(L("Booked ahead", "นัดไว้แล้ว"), A.num(x.left) + L(" h", " ชม."), x.leftN + L(" lessons", " ครั้ง"), "left") +
+        stat(L("Not booked yet", "ยังไม่ได้นัด"), A.num(x.unbooked) + L(" h", " ชม."), "", "gap") +
+        stat(L("Package", "ทั้งหมด"), A.num(total) + L(" h", " ชม."), "") +
+        stat(L("Attendance", "การเข้าเรียน"), cnt("done") + " / " + (cnt("done") + cnt("noshow")), (cnt("noshow") ? cnt("noshow") + L(" missed", " ขาด") : L("no absences", "ไม่มีขาดเรียน")) + (cnt("cancelled") ? " · " + cnt("cancelled") + L(" cancelled", " ยกเลิก") : "")) +
+        "</div>" + '<div class="s2-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+        (pts.length ? '<div class="s2-tl">' + A.timelineStrip(pts, { from: x.first, to: x.last, asOf: asOf, big: false, fill: asOf }) + "</div>" +
+          '<p class="s2-leg">' + [["done", L("learned", "เรียนแล้ว")], ["scheduled", L("booked", "นัดแล้ว")], ["noshow", L("no-show", "ขาดเรียน")], ["cancelled", L("cancelled", "ยกเลิก")], ["overdue", L("past, not updated", "ผ่านแล้วยังไม่อัปเดต")]]
+            .map(function (k) { return '<span><b style="color:' + ST[k[0]][0] + '">●</b> ' + esc(k[1]) + "</span>"; }).join("") + "</p>" : "") + "</section>" +
 
       (ver === "summary" ? keyDates(e, all, asOf) :
-      '<section class="sr-list"><h2><span class="sr-ico">📋</span>' + L("Lessons", "รายการคาบเรียน") + " (" + list.length + ")</h2>" +
-        (list.length ? '<table class="sr-tbl"><thead><tr><th>#</th><th>' + L("Date", "วันที่") + "</th><th>" + L("Time", "เวลา") + "</th><th>" + L("Hours", "ชม.") + "</th><th>" + L("Status", "สถานะ") + "</th><th>" + L("Total", "สะสม") + "</th></tr></thead><tbody>" +
+      '<section class="s2-sec"><h2>' + L("Lesson record", "บันทึกคาบเรียน") + ' <span class="s2-h-note">' + list.length + L(" entries", " รายการ") + "</span></h2>" +
+        (list.length ? '<table class="s2-tbl"><thead><tr><th>#</th><th>' + L("Date", "วันที่") + "</th><th>" + L("Time", "เวลา") + "</th><th class=n>" + L("Hrs", "ชม.") + "</th><th>" + L("Status", "สถานะ") + "</th><th>" + L("Topic · notes · changes", "หัวข้อ · บันทึก · การเปลี่ยนแปลง") + "</th><th class=n>" + L("Total", "สะสม") + "</th><th class=n>" + L("Left", "เหลือ") + "</th></tr></thead><tbody>" +
           list.map(function (r) {
             var c = ST[r.st] || ST.scheduled, label = r.st === "overdue" ? L("Past, not updated", "ผ่านแล้ว ยังไม่อัปเดต") : A.statusName(r.st);
-            return "<tr" + (r.no ? "" : ' class="is-off"') + "><td>" + (r.no || "–") + "</td><td>" + esc(d(r.s.date)) + "</td><td>" + esc(A.span(r.s)) + "</td><td>" + A.num(r.s.hours) + "</td>" +
-              '<td><span class="sr-pill" style="color:' + c[0] + '"><i style="background:' + c[0] + '"></i>' + esc(label) + (r.s.autoDone ? " · " + L("regular", "ปกติ") : "") + "</span>" + (A.markText(r.s) ? '<div class="sr-mk">' + esc(A.markText(r.s)) + "</div>" : "") + "</td><td>" + (r.no ? A.num(r.cum) : "") + "</td></tr>";
-          }).join("") + "</tbody></table>" : '<p class="sr-empty">' + L("No lessons yet.", "ยังไม่มีคาบเรียน") + "</p>") + "</section>") +
+            var detail = [r.s.topic ? "<b>" + esc(r.s.topic) + "</b>" : "", r.s.notes ? '<span class="s2-note">' + esc(r.s.notes) + "</span>" : ""].filter(Boolean).join("<br>");
+            var mk = A.lessonMarks(r.s).map(function (m) { return '<span class="s2-mk s2-mk--' + m.k + '">' + esc(m.icon + " " + m.label) + "</span> " + esc(m.text); }).join("<br>");
+            return "<tr" + (r.no ? "" : ' class="is-off"') + "><td>" + (r.no || "–") + '</td><td class="nw">' + esc(d(r.s.date)) + '</td><td class="nw">' + esc(A.span(r.s)) + '</td><td class="n">' + A.num(r.s.hours) + "</td>" +
+              '<td class="nw"><span class="s2-st" style="color:' + c[0] + '"><b>●</b> ' + esc(label) + "</span></td>" +
+              "<td>" + ([detail, mk].filter(Boolean).join("<br>") || '<span class="s2-muted">–</span>') + "</td>" +
+              '<td class="n">' + (r.no ? A.num(r.cum) : "") + '</td><td class="n">' + (r.no ? A.num(Math.max(0, total - r.cum)) : "") + "</td></tr>";
+          }).join("") + "</tbody></table>" : '<p class="s2-muted">' + L("No lessons yet.", "ยังไม่มีคาบเรียน") + "</p>") + "</section>" +
+        (changes.length ? '<section class="s2-sec"><h2>' + L("Changes to the timetable", "การเปลี่ยนแปลงตารางเรียน") + ' <span class="s2-h-note">' + changes.length + "</span></h2><ul class=\"s2-changes\">" +
+          changes.map(function (r) { return "<li><b>" + esc(d(r.s.date)) + " " + esc(A.span(r.s)) + "</b> — " + esc(A.markText(r.s)) + "</li>"; }).join("") + "</ul></section>" : "")) +
 
-      '<footer class="sr-foot"><img src="' + MARK + '" alt="" class="sr-mark"><div><b>© ' + new Date().getFullYear() + " " + esc(o.name || "DeepDistrict.si") + " · " + L("All rights reserved", "สงวนลิขสิทธิ์") + "</b><br>" +
-        esc([o.address, o.email, o.phone].filter(Boolean).join(" · ")) + "<br><small>" +
-        L("Disclaimer: this report is produced from DeepDistrict's records as of the date shown. Dates and times can change by agreement; the latest confirmed schedule is always in the DeepDistrict portal. It is not a receipt, tax invoice or certificate of completion.",
-          "ข้อจำกัดความรับผิดชอบ: รายงานนี้จัดทำจากข้อมูลในระบบของ DeepDistrict ณ วันที่ระบุ วันและเวลาเรียนอาจเปลี่ยนแปลงได้ตามที่ตกลงกัน ตารางล่าสุดที่ยืนยันแล้วดูได้ในระบบ DeepDistrict เสมอ เอกสารนี้ไม่ใช่ใบเสร็จรับเงิน ใบกำกับภาษี หรือใบรับรองการจบหลักสูตร") +
-        "</small></div></footer></div></div></article>";
+      (e.goal ? '<p class="s2-goal"><b>' + L("Goal / notes: ", "เป้าหมาย / หมายเหตุ: ") + "</b>" + esc(e.goal) + "</p>" : "") +
+      '<p class="s2-disc">' + L("This report is produced from DeepDistrict's records as of the date shown. Dates and times can change by agreement; the latest confirmed schedule is always in the DeepDistrict portal. It is not a receipt, tax invoice or certificate of completion.",
+        "รายงานนี้จัดทำจากข้อมูลในระบบของ DeepDistrict ณ วันที่ระบุ วันและเวลาเรียนอาจเปลี่ยนแปลงได้ตามที่ตกลงกัน ตารางล่าสุดที่ยืนยันแล้วดูได้ในระบบ DeepDistrict เอกสารนี้ไม่ใช่ใบเสร็จ ใบกำกับภาษี หรือประกาศนียบัตร") + "</p>" +
+      A.docFoot(asOf, L("Academic coordinator", "ผู้ประสานงานวิชาการ")) + "</article>";
+    return h;
   };
 
   /* summary: the dates that matter and how the lessons spread over the months */

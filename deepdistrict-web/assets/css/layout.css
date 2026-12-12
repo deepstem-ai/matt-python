@@ -208,9 +208,9 @@ body.menu-open { overflow: hidden; }
 @keyframes cue { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
 
 /* ---------------------------------------------------------------- Sections */
-.section { position: relative; padding-block: clamp(80px, 11vw, 140px); background: var(--bg); color: var(--text); }
+.section { position: relative; padding-block: clamp(56px, 8vw, 104px); background: var(--bg); color: var(--text); }
 .section--alt { background: var(--bg-2); }
-.section--tight { padding-block: clamp(56px, 7vw, 88px); }
+.section--tight { padding-block: clamp(40px, 5vw, 64px); }
 .tone-deep.section { background: radial-gradient(ellipse at 12% 0%, var(--aurora-2) 0%, transparent 55%), radial-gradient(ellipse at 92% 100%, var(--aurora-3) 0%, transparent 50%), var(--bg-2); }
 
 .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 48px; margin-bottom: clamp(36px, 5vw, 60px); }
@@ -424,3 +424,4 @@ html[lang="th"] .footer-col h3 { font-family: var(--f-sans-th); font-size: var(-
 .nav-full { grid-column: 1 / -1; margin: 2px 6px 6px; padding: 8px 12px; border-radius: 12px; font-family: var(--f-display); font-weight: 700; font-size: 1rem; color: #fff; }
 .nav-trk--stem .nav-full { background: linear-gradient(110deg, #0ea5e9, #7c3aed); }
 .nav-trk--prep .nav-full { background: linear-gradient(110deg, #f59e0b, #e11d48); }
+.home-off { display: none !important; }   /* kept off the short home page */

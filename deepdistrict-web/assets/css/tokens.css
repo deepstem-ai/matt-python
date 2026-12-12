@@ -42,8 +42,8 @@
   --fs-md: 1rem;
   --fs-lg: 1.125rem;
   --fs-xl: clamp(1.4rem, 2.2vw, 1.85rem);
-  --fs-2xl: clamp(2rem, 4.2vw, 3.3rem);
-  --fs-hero: clamp(2.6rem, 6.4vw, 5.4rem);
+  --fs-2xl: clamp(1.8rem, 3.4vw, 2.6rem);
+  --fs-hero: clamp(2.3rem, 5vw, 4.1rem);
 
   /* Layout */
   --gutter: clamp(16px, 5vw, 64px);

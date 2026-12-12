@@ -19,11 +19,11 @@ PAGES = {
     "home": ("learn", LEARNER), "calendar": ("learn", ALL), "requests": ("learn", ALL), "inbox": ("learn", ALL),
     "tests": ("tests", ALL), "bank": ("tests", STAFF), "sets": ("tests", STAFF), "live": ("tests", STAFF), "marking": ("tests", STAFF),
     "docs": ("tests", STAFF),
-    "dashboard": ("teach", STAFF), "enrolments": ("teach", STAFF), "sessions": ("teach", STAFF), "people": ("teach", STAFF),
+    "dashboard": ("teach", STAFF), "enrolments": ("teach", STAFF), "history": ("teach", STAFF), "sessions": ("teach", STAFF), "people": ("teach", STAFF),
     "search": ("teach", STAFF),
     "payments": ("admin", ADMIN), "courses": ("admin", ADMIN), "content": ("admin", ADMIN), "popups": ("admin", ADMIN),
     "blog": ("admin", ADMIN), "ai": ("admin", ADMIN),
-    "reports": ("general", ALL), "data": ("general", ADMIN), "settings": ("general", ALL),
+    "reports": ("general", ALL), "data": ("general", ADMIN), "rawdata": ("general", ADMIN), "settings": ("general", ALL),
 }
 ALWAYS = {"settings", "home"}          # a person can always reach their own account and start page
 
