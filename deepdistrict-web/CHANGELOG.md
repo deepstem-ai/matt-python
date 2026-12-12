@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r29 — December 2026
+- **Fix-All can set DeepDistrict up again when the program folder is gone**: it looks everywhere in the user folder
+  (Downloads, Desktop, Documents, OneDrive, and the deepdistrict-data-backup-* copies the update tools made) for the
+  newest copy that has learners, installs this version in  <user folder>\DeepDistrict  and puts an identical COPY of
+  that data in it (checked file by file and record count by record count). The original copy is never moved or
+  changed. START and Update also look in  <user folder>\DeepDistrict.
+
 ## 6.5 r28 — December 2026 (fixes the update itself)
 - **Updates from r21 to r27 never reached the computer**: their release zips had one folder level too many
   (deepdistrict-web/deepdistrict-web/…), so the update tools stopped or copied the program into a sub-folder and the

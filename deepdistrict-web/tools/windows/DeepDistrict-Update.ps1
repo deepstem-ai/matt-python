@@ -27,7 +27,7 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Find-LiveFolder {
   # the program folder that holds the REAL data: biggest databases first (a fresh, empty copy is tiny), then newest
   $home2 = [Environment]::GetFolderPath('UserProfile')
-  $roots = @($Here, (Join-Path $home2 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Select-Object -Unique
+  $roots = @($Here, (Join-Path $home2 'DeepDistrict'), (Join-Path $home2 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Select-Object -Unique
   $found = @()
   foreach ($r in $roots) {
     if (-not (Test-Path $r)) { continue }

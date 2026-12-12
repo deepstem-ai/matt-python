@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $home2 = [Environment]::GetFolderPath('UserProfile')
-$roots = @($here, (Join-Path $home2 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Select-Object -Unique
+$roots = @($here, (Join-Path $home2 'DeepDistrict'), (Join-Path $home2 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Select-Object -Unique
 $found = @()
 foreach ($r in $roots) {
   if (-not (Test-Path $r)) { continue }

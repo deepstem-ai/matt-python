@@ -97,7 +97,8 @@ def kind_of(p):
 
 def default_roots(here=None):
     home = Path.home()
-    return [home / "Downloads", home / "Desktop", home / "Documents", home / "OneDrive", home / "deepdistrict-safe-copies"] + ([here] if here else [])
+    return [home / "Downloads", home / "Desktop", home / "Documents", home / "OneDrive", home / "deepdistrict-safe-copies",
+            home / "DeepDistrict", home] + ([here] if here else [])   # home last: catches folders kept anywhere else (AppData is skipped)
 
 
 def scan(roots):

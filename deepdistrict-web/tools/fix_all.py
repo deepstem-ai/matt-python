@@ -103,6 +103,48 @@ def update_folder(target, zpath):
     return n, before is not None
 
 
+def restore(best, found):
+    """The program folder that held the data is gone, but a copy with the learners is here: set DeepDistrict up again in
+    <home>/DeepDistrict from the newest copy. The copy is only read — it stays where it is, untouched."""
+    target = Path.home() / "DeepDistrict"
+    print(f"\nThe program folder that used this data is gone, but the newest copy with your learners is here:\n  {best['path']}")
+    print(f"  ({len(best['students'])} learners · {best['count']['sessions']} lessons · {best['count']['payments']} payments · last change {best['last'][:16].replace('T', ' ')})")
+    if (target / "server" / "data" / "deepdistrict.db").exists():
+        raise SystemExit(f"{target} already holds data — nothing changed. Send this list for help.")
+    z = newest_zip()
+    if not z:
+        raise SystemExit("Put the newest deepdistrict-web-v*.zip next to this tool first. Nothing changed.")
+    if not ask(f"Set up DeepDistrict again in {target} with a COPY of that data? (the copy you have stays where it is)", True):
+        raise SystemExit("Stopped — nothing changed.")
+    if server_running():
+        raise SystemExit("DeepDistrict is still running. Close its black window, then run this again. Nothing changed.")
+    data = target / "server" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    n, _ = update_folder(target, z)
+    src = Path(best["path"])
+    for suf in ("", "-wal", "-shm"):                      # keep the three files together
+        q = Path(str(src) + suf)
+        if q.exists():
+            shutil.copy2(q, data / ("deepdistrict.db" + suf))
+    for suf in ("", "-wal", "-shm"):
+        q = Path(str(src) + suf)
+        if q.exists() and sha(q) != sha(data / ("deepdistrict.db" + suf)):
+            raise SystemExit("STOPPED: the copied data is not identical to the original — your original copy is untouched. Send this message for help.")
+    got = find_data.read_db(data / "deepdistrict.db")
+    if not got or got["count"] != best["count"]:
+        raise SystemExit("STOPPED: the copied data does not read back the same — your original copy is untouched. Send this message for help.")
+    ver = (target / "VERSION").read_text(encoding="utf-8").strip()
+    print(f"✓ DeepDistrict {ver} set up in {target} ({n} files) with your data (identical copy, checked)")
+    print("\nAccounts that can sign in as admin: " + ("; ".join(best["admins"]) or "–"))
+    if ask("Forgot the password? Set a new one now?", False):
+        subprocess.run([sys.executable, str(target / "tools" / "reset_password.py")], cwd=str(target),
+                       env=dict(os.environ, DD_DATA_DIR=str(data), PYTHONIOENCODING="utf-8"))
+    print(f"\nFrom now on use only: {target / 'start.bat'}  (the Desktop icon is updated on the first start)")
+    if os.name == "nt" and ask("Start DeepDistrict now?", True):
+        os.startfile(str(target / "start.bat"))  # noqa: S606 (Windows only)
+    print("Done.")
+
+
 def main():
     print("DeepDistrict — check and fix everything (your data is kept)\n")
     roots = ROOTS or find_data.default_roots(HERE)
@@ -114,10 +156,12 @@ def main():
         k = "LIVE" if f["kind"].startswith("LIVE") else f["kind"].split()[0]
         print(f"{'★' if i == 1 else ' '} {i}. {k:6}  last change {f['last'][:16].replace('T', ' ') or '–':16}  "
               f"{len(f['students'])} learners · {c['sessions']} lessons · {c['payments']} payments   v{f['version'] or '?'}   {f['path']}")
-    live = [f for f in found if f["kind"].startswith("LIVE")]
-    if not live:
-        raise SystemExit("\nNo program folder with data found (only backups). Nothing changed — send the list above for help.")
+    live = [f for f in found if f["kind"].startswith("LIVE") and f["students"]]
     best = found[0]
+    if not best["students"]:
+        raise SystemExit("\nNo copy with learners was found. If your data is on a USB drive or another disk, run:  DeepDistrict-Fix-All.bat D:\\  (that drive). Nothing changed.")
+    if not best["kind"].startswith("LIVE"):
+        return restore(best, found)
     if best is not live[0]:
         print(f"\n! The newest data is a {best['kind']} ({best['path']}), newer than every program folder's data.")
         print("  Nothing is changed automatically in that case — send this list for help.")
