@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r26 — December 2026 (back office)
+- **Simpler menu**: Home · Students · Courses in progress · Calendar · Payments · Requests · Completed courses; the
+  rest is under More menus.
+- **Home starts with "Who are you working on?"** — type a name, press Enter, the learner's page opens (everything
+  about them is there). Warnings (timetable ≠ package, past lessons to update) sit right under the box; then the
+  next lessons with a "Learned" button; tiles and numbers below.
+- **Course controls on the course page and the learner page**: Total hours [ − ] 12 h [ + ] (one lesson less / more,
+  with a short card showing the lesson, the package change and an optional fee update), and one button per job —
+  Days & times · No class on… · Start / restart date · Edit one lesson · Past lessons to update · Fit to package.
+  Each opens a small window with only that question and the new timetable.
+- **Dates beside the logo, signature and seal** on documents and reports are always written in English.
+
 ## 6.5 r25 — December 2026
 - **Total hours − / + always in sight**: the planner shows "Total hours [− 1 lesson] 12 h [+ 1 lesson]" at the top
   of the new timetable, so it is never hidden below the fold.
