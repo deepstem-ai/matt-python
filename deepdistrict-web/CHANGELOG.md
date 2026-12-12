@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r30 — December 2026
+- **Readable in dark mode**: the date, time, hours and status boxes in "Single lessons" and the timetable planner were
+  white with light text; they now use the dark theme colours.
+- **One unzip, one file to double-click**: the kit is a single folder. Open it and double-click **DeepDistrict.bat**
+  for a menu: 1 Start · 2 Update / repair (keeps data) · 3 Data on a USB drive · 4 Forgot password · 5 Clean up old
+  downloads. The other tools sit in the _files folder; there is no second zip to extract.
+- Clean up moves only old release zips and old kit folders that hold no data to the Recycle Bin, after asking.
+
 ## 6.5 r29 — December 2026
 - **Fix-All can set DeepDistrict up again when the program folder is gone**: it looks everywhere in the user folder
   (Downloads, Desktop, Documents, OneDrive, and the deepdistrict-data-backup-* copies the update tools made) for the

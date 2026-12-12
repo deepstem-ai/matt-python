@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """DeepDistrict — check and fix everything in one go, keeping every bit of the real data.
 
-Put this file, find_data.py and the newest  deepdistrict-web-v*.zip  in the same folder (normally Downloads) and run
-it (DeepDistrict-Fix-All.bat on Windows). It:
+Normally run from the kit's menu (DeepDistrict.bat → "Update / repair"). The new program is the kit's
+_files/deepdistrict-web folder (or a deepdistrict-web-v*.zip next to this file). It:
 
   1. finds every DeepDistrict database on this computer and shows which one has the NEWEST data;
   2. copies that program folder's server/data to  deepdistrict-data-backup-<time>  (copy only);
@@ -28,6 +28,8 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+KIT = HERE.parent if HERE.name == "_files" else None          # running from the one-folder kit
+BASE = KIT.parent if KIT else HERE                            # where backups go (normally Downloads)
 sys.path.insert(0, str(HERE))
 import find_data  # noqa: E402
 
@@ -51,6 +53,10 @@ def sha(p):
 
 
 def newest_zip():
+    """the new program: the kit's extracted folder (_files/deepdistrict-web) or the newest deepdistrict-web-v*.zip here"""
+    d = HERE / "deepdistrict-web"
+    if (d / "server" / "app.py").exists() and (d / "VERSION").exists() and not (d / "server" / "data").exists():
+        return d
     rx = re.compile(r"^deepdistrict-web-v(\d+)\.(\d+)r(\d+)\.zip$")
     zs = [(tuple(map(int, rx.match(p.name).groups())), p) for p in HERE.iterdir() if p.is_file() and rx.match(p.name)]
     return max(zs)[1] if zs else None
@@ -66,6 +72,8 @@ def server_running():
 
 
 def zip_version(zpath):
+    if zpath.is_dir():
+        return (zpath / "VERSION").read_text(encoding="utf-8").strip()
     m = re.search(r"v(\d+)\.(\d+)r(\d+)\.zip$", zpath.name)
     return f"{m.group(1)}.{m.group(2)} r{m.group(3)}" if m else ""
 
@@ -76,7 +84,12 @@ def update_folder(target, zpath):
     db = data / "deepdistrict.db"
     before = sha(db) if db.exists() else None
     with tempfile.TemporaryDirectory(prefix="dd-update-") as tmp:
-        with zipfile.ZipFile(zpath) as z:
+        if zpath.is_dir():                                     # already extracted (one-folder kit)
+            srv = (zpath / "server").resolve()
+            shutil.copytree(zpath, Path(tmp) / "deepdistrict-web",
+                            ignore=lambda d, names: [n for n in names if n == "__pycache__" or (Path(d).resolve() == srv and n == "data")])
+        else:
+          with zipfile.ZipFile(zpath) as z:
             names = z.namelist()
             if not any(n.endswith("server/app.py") for n in names):
                 raise SystemExit("The zip does not look like a DeepDistrict release — nothing changed.")
@@ -113,7 +126,7 @@ def restore(best, found):
         raise SystemExit(f"{target} already holds data — nothing changed. Send this list for help.")
     z = newest_zip()
     if not z:
-        raise SystemExit("Put the newest deepdistrict-web-v*.zip next to this tool first. Nothing changed.")
+        raise SystemExit("The new program is missing — extract the whole kit again and use DeepDistrict.bat. Nothing changed.")
     if not ask(f"Set up DeepDistrict again in {target} with a COPY of that data? (the copy you have stays where it is)", True):
         raise SystemExit("Stopped — nothing changed.")
     if server_running():
@@ -159,7 +172,7 @@ def main():
     live = [f for f in found if f["kind"].startswith("LIVE") and f["students"]]
     best = found[0]
     if not best["students"]:
-        raise SystemExit("\nNo copy with learners was found. If your data is on a USB drive or another disk, run:  DeepDistrict-Fix-All.bat D:\\  (that drive). Nothing changed.")
+        raise SystemExit("\nNo copy with learners was found. If your data is on a USB drive or another disk, plug it in and choose  \"Find my data\"  in DeepDistrict.bat, then type that drive (e.g. D:\\). Nothing changed.")
     if not best["kind"].startswith("LIVE"):
         return restore(best, found)
     if best is not live[0]:
@@ -176,14 +189,14 @@ def main():
 
     # 2) backup
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    bak = HERE / f"deepdistrict-data-backup-{stamp}"
+    bak = BASE / f"deepdistrict-data-backup-{stamp}"
     shutil.copytree(target / "server" / "data", bak)
     print(f"✓ Data backed up to {bak}")
 
     # 3) update the program
     z = newest_zip()
     if z:
-        if ask(f"Update the program in that folder to {z.name}? (server/data is never touched)", True):
+        if ask(f"Update the program in that folder to {zip_version(z) or z.name}? (server/data is never touched)", True):
             n, checked = update_folder(target, z)
             ver = (target / "VERSION").read_text(encoding="utf-8").strip() if (target / "VERSION").exists() else "?"
             want = zip_version(z)
@@ -195,7 +208,7 @@ def main():
                 print(f"  Note: an extra program copy from an older kit is inside it: {stray}")
                 print("  It is not used. " + ("It holds its own data — keep it and ask for help." if (stray / "server" / "data").exists() else "You may delete that inner folder (it holds no data)."))
     else:
-        print("(no deepdistrict-web-v*.zip next to this tool — program not updated)")
+        print("(the new program was not found next to this tool — program not updated)")
 
     # 4) records only in older copies
     missing, differ = find_data.missing_from_newest(found)
@@ -205,7 +218,7 @@ def main():
             byc[col] = byc.get(col, 0) + 1
         print("\nOlder copies hold records the newest data does not have: " + ", ".join(f"{v} {k}" for k, v in byc.items()))
         if ask("Add them to the newest data? (add only — nothing existing changes; a backup is made first)", False):
-            f = find_data.missing_file(missing, HERE / f"deepdistrict-missing-{stamp}.json")
+            f = find_data.missing_file(missing, BASE / f"deepdistrict-missing-{stamp}.json")
             subprocess.run([sys.executable, str(target / "tools" / "add_records.py"), str(f), "--yes"], cwd=str(target),   # you already said yes above
                            env=dict(os.environ, DD_DATA_DIR=str(target / "server" / "data"), PYTHONIOENCODING="utf-8"))
     else:
