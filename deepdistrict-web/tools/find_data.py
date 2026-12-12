@@ -115,7 +115,8 @@ def scan(roots):
         mtime = max(p.stat().st_mtime, *(q.stat().st_mtime for q in [Path(str(p) + "-wal")] if q.exists()))
         found.append(dict(info, path=p, version=ver, folder=folder, kind=kind_of(p), mtime=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")))
     # copies with real learners come first (a fresh, empty program folder must never be taken for the real data), then newest
-    found.sort(key=lambda x: (len(x["students"]) > 0, x["last"], x["mtime"]), reverse=True)
+    # and when two copies hold the same newest data (a backup of the live folder), the live program folder wins
+    found.sort(key=lambda x: (len(x["students"]) > 0, x["last"], x["kind"].startswith("LIVE"), x["mtime"]), reverse=True)
     return found
 
 
