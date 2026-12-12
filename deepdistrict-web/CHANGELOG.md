@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r23 — December 2026
+- **Timetable ≠ package, fixed in one press.** When the lessons of a course add up to more (or less) than the package
+  hours, or a lesson was entered twice on the same date and time, the course page and the learner page show a plain
+  warning ("43 h booked, but the package is 12 h · 10 lessons entered twice") with **Fit the timetable to 12 h**. It
+  opens the planner already fitted: lessons learned stay, lessons already on a planned date stay (the first one
+  entered when there are doubles), extra ones are archived (restorable), missing ones are added. Check and Save.
+- **Enrolments list**: courses that need it are marked "⚠ timetable ≠ package", with a **Needs fixing** tab and
+  **Fit all N to their packages…** — one summary of every change (removed / doubles / added / new date), one
+  confirmation. Nothing changes until staff confirm.
+- **Edit course details**: after changing the hours purchased, the planner opens fitted to the new package.
+
 ## 6.5 r22 — December 2026
 - **Timetable planner** (one 🗓 Timetable button on every course): four plain questions — start from when, which days
   and times (each day its own time and length), which days there is no class (holidays, exams, trips), and the total

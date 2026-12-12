@@ -392,7 +392,7 @@
         var nw = { name: (v.newName || "").trim(), nick: (v.newNick || "").trim(), grade: (v.newGrade || "").trim(), pName: (v.parentName || "").trim(), pPhone: (v.parentPhone || "").trim() };
         ["auto", "payNow", "payMethod", "firstFrom", "newName", "newNick", "newGrade", "parentName", "parentPhone"].forEach(function (k) { delete v[k]; });
 
-        var draft = Object.assign({}, e, v);
+        var draft = Object.assign({}, e, v), hoursWas = e.hours;
         draft.id = draft.id || A.uid("e");
         var lessons = isNew && auto ? A.generateLessons(draft, { pattern: v.pattern, from: from, hours: v.hours }) : [];
         lessons.forEach(function (x) { x._stu = draft.studentId; });
@@ -412,7 +412,10 @@
           return A.save().then(function (saved) {
             if (!saved) return;
             A.toast(L("Saved", "บันทึกแล้ว") + (lessons.length ? L(" · " + lessons.length + " lessons added to the calendar", " · เพิ่ม " + lessons.length + " คาบในปฏิทินแล้ว") : ""));
-            if (isNew) { location.hash = "#/enrolment/" + rec.id; setTimeout(function () { A.openPack(rec); }, 300); } else A.route();
+            if (isNew) { location.hash = "#/enrolment/" + rec.id; setTimeout(function () { A.openPack(rec); }, 300); return; }
+            A.route();
+            if (+hoursWas !== +rec.hours && A.fitIssue(rec)) setTimeout(function () { A.planTimetable(rec, { fit: true }); }, 250);   // package changed: show the fitted timetable to check and save
+
           });
         });
       }
@@ -600,6 +603,7 @@
           (A.canEditEnrolment(e) ? '<button class="btn btn--sm" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" : "") +
           (A.isAdmin() ? '<button class="btn btn--sm btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></header>" +
           '<p class="muted">' + esc(L("Teacher: ", "ครู: ") + A.userName(e.teacherId)) + (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + (e.goal ? " · " + esc(e.goal) : "") + "</p>" +
+          A.fitBanner(e) +
           A.timelineCard(e).replace('<section class="box tlc"', '<section class="tlc tlc--inner"') +
           (ls.length ? table(["#", L("Date", "วันที่"), L("Time", "เวลา"), L("Hours", "ชม."), L("Status", "สถานะ"), L("Total", "สะสม")], ls.map(function (s) {
             var counts = s.status !== "cancelled" && s.status !== "rescheduled"; if (counts) { n++; cum += +s.hours || 0; }
@@ -684,25 +688,30 @@
 
   P.enrolments = function (q) {
     var status = q.get("status") || "active", term = (q.get("q") || "").toLowerCase();
-    var list = A.visibleEnrolments().filter(function (e) { return (status === "all" || e.status === status) && !A.isFinished(e) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
+    var needFit = A.isStaff() ? A.visibleEnrolments().filter(function (e) { return A.fitIssue(e) && A.canEditEnrolment(e); }) : [];
+    var list = A.visibleEnrolments().filter(function (e) { return (status === "fit" ? needFit.indexOf(e) !== -1 : (status === "all" || e.status === status) && !A.isFinished(e)) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
       .sort(function (a, b) { return (b.start || "").localeCompare(a.start || ""); });
     var tabs = ["active", "paused", "cancelled", "all"].map(function (s) {
       return '<a class="tab' + (s === status ? " is-on" : "") + '" href="#/enrolments?status=' + s + '">' + (s === "all" ? L("All in progress", "ทั้งหมดที่ยังไม่จบ") : A.enrStatusName(s)) + " <span>" + A.visibleEnrolments().filter(function (e) { return (s === "all" || e.status === s) && !A.isFinished(e); }).length + "</span></a>";
-    }).join("");
+    }).join("") + (needFit.length ? '<a class="tab tab--warn' + (status === "fit" ? " is-on" : "") + '" href="#/enrolments?status=fit">⚠ ' + L("Needs fixing", "ต้องแก้ไข") + " <span>" + needFit.length + "</span></a>" : "");
     var rows = list.map(function (e) {
-      var st = A.stats(e);
+      var st = A.stats(e), fi = A.fitIssue(e);
       return { attrs: ' data-enrolment="' + e.id + '"', cells: [
         "<b>" + esc(A.userName(e.studentId)) + "</b>" + A.exTag(e) + "<br><span class=muted>" + esc(A.courseName(e.courseCode)) + "</span>",
         esc(A.userName(e.teacherId)),
         A.bar(st) + '<span class="muted">' + A.num(st.used) + " / " + A.num(st.total) + " " + L("h used", "ชม. ที่ใช้") + "</span>",
         "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : ""),
         A.isAdmin() ? (e.feeTBD ? '<span class="badge badge--scheduled">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>" : st.balance > 0.009 ? '<span class="neg">' + A.money(st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
-        A.badge(e.status, A.enrStatusName(e.status)),
+        A.badge(e.status, A.enrStatusName(e.status)) + (fi ? '<br><span class="fit-mark" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h" + (fi.dups ? " · " + fi.dups + " double" : ""), "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม." + (fi.dups ? " · ซ้ำ " + fi.dups + " คาบ" : ""))) + '">⚠ ' + L("timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>" : ""),
         A.isAdmin() ? '<button class="btn btn--xs btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '" title="' + esc(L("Remove this enrolment", "นำการลงทะเบียนนี้ออก")) + '">🗑</button>' : ""
       ] };
     });
     var fin = A.visibleEnrolments().filter(A.isFinished).length;
-    var html = (fin ? '<p class="hist-note">🎓 ' + L("Finished courses are not listed here — " + fin + " are in ", "คอร์สที่จบแล้วไม่แสดงที่นี่ — " + fin + " คอร์สอยู่ในเมนู ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
+    var html = (needFit.length ? '<div class="fit-alert"><p>⚠ <b>' + L(needFit.length + " course(s): the booked lessons do not match the package hours", needFit.length + " คอร์ส: ชั่วโมงที่นัดไว้ไม่ตรงกับแพ็กเกจ") + "</b> · " +
+        L("nothing changes until you press the button and confirm", "ไม่มีอะไรเปลี่ยนจนกว่าจะกดปุ่มและยืนยัน") + "</p>" +
+        (status !== "fit" ? '<a class="btn btn--sm" href="#/enrolments?status=fit">' + L("Show them", "ดูรายการ") + "</a>" : "") +
+        '<button class="btn btn--primary btn--sm" data-act="fit-all">' + L("Fit all " + needFit.length + " to their packages…", "ปรับทั้ง " + needFit.length + " คอร์สให้ตรงแพ็กเกจ…") + "</button></div>" : "") +
+      (fin ? '<p class="hist-note">🎓 ' + L("Finished courses are not listed here — " + fin + " are in ", "คอร์สที่จบแล้วไม่แสดงที่นี่ — " + fin + " คอร์สอยู่ในเมนู ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
       '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
       (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ"), ""], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Enrolments", "การลงทะเบียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
@@ -776,8 +785,9 @@
         '<button data-act="new-session" data-enr="' + e.id + '">+ ' + L("Add one extra lesson", "เพิ่มคาบพิเศษ 1 คาบ") + "</button>" +
         (A.isAdmin() ? '<button data-act="edit-enrolment" data-enr="' + e.id + '">✎ ' + L("Edit course details (teacher, fee, status…)", "แก้ไขรายละเอียดคอร์ส (ครู ค่าเรียน สถานะ…)") + "</button>" +
           '<button class="neg" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove this enrolment", "นำการลงทะเบียนนี้ออก") + "</button>" : "") + "</div></details>" : "") + "</div></section>" +
+      A.fitBanner(e) +
       A.timelineCard(e, q.get("asof") || A.today()) +
-      (st.unscheduled > 0.001 && e.status === "active" || st.used + st.planned > st.total + 0.001 ? A.hoursPanel(e, st) : "") +   // only when hours need booking or are over-booked
+      (st.unscheduled > 0.001 && e.status === "active" ? A.hoursPanel(e, st) : "") +   // only when hours still need booking (over-booking: the fit banner above)
       (A.isAdmin() && e.feeTBD ? '<p class="alert">' + L("The fee for this enrolment has not been set yet — press Edit to add it.", "ยังไม่ได้ระบุค่าเรียนของการลงทะเบียนนี้ — กด แก้ไข เพื่อใส่ค่าเรียน") + "</p>" : "") +
       (A.isAdmin() && !e.feeTBD ? '<div class="kpis kpis--money">' + kpi(L("Fee", "ค่าเรียน"), A.money(st.fee)) + kpi(L("Paid", "ชำระแล้ว"), A.money(st.paid)) + kpi(L("Balance", "ยอดค้าง"), A.money(st.balance), "", st.balance > 0.009 ? "warn" : "good") + "</div>" : "") +
       '<section class="box"><header><h2>' + L("Lessons", "คาบเรียน") + " (" + st.sessions.length + ")</h2></header>" +
@@ -1068,6 +1078,8 @@
       else if (act === "edit-enrolment") A.editEnrolment(A.byId("enrolments", enrId));
       else if (act === "change-start") A.planTimetable(A.byId("enrolments", enrId));
       else if (act === "edit-timetable") A.planTimetable(A.byId("enrolments", enrId));
+      else if (act === "fit-package") A.planTimetable(A.byId("enrolments", enrId), { fit: true });
+      else if (act === "fit-all") A.fitAll(A.visibleEnrolments().filter(function (x) { return A.fitIssue(x) && A.canEditEnrolment(x); }));
       else if (act === "close-course") {
         var ce = A.byId("enrolments", enrId);
         if (ce && confirm(L("Close this course? Its status becomes Completed. Lessons and payments stay exactly as they are.", "ปิดคอร์สนี้ใช่ไหม? สถานะจะเป็น \"จบแล้ว\" คาบเรียนและการชำระเงินคงเดิมทุกอย่าง"))) {

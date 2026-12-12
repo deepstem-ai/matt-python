@@ -46,8 +46,17 @@
     } else if (!A.isStaff() && gap > 0.001 && active && st.used + st.planned > 0) {
       h += '<p class="note">' + L(A.hrs(gap) + " still to be booked — DeepDistrict will arrange it.", "ยังมี " + A.hrs(gap) + " ที่รอนัดเพิ่ม DeepDistrict จะนัดให้") + "</p>";
     }
-    if (overBooked > 0.001 && A.isStaff()) h += '<p class="alert">' + L("Booked " + A.hrs(overBooked) + " more than the package. Remove a lesson or add hours to the enrolment.", "นัดเกินแพ็กเกจ " + A.hrs(overBooked) + " กรุณาลบคาบหรือเพิ่มชั่วโมงในการลงทะเบียน") + "</p>";
     return h + "</div>";
+  };
+
+  /* booked hours do not match the package: say so plainly and offer the one-press fix (opens the planner) */
+  A.fitBanner = function (e) {
+    var f = A.isStaff() && A.fitIssue ? A.fitIssue(e) : null;
+    if (!f) return "";
+    return '<div class="fit-alert"><p>⚠ <b>' + (f.over ? L(A.num(f.booked) + " h booked, but the package is " + A.num(f.total) + " h", "นัดไว้ " + A.num(f.booked) + " ชม. แต่แพ็กเกจคือ " + A.num(f.total) + " ชม.")
+      : f.under ? L("Only " + A.num(f.booked) + " h booked of a " + A.num(f.total) + " h package", "นัดไว้เพียง " + A.num(f.booked) + " ชม. จากแพ็กเกจ " + A.num(f.total) + " ชม.") : L("Some lessons are entered twice", "มีคาบที่บันทึกซ้ำ")) + "</b>" +
+      (f.dups ? " · " + L(f.dups + " lesson(s) entered twice", "มีคาบซ้ำ " + f.dups + " คาบ") : "") + "</p>" +
+      (A.canEditEnrolment(e) ? '<button class="btn btn--primary btn--sm" data-act="fit-package" data-enr="' + e.id + '">' + L("Fit the timetable to " + A.num(f.total) + " h", "ปรับตารางให้เป็น " + A.num(f.total) + " ชม.") + "</button>" : "") + "</div>";
   };
 
   A.lessonNote = function (s) {

@@ -51,47 +51,133 @@
     return out;
   };
 
+  /* ------------------------------------------------------------ plan maths (shared by the planner and "Fit all")
+     Taught lessons stay. Lessons still to come are matched to the new dates: one already on a planned date+time
+     stays (the oldest of any doubles), the others take the free dates in order, leftovers are removed. */
+  function pkey(pt) { return pt.map(function (x) { return x.day + x.start + x.end; }).sort().join(); }
+  function patternFrom(days) {
+    return WEEK.filter(function (k) { return days[k]; }).map(function (k) { return { day: k, start: days[k].start, end: A.fromMin(A.toMin(days[k].start) + Math.round(days[k].hours * 60)) }; });
+  }
+  function computePlan(e, S, all, today) {
+    var cut = S.from < today ? S.from : today;
+    var coming = all.filter(function (s) { return s.status === "scheduled" && s.date >= cut; });
+    var keep = all.filter(function (s) { return coming.indexOf(s) === -1 && s.status !== "cancelled" && s.status !== "rescheduled"; });
+    var fixedH = r2(keep.reduce(function (t, s) { return t + (+s.hours || 0); }, 0));
+    var toPlan = Math.max(0, r2(S.total - fixedH));
+    var gen = A.planDates(S.from, S.days, toPlan, S.skip);
+    var rows = [], moved = 0, added = 0, removed = 0, dups = 0, used = {}, pairs = [];
+    var byKey = function (a, b) { return a.date === b.date && (a.start || "") === b.start; };
+    var older = coming.slice().sort(function (x, y) { return String(x.createdAt || "").localeCompare(String(y.createdAt || "")); });
+    gen.forEach(function (b, i) { var a = older.filter(function (s) { return !used[s.id] && byKey(s, b); })[0]; if (a) { used[a.id] = 1; pairs[i] = a; } });
+    var spare = coming.filter(function (s) { return !used[s.id]; });
+    gen.forEach(function (b, i) { if (!pairs[i] && spare.length) { pairs[i] = spare.shift(); used[pairs[i].id] = 1; } });
+    gen.forEach(function (b, i) {
+      var a = pairs[i], k = !a ? "new" : (a.date !== b.date || (a.start || "") !== b.start || +a.hours !== +b.hours) ? "moved" : "same";
+      if (k === "new") added++; else if (k === "moved") moved++;
+      rows.push({ a: a, b: b, k: k });
+    });
+    spare.forEach(function (a) { removed++; var dup = coming.some(function (s) { return s !== a && used[s.id] && byKey(s, a); }); if (dup) dups++; rows.push({ a: a, b: null, k: "removed", dup: dup }); });
+    return { coming: coming, keep: keep, fixedH: fixedH, toPlan: toPlan, gen: gen, rows: rows, moved: moved, added: added, removed: removed, dups: dups };
+  }
+  /* write a computed plan onto the records (in memory — the caller saves) */
+  function applyPlan(e, p, opt) {
+    var now = new Date().toISOString(), started = opt.started, reason = opt.reason || "";
+    p.rows.forEach(function (r) {
+      if (r.k === "removed") { A.remove("sessions", r.a.id); return; }
+      if (r.k === "new") {
+        var ns = { id: A.uid("s"), enrolmentId: e.id, date: r.b.date, start: r.b.start, hours: r.b.hours, status: "scheduled", mode: e.mode, location: e.location || "", teacherId: e.teacherId, createdAt: now };
+        if (started) ns.addedReason = reason || L("Timetable re-planned", "วางแผนตารางเรียนใหม่");
+        A.db.sessions.push(ns); return;
+      }
+      if (r.k === "moved") {
+        var s = r.a;
+        if (started && !s.changedFrom) s.changedFrom = { date: s.date, start: s.start || "", hours: s.hours };
+        if (started && reason) s.changeReason = reason;
+        s.date = r.b.date; s.start = r.b.start; s.hours = r.b.hours; delete s.timeTBC; s.updatedAt = now;
+      }
+    });
+  }
+  function candsOf(e, p) { return p.gen.map(function (g) { return { id: "new", enrolmentId: e.id, date: g.date, start: g.start, hours: g.hours, teacherId: e.teacherId, mode: e.mode, location: e.location || "", _stu: e.studentId }; }); }
+
+  /* the starting state of the planner for a course (fit: keep the package, start from the next lesson to come) */
+  function startState(e, all, today, fit) {
+    var taught = all.filter(A.counts), futureSched = all.filter(function (s) { return s.status === "scheduled" && s.date >= today; });
+    var lastTaught = taught.length ? taught[taught.length - 1].date : "", days = {};
+    (e.pattern || []).forEach(function (p) { if (p.start && !days[p.day]) days[p.day] = { start: p.start, hours: r2(A.slotHours(p)) || 1 }; });
+    if (!Object.keys(days).length) futureSched.concat(all).forEach(function (s) { var k = A.parse(s.date).getDay(); if (s.start && !days[k]) days[k] = { start: s.start, hours: +s.hours || 1 }; });
+    var S = { from: futureSched.length ? futureSched[0].date : (lastTaught && lastTaught >= today ? A.addDays(lastTaught, 1) : A.addDays(today, 1)),
+              days: days, skip: (e.daysOff || []).slice(), total: r2(e.hours), reason: "", fee: false };
+    if (fit) {
+      var firstComing = all.filter(function (s) { return s.status === "scheduled"; })[0];
+      if (firstComing) S.from = firstComing.date < today ? today : firstComing.date;
+      S.reason = L("Package is " + A.num(e.hours) + " h — timetable fitted", "แพ็กเกจ " + A.num(e.hours) + " ชม. — ปรับตารางให้ตรง");
+    }
+    return S;
+  }
+
+  /* does this course's timetable not match its package? (booked + learned ≠ package, or a lesson entered twice) */
+  A.fitIssue = function (e) {
+    if (!e || e.status !== "active" || A.isFinished(e) || !(+e.hours > 0)) return null;
+    var all = A.sessionsOf(e.id), seen = {}, dups = 0, sched = 0, used = 0;
+    all.forEach(function (s) {
+      if (s.status === "scheduled") { sched += +s.hours || 0; var k = s.date + "|" + (s.start || ""); if (seen[k]) dups++; seen[k] = 1; }
+      else if (A.counts(s)) used += +s.hours || 0;
+    });
+    var booked = r2(used + sched), over = booked > +e.hours + 0.001, under = booked < +e.hours - 0.001 && sched > 0;
+    if (!over && !under && !dups) return null;
+    return { booked: booked, total: r2(e.hours), dups: dups, over: over, under: under };
+  };
+  /* the plan "Fit to the package" would make for a course, without any dialog */
+  A.fitPlanFor = function (e) {
+    var all = A.sessionsOf(e.id).slice().sort(sortL), today = A.today(), S = startState(e, all, today, true);
+    if (!Object.keys(S.days).length) return null;
+    return { e: e, S: S, p: computePlan(e, S, all, today), started: all.some(A.counts) };
+  };
+  /* fit many courses at once — one summary, one confirmation, one save */
+  A.fitAll = function (list) {
+    var plans = list.map(A.fitPlanFor).filter(function (x) { return x && x.p.rows.some(function (r) { return r.k !== "same"; }); });
+    if (!plans.length) return A.toast(L("Nothing to fit — every timetable already matches its package.", "ไม่มีอะไรต้องปรับ — ตารางทุกคอร์สตรงกับแพ็กเกจแล้ว"));
+    var body = '<p>' + L("Each timetable below is changed so the lessons add up to the package hours. Lessons already learned never change; removed lessons are archived (restorable).", "ตารางด้านล่างจะถูกปรับให้ชั่วโมงรวมตรงกับแพ็กเกจ คาบที่เรียนแล้วไม่เปลี่ยน คาบที่นำออกจะถูกเก็บถาวร (กู้คืนได้)") + '</p><table class="tbl tbl--compact"><thead><tr><th>' + L("Course", "คอร์ส") + "</th><th>" + L("Package", "แพ็กเกจ") + "</th><th>" + L("Change", "การเปลี่ยนแปลง") + "</th></tr></thead><tbody>" +
+      plans.map(function (x) { var p = x.p;
+        return "<tr><td>" + esc(A.enrolmentLabel(x.e)) + "</td><td>" + A.num(x.e.hours) + L(" h", " ชม.") + "</td><td>" +
+          [p.removed - p.dups ? "−" + (p.removed - p.dups) + L(" removed", " นำออก") : "", p.dups ? "−" + p.dups + L(" double", " คาบซ้ำ") : "", p.added ? "+" + p.added + L(" added", " เพิ่ม") : "", p.moved ? p.moved + L(" new date", " เปลี่ยนวัน") : ""].filter(Boolean).join(" · ") + "</td></tr>"; }).join("") + "</tbody></table>";
+    A.confirmCard(L("Fit " + plans.length + " timetable(s) to their packages?", "ปรับตาราง " + plans.length + " คอร์สให้ตรงกับแพ็กเกจ?"), body, L("Fit them", "ปรับเลย"), L("Cancel", "ยกเลิก")).then(function (yes) {
+      if (!yes) return;
+      var cands = [], ignore = [];
+      plans.forEach(function (x) { cands = cands.concat(candsOf(x.e, x.p)); ignore = ignore.concat(x.p.coming.map(function (s) { return s.id; })); });
+      A.clashOK(cands, ignore).then(function (ok) {
+        if (!ok) return;
+        plans.forEach(function (x) {
+          applyPlan(x.e, x.p, { started: x.started, reason: x.S.reason });
+          A.logAct("Fitted the timetable of " + A.enrolmentLabel(x.e) + " to " + x.e.hours + " h: " + x.p.moved + " new date, " + x.p.added + " added, " + x.p.removed + " removed (" + x.p.dups + " double)");
+        });
+        A.save().then(function (saved) { if (saved) { A.toast(L(plans.length + " timetable(s) fitted", "ปรับตารางแล้ว " + plans.length + " คอร์ส")); A.route(); } });
+      });
+    });
+  };
+
   /* ------------------------------------------------------------ the planner */
-  A.planTimetable = function (e) {
+  A.planTimetable = function (e, opts) {
+    opts = opts || {};
     if (!e) return;
     if (!A.canEditEnrolment(e)) return A.toast(L("Only an admin or this learner's teacher can change the timetable.", "เฉพาะผู้ดูแลระบบหรือครูของนักเรียนคนนี้เท่านั้นที่เปลี่ยนตารางเรียนได้"), "err");
     var all = A.sessionsOf(e.id).slice().sort(sortL), today = A.today();
     var taught = all.filter(A.counts), started = taught.length > 0;
     var futureSched = all.filter(function (s) { return s.status === "scheduled" && s.date >= today; });
     var lastTaught = taught.length ? taught[taught.length - 1].date : "";
-    var days = {};
-    (e.pattern || []).forEach(function (p) { if (p.start && !days[p.day]) days[p.day] = { start: p.start, hours: r2(A.slotHours(p)) || 1 }; });
-    if (!Object.keys(days).length) futureSched.concat(all).forEach(function (s) { var k = A.parse(s.date).getDay(); if (s.start && !days[k]) days[k] = { start: s.start, hours: +s.hours || 1 }; });
-    var S = {
-      from: futureSched.length ? futureSched[0].date : (lastTaught && lastTaught >= today ? A.addDays(lastTaught, 1) : A.addDays(today, 1)),
-      days: days, skip: (e.daysOff || []).slice(), total: r2(e.hours), reason: "", fee: false
-    };
+    var S = startState(e, all, today, opts.fit);
 
     function plan() {
-      var cut = S.from < today ? S.from : today;
-      var coming = all.filter(function (s) { return s.status === "scheduled" && s.date >= cut; });
-      var keep = all.filter(function (s) { return coming.indexOf(s) === -1 && s.status !== "cancelled" && s.status !== "rescheduled"; });
-      var fixedH = r2(keep.reduce(function (t, s) { return t + (+s.hours || 0); }, 0));
-      var toPlan = Math.max(0, r2(S.total - fixedH));
-      var gen = A.planDates(S.from, S.days, toPlan, S.skip);
-      var rows = [], moved = 0, added = 0, removed = 0;
-      for (var i = 0; i < Math.max(coming.length, gen.length); i++) {
-        var a = coming[i], b = gen[i], k = !a ? "new" : !b ? "removed" : (a.date !== b.date || (a.start || "") !== b.start || +a.hours !== +b.hours) ? "moved" : "same";
-        if (k === "new") added++; else if (k === "removed") removed++; else if (k === "moved") moved++;
-        rows.push({ a: a, b: b, k: k });
-      }
-      return { coming: coming, keep: keep, fixedH: fixedH, toPlan: toPlan, gen: gen, rows: rows, moved: moved, added: added, removed: removed,
-               changed: moved + added + removed > 0 || r2(S.total) !== r2(e.hours) || pkey(patternOf()) !== pkey(e.pattern || []) || JSON.stringify(S.skip) !== JSON.stringify(e.daysOff || []) };
+      var p = computePlan(e, S, all, today);
+      p.changed = p.moved + p.added + p.removed > 0 || r2(S.total) !== r2(e.hours) || pkey(patternOf()) !== pkey(e.pattern || []) || JSON.stringify(S.skip) !== JSON.stringify(e.daysOff || []);
+      return p;
     }
-    function pkey(pt) { return pt.map(function (x) { return x.day + x.start + x.end; }).sort().join(); }
-    function patternOf() {
-      return WEEK.filter(function (k) { return S.days[k]; }).map(function (k) { return { day: k, start: S.days[k].start, end: A.fromMin(A.toMin(S.days[k].start) + Math.round(S.days[k].hours * 60)) }; });
-    }
+    function patternOf() { return patternFrom(S.days); }
     function perStep() { var ks = Object.keys(S.days); return ks.length ? +S.days[ks[0]].hours || 1 : 1; }
 
     var dlg = document.createElement("dialog"); dlg.className = "modal tt-modal pl-modal";
     dlg.innerHTML = '<div class="modal__box"><header><h2>🗓 ' + L("Timetable", "ตารางเรียน") + ' <small class="muted">' + esc(A.enrolmentLabel(e)) + '</small></h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
-      '<div class="tt-body"><div class="pl-strip" data-strip></div><div class="pl-grid"><div class="pl-left" data-left></div><div class="pl-right" data-right></div></div></div>' +
+      '<div class="tt-body">' + (opts.fit ? '<p class="pl-fit">✓ ' + L("Fitted to the package of " + A.num(e.hours) + " h — check the new timetable on the right and press Save.", "ปรับให้ตรงกับแพ็กเกจ " + A.num(e.hours) + " ชม. แล้ว — ตรวจตารางใหม่ทางขวา แล้วกดบันทึก") + "</p>" : "") + '<div class="pl-strip" data-strip></div><div class="pl-grid"><div class="pl-left" data-left></div><div class="pl-right" data-right></div></div></div>' +
       '<footer><button type="button" class="btn btn--ghost" data-single>✏️ ' + L("Edit single lessons instead", "แก้ไขทีละคาบแทน") + '</button><span class="spacer"></span>' +
       '<button type="button" class="btn" data-x>' + L("Cancel", "ยกเลิก") + '</button><button type="button" class="btn btn--primary" data-save></button></footer></div>';
     document.body.appendChild(dlg);
@@ -134,12 +220,12 @@
         : '<div class="pl-sum"><b>' + p.gen.length + "</b> " + L("lessons to come", "คาบที่จะเรียน") + " · <b>" + A.num(p.gen.reduce(function (t, g) { return t + g.hours; }, 0)) + "</b> " + L("h", "ชม.") +
           (p.gen.length ? " · " + esc(A.fmtDate(p.gen[0].date, { day: "numeric", month: "short" })) + " → <b>" + esc(A.fmtDate(p.gen[p.gen.length - 1].date, { day: "numeric", month: "short", year: "numeric" })) + "</b>" : "") + "</div>" +
           '<div class="pl-tags">' + (p.moved ? '<span class="pl-tag pl-tag--moved">' + p.moved + L(" new date", " เปลี่ยนวัน") + "</span>" : "") + (p.added ? '<span class="pl-tag pl-tag--new">+' + p.added + L(" added", " เพิ่ม") + "</span>" : "") +
-          (p.removed ? '<span class="pl-tag pl-tag--del">−' + p.removed + L(" removed", " นำออก") + "</span>" : "") + (!p.changed ? '<span class="pl-tag">' + L("No changes yet — change something on the left", "ยังไม่มีการเปลี่ยนแปลง — ปรับค่าทางซ้าย") + "</span>" : "") + "</div>";
+          (p.removed ? '<span class="pl-tag pl-tag--del">−' + p.removed + L(" removed", " นำออก") + (p.dups ? L(" (" + p.dups + " double)", " (ซ้ำ " + p.dups + ")") : "") + "</span>" : "") + (!p.changed ? '<span class="pl-tag">' + L("No changes yet — change something on the left", "ยังไม่มีการเปลี่ยนแปลง — ปรับค่าทางซ้าย") + "</span>" : "") + "</div>";
       right.innerHTML = '<h3 class="pl-rh">' + L("New timetable", "ตารางเรียนใหม่") + "</h3>" + head +
         A.lessonSteps(live, { plan: true }) +
         (p.rows.length ? '<div class="pl-list"><table class="tbl tbl--compact"><thead><tr><th>#</th><th>' + L("Was", "เดิม") + "</th><th></th><th>" + L("New", "ใหม่") + "</th></tr></thead><tbody>" + p.rows.map(function (r, i) {
           return '<tr class="pl-r--' + r.k + '"><td>' + (p.keep.filter(function (s) { return s.status !== "cancelled"; }).length + i + 1) + "</td><td>" + (r.a ? esc(when(r.a)) : '<span class="muted">—</span>') + "</td><td>" + (r.k === "same" ? "" : "→") + "</td><td>" +
-            (r.b ? (r.k === "same" ? '<span class="muted">' + L("same", "เหมือนเดิม") + "</span>" : "<b>" + esc(when(r.b)) + "</b>" + (+r.b.hours !== +(r.a || {}).hours ? " · " + A.num(r.b.hours) + L(" h", " ชม.") : "")) : '<span class="neg">' + L("removed (archived)", "นำออก (เก็บถาวร)") + "</span>") + "</td></tr>";
+            (r.b ? (r.k === "same" ? '<span class="muted">' + L("same", "เหมือนเดิม") + "</span>" : "<b>" + esc(when(r.b)) + "</b>" + (+r.b.hours !== +(r.a || {}).hours ? " · " + A.num(r.b.hours) + L(" h", " ชม.") : "")) : '<span class="neg">' + (r.dup ? L("double — removed", "คาบซ้ำ — นำออก") : L("removed (archived)", "นำออก (เก็บถาวร)")) + "</span>") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : "") +
         (lastD ? '<p class="pl-end">' + L("Course ends on ", "เรียนจบวันที่ ") + "<b>" + esc(A.fmtDate(lastD.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })) + "</b></p>" : "");
       btn.disabled = !p.changed || !Object.keys(S.days).length;
@@ -173,24 +259,9 @@
     function save() {
       var p = plan(), reason = String(S.reason || "").trim();
       if (started && (p.moved || p.removed) && !reason) { A.toast(L("Please give the reason (step 5) — it is shown on the moved lessons.", "กรุณาระบุเหตุผล (ข้อ 5) — จะแสดงที่คาบที่เลื่อน"), "err"); var ri = dlg.querySelector("[name=reason]"); if (ri) ri.focus(); return; }
-      var cands = p.gen.map(function (g) { return { id: "new", enrolmentId: e.id, date: g.date, start: g.start, hours: g.hours, teacherId: e.teacherId, mode: e.mode, location: e.location || "", _stu: e.studentId }; });
-      A.clashOK(cands, p.coming.map(function (s) { return s.id; })).then(function (ok) {
+      A.clashOK(candsOf(e, p), p.coming.map(function (s) { return s.id; })).then(function (ok) {
         if (!ok) return;
-        var now = new Date().toISOString();
-        p.rows.forEach(function (r) {
-          if (r.k === "removed") { A.remove("sessions", r.a.id); return; }
-          if (r.k === "new") {
-            var ns = { id: A.uid("s"), enrolmentId: e.id, date: r.b.date, start: r.b.start, hours: r.b.hours, status: "scheduled", mode: e.mode, location: e.location || "", teacherId: e.teacherId, createdAt: now };
-            if (started) ns.addedReason = reason || L("Timetable re-planned", "วางแผนตารางเรียนใหม่");
-            A.db.sessions.push(ns); return;
-          }
-          if (r.k === "moved") {
-            var s = r.a;
-            if (started && !s.changedFrom) s.changedFrom = { date: s.date, start: s.start || "", hours: s.hours };
-            if (started && reason) s.changeReason = reason;
-            s.date = r.b.date; s.start = r.b.start; s.hours = r.b.hours; delete s.timeTBC; s.updatedAt = now;
-          }
-        });
+        applyPlan(e, p, { started: started, reason: reason });
         e.pattern = patternOf();
         if (S.skip.length || e.daysOff) e.daysOff = S.skip.slice().sort();
         var hoursWas = e.hours;

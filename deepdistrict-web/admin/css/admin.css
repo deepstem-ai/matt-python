@@ -1025,3 +1025,12 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .rn-diff { color: #b45309; background: #fef3c7; padding: 1px 8px; border-radius: 99px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 700px) { .rn-ctl { grid-template-columns: 1fr 1fr; } }
 .s2-tl .lsx, .doc-tl .lsx { height: 40px; } .s2-tl .lsx small, .doc-tl .lsx small { line-height: 13px; }
+
+/* timetable ≠ package: the plain warning and the one-press fix */
+.fit-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--amber) 10%, var(--surface)); }
+.fit-alert p { flex: 1 1 280px; margin: 0; font-size: 0.92rem; }
+.stu-course .fit-alert { margin: 10px 0; }
+.fit-mark { display: inline-block; margin-top: 3px; font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--amber) 75%, var(--text)); white-space: nowrap; }
+.tab--warn { color: color-mix(in srgb, var(--amber) 75%, var(--text)); }
+.pl-fit { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--green, #16a34a) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--green, #16a34a) 40%, transparent); font-size: 0.9rem; }
+.cc-body .tbl { margin-top: 8px; font-size: 0.85rem; }
