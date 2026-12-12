@@ -18,11 +18,17 @@
   function bi(en, th) { return '<span lang="en">' + en + '</span><span lang="th">' + th + "</span>"; }
   function both(v, n) { v = v || {}; var en = v.en || v.th || "", th = v.th || v.en || ""; if (n) { en = cut(en, n); th = cut(th, n); } return bi(esc(en), esc(th)); }
   function cut(s, n) { return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; }
+  // "12 Dec 2026 · 09:30" (Bangkok time) — the time is shown so readers can see how fresh a post is
   function date(iso) {
     if (!iso) return "";
     var d = new Date(iso);
-    return bi(esc(d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })), esc(d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })));
+    if (isNaN(d)) return "";
+    var hm = function (loc) { return d.toLocaleTimeString(loc, { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false }); };
+    var dt = function (loc) { return d.toLocaleDateString(loc, { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }); };
+    return '<time datetime="' + esc(d.toISOString()) + '">' + bi(esc(dt("en-GB") + " · " + hm("en-GB")), esc(dt("th-TH") + " · " + hm("th-TH") + " น.")) + "</time>";
   }
+  function when(iso) { var t = Date.parse(iso || ""); return isNaN(t) ? 0 : t; }
+  function newest(a, b) { return when(b.publishedAt) - when(a.publishedAt); }
   function safeUrl(u) { u = String(u || ""); return /^https:\/\//i.test(u) ? u : ""; }
   function img(src) { src = String(src || ""); return /^(data:image\/(png|jpeg|webp|svg\+xml);base64,|https:\/\/)/.test(src) ? src : ""; }
 
@@ -61,7 +67,7 @@
       var p = D.items.filter(function (x) { return x.slug === q.get("slug"); })[0];
       return p ? Promise.resolve({ post: p, branches: D.branches }) : Promise.reject(new Error("post not found"));
     }
-    var list = D.items.filter(function (x) { return (!q.get("branch") || x.branch === q.get("branch")) && (!q.get("cat") || x.category === q.get("cat")); });
+    var list = D.items.filter(function (x) { return (!q.get("branch") || x.branch === q.get("branch")) && (!q.get("cat") || x.category === q.get("cat")); }).sort(newest);
     var off = +q.get("offset") || 0, lim = +q.get("limit") || 12;
     return Promise.resolve({ items: list.slice(off, off + lim), total: list.length, branches: D.branches, categories: D.categories });
   }
@@ -131,7 +137,7 @@
     if (!online && !window.DD_NEWS) { if (sec) sec.hidden = true; return; }
     get("blog?limit=" + n + (branch ? "&branch=" + branch : "")).then(function (d) {
       if (!d.items.length) { if (sec) sec.hidden = true; return; }
-      el.innerHTML = d.items.map(card).join(""); photos(el);
+      el.innerHTML = d.items.slice().sort(newest).map(card).join(""); photos(el);
     }).catch(function () { if (sec) sec.hidden = true; });
   });
 
@@ -217,7 +223,7 @@
     Promise.all([get("blog?limit=" + n).catch(function () { return { items: [] }; }), feeds]).then(function (r) {
       var items = (r[0].items || []).map(function (p) { return { at: p.publishedAt || "", p: p }; })
         .concat(r[1].map(function (it) { return { at: it.published || "", f: it }; }))
-        .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, n);
+        .sort(function (a, b) { return when(b.at) - when(a.at); }).slice(0, n);
       if (!items.length) { if (sec) sec.hidden = true; return; }
       slider(el, items);
       var up = sec && sec.querySelector("[data-news-updated]");
@@ -296,7 +302,7 @@
         '<div class="news-cats">' + cats.map(function (c) {
           return '<a href="?branch=' + c.branch + "&cat=" + c.id + '" class="news-chip' + (c.id === cat ? " is-on" : "") + '">' + both(c.name) + "</a>";
         }).join("") + "</div>" +
-        (d.items.length ? '<div class="grid grid--3 news-grid">' + d.items.map(card).join("") + "</div>"
+        (d.items.length ? '<div class="grid grid--3 news-grid">' + d.items.slice().sort(newest).map(card).join("") + "</div>"
           : '<p class="news-empty">' + (d.off ? bi("The news section is being prepared.", "หน้าข่าวสารกำลังเตรียมเนื้อหา") : bi("No articles here yet — check back soon.", "ยังไม่มีบทความในหมวดนี้ แวะกลับมาเร็ว ๆ นี้")) + "</p>") +
         (d.total > offset + 12 ? '<div class="btn-row news-more"><button class="btn" type="button" data-more>' + bi("Older articles", "บทความก่อนหน้า") + "</button></div>" : "");
       photos(root);

@@ -371,7 +371,8 @@
   };
 
   R.faq = function (el) {
-    el.innerHTML = (DATA[el.getAttribute("data-source")] || []).map(function (f) {
+    var n = +el.getAttribute("data-limit") || 99;   // data-limit: a short accordion shows only the first questions
+    el.innerHTML = (DATA[el.getAttribute("data-source")] || []).slice(0, n).map(function (f) {
       return "<details><summary>" + t(f.q) + "</summary><p>" + t(f.a) + "</p></details>";
     }).join("");
   };
@@ -459,7 +460,24 @@
         if (d) select(tabs[(i + d + tabs.length) % tabs.length], true);
       });
     });
-    DD.admShowTest = function (id) { var tab = $("#adm-tab-" + id); if (tab) { select(tab); el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); } };
+    DD.admShowTest = function (id) {
+      var tab = $("#adm-tab-" + id); if (!tab) return;
+      var box = el.closest("details"); if (box) box.open = true;      // the explorer may be folded away
+      select(tab); el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    };
+  };
+
+  // compact cards, one per test: what it is, the score scale and the prep course (details open in the explorer)
+  R["adm-test-cards"] = function (el) {
+    el.innerHTML = (DATA.admTests || []).map(function (x) {
+      return '<article class="adm-card"><div class="adm-card__head"><span class="adm-card__ico">' + icon(x.icon) + "</span><div><h3>" + esc(x.name) + "</h3>" +
+        (x.flag ? '<span class="adm-flag">' + t(x.flag) + "</span>" : '<p class="adm-by">' + t(x.by) + "</p>") + "</div></div>" +
+        '<p class="adm-card__score">' + t(x.score) + "</p>" +
+        '<div class="adm-card__foot">' + codeChip(x.code) + '<button type="button" class="link-arrow" data-adm-test="' + x.id + '">' + t(L("Format & scoring", "รูปแบบและคะแนน")) + ARROW + "</button></div></article>";
+    }).join("");
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-adm-test]"); if (b && DD.admShowTest) DD.admShowTest(b.getAttribute("data-adm-test"));
+    });
   };
 
   // "where are you applying?" picks the tests and courses that matter for that goal
@@ -911,6 +929,23 @@
         .catch(function () { clearTimeout(timer); viaMail(); });
     });
   });
+
+  // a link to something folded inside <details> (e.g. admissions.html#finder) opens it first, then scrolls there
+  function unfold(hash) {
+    if (!hash || hash.length < 2 || hash.indexOf("#course-") === 0) return;
+    var el = null;
+    try { el = document.getElementById(decodeURIComponent(hash.slice(1))); } catch (e) { return; }
+    if (!el) return;
+    var box = el.tagName === "DETAILS" ? el : el.closest("details"), opened = false;
+    while (box) { if (!box.open) { box.open = true; opened = true; } box = box.parentElement && box.parentElement.closest("details"); }
+    if (opened) setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 30);
+  }
+  window.addEventListener("hashchange", function () { unfold(location.hash); });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="#"]');
+    if (a && a.pathname === location.pathname && a.hash) unfold(a.hash);
+  });
+  unfold(location.hash);
 
   setLang(lang(), false);
   applyTheme(doc.getAttribute("data-theme-pref") || "auto");

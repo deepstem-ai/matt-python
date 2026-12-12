@@ -22,33 +22,30 @@
 <main id="main">
 
 
-  <!-- ============================================================ HERO -->
-  <section class="panel hero" aria-labelledby="hero-title">
+  <!-- ============================================================ HERO — one headline, one line, one main action, the four focus areas -->
+  <section class="panel hero hero--focus" aria-labelledby="hero-title">
     <div class="panel__bg"><img src="assets/images/hero/bangkok-night.svg" alt="Bangkok at night: temple prangs by the river, city towers and a glowing network in the sky"></div>
     <canvas class="hero-canvas" data-neural aria-hidden="true"></canvas>
     <div class="container">
       <div class="panel__content intro">
-        <p class="hero-type" aria-hidden="true"><b>AI →</b> <span data-typewriter>Super Intelligence</span></p>
-        <h1 id="hero-title" data-split>
+        <h1 id="hero-title">
           <span lang="en">Your own Mentor. <span class="text-si">Real skills, real scores.</span></span>
           <span lang="th">มีเมนเทอร์ส่วนตัว <span class="text-si">เก่งจริง สอบติดจริง</span></span>
         </h1>
-        <p lang="en">A personal Mentor and a plan made for you — ace <b>standardized tests</b>, get into the school you want, and build real <b>STEM and AI</b> projects. Ages 10+, live on Zoom, onsite or hybrid.</p>
-        <p lang="th">เมนเทอร์ส่วนตัวพร้อมแผนการเรียนเฉพาะคุณ — พิชิต<b>ข้อสอบมาตรฐาน</b> สอบเข้าโรงเรียนที่ต้องการ และสร้างผลงาน<b>STEM และ AI</b> ของจริง อายุ 10 ปีขึ้นไป เรียนสดผ่าน Zoom ที่แล็บ หรือไฮบริด</p>
+        <p class="hero-lead" lang="en">A personal plan for tests, admissions, STEM and AI. Ages 10+, live online or onsite in Bangkok.</p>
+        <p class="hero-lead" lang="th">แผนการเรียนเฉพาะคุณ ทั้งข้อสอบ การสอบเข้า STEM และ AI อายุ 10 ปีขึ้นไป เรียนสดออนไลน์หรือที่แล็บในกรุงเทพฯ</p>
         <div class="btn-row">
           <a class="btn btn--primary" data-magnetic href="pages/contact.html"><span lang="en">Book a free consultation</span><span lang="th">นัดปรึกษาฟรี</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="btn" href="pages/programs.html#catalog"><span lang="en">See the courses</span><span lang="th">ดูคอร์สทั้งหมด</span></a>
+          <a class="btn btn--ghost" href="pages/tests.html"><span lang="en">Try a free practice test</span><span lang="th">ลองทำข้อสอบฟรี</span></a>
         </div>
-        <nav class="hero-focus" aria-label="What we focus on">
-          <a href="pages/admissions.html#tests"><b>📝</b><span><span lang="en">Standardized tests</span><span lang="th">ข้อสอบมาตรฐาน</span><small>SAT · IELTS · A-Level</small></span></a>
-          <a href="pages/admissions.html#exams"><b>🎯</b><span><span lang="en">Test prep</span><span lang="th">ติวสอบเข้า</span><small><span lang="en">M.1 · M.4 · TCAS</span><span lang="th">ม.1 · ม.4 · TCAS</span></small></span></a>
-          <a href="pages/stem.html"><b>🔬</b><span><span lang="en">STEM</span><span lang="th">STEM</span><small><span lang="en">Coding · robots · science</span><span lang="th">โค้ด · หุ่นยนต์ · วิทยาศาสตร์</span></small></span></a>
-          <a href="pages/innovation.html"><b>🤖</b><span><span lang="en">AI innovation</span><span lang="th">นวัตกรรม AI</span><small><span lang="en">Projects · research · awards</span><span lang="th">โปรเจกต์ · วิจัย · ประกวด</span></small></span></a>
-        </nav>
       </div>
+      <nav class="hero-focus" aria-label="What we focus on">
+        <a href="pages/admissions.html#tests"><span class="hero-focus__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span><span lang="en">Standardized tests</span><span lang="th">ข้อสอบมาตรฐาน</span><small>SAT · IELTS · A-Level</small></span></a>
+        <a href="pages/admissions.html#exams"><span class="hero-focus__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg></span><span><span lang="en">Test prep</span><span lang="th">ติวสอบเข้า</span><small><span lang="en">M.1 · M.4 · TCAS</span><span lang="th">ม.1 · ม.4 · TCAS</span></small></span></a>
+        <a href="pages/stem.html"><span class="hero-focus__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/></svg></span><span><span lang="en">STEM</span><span lang="th">STEM</span><small><span lang="en">Coding · robots · science</span><span lang="th">โค้ด · หุ่นยนต์ · วิทยาศาสตร์</span></small></span></a>
+        <a href="pages/innovation.html"><span class="hero-focus__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span><span><span lang="en">AI innovation</span><span lang="th">นวัตกรรม AI</span><small><span lang="en">Projects · research · awards</span><span lang="th">โปรเจกต์ · วิจัย · ประกวด</span></small></span></a>
+      </nav>
     </div>
-    <div class="news-ticker" data-blog-ticker="10" aria-label="Latest news headlines" hidden></div>
-    <span class="scroll-cue" aria-hidden="true"></span>
   </section>
 
 
@@ -179,6 +176,7 @@
         </div>
         <a class="btn btn--primary" href="pages/blog.html"><span lang="en">All news →</span><span lang="th">ดูข่าวทั้งหมด →</span></a>
       </div>
+      <div class="news-ticker" data-blog-ticker="10" aria-label="Latest news headlines" hidden></div>
       <div class="news-slider" data-blog-slider="8" aria-roledescription="carousel" aria-label="Latest news"></div>
     </div>
   </section>

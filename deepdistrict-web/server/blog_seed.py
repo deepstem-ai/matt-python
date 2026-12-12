@@ -10,7 +10,7 @@ import json
 
 import images
 
-V = 7        # bump to add newly written starter posts (existing ones are never touched again)
+V = 8        # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
 
 
 def _cover(c1, c2, label, glyph):
@@ -193,8 +193,26 @@ def _hash(p):
     return hashlib.sha1(json.dumps([p["title"], p["summary"], p["body"]], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
+def _published_at(x, now):
+    """A fixed "publishedAt" in the post file wins (stored in UTC so the newest-first order is exact);
+    otherwise the post is dated "days" before now."""
+    from datetime import datetime, timedelta, timezone
+    if x.get("publishedAt"):
+        try:
+            d = datetime.fromisoformat(str(x["publishedAt"]).replace("Z", "+00:00"))
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=timezone(timedelta(hours=7)))      # a time without a zone is Bangkok time
+            return d.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+        except ValueError:
+            pass
+    return (now - timedelta(days=int(x.get("days") or 0), hours=2)).isoformat()
+
+
 def seed(con):
-    """Publish the starter posts once; upgrade starter posts nobody has edited. Returns how many changed."""
+    """Publish starter posts that are not in the database yet. Returns how many were added.
+
+    Only ADDS: a post whose slug already exists (starter or not, edited or not) is never changed, and a
+    starter post staff deleted does not come back. New posts get new ids."""
     import blog
     from datetime import datetime, timedelta, timezone
     r = con.execute("SELECT value FROM kv WHERE key='blogSeed'").fetchone()
@@ -206,18 +224,13 @@ def seed(con):
     n = 0
     for x in posts():
         row = con.execute("SELECT data FROM blog_posts WHERE slug=?", (x["slug"],)).fetchone()
-        if row:                                   # upgrade only an untouched starter post
-            p = json.loads(row["data"])
-            untouched = p.get("seedHash") == _hash(p) if p.get("seedHash") else all(h.get("by") == "DeepDistrict" for h in p.get("history", []))
-            if not p.get("seed") or not untouched:     # a post staff have edited is left as it is
-                continue
-            p["publishedAt"] = (now - timedelta(days=int(x.get("days") or 0), hours=2)).isoformat()   # newest news first
-        elif x["slug"] in done["slugs"]:
+        if row:                                   # already there: never touched again (staff own it now)
+            continue
+        if x["slug"] in done["slugs"]:
             continue                              # deleted by staff: keep it deleted
-        else:
-            p = blog.new_post(con, cfg, x["category"], "DeepDistrict")
-            p["slug"] = blog.unique_slug(con, x["slug"], p["id"])
-            p["publishedAt"] = (now - timedelta(days=int(x.get("days") or 0), hours=2)).isoformat()
+        p = blog.new_post(con, cfg, x["category"], "DeepDistrict")
+        p["slug"] = blog.unique_slug(con, x["slug"], p["id"])
+        p["publishedAt"] = _published_at(x, now)
         blog.clean_edit(p, {k: x[k] for k in ("title", "summary", "body", "tags", "sources") if k in x}, cfg, images.check_cover)
         if p.get("coverKind") != "photo":
             try:
@@ -226,15 +239,13 @@ def seed(con):
                 p["cover"], p["coverKind"] = "", ""
         p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
         if x.get("review"):                       # a claim we could not confirm: staff check it before it goes live
-            if p["status"] not in ("review", "published"):
-                blog.set_status(p, "review", cfg, "DeepDistrict")
-        elif p["status"] != "published":
+            blog.set_status(p, "review", cfg, "DeepDistrict")
+        else:
             blog.set_status(p, "published", cfg, "DeepDistrict")
         p["seed"] = True
         p["seedHash"] = _hash(p)
         blog.put(con, p)
-        if x["slug"] not in done["slugs"]:
-            done["slugs"].append(x["slug"])
+        done["slugs"].append(x["slug"])
         n += 1
     done["v"] = V
     con.execute("INSERT INTO kv (key, value) VALUES ('blogSeed', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(done),))
