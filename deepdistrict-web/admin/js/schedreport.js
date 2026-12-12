@@ -66,7 +66,7 @@
         stat(L("Package", "ทั้งหมด"), A.num(total) + L(" h", " ชม."), "") +
         stat(L("Attendance", "การเข้าเรียน"), cnt("done") + " / " + (cnt("done") + cnt("noshow")), (cnt("noshow") ? cnt("noshow") + L(" missed", " ขาด") : L("no absences", "ไม่มีขาดเรียน")) + (cnt("cancelled") ? " · " + cnt("cancelled") + L(" cancelled", " ยกเลิก") : "")) +
         "</div>" + '<div class="s2-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
-        (pts.length ? '<div class="s2-tl">' + A.timelineStrip(pts, { from: x.first, to: x.last, asOf: asOf, big: false, fill: asOf }) + "</div>" +
+        (pts.length ? '<div class="s2-tl">' + A.lessonSteps(pts, { today: asOf, legend: false }) + "</div>" +
           '<p class="s2-leg">' + [["done", L("learned", "เรียนแล้ว")], ["scheduled", L("booked", "นัดแล้ว")], ["noshow", L("no-show", "ขาดเรียน")], ["cancelled", L("cancelled", "ยกเลิก")], ["overdue", L("past, not updated", "ผ่านแล้วยังไม่อัปเดต")]]
             .map(function (k) { return '<span><b style="color:' + ST[k[0]][0] + '">●</b> ' + esc(k[1]) + "</span>"; }).join("") + "</p>" : "") + "</section>" +
 

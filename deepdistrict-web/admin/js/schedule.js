@@ -278,7 +278,7 @@
       dlg.querySelector("tbody").innerHTML = rows.map(rowHTML).join("");
       dlg.querySelector("[data-tot]").innerHTML = totals();
     }
-    dlg.innerHTML = '<div class="modal__box"><header><h2>🗓 ' + L("Edit timetable", "แก้ไขตารางเรียน") + " · " + esc(A.enrolmentLabel(e)) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
+    dlg.innerHTML = '<div class="modal__box"><header><h2>✏️ ' + L("Single lessons", "แก้ไขทีละคาบ") + ' <small class="muted">' + esc(A.enrolmentLabel(e)) + '</small></h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
       '<div class="tt-body"><p class="muted">' + L("Change any date, time, hours or status; add or delete lessons — also after the course has started. The list keeps itself in date order, and every report uses the new timetable as soon as you save.",
         "แก้วัน เวลา ชั่วโมง หรือสถานะของคาบใดก็ได้ เพิ่มหรือลบคาบได้ แม้เริ่มเรียนไปแล้ว ระบบเรียงตามวันที่ให้เอง และรายงานทุกฉบับใช้ตารางล่าสุดทันทีที่บันทึก") + "</p>" +
       '<div class="tt-opts"><label><input type="checkbox" data-cascade checked> ' + L("Later lessons move with a changed date", "เลื่อนคาบถัดไปตามวันที่เปลี่ยน") + "</label>" +
@@ -286,7 +286,7 @@
       '<div class="tbl-wrap"><table class="tbl tt-tbl"><thead><tr><th>#</th><th>' + L("Date", "วันที่") + "</th><th>" + L("Start", "เริ่ม") + "</th><th>" + L("Hours", "ชม.") + "</th><th>" + L("Status", "สถานะ") + "</th><th>" + L("Marks", "เครื่องหมาย") + "</th><th></th></tr></thead><tbody></tbody></table></div>" +
       '<div class="tt-bar"><button type="button" class="btn" data-add>+ ' + L("Add a lesson", "เพิ่มคาบ") + '</button><span data-tot class="tt-tot"></span></div>' +
       '<label class="tt-reason"><span>' + L("Reason for the changes (shown on changed lessons)", "เหตุผลของการเปลี่ยนแปลง (แสดงที่คาบที่เปลี่ยน)") + '</span><input name="reason" type="text"></label></div>' +
-      '<footer><button type="button" class="btn" data-x>' + L("Close without saving", "ปิดโดยไม่บันทึก") + '</button><span class="spacer"></span><button type="button" class="btn btn--primary" data-save>' + L("Review & save", "ตรวจสอบและบันทึก") + "</button></footer></div>";
+      '<footer><button type="button" class="btn btn--ghost" data-plan>🗓 ' + L("Back to the planner", "กลับไปวางแผนตาราง") + '</button><button type="button" class="btn" data-x>' + L("Close without saving", "ปิดโดยไม่บันทึก") + '</button><span class="spacer"></span><button type="button" class="btn btn--primary" data-save>' + L("Review & save", "ตรวจสอบและบันทึก") + "</button></footer></div>";
     document.body.appendChild(dlg);
     var fake = { elements: { reason: dlg.querySelector("[name=reason]") } };
     A.reasonChips(fake, "reason");
@@ -338,6 +338,7 @@
         var at = rows.indexOf(nr), inp = dlg.querySelector('tr[data-i="' + at + '"] input[data-k=date]'); if (inp) inp.focus(); return;
       }
       if (ev.target.closest("[data-save]")) review();
+      if (ev.target.closest("[data-plan]")) { close(); if (A.planTimetable) A.planTimetable(e); }
     });
     function w(x) { return A.fmtDate(x.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + (x.start ? " " + x.start : "") + " · " + A.num(x.hours) + L(" h", " ชม."); }
     function review() {

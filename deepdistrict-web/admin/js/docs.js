@@ -51,7 +51,7 @@
     var x = A.asOfStats(e, asOf), today = A.today();
     var pts = x.sessions.filter(function (s) { return s.status !== "rescheduled"; }).map(function (s) { return { date: s.date, mark: !!(s.movedFrom || s.makeUpFor || s.changedFrom), start: s.start, hours: s.hours, status: s.status === "scheduled" && s.date < today ? "overdue" : s.status }; });
     if (!pts.length) return "";
-    return '<div class="doc-tl">' + A.timelineStrip(pts, { from: x.first, to: x.last, asOf: asOf, big: true, fill: asOf }) +
+    return '<div class="doc-tl">' + A.lessonSteps(pts, { today: asOf, legend: false }) +
       '<p class="doc-tl__sum"><b>' + L("Learned ", "เรียนแล้ว ") + A.num(x.learned) + "/" + A.num(x.total) + L(" h", " ชม.") + "</b> · " + x.learnedN + L(" lessons done", " ครั้งที่เรียนแล้ว") + " · " + x.leftN + L(" to come", " ครั้งที่เหลือ") + " · " + Math.round(x.pct) + "%</p>" +
       '<p class="tl__legend"><span><i class="tl__dot tl__dot--done"></i>' + L("learned", "เรียนแล้ว") + '</span><span><i class="tl__dot"></i>' + L("booked", "นัดแล้ว") + '</span><span><i class="tl__dot tl__dot--noshow"></i>' + L("no-show", "ขาดเรียน") + '</span><span><i class="tl__dot tl__dot--overdue"></i>' + L("past, not updated", "ผ่านแล้ว ยังไม่อัปเดต") + "</span>" + '<span class="lm-leg"><i></i>' + L("replacement lesson", "คาบทดแทน") + "</span></p></div>";
   };

@@ -156,7 +156,7 @@
   }
   document.querySelectorAll("[data-feeds]").forEach(function (el) {
     var n = +el.getAttribute("data-feeds") || 9, sec = el.closest("section"), filters = el.hasAttribute("data-feeds-filters");
-    if (!online) { if (sec) sec.hidden = true; return; }
+    if (!online || /[?&]p=/.test(location.search)) { if (sec) sec.hidden = true; return; }   // reading one article: no headlines above it
     function draw(cat, offset) {
       getFeeds("limit=" + n + "&offset=" + (offset || 0) + (cat ? "&cat=" + cat : "")).then(function (d) {
         if (!d.items.length && !cat && !offset) { if (sec) sec.hidden = true; return; }
@@ -212,15 +212,29 @@
   document.querySelectorAll("[data-blog-slider]").forEach(function (el) {
     var n = +el.getAttribute("data-blog-slider") || 8, sec = el.closest("section");
     if (!online && !window.DD_NEWS) { if (sec) sec.hidden = true; return; }
-    get("blog?limit=" + n).then(function (d) {
-      if (!d.items.length) { if (sec) sec.hidden = true; return; }
-      slider(el, d.items);
+    // newest first: our own articles and the latest headlines from trusted publishers, mixed by date
+    var feeds = online ? getFeeds("limit=" + n).then(function (f) { return f.items || []; }).catch(function () { return []; }) : Promise.resolve([]);
+    Promise.all([get("blog?limit=" + n).catch(function () { return { items: [] }; }), feeds]).then(function (r) {
+      var items = (r[0].items || []).map(function (p) { return { at: p.publishedAt || "", p: p }; })
+        .concat(r[1].map(function (it) { return { at: it.published || "", f: it }; }))
+        .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).slice(0, n);
+      if (!items.length) { if (sec) sec.hidden = true; return; }
+      slider(el, items);
+      var up = sec && sec.querySelector("[data-news-updated]");
+      if (up && items[0].at) up.innerHTML = bi("Updated ", "อัปเดต ") + date(items[0].at);
     }).catch(function () { if (sec) sec.hidden = true; });
   });
+  function feedSlide(it) {
+    var u = safeUrl(it.link) || (/^http:\/\//.test(it.link) ? it.link : ""), im = img(it.image);
+    return '<a class="card card--link news-card news-card--slide" href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' +
+      (im ? '<div class="news-card__img"><img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></div>' : '<div class="news-card__img news-card__img--none" aria-hidden="true"></div>') +
+      '<div class="news-card__body"><span class="news-card__cat">' + esc(it.source) + " · " + fcat(it.category) + "</span><h3>" + esc(cut(it.title, 120)) + "</h3>" + (it.summary ? "<p>" + esc(cut(it.summary, 170)) + "</p>" : "") +
+      '<span class="news-card__date">' + date(it.published) + " · " + bi("read at ", "อ่านที่ ") + esc(it.source) + " ↗</span></div></a>";
+  }
   function slider(el, items) {
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.innerHTML = '<div class="news-slider__track" tabindex="0" aria-live="off">' + items.map(function (p, i) {
-      return '<div class="news-slide" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + " / " + items.length + '">' + card(p).replace('class="card card--link news-card"', 'class="card card--link news-card news-card--slide"') + "</div>";
+      return '<div class="news-slide" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + " / " + items.length + '">' + (p.f ? feedSlide(p.f) : card(p.p || p).replace('class="card card--link news-card"', 'class="card card--link news-card news-card--slide"')) + "</div>";
     }).join("") + "</div>" +
       (items.length > 1 ? '<div class="news-slider__ctl"><button type="button" class="news-slider__btn" data-dir="-1" aria-label="Previous">‹</button><div class="news-slider__dots">' +
         items.map(function (_, i) { return '<button type="button" data-dot="' + i + '" aria-label="' + (i + 1) + '"></button>'; }).join("") +

@@ -1,5 +1,26 @@
 # Changelog
 
+## 6.5 r22 — December 2026
+- **Timetable planner** (one 🗓 Timetable button on every course): four plain questions — start from when, which days
+  and times (each day its own time and length), which days there is no class (holidays, exams, trips), and the total
+  hours (− / + buttons, optional fee update). The right side shows the new timetable at once: numbered lessons by
+  month, every lesson old date → new date, what is moved / added / removed, and the new last day. Lessons already
+  learned never change; extra lessons are archived (restorable); missing ones are added. "Edit single lessons" is
+  still there for one-off changes. Days off are kept on the course for the next re-plan.
+- **Renew — next round**: a comparison card, last round vs this round (course, teacher, days & times, lessons, hours,
+  rate, fee, dates) with ✓ same / changed tags; − / + lessons, fee "same as last round" or "by hours", and "back to
+  last round's settings".
+- **Completed courses** are only in their own menu: the Enrolments list and the learner page show courses in
+  progress; finished ones are linked to the Completed courses menu.
+- **Course timeline** is simpler: one numbered square per lesson, grouped by month, a red line for today; the same
+  on the course page, the schedule report and documents. Course page buttons: Timetable · Renew · Record payment ·
+  Documents · More.
+- **Website**: home page with four focus tiles (standardized tests · test prep · STEM · AI innovation), 8 popular
+  courses, newest news first (own articles and publisher headlines mixed by date, with the "Updated" date); the blog
+  page shows the newest headlines first, then our articles. About, admissions, innovation, partners, programs,
+  research, SI and STEM pages are shorter and calmer (nothing deleted — extra sections are hidden).
+- No stored record is changed by this update.
+
 ## 6.5 r21 — December 2026
 - **Completed courses** (new menu): every course whose lessons are all taught, or that was closed, is kept here by
   year — search, open the 📄 report any time, ✓ close a course, ↻ renew. Active lists stay short. Nothing is moved:

@@ -94,6 +94,8 @@
     Object.assign(S0, { course: e.courseCode, teacherId: A.me.role === "teacher" ? A.me.id : (e.teacherId || ""), mode: e.mode || "hybrid", location: e.location || "",
       rate: +e.rate || 0, discount: +e.discount || 0, fee: e.feeTBD ? null : +e.fee || 0, goal: e.goal || "", renewOf: e.id });
     S0.plan = { days: days, per: per, from: from, endBy: "count", count: n, hours: +e.hours || n * per, to: A.addDays(from, 60) };
+    S0.prev = { course: S0.course, teacherId: S0.teacherId, mode: S0.mode, days: JSON.parse(JSON.stringify(days)), per: per, count: n, hours: +e.hours || n * per, rate: S0.rate, discount: S0.discount, fee: e.feeTBD ? null : +e.fee || 0, last: last };
+    S0.feeMode = "same";
     return S0;
   }
   A.renewEnrolment = function (id) { location.hash = "#/enrol?renew=" + encodeURIComponent(id); };
@@ -106,7 +108,7 @@
     return {
       title: prev ? L("Renew — next round", "ต่อคอร์ส — รอบใหม่") : L("Enrol a student", "ลงทะเบียนเรียน"),
       actions: '<a class="btn" href="#/enrolments">' + L("Cancel", "ยกเลิก") + "</a>",
-      html: (prev ? '<p class="note">↻ ' + esc(L("Next round of ", "ต่อคอร์สจากรอบเดิม: ") + A.enrolmentLabel(prev)) + " — " + esc(L("same days, times and price; check the start date and save.", "วันเวลาและราคาเดิม ตรวจสอบวันเริ่มแล้วกดบันทึก")) + "</p>" : "") +
+      html: (prev ? '<p class="crumbs"><a href="#/enrolment/' + esc(prev.id) + '">← ' + esc(A.enrolmentLabel(prev)) + "</a></p>" : "") +
         '<div class="enrol" data-enrol>' + '<div class="enrol__main">' + (prev ? '<section class="box enrol__quick" data-quick></section>' : "") +
         step(1, L("Student", "นักเรียน"), '<div data-sec="student"></div>') +
         step(2, L("Course & teacher", "หลักสูตรและครู"), '<div data-sec="course"></div>') +
@@ -121,12 +123,35 @@
   function drawAll() { drawQuick(); drawStudent(); drawCourse(); drawPlan(); drawFee(); drawSummary(); }
   /* Renewal: the two things that usually change — the course (same one, or the next course) and the new start date */
   function drawQuick() {
-    var el = $("[data-quick]"); if (!el) return;
+    var el = $("[data-quick]"); if (!el || !S.prev) return;
+    var P = S.prev, ls = lessons(), h = hoursTotal(), fee = S.fee != null ? +S.fee : feeAuto(), cur = A.db.org.currency;
+    var daysTxt = function (days, per) { var ks = WEEK.filter(function (k) { return days[k]; }); return ks.length ? ks.map(function (k) { return A.dayName(k) + " " + days[k]; }).join(", ") + " · " + A.num(per) + L(" h", " ชม.") : "—"; };
+    var row = function (label, was, now, same) {
+      return "<tr><th>" + esc(label) + "</th><td>" + was + "</td><td><b>" + now + "</b></td><td>" + (same ? '<span class="rn-same">✓ ' + esc(L("same", "เหมือนเดิม")) + "</span>" : '<span class="rn-diff">' + esc(L("changed", "เปลี่ยน")) + "</span>") + "</td></tr>";
+    };
     var courses = A.coursesByGroup(A.courses().filter(function (c) { return c.active || c.code === S.course; })).map(function (c) { return [c.code, c.code + " · " + A.tx(c.title)]; });
-    el.innerHTML = '<h2 class="enrol__qh">↻ ' + esc(L("Next round — same learner, teacher, days, times and price", "รอบใหม่ — ใช้ข้อมูลเดิม: นักเรียน ครู วันเวลา และราคา")) + "</h2>" +
-      '<div class="ef-grid">' + field(L("Course (same, or the next course)", "หลักสูตร (คอร์สเดิม หรือคอร์สถัดไป)"), '<select data-q="course">' + courses.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (c[0] === S.course ? " selected" : "") + ">" + esc(c[1]) + "</option>"; }).join("") + "</select>", "ef--wide") +
-      field(L("New round starts on", "เริ่มรอบใหม่วันที่"), '<input type="date" data-q="from" value="' + esc(S.plan.from) + '">') + "</div>" +
-      '<p class="ef-hint">' + esc(L("Everything else below is filled in from the previous round and can still be changed.", "ข้อมูลด้านล่างกรอกจากรอบเดิมให้แล้ว แก้ไขได้ทุกช่อง")) + "</p>";
+    var nowDays = daysTxt(S.plan.days, S.plan.per), wasDays = daysTxt(P.days, P.per);
+    el.innerHTML = '<h2 class="enrol__qh">↻ ' + esc(L("Next round — compare with the last round", "ต่อคอร์ส — เทียบกับรอบที่แล้ว")) + "</h2>" +
+      '<p class="ef-hint">' + esc(L("Everything starts the same as last round. Change only what is different — the table shows what changed.", "ทุกอย่างเริ่มจากรอบที่แล้ว เปลี่ยนเฉพาะสิ่งที่ต่าง — ตารางด้านล่างบอกว่าอะไรเปลี่ยน")) + "</p>" +
+      '<div class="rn-ctl">' +
+        field(L("Course", "หลักสูตร"), '<select data-q="course">' + courses.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (c[0] === S.course ? " selected" : "") + ">" + esc(c[1]) + "</option>"; }).join("") + "</select>", "ef--wide") +
+        field(L("Starts on", "เริ่มวันที่"), '<input type="date" data-q="from" value="' + esc(S.plan.from) + '">') +
+        '<label class="ef"><span>' + esc(L("Number of lessons", "จำนวนครั้ง")) + '</span><span class="rn-step"><button type="button" class="btn" data-rn="-1">−</button><b>' + (S.plan.endBy === "count" ? S.plan.count : ls.length) + '</b><button type="button" class="btn" data-rn="1">+</button></span></label>' +
+        (A.isAdmin() ? '<label class="ef ef--wide"><span>' + esc(L("Fee", "ค่าเรียน")) + '</span><span class="seg2" role="radiogroup">' +
+          '<button type="button" data-rnfee="same" aria-checked="' + (S.fee != null && P.fee != null && Math.abs(S.fee - P.fee) < 0.01) + '">' + esc(L("Same as last round", "เท่ารอบที่แล้ว")) + (P.fee != null ? " · " + A.money(P.fee) : "") + "</button>" +
+          '<button type="button" data-rnfee="hours" aria-checked="' + (S.fee == null) + '">' + esc(L("By hours", "ตามชั่วโมง")) + " · " + A.num(h) + " × " + A.num(S.rate) + " = " + A.money(Math.max(0, h * (+S.rate || 0) - (+S.discount || 0))) + "</button></span></label>" : "") +
+      "</div>" +
+      '<table class="rn-tbl"><thead><tr><th></th><th>' + esc(L("Last round", "รอบที่แล้ว")) + "</th><th>" + esc(L("This round", "รอบนี้")) + "</th><th></th></tr></thead><tbody>" +
+        row(L("Course", "หลักสูตร"), esc(P.course), esc(S.course), P.course === S.course) +
+        row(L("Teacher", "ครู"), esc(P.teacherId ? A.userName(P.teacherId) : "—"), esc(S.teacherId ? A.userName(S.teacherId) : "—"), P.teacherId === S.teacherId) +
+        row(L("Days & times", "วันและเวลา"), esc(wasDays), esc(nowDays), wasDays === nowDays) +
+        row(L("Lessons", "จำนวนครั้ง"), P.count + L(" lessons", " ครั้ง"), ls.length + L(" lessons", " ครั้ง"), P.count === ls.length) +
+        row(L("Total hours", "ชั่วโมงรวม"), A.num(P.hours) + L(" h", " ชม."), A.num(h) + L(" h", " ชม."), Math.abs(P.hours - h) < 0.001) +
+        (A.isAdmin() ? row(L("Rate per hour", "ราคาต่อชั่วโมง"), A.num(P.rate), A.num(S.rate), +P.rate === +S.rate) +
+          row(L("Fee", "ค่าเรียน"), P.fee != null ? A.money(P.fee) : "—", A.money(fee), P.fee != null && Math.abs(P.fee - fee) < 0.01) : "") +
+        row(L("Dates", "ช่วงวันที่"), P.last ? esc(L("ended ", "จบ ") + A.fmtDate(P.last)) : "—", ls.length ? esc(A.fmtDate(ls[0].date) + " → " + A.fmtDate(ls[ls.length - 1].date)) : "—", false).replace(/<span class="rn-diff">[^<]*<\/span>/, "") +
+      "</tbody></table>" +
+      '<p class="ef-hint">' + esc(L("Other details (days, times, lesson length, discount, notes) can be changed in the steps below.", "รายละเอียดอื่น (วัน เวลา ความยาวคาบ ส่วนลด หมายเหตุ) แก้ได้ในขั้นตอนด้านล่าง")) + ' <button type="button" class="btn btn--xs btn--ghost" data-rnreset>↺ ' + esc(L("Back to last round's settings", "กลับเป็นค่าของรอบที่แล้ว")) + "</button></p>";
   }
   function field(label, input, cls) { return '<label class="ef' + (cls ? " " + cls : "") + '"><span>' + esc(label) + "</span>" + input + "</label>"; }
   function inp(k, v, attrs) { return '<input data-k="' + k + '" value="' + esc(v == null ? "" : v) + '"' + (attrs || "") + ">"; }
@@ -206,7 +231,6 @@
     el.innerHTML = '<div class="plan-sum"><b>' + ls.length + "</b> " + esc(L("lessons", "ครั้ง")) + " · <b>" + A.num(total) + "</b> " + esc(L("hours", "ชั่วโมง")) +
       " · " + esc(A.fmtDate(ls[0].date)) + " → " + esc(A.fmtDate(ls[ls.length - 1].date)) +
       (nClash ? ' · <span class="neg">⚠ ' + nClash + " " + esc(L("clash(es)", "ช่วงเวลาชน")) + "</span>" : ' · <span class="pos">✓ ' + esc(L("no clashes", "ไม่มีเวลาชน")) + "</span>") + "</div>" +
-      A.timelineStrip(cands.map(function (c) { return { date: c.date, status: clash[c.id] ? "clash" : "scheduled", hours: c.hours, start: c.start }; }), { from: ls[0].date, to: ls[ls.length - 1].date }) +
       '<div class="plan-months">' + Object.keys(months).map(function (m) {
         return '<div class="plan-month"><b>' + esc(A.parse(m + "-01").toLocaleDateString(A.lang === "th" ? "th-TH" : "en-GB", { month: "long", year: "numeric" })) + "</b><div>" +
           months[m].map(function (c) { return '<span class="pchip' + (clash[c.id] ? " is-clash" : "") + '" title="' + esc(c.start + " · " + A.num(c.hours) + " h" + (clash[c.id] ? " · " + clash[c.id].join(", ") : "")) + '">' + esc(A.fmtDate(c.date, { weekday: "short", day: "numeric" })) + " " + esc(c.start) + "</span>"; }).join("") +
@@ -245,7 +269,7 @@
   }
   function drawSummary() {
     var el = $("[data-sum]"); if (!el) return;
-    [["course", S.course], ["from", S.plan.from]].forEach(function (x) { var f = $('[data-q="' + x[0] + '"]'); if (f && f !== document.activeElement && f.value !== x[1]) f.value = x[1]; });   // keep the renewal card in step
+    var qa = document.activeElement; if (S.prev && !(qa && qa.closest && qa.closest("[data-quick]"))) drawQuick();   // keep the renewal card in step
     var ls = lessons(), h = hoursTotal(), fee = S.fee != null ? +S.fee : feeAuto(), paid = +S.payNow || 0, probs = problems();
     var row = function (k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; };
     // the Save button stays the same element: re-drawing it while it is being clicked (a field losing focus
@@ -314,6 +338,15 @@
       if (S.plan.days[k]) delete S.plan.days[k];
       else S.plan.days[k] = (WEEK.map(function (x) { return S.plan.days[x]; }).filter(Boolean)[0]) || "17:00";
       S.fee = null; drawPlan(); drawFee(); drawSummary(); return;
+    }
+    var rn = t.closest("[data-rn]");
+    if (rn) { var nNow = S.plan.endBy === "count" ? +S.plan.count : lessons().length; S.plan.endBy = "count"; S.plan.count = Math.max(1, nNow + +rn.getAttribute("data-rn")); drawQuick(); drawPlan(); drawFee(); drawSummary(); return; }
+    var rf = t.closest("[data-rnfee]");
+    if (rf) { S.feeMode = rf.getAttribute("data-rnfee"); S.fee = S.feeMode === "same" && S.prev.fee != null ? S.prev.fee : null; drawQuick(); drawFee(); drawSummary(); return; }
+    if (t.closest("[data-rnreset]")) {
+      var P = S.prev; S.course = P.course; S.teacherId = P.teacherId; S.plan.days = JSON.parse(JSON.stringify(P.days)); S.plan.per = P.per; S.plan.endBy = "count"; S.plan.count = P.count;
+      S.rate = P.rate; S.discount = P.discount; S.feeMode = "same"; S.fee = P.fee;
+      drawAll(); return;
     }
     if (t.closest("[data-save]")) save();
   });
@@ -407,25 +440,16 @@
   A.timelineCard = function (e, asOf) {
     asOf = asOf || A.today();
     var x = A.asOfStats(e, asOf);
-    var pts = x.sessions.filter(function (s) { return s.status !== "rescheduled"; }).map(function (s) {
-      return { date: s.date, mark: !!(s.movedFrom || s.makeUpFor || s.changedFrom), start: s.start, hours: s.hours, status: s.status === "scheduled" && s.date < A.today() ? "overdue" : s.status };
-    });
-    var stat = function (label, big, small, cls) { return '<div class="tlc__stat' + (cls ? " " + cls : "") + '"><span>' + esc(label) + "</span><b>" + big + "</b>" + (small ? "<small>" + small + "</small>" : "") + "</div>"; };
-    return '<section class="box tlc" data-tlc="' + esc(e.id) + '"><header><h2>' + L("Learning timeline", "ไทม์ไลน์การเรียน") + "</h2>" +
+    var pts = x.sessions.filter(function (s) { return s.status !== "rescheduled"; }).map(function (s) { return { date: s.date, start: s.start, hours: s.hours, status: s.status, tag: s.movedFrom || s.makeUpFor || s.changedFrom ? "moved" : "" }; });
+    var h = L(" h", " ชม."), endD = x.last ? A.fmtDate(x.last, { day: "numeric", month: "short", year: "numeric" }) : "—";
+    return '<section class="box tlc" data-tlc="' + esc(e.id) + '"><header><h2>' + L("Course timeline", "ไทม์ไลน์คอร์ส") + "</h2>" +
       '<label class="tlc__asof">' + L("As of", "ณ วันที่") + ' <input type="date" data-asof value="' + esc(asOf) + '"></label></header>' +
-      '<div class="tlc__stats">' +
-      stat(x.projected ? L("Learned by then (incl. booked)", "จะเรียนแล้วถึงวันนั้น (รวมที่นัดไว้)") : L("Learned", "เรียนแล้ว"), A.num(x.learned) + " " + L("h", "ชม."), x.learnedN + " " + L("lessons", "ครั้ง"), "is-done") +
-      stat(L("Left", "คงเหลือ"), A.num(x.left) + " " + L("h", "ชม."), x.leftN + " " + L("lessons booked after", "ครั้งที่นัดไว้หลังจากนั้น"), "is-left") +
-      stat(L("Total", "ทั้งหมด"), A.num(x.total) + " " + L("h", "ชม."), Math.round(x.pct) + "%") +
-      stat(L("First – last lesson", "คาบแรก – คาบสุดท้าย"), x.first ? esc(A.fmtDate(x.first, { day: "numeric", month: "short" })) + " – " + esc(A.fmtDate(x.last, { day: "numeric", month: "short", year: "numeric" })) : "—",
-        x.unbooked > 0.001 ? L(A.num(x.unbooked) + " h not booked yet", "ยังไม่ได้นัด " + A.num(x.unbooked) + " ชม.") : L("all hours booked", "นัดครบทุกชั่วโมงแล้ว")) +
-      "</div>" +
-      '<div class="hbar"><i class="hbar__done" style="width:' + x.pct + '%"></i></div>' +
-      (pts.length ? A.timelineStrip(pts, { from: x.first, to: x.last, asOf: asOf }) : '<p class="muted">' + L("No lessons yet.", "ยังไม่มีคาบเรียน") + "</p>") +
-      '<p class="tl__legend"><span class="tl__dot tl__dot--done"></span>' + L("learned", "เรียนแล้ว") + ' <span class="tl__dot tl__dot--scheduled"></span>' + L("booked", "นัดแล้ว") +
-      ' <span class="tl__dot tl__dot--noshow"></span>' + L("no-show", "ขาดเรียน") + ' <span class="tl__dot tl__dot--cancelled"></span>' + L("cancelled", "ยกเลิก") +
-      ' <span class="tl__dot tl__dot--overdue"></span>' + L("past, not updated", "ผ่านแล้วยังไม่อัปเดต") + ' <span class="lm-leg"><i></i>' + L("replacement lesson", "คาบทดแทน") + "</span></p>" +
-      '<div class="btnrow"><button class="btn btn--sm" data-act="doc-schedule" data-enr="' + esc(e.id) + '" data-asof="' + esc(asOf) + '">' + L("Schedule PDF as of this date", "PDF ตารางเรียน ณ วันที่นี้") + "</button></div></section>";
+      '<div class="tlc2"><div class="tlc2__big"><b>' + A.num(x.learned) + "</b><span>/ " + A.num(x.total) + h + "</span></div>" +
+      '<div class="tlc2__bar"><div class="hbar"><i class="hbar__done" style="width:' + x.pct + '%"></i></div>' +
+      '<p>' + (x.projected ? L("learned by then (incl. booked) · ", "จะเรียนแล้วถึงวันนั้น (รวมที่นัด) · ") : L("learned · ", "เรียนแล้ว · ")) + "<b>" + A.num(x.left) + h + "</b> " + L("left", "คงเหลือ") +
+        " · " + L("ends ", "จบ ") + "<b>" + esc(endD) + "</b>" + (x.unbooked > 0.001 ? ' · <span class="warn">' + L(A.num(x.unbooked) + " h not booked", "ยังไม่ได้นัด " + A.num(x.unbooked) + " ชม.") + "</span>" : "") + "</p></div></div>" +
+      (pts.length ? A.lessonSteps(pts, { today: asOf }) : '<p class="muted">' + L("No lessons yet.", "ยังไม่มีคาบเรียน") + "</p>") +
+      '<div class="btnrow tlc2__act"><button class="btn btn--sm" data-act="doc-schedule" data-enr="' + esc(e.id) + '" data-asof="' + esc(asOf) + '">' + L("Schedule PDF as of this date", "PDF ตารางเรียน ณ วันที่นี้") + "</button></div></section>";
   };
   document.addEventListener("change", function (ev) {
     var i = ev.target; if (!i.matches || !i.matches("[data-asof]")) return;

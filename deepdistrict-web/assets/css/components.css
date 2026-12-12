@@ -1128,6 +1128,8 @@ html[lang="th"] .punchline p { font-family: var(--f-display-th); }
 .prep-cat__list a:hover { background: var(--surface-2); }
 .prep-cat__name { font-weight: 600; }
 .prep-cat__list small { grid-column: 2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.72rem; line-height: 1.4; color: var(--text-faint); }
+/* less crowded: in the two-column test lists keep each note to one line (the full note is in the course summary) */
+.prep-cat__list--2 small { -webkit-line-clamp: 1; }
 .prep-cat__list .st-badge { grid-column: 2; justify-self: start; }
 .st-badge { display: inline-block; padding: 2px 8px; border-radius: var(--r-pill); font-size: 0.66rem; font-weight: 700; white-space: nowrap; }
 .st-badge--closed { background: color-mix(in srgb, #ffc24b 30%, transparent); color: var(--text); }

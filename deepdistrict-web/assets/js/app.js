@@ -214,7 +214,7 @@
     return '<article role="button" tabindex="0" class="pick' + (plainCard ? "" : " reveal reveal-delay-" + (i % 4)) + '" data-course="' + c.code + '" aria-haspopup="dialog"><span class="pick__tag">' + (h.mark || "★") + " " + t(h.tag) + "</span>" +
       '<span class="course__top"><span class="course__code">' + c.code + "</span>" + statusBadge(c) + lvlChip(c) + "</span><h3>" + t(c.title) + "</h3><p>" + t(h.why) + '</p><span class="course__go" aria-hidden="true">' + ARROW + "</span></article>";
   }
-  R.highlights = function (el) { el.innerHTML = (DATA.highlights || []).map(highlightCard).join(""); };
+  R.highlights = function (el) { var n = +el.getAttribute("data-limit") || 99; el.innerHTML = (DATA.highlights || []).slice(0, n).map(highlightCard).join(""); };
 
   // home: one card per course group, listing its tracks
   R.groups = function (el) {

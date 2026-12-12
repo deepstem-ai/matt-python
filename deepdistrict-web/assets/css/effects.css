@@ -85,3 +85,12 @@
 html.theme-anim::view-transition-old(root) { animation: none; }
 html.theme-anim::view-transition-new(root) { animation: theme-reveal 0.7s var(--ease); }
 @keyframes theme-reveal { from { clip-path: circle(0 at var(--tx, 90%) var(--ty, 4%)); } to { clip-path: circle(150% at var(--tx, 90%) var(--ty, 4%)); } }
+/* hero: the four things we focus on, one tap each */
+.hero-focus { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 28px; max-width: 860px; }
+.hero-focus a { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; backdrop-filter: blur(6px); transition: background .2s, transform .2s, border-color .2s; }
+.hero-focus a:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); transform: translateY(-2px); }
+.hero-focus b { font-size: 1.35rem; line-height: 1; }
+.hero-focus a > span { display: grid; font-weight: 700; font-size: .95rem; line-height: 1.25; }
+.hero-focus small { font-weight: 500; font-size: .76rem; opacity: .72; }
+.picks-more { justify-content: center; margin-top: 26px; }
+@media (max-width: 900px) { .hero-focus { grid-template-columns: 1fr 1fr; } }

@@ -2,10 +2,10 @@
    Makes the back office installable and lets it open without a connection.
    The app files are fetched fresh when online (network first) and come from the cache when offline.
    Nothing under /api/ is ever cached: personal data always comes from the server. */
-var CACHE = "dd-admin-v47";
+var CACHE = "dd-admin-v48";
 var SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./css/admin.css",
-  "./js/core.js", "./js/boot.js", "./js/schedule.js", "./js/app.js", "./js/calendar.js", "./js/reports.js", "./js/portal.js", "./js/docs.js", "./js/enrol.js", "./js/schedreport.js", "./js/rawdata.js", "./js/search.js", "./js/notify.js", "./js/popups.js", "./js/content.js", "./js/blog.js", "./js/exams.js", "./exam.html", "./js/exam-player.js", "./css/exam.css", "./live.html", "./js/live.js", "./js/protect.js", "./js/classroom.js", "./js/audit-pdf.js", "./vendor/qrcode.js",
+  "./js/core.js", "./js/boot.js", "./js/schedule.js", "./js/app.js", "./js/calendar.js", "./js/reports.js", "./js/portal.js", "./js/docs.js", "./js/enrol.js", "./js/schedreport.js", "./js/planner.js", "./js/rawdata.js", "./js/search.js", "./js/notify.js", "./js/popups.js", "./js/content.js", "./js/blog.js", "./js/exams.js", "./exam.html", "./js/exam-player.js", "./css/exam.css", "./live.html", "./js/live.js", "./js/protect.js", "./js/classroom.js", "./js/audit-pdf.js", "./vendor/qrcode.js",
   "./vendor/html2canvas.min.js", "./vendor/jspdf.umd.min.js",
   "../assets/css/fonts.css", "../assets/css/tokens.css",
   "../assets/data/content.js", "../assets/data/courses-details.js", "../assets/data/courses-more.js", "../assets/data/admissions.js", "../assets/data/catalogue.js", "../assets/data/pathways.js", "../assets/data/prep.js",
