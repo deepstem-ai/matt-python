@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.5 r27 — December 2026 (everything since r25 in one update)
+- Includes all of 6.5 r26 (simpler back office).
+- **Website, more professional and calmer**: tidier type and spacing, thin-bordered cards, solid buttons, quiet
+  section labels, cleaner header and footer, light and dark checked, no sideways scroll on phones.
+- **Home page first screen**: one headline and line, one main button (free consultation) and one secondary (free
+  practice test), and the four focus tiles (standardized tests · test prep · STEM · AI innovation) right under it;
+  the news ticker moved into the news section.
+- **Admissions page much shorter** (about 12,000 px → 4,900 px on desktop): 4 steps to apply, 6 test cards with
+  format, categories, university finder and all courses folded underneath (links such as #finder open them),
+  olympiads / online practice / portfolio as three cards, the first 5 FAQ questions.
+- **Blog**: four new articles (12 and 11 Dec 2026); date and time shown everywhere (e.g. "12 Dec 2026 · 09:30",
+  Bangkok time), newest first by time.
+- **Starter posts are only ever added**: the server no longer rewrites or re-dates existing blog posts on start-up;
+  new starter posts are added with new ids, deleted ones stay deleted.
+
 ## 6.5 r26 — December 2026 (back office)
 - **Simpler menu**: Home · Students · Courses in progress · Calendar · Payments · Requests · Completed courses; the
   rest is under More menus.

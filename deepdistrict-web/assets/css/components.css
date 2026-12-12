@@ -1658,7 +1658,8 @@ html[lang="th"] .hero--focus h1 { max-width: 20ch; }
   .hero--focus .btn-row { margin-top: 20px; }
   .hero--focus .btn-row .btn { flex: 1 1 100%; }
   .hero-focus { gap: 8px !important; }
-  .hero-focus a { flex-direction: column; align-items: flex-start; padding: 11px 12px; gap: 8px; }
+  .hero-focus a { flex-direction: column; align-items: flex-start !important; justify-content: flex-start; text-align: left; padding: 11px 12px; gap: 8px; }
+  .hero-focus a > span:last-child { justify-items: start; }
   .hero-focus__ico { width: 32px; height: 32px; border-radius: 8px; }
   .hero-focus__ico svg { width: 18px; height: 18px; }
   .hero-focus a > span:last-child { font-size: .88rem; }
