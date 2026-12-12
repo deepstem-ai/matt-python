@@ -52,6 +52,7 @@ BACKUP_DIR = DATA_DIR / "backups"
 # a second copy outside the website folder, so replacing the folder with a new version can never lose data
 SAFE_DIR = Path(os.environ.get("DD_SAFE_DIR", Path.home() / "deepdistrict-safe-copies"))
 SESSION_HOURS = 12
+BOOT = time.time()   # staff (admin / teacher) sign in again after every start of DeepDistrict and when the browser closes
 PBKDF2_ROUNDS = 600_000          # OWASP 2023 level for PBKDF2-HMAC-SHA256; older hashes are upgraded at sign-in
 COLLECTIONS = ("users", "enrolments", "sessions", "payments", "requests")
 KV_KEYS = ("org", "courseOverrides", "customCourses", "prepCatalog", "pathways")   # prepCatalog/pathways: None = website defaults
@@ -219,6 +220,8 @@ def session_user(con, environ):
     if not r or r["expires"] < time.time():
         return None
     u = get_rec(con, "users", r["user_id"])
+    if u and u.get("role") in ("admin", "teacher") and r["expires"] - SESSION_HOURS * 3600 < BOOT - 1:
+        return None   # signed in before this start: ask for the e-mail and password again
     return u if u and u.get("active", True) is not False else None
 
 
@@ -776,10 +779,10 @@ def respond(start, status, body=b"", ctype="application/json; charset=utf-8", ex
     return [body]
 
 
-def cookie(environ, token, clear=False):
+def cookie(environ, token, clear=False, staff=False):
     secure = environ.get("wsgi.url_scheme") == "https" or environ.get("HTTP_X_FORWARDED_PROTO") == "https"
     v = f"dd_session={'' if clear else token}; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if secure else "")
-    v += "; Max-Age=0" if clear else f"; Max-Age={SESSION_HOURS * 3600}"
+    v += "; Max-Age=0" if clear else ("" if staff else f"; Max-Age={SESSION_HOURS * 3600}")   # staff: until the browser closes
     return ("Set-Cookie", v)
 
 
@@ -1010,7 +1013,7 @@ def api(environ, start, path):
             put_rec(con, "users", u, u["id"]); set_password(con, u["id"], pw)
             set_kv(con, "org", DEFAULT_ORG)
             audit(con, u, "Back office set up")
-            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]))])
+            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=True)])
 
         if path == "login" and method == "POST":
             email = (body.get("email") or "").strip().lower()
@@ -1023,7 +1026,7 @@ def api(environ, start, path):
                 return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
             _login_fail.pop(key, None)
             audit(con, u, "Signed in")
-            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]))])
+            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=u.get("role") in ("admin", "teacher"))])
 
         if path == "logout" and method == "POST":
             c = SimpleCookie(environ.get("HTTP_COOKIE", ""))
@@ -1058,7 +1061,7 @@ def api(environ, start, path):
             if len(body.get("new") or "") < 8:
                 return respond(start, "400 Bad Request", {"error": "password too short"})
             set_password(con, me["id"], body["new"]); audit(con, me, "Changed own password")
-            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, me["id"]))])
+            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, me["id"]), staff=me.get("role") in ("admin", "teacher"))])
 
         if path == "inbox" and method == "GET":
             rows = con.execute("SELECT id, at, event, text_th, text_en, read FROM notifications WHERE user_id=? ORDER BY at DESC LIMIT 60", (me["id"],)).fetchall()
@@ -1478,7 +1481,7 @@ def main():
     port = httpd.server_port
     print(f"DeepDistrict {VERSION} running:  website  http://localhost:{port}/   back office  http://localhost:{port}/admin/")
     if "--open" in sys.argv:   # open the browser only once this server is really listening
-        webbrowser.open(f"http://localhost:{port}/")
+        webbrowser.open(f"http://localhost:{port}/admin/")   # straight to the back-office sign-in
     print(f"Data: {DB_PATH}")
     if lan:
         print("LAN mode: other devices on this network can open http://<this computer's IP>:%d/ — traffic is not encrypted." % port)

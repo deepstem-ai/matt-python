@@ -38,7 +38,27 @@ function Live {   # program folders that hold the real data, newest first (same 
 }
 function Pause1 { Read-Host "`nPress Enter to go back to the menu / กด Enter เพื่อกลับไปที่เมนู" | Out-Null }
 
-function Do-Start { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Files 'START-DeepDistrict.ps1') }
+function Unblock($dir) {   # no "Security Warning" pop-ups for the program's own .bat/.ps1 files (data files are not touched)
+  Get-ChildItem -Path $dir -Recurse -File -Include *.bat, *.ps1, *.py -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch '\\server\\data\\' } | Unblock-File -ErrorAction SilentlyContinue
+}
+function Do-Start {   # brings the program up to this kit's version if needed (data untouched), then opens the sign-in page
+  $p = Py; if (-not $p) { return $false }
+  Say 'Starting DeepDistrict… / กำลังเปิด DeepDistrict…' Cyan
+  $out = @(& $p (Join-Path $Files 'fix_all.py') --start 2>&1 | ForEach-Object { "$_" })
+  $out | Where-Object { $_ -notmatch '^(START|OPEN)=' } | ForEach-Object { Say $_ }
+  $o = $out | Where-Object { $_ -match '^OPEN=\d+$' } | Select-Object -Last 1
+  if ($o) { Start-Process ('http://localhost:' + $o.Substring(5) + '/admin/'); return $true }
+  $s = $out | Where-Object { $_ -match '^START=' } | Select-Object -Last 1
+  if (-not $s) { return $false }
+  $t = $s.Substring(6)
+  Unblock $t
+  # the server runs in a minimized window (closing it stops DeepDistrict); the browser opens the sign-in page by itself
+  Start-Process -FilePath (Join-Path $t 'start.bat') -WorkingDirectory $t -WindowStyle Minimized
+  Say ("✓ DeepDistrict is starting from " + $t) Green
+  Say '  The browser opens the sign-in page by itself. / เบราว์เซอร์จะเปิดหน้าเข้าสู่ระบบให้เอง' Green
+  return $true
+}
 function Do-Update($extra) {
   $p = Py; if (-not $p) { return }
   if ($extra) { & $p (Join-Path $Files 'fix_all.py') $extra } else { & $p (Join-Path $Files 'fix_all.py') }
@@ -89,6 +109,7 @@ function Do-Cleanup {
   Say ("Done: {0} moved to the Recycle Bin. / เสร็จ ย้าย {0} รายการไปถังขยะ" -f $items.Count) Cyan
 }
 
+Unblock $Kit
 while ($true) {
   Clear-Host
   Say "  DeepDistrict  $NewVer" Cyan
@@ -103,7 +124,7 @@ while ($true) {
   Say '  New version? Choose 2 once, then 1 every day.  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' DarkGray
   $c = Read-Host "`n  Choose / เลือก"
   switch ($c.Trim()) {
-    '1' { Do-Start; Start-Sleep 3; exit 0 }
+    '1' { if (Do-Start) { Start-Sleep 4; exit 0 } else { Pause1 } }
     '2' { Do-Update $null; Pause1 }
     '3' { Do-Usb; Pause1 }
     '4' { Do-Password; Pause1 }

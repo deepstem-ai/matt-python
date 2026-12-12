@@ -13,11 +13,12 @@ foreach ($p in $places) {
   $lnk = Join-Path $p 'DeepDistrict.lnk'
   if (Test-Path $lnk) {
     $old = $shell.CreateShortcut($lnk)
-    if ($old.TargetPath -eq $Target) { continue }
+    if ($old.TargetPath -eq $Target -and $old.WindowStyle -eq 7) { continue }
   }
   $s = $shell.CreateShortcut($lnk)
   $s.TargetPath = $Target
   $s.WorkingDirectory = $dir
+  $s.WindowStyle = 7   # minimized: the browser opens by itself, the server window stays out of the way
   $s.Description = 'Start DeepDistrict (website + back office)'
   if (Test-Path $icon) { $s.IconLocation = $icon }
   $s.Save()

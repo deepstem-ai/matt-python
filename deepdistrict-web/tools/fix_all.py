@@ -34,6 +34,7 @@ sys.path.insert(0, str(HERE))
 import find_data  # noqa: E402
 
 YES = "--yes" in sys.argv
+QUICK = "--start" in sys.argv     # menu 1: bring the program up to this kit's version if needed (data untouched), then start
 ROOTS = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 
@@ -158,7 +159,50 @@ def restore(best, found):
     print("Done.")
 
 
+def status(port):
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/status", timeout=2) as r:
+            return json.loads(r.read().decode()).get("version", "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def quick():
+    """menu 1 — no questions in the normal case. Prints START=<folder> or OPEN=<port> for the menu to act on."""
+    found = find_data.scan(ROOTS or find_data.default_roots(HERE))
+    live = [f for f in found if f["kind"].startswith("LIVE") and f["students"]]
+    if not found or not found[0]["students"] or not live or found[0] is not live[0]:
+        print("NEED2  The newest data is not in a program folder — choose 2 in the menu (it shows everything and asks).")
+        return
+    best = live[0]
+    target = Path(best["folder"] or best["path"].parent.parent.parent).resolve()
+    z = newest_zip()
+    want = zip_version(z) if z else ""
+    have = (target / "VERSION").read_text(encoding="utf-8").strip() if (target / "VERSION").exists() else ""
+    port = server_running()
+    if port:
+        v = status(port)
+        if v and (not want or v == want):
+            print(f"OPEN={port}")
+            return
+        print(f"RUNNING  DeepDistrict {v or ''} is still open (port {port}). Close its window (it may be minimized on the taskbar), then choose 1 again.")
+        return
+    if z and want and have != want:
+        print(f"Updating {target} from {have or '?'} to {want} — your data is not touched…")
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        shutil.copytree(target / "server" / "data", BASE / f"deepdistrict-data-backup-{stamp}")
+        n, _ = update_folder(target, z)
+        have = (target / "VERSION").read_text(encoding="utf-8").strip()
+        if have != want:
+            raise SystemExit(f"STOPPED: the folder still says {have}, expected {want}. Data not touched — choose 2 or send this message.")
+        print(f"✓ Updated to {have} ({n} files) · data checked: exactly as before")
+    print(f"START={target}")
+
+
 def main():
+    if QUICK:
+        return quick()
     print("DeepDistrict — check and fix everything (your data is kept)\n")
     roots = ROOTS or find_data.default_roots(HERE)
     found = find_data.scan(roots)

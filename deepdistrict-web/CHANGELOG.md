@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r31 — December 2026
+- **Menu 1 "Start" updates first**: if the program folder that holds your data is older than the kit, it is brought up
+  to this version (data backed up first and checked byte for byte), then started. No more starting an old copy by mistake.
+- **Starts quietly**: the server window opens minimized and the browser goes straight to the back-office sign-in page.
+  The Desktop icon does the same. No "Security Warning" pop-ups for the program's own files (they are unblocked).
+- **Staff sign in every time**: admin and teacher sign-ins end when DeepDistrict is started again or the browser is
+  closed, so the e-mail and password are always asked. Parents and learners keep the 12-hour sign-in.
+
 ## 6.5 r30 — December 2026
 - **Readable in dark mode**: the date, time, hours and status boxes in "Single lessons" and the timetable planner were
   white with light text; they now use the dark theme colours.
