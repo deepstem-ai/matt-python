@@ -82,6 +82,7 @@ def backup(target, why):
         src = sqlite3.connect(db)
         with dst:
             src.backup(dst)
+    dst.execute("PRAGMA journal_mode=DELETE")         # one self-contained file
     src.close(); dst.close()
     got, orig = find_data.read_db(tmp), find_data.read_db(db)
     chk = sqlite3.connect(tmp); ok = chk.execute("PRAGMA quick_check").fetchone()[0] == "ok"; chk.close()

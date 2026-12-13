@@ -162,6 +162,7 @@ def copy_db(target):
         src = sqlite3.connect(DB_PATH); dst = sqlite3.connect(tmp)
         with dst:
             src.backup(dst)
+        dst.execute("PRAGMA journal_mode=DELETE")     # one self-contained file (no -wal / -shm next to the copy)
         n_src = src.execute("SELECT COUNT(*) FROM records").fetchone()[0]
         ok = dst.execute("PRAGMA quick_check").fetchone()[0] == "ok"
         n_dst = dst.execute("SELECT COUNT(*) FROM records").fetchone()[0]
