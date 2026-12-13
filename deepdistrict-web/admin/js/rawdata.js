@@ -57,7 +57,10 @@
         '<button class="btn btn--primary" data-rd="now">' + L("Back up now", "สำรองเดี๋ยวนี้") + "</button></div>" +
         '<div class="rd-dl"><span class="muted">' + L("Download:", "ดาวน์โหลด:") + '</span><a class="btn btn--sm" href="../api/rawdata/db" download>' + L("Database .db", "ฐานข้อมูล .db") + "</a>" +
         '<button class="btn btn--sm" data-act="backup">' + L("All data .json", "ข้อมูลทั้งหมด .json") + "</button>" +
-        '<button class="btn btn--sm" data-rd="csvall">' + L("Spreadsheets .csv", "ตาราง .csv") + "</button></div></section>" +
+        '<a class="btn btn--sm btn--primary" href="../api/rawdata/xlsx" download>📊 ' + L("Excel file .xlsx", "ไฟล์ Excel .xlsx") + "</a>" +
+        '<button class="btn btn--sm" data-rd="csvall">' + L("Spreadsheets .csv", "ตาราง .csv") + "</button></div>" +
+        '<p class="muted rd-auto">' + L("Automatic: a checked copy every 10 minutes when something changed, and every day a .db + Excel + .json copy (30 days, plus the 1st of every month).", "อัตโนมัติ: สำเนาที่ตรวจแล้วทุก 10 นาทีเมื่อมีการเปลี่ยนแปลง และทุกวันได้ไฟล์ .db + Excel + .json (เก็บ 30 วัน และวันที่ 1 ของทุกเดือน)") + "</p></section>" +
+        '<section class="box rd-cloud"><header><h2>☁ ' + L("Upload automatically (Google Drive / OneDrive)", "อัปโหลดอัตโนมัติ (Google Drive / OneDrive)") + '</h2></header><div data-rd-cloud><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>" +
         '<section class="box"><header><h2>' + L("Copies on this computer", "สำเนาในเครื่องนี้") + '</h2></header><div data-rd-backups><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>";
     } else {
       var list = A.db[col].filter(function (r) { return !term || JSON.stringify(r).toLowerCase().indexOf(term) !== -1 || summary(col, r).toLowerCase().indexOf(term) !== -1; })
@@ -101,8 +104,27 @@
     }).catch(function (e) { (box || bk).innerHTML = '<p class="neg">' + esc(e.message) + "</p>"; });
   }
 
+  function loadCloud() {
+    var box = document.querySelector("[data-rd-cloud]"); if (!box) return;
+    A.api("GET", "rawdata/cloud").then(function (d) {
+      var on = d.enabled && d.active;
+      var html = on ? '<p class="rd-cloud__on">✓ ' + L("On — copies go to ", "เปิดอยู่ — สำเนาไปที่ ") + "<code>" + esc(d.active) + "</code><br><small>" +
+          L("The Google Drive / OneDrive app on this computer uploads them by itself (keep it signed in).", "โปรแกรม Google Drive / OneDrive บนเครื่องนี้อัปโหลดให้เอง (ต้องลงชื่อเข้าใช้ไว้)") + "</small></p>" +
+          '<button type="button" class="btn btn--sm" data-rd="cloud" data-path="">' + L("Turn off", "ปิด") + "</button>"
+        : '<p class="muted">' + L("Choose your Google Drive or OneDrive folder: the newest copy (every 10 minutes) and the daily .db + Excel + .json go there, and the app uploads them to your cloud account.",
+          "เลือกโฟลเดอร์ Google Drive หรือ OneDrive: สำเนาล่าสุด (ทุก 10 นาที) และไฟล์รายวัน .db + Excel + .json จะถูกคัดลอกไปที่นั่น แล้วโปรแกรมจะอัปโหลดขึ้นบัญชีคลาวด์ของคุณเอง") + "</p>";
+      if (!on) html += d.candidates.length ? '<div class="rd-cloud__list">' + d.candidates.map(function (c) {
+          return '<button type="button" class="btn" data-rd="cloud" data-path="' + esc(c.path) + '">' + (c.kind === "OneDrive" ? "☁ OneDrive" : "☁ Google Drive") + ' <small class="muted">' + esc(c.path) + "</small></button>";
+        }).join("") + "</div>"
+        : '<p class="warn-text">' + L("No Google Drive or OneDrive folder found on this computer. Install “Google Drive for desktop” (google.com/drive/download), sign in, then reload this page.",
+          "ไม่พบโฟลเดอร์ Google Drive หรือ OneDrive ในเครื่องนี้ ติดตั้งโปรแกรม “Google Drive for desktop” (google.com/drive/download) ลงชื่อเข้าใช้ แล้วโหลดหน้านี้ใหม่") + "</p>";
+      html += '<p class="muted"><small>🔒 ' + L("The Excel and .json copies leave out passwords and keys. The .db copy is the full database (for restoring).", "ไฟล์ Excel และ .json ไม่มีรหัสผ่านและกุญแจ ส่วนไฟล์ .db คือฐานข้อมูลเต็ม (ใช้กู้คืน)") + "</small></p>";
+      box.innerHTML = html;
+    }).catch(function (e) { box.innerHTML = '<p class="neg">' + esc(e.message) + "</p>"; });
+  }
+
   function after() {
-    loadInfo();
+    loadInfo(); loadCloud();
     var root = document.querySelector(".rd-tabs"); root = root && root.closest("main, .page, body");
     if (!root || root._rd) return; root._rd = true;
     root.addEventListener("click", function (ev) {
@@ -112,6 +134,12 @@
         b.disabled = true;
         A.api("POST", "rawdata/backup-now").then(function (d) { A.toast(L("Backup copy made: ", "สำรองแล้ว: ") + d.name); loadInfo(); })
           .catch(function (e) { A.toast(e.message, "err"); }).then(function () { b.disabled = false; });
+      } else if (k === "cloud") {
+        b.disabled = true;
+        A.api("POST", "rawdata/cloud", { path: b.getAttribute("data-path") || "" }).then(function (d) {
+          A.toast(d.folder ? L("Automatic upload on · " + d.copied + " file(s) copied", "เปิดอัปโหลดอัตโนมัติแล้ว · คัดลอก " + d.copied + " ไฟล์") : L("Automatic upload off", "ปิดอัปโหลดอัตโนมัติแล้ว"));
+          loadCloud(); loadInfo();
+        }).catch(function (e) { A.toast(e.message, "err"); b.disabled = false; });
       } else if (k === "csv") {
         var c = b.getAttribute("data-col"); A.download("deepdistrict-" + c + "-" + A.today() + ".csv", csvOf(c), "text/csv;charset=utf-8");
       } else if (k === "csvall") {

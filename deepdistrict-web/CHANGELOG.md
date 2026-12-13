@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r34 — December 2026
+- **Excel file in one click**: Raw data & backups (and Settings → backups) → "Excel file .xlsx": one file, one tab each for
+  students & parents, courses, lessons, payments and requests, with the learner's name next to every id; header frozen
+  and filterable. Opens in Excel, Google Sheets, LibreOffice and Numbers. Written with the standard library only.
+- **Readable copies every day, automatically**: deepdistrict-YYYY-MM-DD.xlsx and .json next to the daily .db in
+  DeepDistrict Backups (30 days + the 1st of every month). These two leave out password hashes and keys.
+- **Upload automatically to Google Drive or OneDrive**: Raw data & backups → "Upload automatically" lists the Google Drive
+  (My Drive / ไดรฟ์ของฉัน) and OneDrive folders found on this computer; one click turns it on. The newest copy (every
+  10 minutes when something changed) and the daily .db + Excel + .json are copied there and the Drive / OneDrive app
+  uploads them. Only a detected Drive folder can be chosen. Home shows "· ☁ Google Drive" when it is on.
+
 ## 6.5 r33 — December 2026
 - **Menu 1 closes an old DeepDistrict that is still running** (since r31 it runs minimized, so it was easy to miss):
   it was the reason the browser kept showing the old version after an update. Then it updates, starts and checks

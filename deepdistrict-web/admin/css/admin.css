@@ -1115,3 +1115,7 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .lsx-lang button { padding: 3px 12px; border: 0; background: transparent; color: var(--text-dim); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
 .lsx-lang button.is-on { background: var(--accent); color: #fff; }
 :root[data-theme="dark"] .lsx-lang button.is-on { color: #0b1324; }
+.rd-cloud__list { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin: 8px 0; }
+.rd-cloud__list .btn { white-space: normal; text-align: left; }
+.rd-cloud__on { margin: 0 0 10px; color: var(--ok, #15803d); font-weight: 600; } .rd-cloud__on small { color: var(--text-dim); font-weight: 400; }
+.rd-auto { margin: 10px 0 0; }

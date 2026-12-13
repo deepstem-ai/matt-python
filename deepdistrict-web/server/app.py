@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notify  # noqa: E402
 import popups  # noqa: E402
 import learning  # noqa: E402  (AI news blog + SAT / IELTS exams)
+import xlsx  # noqa: E402  (Excel files, standard library only)
 import access  # noqa: E402  (menu & permissions by role)
 import history  # noqa: E402  (every version and every removed row is kept)
 import example_data  # noqa: E402  (5 example learners, tagged)
@@ -152,6 +153,141 @@ def audit(con, user, text):
                 (now_iso(), user and user["id"], user and user.get("name"), str(text)[:500]))
 
 
+CLOUD_NAMES = ("My Drive", "ไดรฟ์ของฉัน", "Mi unidad")   # the Google Drive for Desktop folder in English / Thai Windows
+
+
+def cloud_candidates():
+    """Google Drive / OneDrive folders on this computer: the desktop apps upload whatever is put in them.
+    Only these folders can be chosen for the automatic copy (never any other path)."""
+    out, home = [], Path.home()
+    drives = [Path(f"{c}:/") for c in "DEFGHIJKLMNOPQRSTUVWXYZ"] if os.name == "nt" else []
+    for base in drives + [home, home / "Google Drive", home / "GoogleDrive"]:
+        for n in CLOUD_NAMES:
+            try:
+                if (base / n).is_dir():
+                    out.append({"kind": "Google Drive", "path": str(base / n)})
+            except OSError:
+                pass
+    for od in [os.environ.get("OneDrive"), os.environ.get("OneDriveConsumer"), str(home / "OneDrive")]:
+        try:
+            if od and Path(od).is_dir() and not any(x["path"] == od for x in out):
+                out.append({"kind": "OneDrive", "path": od})
+        except OSError:
+            pass
+    return out
+
+
+def cloud_dir(con=None):
+    """the chosen cloud folder's  DeepDistrict Backups  sub-folder, or None"""
+    try:
+        if con is None:
+            with closing_db() as c:
+                cfg = get_kv(c, "backupCloud", {})
+        else:
+            cfg = get_kv(con, "backupCloud", {})
+    except sqlite3.Error:
+        return None
+    p = cfg.get("path") if cfg.get("enabled") else None
+    if not p or not any(x["path"] == p for x in cloud_candidates()):
+        return None
+    return Path(p) / "DeepDistrict Backups"
+
+
+class closing_db:
+    def __enter__(self):
+        self.c = sqlite3.connect(DB_PATH, timeout=10); self.c.row_factory = sqlite3.Row
+        return self.c
+
+    def __exit__(self, *a):
+        self.c.close()
+
+
+def readable_data(con):
+    """the centre's data as plain JSON: people, courses, lessons, payments, requests and course settings.
+    Password hashes and API keys are left out, so this copy is safe to keep in a cloud folder."""
+    org = dict(get_kv(con, "org", DEFAULT_ORG))
+    for k in list(org):
+        if any(w in k.lower() for w in ("pass", "secret", "token", "key")):
+            org.pop(k)
+    data = {"v": 1, "exportedAt": now_iso(), "org": org,
+            "courseOverrides": get_kv(con, "courseOverrides", {}), "customCourses": get_kv(con, "customCourses", [])}
+    for col in COLLECTIONS:
+        data[col] = load_col(con, col)
+    return data
+
+
+SHEETS = (("users", "Students & parents", ("id", "role", "name", "nick")), ("enrolments", "Courses", ("id", "studentId", "courseCode")),
+          ("sessions", "Lessons", ("id", "enrolmentId", "date", "start", "hours", "status")), ("payments", "Payments", ("id", "enrolmentId", "date", "amount")),
+          ("requests", "Requests", ("id",)))
+
+
+def write_xlsx(con, target):
+    """one Excel file, one tab per kind of record (in use only), names added next to the ids so it reads on its own"""
+    data = readable_data(con)
+    users = {u["id"]: u for u in data["users"]}
+    enrs = {e["id"]: e for e in data["enrolments"]}
+    def nm(uid):
+        u = users.get(uid) or {}
+        return u.get("name", "")
+    for e in data["enrolments"]:
+        e.setdefault("studentName", nm(e.get("studentId"))); e.setdefault("teacherName", nm(e.get("teacherId")))
+    for r in data["sessions"] + data["payments"]:
+        e = enrs.get(r.get("enrolmentId")) or {}
+        r.setdefault("studentName", nm(e.get("studentId"))); r.setdefault("courseCode", e.get("courseCode", ""))
+    data["sessions"].sort(key=lambda r: (r.get("date") or "", r.get("start") or ""))
+    data["payments"].sort(key=lambda r: r.get("date") or "")
+    sheets = []
+    for col, title, first in SHEETS:
+        rows = data[col]
+        if col == "users":
+            for u in rows:
+                u.pop("password", None)
+        sheets.append((title, xlsx.table(rows, first + ("studentName", "courseCode", "teacherName"))))
+    tmp = target.with_name("." + target.name + ".tmp")
+    xlsx.write(str(tmp), sheets)
+    os.replace(tmp, target)
+    return target
+
+
+def daily_readable(folder):
+    """today's  deepdistrict-YYYY-MM-DD.xlsx  and  .json  (readable copies) — once a day, 30 days + the 1st of each month"""
+    day = f"{datetime.now():%Y-%m-%d}"
+    x, j = folder / f"deepdistrict-{day}.xlsx", folder / f"deepdistrict-{day}.json"
+    if x.exists() and j.exists():
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    with closing_db() as con:
+        if not x.exists():
+            write_xlsx(con, x)
+        if not j.exists():
+            tmp = j.with_name("." + j.name + ".tmp")
+            tmp.write_text(json.dumps(readable_data(con), ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, j)
+    for ext in ("xlsx", "json"):
+        for old in sorted(folder.glob(f"deepdistrict-????-??-??.{ext}"))[:-30]:
+            if not old.stem.endswith("-01"):
+                old.unlink()
+
+
+def to_cloud(files):
+    """put copies in the chosen Google Drive / OneDrive folder; its desktop app uploads them"""
+    cd = cloud_dir()
+    if not cd:
+        return 0
+    cd.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for f in files:
+        if f.exists():
+            tmp = cd / ("." + f.name + ".tmp")
+            shutil.copy2(f, tmp); os.replace(tmp, cd / f.name); n += 1
+    for ext in ("db", "xlsx", "json"):
+        for old in sorted(cd.glob(f"deepdistrict-????-??-??.{ext}"))[:-30]:
+            if not old.stem.endswith("-01"):
+                old.unlink()
+    _last_copy["cloud"] = time.time()
+    return n
+
+
 def copy_db(target):
     """A checked copy of the database: written to a temporary file with SQLite's online backup (safe while the
     program runs, takes well under a second), checked (integrity + the same number of records), then renamed into
@@ -200,6 +336,15 @@ def daily_backup():
                     old.unlink()
         except (OSError, sqlite3.Error) as e:         # a read-only home folder must not stop the site
             print("backup copy skipped:", folder, e, file=sys.stderr)
+    safe = backup_folders()[-1]
+    try:
+        daily_readable(safe)
+        day = f"{datetime.now():%Y-%m-%d}"
+        cd = cloud_dir()
+        if cd and not (cd / f"deepdistrict-{day}.xlsx").exists():
+            to_cloud([safe / f"deepdistrict-{day}.{x}" for x in ("db", "xlsx", "json")])
+    except (OSError, sqlite3.Error, ValueError) as e:
+        print("readable copy skipped:", e, file=sys.stderr)
 
 
 def latest_backup(force=False):
@@ -219,10 +364,15 @@ def latest_backup(force=False):
             print("latest copy skipped:", folder, e, file=sys.stderr)
     if done:
         _last_copy.update(at=time.time(), src=changed, where=done[-1])
+        try:
+            to_cloud([Path(done[-1]) / "deepdistrict-latest.db"])
+        except OSError as e:
+            print("cloud copy skipped:", e, file=sys.stderr)
 
 
 def backup_info():
     """when the newest copy outside the program folder was made (for the Home page)"""
+    cd = cloud_dir()
     best = 0.0
     for folder in backup_folders():
         for f in (folder.glob("*.db") if folder.is_dir() else []):
@@ -230,7 +380,11 @@ def backup_info():
                 best = max(best, f.stat().st_mtime)
             except OSError:
                 pass
-    return {"at": datetime.fromtimestamp(best).isoformat(timespec="minutes") if best else "", "folder": str(backup_folders()[-1])}
+    cloud = None
+    if cd:
+        kind = next((x["kind"] for x in cloud_candidates() if str(cd).startswith(x["path"])), "cloud")
+        cloud = {"kind": kind, "folder": str(cd)}
+    return {"at": datetime.fromtimestamp(best).isoformat(timespec="minutes") if best else "", "folder": str(backup_folders()[-1]), "cloud": cloud}
 
 
 # ---------------------------------------------------------------- passwords & sessions
@@ -1282,6 +1436,39 @@ def api(environ, start, path):
             data["credentials"] = [dict(r) for r in con.execute("SELECT user_id, salt, hash, rounds FROM credentials")]
             audit(con, me, "Exported backup")
             return respond(start, "200 OK", data, extra=[("Content-Disposition", f'attachment; filename="deepdistrict-backup-{datetime.now():%Y-%m-%d}.json"')])
+
+        if path == "rawdata/xlsx" and method == "GET":
+            name = f"deepdistrict-{datetime.now():%Y-%m-%d-%H%M}.xlsx"
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            tmpx = BACKUP_DIR / f".download-{secrets.token_hex(4)}.xlsx"
+            try:
+                write_xlsx(con, tmpx)
+                data = tmpx.read_bytes()
+            finally:
+                if tmpx.exists():
+                    tmpx.unlink()
+            audit(con, me, "Exported Excel file")
+            return respond(start, "200 OK", data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           extra=[("Content-Disposition", f'attachment; filename="{name}"'), ("Cache-Control", "no-store")])
+        if path == "rawdata/cloud" and method == "GET":
+            cfg = get_kv(con, "backupCloud", {})
+            return respond(start, "200 OK", {"candidates": cloud_candidates(), "enabled": bool(cfg.get("enabled")), "path": cfg.get("path", ""),
+                                             "active": str(cloud_dir(con) or ""), "last": _last_copy.get("cloud", 0)}, extra=[("Cache-Control", "no-store")])
+        if path == "rawdata/cloud" and method == "POST":
+            p = (body.get("path") or "").strip()
+            if p and not any(x["path"] == p for x in cloud_candidates()):
+                return respond(start, "400 Bad Request", {"error": "choose one of the folders found on this computer"})
+            set_kv(con, "backupCloud", {"enabled": bool(p), "path": p})
+            audit(con, me, ("Automatic copies to " + p) if p else "Automatic cloud copies turned off")
+            con.commit()
+            n = 0
+            if p:
+                latest_backup(force=True)
+                safe = backup_folders()[-1]
+                daily_readable(safe)
+                day = f"{datetime.now():%Y-%m-%d}"
+                n = to_cloud([safe / f"deepdistrict-{day}.{x}" for x in ("db", "xlsx", "json")] + [safe / "deepdistrict-latest.db"])
+            return respond(start, "200 OK", {"ok": True, "copied": n, "folder": str(cloud_dir(con) or "")})
 
         # ---- raw data & backups (read-only: nothing here changes a record)
         if path == "rawdata/backups" and method == "GET":
