@@ -42,8 +42,26 @@ function Unblock($dir) {   # no "Security Warning" pop-ups for the program's own
   Get-ChildItem -Path $dir -Recurse -File -Include *.bat, *.ps1, *.py -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -notmatch '\\server\\data\\' } | Unblock-File -ErrorAction SilentlyContinue
 }
+function Running {   # DeepDistrict servers running on this computer: @{Port; Version}
+  $r = @()
+  foreach ($port in 8000..8010) {
+    try { $j = Invoke-RestMethod -Uri ("http://127.0.0.1:{0}/api/status" -f $port) -TimeoutSec 1; if ($j.version) { $r += [pscustomobject]@{ Port = $port; Version = $j.version } } } catch { }
+  }
+  return $r
+}
+function Stop-Old {   # an older DeepDistrict that is still running (often minimized) would keep showing the old version
+  $old = @(Running | Where-Object { $_.Version -ne $NewVer })
+  if (-not $old) { return }
+  Say ('Closing the old DeepDistrict that is still running (v' + (($old | ForEach-Object { $_.Version }) -join ', v') + ')… / กำลังปิดโปรแกรมเวอร์ชันเก่าที่ยังเปิดอยู่') Yellow
+  Get-CimInstance Win32_Process -Filter "Name like 'python%' or Name like 'py.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match 'server[\\/]app\.py' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep 2
+  if (@(Running | Where-Object { $_.Version -ne $NewVer })) { Say 'An old DeepDistrict window is still open: close it (taskbar), then choose 1 again. / ยังมีหน้าต่างเก่าเปิดอยู่ ปิดที่แถบงานแล้วเลือก 1 ใหม่' Red }
+  else { Say '✓ Old version closed (your data is saved). / ปิดเวอร์ชันเก่าแล้ว ข้อมูลบันทึกไว้ครบ' Green }
+}
 function Do-Start {   # brings the program up to this kit's version if needed (data untouched), then opens the sign-in page
   $p = Py; if (-not $p) { return $false }
+  Stop-Old
   Say 'Starting DeepDistrict… / กำลังเปิด DeepDistrict…' Cyan
   $out = @(& $p (Join-Path $Files 'fix_all.py') --start 2>&1 | ForEach-Object { "$_" })
   $out | Where-Object { $_ -notmatch '^(START|OPEN)=' } | ForEach-Object { Say $_ }
@@ -55,9 +73,17 @@ function Do-Start {   # brings the program up to this kit's version if needed (d
   Unblock $t
   # the server runs in a minimized window (closing it stops DeepDistrict); the browser opens the sign-in page by itself
   Start-Process -FilePath (Join-Path $t 'start.bat') -WorkingDirectory $t -WindowStyle Minimized
-  Say ("✓ DeepDistrict is starting from " + $t) Green
-  Say '  The browser opens the sign-in page by itself. / เบราว์เซอร์จะเปิดหน้าเข้าสู่ระบบให้เอง' Green
-  return $true
+  Say ("Program folder: " + $t)
+  $ok = $null
+  foreach ($i in 1..20) { Start-Sleep 1; $ok = Running | Select-Object -First 1; if ($ok) { break } }
+  if ($ok -and $ok.Version -eq $NewVer) {
+    Say ("✓ DeepDistrict v{0} is running. The browser opens the sign-in page by itself." -f $ok.Version) Green
+    Say ("  ✓ เปิดโปรแกรมเวอร์ชัน {0} แล้ว เบราว์เซอร์จะเปิดหน้าเข้าสู่ระบบให้เอง · มุมซ้ายบนต้องขึ้น v{0}" -f $ok.Version) Green
+    return $true
+  }
+  if ($ok) { Say ("⚠ The running version is v{0}, not v{1}. Take a photo of this window and send it for help." -f $ok.Version, $NewVer) Red }
+  else { Say '⚠ DeepDistrict did not start. Open the DeepDistrict window on the taskbar, take a photo and send it for help.' Red }
+  return $false
 }
 function Do-Update($extra) {
   $p = Py; if (-not $p) { return }

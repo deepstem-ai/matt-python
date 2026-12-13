@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r33 — December 2026
+- **Menu 1 closes an old DeepDistrict that is still running** (since r31 it runs minimized, so it was easy to miss):
+  it was the reason the browser kept showing the old version after an update. Then it updates, starts and checks
+  that the NEW version is the one running ("✓ DeepDistrict v6.5 r33 is running"), or says clearly that it is not.
+- Includes everything in r32 (to-do Home, labelled lesson boxes with Thai | English, report language, Sunday-first
+  calendar, automatic backups).
+
 ## 6.5 r32 — December 2026
 - **Home is one to-do list**: today's lessons (✓ Learned), past lessons not marked yet, requests, timetables that do
   not match the package, fees owed and low hours — each with one button. Then one search box and three buttons
