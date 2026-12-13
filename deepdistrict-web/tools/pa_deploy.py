@@ -262,6 +262,20 @@ def own_domain(pa, conf):
     return domain
 
 
+def open_to_visitors(pa, domain):
+    """PythonAnywhere's own "Password protection" puts a browser sign-in box in front of the whole website, so
+    visitors never see the home page. DeepDistrict has its own sign-in for the back office: switch it off."""
+    code, info = pa.call("GET", f"webapps/{domain}/")
+    if code == 200 and isinstance(info, dict) and info.get("password_protection_enabled"):
+        c2, _ = pa.call("PATCH", f"webapps/{domain}/", data={"password_protection_enabled": "false"})
+        if c2 in (200, 201):
+            say("✓ Turned off PythonAnywhere 'Password protection' — visitors now see the home page",
+                "ปิด 'Password protection' ของ PythonAnywhere แล้ว — ผู้เข้าชมเห็นหน้าแรกตามปกติ")
+        else:
+            say(f"! Could not turn off 'Password protection' ({c2}). PythonAnywhere → Web → Password protection → Disabled → Reload",
+                "ปิดเองที่ PythonAnywhere → Web → Password protection → Disabled แล้วกด Reload")
+
+
 def https_and_dns(pa, conf, domain):
     """own domain: show the DNS record to add; turn on the free HTTPS certificate once DNS points here"""
     if domain.endswith("pythonanywhere.com") or conf.get("ssl") == domain:
@@ -479,6 +493,7 @@ def main():
     write_wsgi(pa, domain, site)
     if domain.endswith("pythonanywhere.com") or conf.get("ssl") == domain:
         pa.call("PATCH", f"webapps/{domain}/", data={"force_https": "true"})
+    open_to_visitors(pa, domain)
     code, msg = pa.call("POST", f"webapps/{domain}/reload/", timeout=300)
     if code not in (200, 201):
         say(f"! Reload answered {code}: {msg}", "กด Reload บนหน้า Web ของ PythonAnywhere เองอีกครั้ง")

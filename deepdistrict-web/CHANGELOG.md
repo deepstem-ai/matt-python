@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.5 r42 — December 2026
+- Menu 7 / 8 (website update) now switches off PythonAnywhere's own "Password protection" when it is on: it put a browser
+  "Sign in" box in front of the whole site, so visitors never reached the home page. DeepDistrict's back office keeps its
+  own sign-in.
 ## 6.5 r41 — December 2026
 - **Forgot password?** on the back-office sign-in: type your email and get a one-time link (30 minutes) to set a new
   password; the account is signed out everywhere else. Needs email set up in Settings → Email; without it the page says to
