@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r37 — December 2026
+- **The centre's own address, free**: tools/cloudflare/worker.js — a Cloudflare Worker (free plan) that serves the website
+  at https://deepdistrict.si (www.deepdistrict.si comes there too); the pages still come from PythonAnywhere, and the address
+  bar stays deepdistrict.si. Sign-in cookies, uploads and redirects work through it. Step-by-step Thai guide:
+  docs/CLOUDFLARE-DOMAIN-TH.md.
+- Links the back office shows (LINE webhook, timer link) use the address people see when served through Cloudflare.
+
 ## 6.5 r36 — December 2026
 - **Own domain from the menu** (DeepDistrict.bat → 9, e.g. deepdistrict.si → www.deepdistrict.si): checks the PythonAnywhere
   plan first (the free plan cannot use an own domain: it stops and changes nothing), saves a checked copy of the website's

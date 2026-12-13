@@ -1385,7 +1385,9 @@ def api(environ, start, path):
             key = get_kv(con, "cron_key", None)
             if not key:
                 key = secrets.token_urlsafe(18); set_kv(con, "cron_key", key)
-            host = (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme", "http")) + "://" + environ.get("HTTP_HOST", "localhost")
+            fwd = environ.get("HTTP_X_FORWARDED_HOST", "")   # the centre's own domain when served through Cloudflare
+            host = (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme", "http")) + "://" + (
+                fwd if re.fullmatch(r"[a-z0-9.-]{3,100}", fwd) else environ.get("HTTP_HOST", "localhost"))
             lc = notify.line_config(con)
             log = [dict(r) for r in con.execute("SELECT n.id, n.at, n.user_id, n.event, n.text_th, n.text_en, n.email, n.line, n.error FROM notifications n ORDER BY at DESC LIMIT 300")]
             linked = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users")]
