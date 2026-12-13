@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r39 — December 2026
+- **Shorter, easier home page**: smaller headings and spacing, 4 practice tests and 4 courses instead of 8, the Innovation
+  Lab banner and the news ticker taken off the home page (about 30% shorter on computers and phones).
+- **No contact form any more**: the Contact page shows a LINE Official Account card and the email address. Every page has
+  a green LINE button (hero, footer, track band). Until the LINE name is bought it reads "LINE @ · coming soon" and opens
+  the Contact page; put the name in assets/js/config.js → contact.lineId (for example "@deepdistrict") and every button
+  opens a chat with it.
+- Privacy policy wording updated (email or LINE, no form).
 ## 6.5 r38 — December 2026
 - **Forgot the website admin password** (DeepDistrict.bat → 10): brings the website up to this version if needed, saves a
   checked copy of the website's data on this computer, lists the staff accounts, asks for the new password (hidden) and

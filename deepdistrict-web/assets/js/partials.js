@@ -74,6 +74,17 @@
   var current = body.getAttribute("data-page") || "";
 
   function bi(en, th) { return '<span lang="en">' + en + '</span><span lang="th">' + th + "</span>"; }
+
+  // LINE Official Account: one setting (assets/js/config.js → contact.lineId, e.g. "@deepdistrict").
+  // Empty = the name is not bought yet: buttons say "LINE @ · coming soon" and lead to the contact page.
+  var LINE_ID = String(((window.DD_CONFIG || {}).contact || {}).lineId || "").trim();
+  var LINE_ICO = '<svg class="line-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>';
+  function lineHref() { return LINE_ID ? "https://line.me/R/ti/p/" + encodeURIComponent(LINE_ID) : base + "pages/contact.html#line"; }
+  function lineLabel() { return LINE_ID ? bi("Chat on LINE " + LINE_ID, "แชท LINE " + LINE_ID) : bi("LINE @ · coming soon", "LINE @ · เร็ว ๆ นี้"); }
+  function lineBtn(cls) {
+    return '<a class="btn btn--line ' + (cls || "") + '" href="' + lineHref() + '"' + (LINE_ID ? ' target="_blank" rel="noopener"' : "") + ">" + LINE_ICO + lineLabel() + "</a>";
+  }
+  window.DD_LINE = { id: LINE_ID, href: lineHref, button: lineBtn };
   function link(item, cls) {
     var name = item.href.replace("pages/", "").replace(/\.html.*$/, "");
     var aria = name === current && item.href.indexOf("#") === -1 ? ' aria-current="page"' : "";
@@ -111,7 +122,7 @@
     '        <button type="button" data-set-lang="en" aria-pressed="false" title="English">EN</button>' +
     "      </div>" +
     '      <a class="btn btn--sm header-signin" href="' + base + 'admin/index.html" rel="nofollow" title="Students, parents, teachers and admin / นักเรียน ผู้ปกครอง ครู และผู้ดูแลระบบ">' + USER + '<span class="header-signin__txt">' + bi("Sign in", "เข้าสู่ระบบ") + "</span></a>" +
-    '      <a class="btn btn--primary btn--sm header-cta" data-magnetic href="' + base + 'pages/contact.html">' + bi("Free consultation", "ปรึกษาฟรี") + "</a>" +
+    '      <a class="btn btn--primary btn--sm header-cta" data-magnetic href="' + base + 'pages/contact.html">' + bi("Contact us", "ติดต่อเรา") + "</a>" +
     '      <button class="icon-btn menu-toggle" type="button" aria-controls="nav-drawer" aria-expanded="false" aria-label="Menu"><span></span></button>' +
     "    </div>" +
     "  </div>" +
@@ -119,7 +130,7 @@
     '<div class="scrim" data-close-menu></div>' +
     '<nav class="nav-drawer" id="nav-drawer" aria-label="Menu" aria-hidden="true">' +
     // v6.5: compact, colourful, follows light / dark — the two tracks as cards, everything else as small chips
-    '<a class="dr-cta" href="' + base + 'pages/contact.html?topic=consult#form">' + bi("Book a free consultation", "นัดปรึกษาฟรี") + " " + ARROW + "</a>" +
+    '<a class="dr-cta" href="' + base + 'pages/contact.html">' + bi("Contact us", "ติดต่อเรา") + " " + ARROW + "</a>" +
     NAV.filter(function (n) { return n.wide; }).map(function (n) {
       return '<section class="dr-trk dr-trk--' + n.key + '"><a class="dr-trk__head" href="' + base + "pages/programs.html?main=" + n.key + '#catalog"><b>' + bi((n.full || [n.en])[0], (n.full || [0, n.th])[1]) + "</b><span>" + bi("All courses", "ดูคอร์สทั้งหมด") + " " + ARROW + "</span></a>" +
         '<div class="dr-grid">' + n.children.map(function (c) { return '<a href="' + base + c.href + '">' + (c.icon ? '<i class="nav-ico">' + ico(c.icon) + "</i>" : "") + "<span>" + bi(c.en, c.th) + "</span></a>"; }).join("") + "</div></section>";
@@ -144,9 +155,9 @@
     '<footer class="site-footer">' +
     '  <div class="container">' +
     '    <div class="footer-cta">' +
-    "      <div><h2>" + bi("Start with a free 30-minute consultation", "เริ่มจากปรึกษาฟรี 30 นาที") + "</h2>" +
-    "      <p>" + bi("Tell us your goal. We shape the course around you — Zoom, onsite or hybrid.", "บอกเป้าหมายของคุณ แล้วเราออกแบบหลักสูตรให้ เรียนผ่าน Zoom ที่แล็บ หรือไฮบริด") + "</p></div>" +
-    '      <a class="btn btn--primary" data-magnetic href="' + base + 'pages/contact.html">' + bi("Free consultation", "ปรึกษาฟรี") + ARROW + "</a>" +
+    "      <div><h2>" + bi("Questions? Talk to us", "มีคำถาม? คุยกับเราได้เลย") + "</h2>" +
+    "      <p>" + bi("Free advice on the right course — Zoom, onsite or hybrid.", "ปรึกษาฟรีว่าคอร์สไหนเหมาะ เรียนผ่าน Zoom ที่แล็บ หรือไฮบริด") + "</p></div>" +
+    '      <div class="footer-cta__acts">' + lineBtn() + '<a class="btn" href="mailto:' + (((window.DD_CONFIG || {}).contact || {}).email || "info@deepdistrict.si") + '">' + bi("Email us", "อีเมล") + "</a></div>" +
     "    </div>" +
     '    <div class="footer-main">' +
     '      <div class="footer-brand">' +
@@ -196,13 +207,15 @@
     var main = document.getElementById("main") || body;
     main.insertAdjacentHTML("beforeend",
       '<section class="section trk-band" aria-label="Two tracks"><div class="container">' +
-      '<div class="trk-band__head"><h2>' + bi("Ready when you are", "พร้อมเริ่มเมื่อไหร่ก็ได้") + "</h2><p>" + bi("Pick a track — or book a free consultation and let a Mentor plan it with you.", "เลือกแทร็กที่ใช่ หรือนัดปรึกษาฟรี ให้เมนเทอร์ช่วยวางแผนกับคุณ") + "</p></div>" +
+      '<div class="trk-band__head"><h2>' + bi("Ready when you are", "พร้อมเริ่มเมื่อไหร่ก็ได้") + "</h2><p>" + bi("Pick a track — or message us for free advice and let a Mentor plan it with you.", "เลือกแทร็กที่ใช่ หรือทักมาปรึกษาฟรี ให้เมนเทอร์ช่วยวางแผนกับคุณ") + "</p></div>" +
       '<div class="trk-home trk-home--sm">' +
       '<a class="trk-big trk-big--stem" href="' + base + 'pages/programs.html?main=stem#catalog"><span class="trk-big__tag">' + bi("Track 1", "แทร็ก 1") + "</span><h3>" + bi("AI · Coding · STEM · Research &amp; Innovation", "AI · โค้ด · STEM · วิจัยและนวัตกรรม") + "</h3><p>" + bi("Code, apps, AI, robots, research and innovation projects.", "เขียนโค้ด แอป AI หุ่นยนต์ งานวิจัย และโครงงานนวัตกรรม") + '</p><span class="trk-big__go">' + bi("See courses", "ดูคอร์ส") + " " + ARROW + "</span></a>" +
       '<a class="trk-big trk-big--prep" href="' + base + 'pages/programs.html?main=prep#catalog"><span class="trk-big__tag">' + bi("Track 2", "แทร็ก 2") + "</span><h3>" + bi("Standardized Test &amp; Admissions Prep", "ติวข้อสอบมาตรฐานและสอบเข้า") + "</h3><p>" + bi("Entrance exams, SAT, IELTS, A-Level, TCAS, maths and English.", "สอบเข้า ม.1 / ม.4, SAT, IELTS, A-Level, TCAS คณิต และอังกฤษ") + '</p><span class="trk-big__go">' + bi("See courses", "ดูคอร์ส") + " " + ARROW + "</span></a>" +
-      '</div><p class="trk-band__cta"><a class="btn btn--primary" href="' + base + 'pages/contact.html?topic=consult#form">' + bi("Book a free consultation", "นัดปรึกษาฟรี") + " " + ARROW + "</a></p></div></section>");
+      '</div><p class="trk-band__cta">' + lineBtn() + "</p></div></section>");
   }
   body.insertAdjacentHTML("beforeend", footer);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-line]"), function (el) { el.outerHTML = lineBtn(el.getAttribute("data-line")); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-line-id]"), function (el) { el.textContent = LINE_ID || "@ —"; });
 
   // grouped top-menu items: open on click / Enter / Space, close with Escape or a click elsewhere
   var menus = Array.prototype.slice.call(document.querySelectorAll(".nav-menu"));

@@ -1709,3 +1709,29 @@ html:not(.menu-open) .nav-drawer { box-shadow: none; }
 .news-strip .news-ticker__run a b { color: var(--accent-2); }
 .news-strip .news-ticker__dot { color: var(--text-faint); }
 .news-strip .news-ticker__pause { border-color: var(--line-strong); color: var(--text); }
+
+/* ---------------------------------------------------------------- v6.5 r39: LINE Official Account button (green, LINE's own colour) */
+body .btn.btn--line:not(.btn--primary):not(.btn--light) { gap: 8px; background: #06c755; border-color: #06c755; color: #fff; }
+body .btn.btn--line:not(.btn--primary):not(.btn--light):is(:hover, :focus-visible) { background: #05a948; border-color: #05a948; color: #fff; }
+.btn--line .line-ico { width: 18px; height: 18px; flex: none; }
+.footer-cta__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* contact page: LINE · email · details, no form */
+.contact-simple { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; align-items: start; }
+.contact-simple .contact-card { display: flex; flex-direction: column; gap: 8px; }
+.contact-simple .contact-card .btn { align-self: flex-start; margin-top: 6px; }
+.contact-card--line { border-top: 4px solid #06c755; }
+.contact-line-id { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; color: #06a948; }
+
+/* compact, easier-to-read home page */
+.page-home .section { padding-block: clamp(36px, 5vw, 64px); }
+.page-home .section h2 { font-size: clamp(1.4rem, 2.2vw, 1.85rem); line-height: 1.25; }
+.page-home .hero h1 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+.page-home .hero-lead { font-size: 1.05rem; max-width: 52ch; }
+.page-home .section-head { margin-bottom: 18px; }
+.page-home .section-head p { font-size: 0.98rem; }
+.page-home .pt-grid > :nth-child(n+5) { display: none; }
+.page-home .trk-big p { font-size: 0.95rem; line-height: 1.55; }
+.page-home .steps .step p { font-size: 0.9rem; }
+.page-home .news-ticker { display: none; }
+.contact-simple .email { font-size: clamp(1.1rem, 1.6vw, 1.35rem); overflow-wrap: anywhere; word-break: normal; }
