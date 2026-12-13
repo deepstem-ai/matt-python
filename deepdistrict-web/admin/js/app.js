@@ -939,9 +939,10 @@
         '<section class="box"><header><h2>' + L("Email", "อีเมล") + '</h2><button class="btn" data-act="smtp">' + L("Set up", "ตั้งค่า") + '</button></header><p class="muted" data-smtp-status>' + L("Checking…", "กำลังตรวจสอบ…") + "</p></section>" +
         '<section class="box"><header><h2>' + L("Cookie consent records (PDPA)", "บันทึกความยินยอมคุกกี้ (PDPA)") + '</h2><button class="btn" data-act="consent-log">' + L("Download CSV", "ดาวน์โหลด CSV") + "</button></header>" +
         '<p class="muted" data-consent-count>' + L("Every Accept / Reject / Save on the public website is recorded here as proof of consent: a random reference, the time, the policy version and the choices. No names, emails or IP addresses. Kept permanently.", "ทุกครั้งที่ผู้เข้าชมกดยอมรับ ปฏิเสธ หรือบันทึกตัวเลือกบนเว็บไซต์ จะถูกบันทึกไว้ที่นี่เป็นหลักฐานความยินยอม ได้แก่ รหัสอ้างอิงแบบสุ่ม เวลา ฉบับนโยบาย และตัวเลือก โดยไม่มีชื่อ อีเมล หรือ IP เก็บไว้ถาวร") + "</p></section>" +
-        '<section class="box"><header><h2>' + L("Backup & data", "สำรองและจัดการข้อมูล") + "</h2></header>" +
+        '<section class="box"><header><h2>' + L("Backup & restore", "สำรองและกู้คืนข้อมูล") + "</h2></header>" +
         '<p class="note">' + L("Data is stored on the DeepDistrict server in one database file (server/data/deepdistrict.db). Nothing is ever deleted: archiving hides a record but keeps it, and every earlier version of every record is kept in the database archive for good. The server also copies the database every day to server/data/backups (the last 30 days plus the 1st of every month). Export a backup file regularly as well and keep it somewhere safe.", "ข้อมูลเก็บบนเซิร์ฟเวอร์ DeepDistrict ในไฟล์ฐานข้อมูลเดียว (server/data/deepdistrict.db) ระบบไม่ลบข้อมูลใด ๆ การย้ายไปที่เก็บถาวรเพียงซ่อนรายการแต่ยังเก็บไว้ และทุกเวอร์ชันก่อนหน้าของทุกรายการถูกเก็บในฐานข้อมูลถาวร เซิร์ฟเวอร์ยังคัดลอกฐานข้อมูลทุกวันไว้ที่ server/data/backups (30 วันล่าสุด และสำเนาวันที่ 1 ของทุกเดือน) ควรส่งออกไฟล์สำรองเป็นประจำและเก็บไว้ในที่ปลอดภัยด้วย") + "</p>" +
-        '<div class="btnrow"><button class="btn btn--primary" data-act="backup">' + L("Export backup (.json)", "ส่งออกไฟล์สำรอง (.json)") + '</button><a class="btn" href="../api/rawdata/xlsx" download>📊 ' + L("Excel file (.xlsx)", "ไฟล์ Excel (.xlsx)") + '</a><a class="btn" href="#/rawdata?v=backups">☁ ' + L("Automatic backups & upload", "สำรองและอัปโหลดอัตโนมัติ") + '</a><label class="btn">' + L("Import backup…", "นำเข้าไฟล์สำรอง…") + '<input type="file" accept=".json,application/json" data-import hidden></label>' +
+        '<div class="btnrow"><button class="btn btn--primary" data-act="backup">⬇ ' + L("Download backup (.json)", "ดาวน์โหลดไฟล์สำรอง (.json)") + '</button><a class="btn" href="../api/rawdata/xlsx" download>📊 ' + L("Excel file (.xlsx)", "ไฟล์ Excel (.xlsx)") + '</a><a class="btn" href="#/rawdata?v=backups">☁ ' + L("Automatic backups & upload", "สำรองและอัปโหลดอัตโนมัติ") + '</a><label class="btn">' + "⬆ " + L("Restore from a backup file…", "กู้คืนจากไฟล์สำรอง…") + '<input type="file" accept=".json,application/json" data-import hidden></label>' +
+        '<p class="muted small">' + L("Restore shows what is in the file and asks before changing anything; a safety copy of the current data is made first. Keep backup files private — they hold learners' personal data.", "การกู้คืนจะแสดงข้อมูลในไฟล์และถามก่อนเปลี่ยนแปลงใด ๆ ระบบจะทำสำเนาความปลอดภัยของข้อมูลปัจจุบันก่อนเสมอ เก็บไฟล์สำรองเป็นความลับ เพราะมีข้อมูลส่วนบุคคลของนักเรียน") + "</p>" +
         "</div></section>" +
         '<section class="box"><header><h2>' + L("Removing data", "การลบข้อมูล") + '</h2><a class="btn btn--primary" href="#/data">' + L("Open Data: remove & restore", "เปิด จัดการข้อมูล (ลบ / กู้คืน)") + "</a></header>" +
         '<p class="muted">' + L("Real data is never removed from the everyday screens. Only an admin can remove a record, here in the system menu — and it can be restored.", "ข้อมูลจริงลบจากหน้าจอทั่วไปไม่ได้ เฉพาะผู้ดูแลระบบเท่านั้นที่ลบได้ ผ่านเมนูระบบนี้ และกู้คืนได้") + "</p></section>" +
@@ -1222,11 +1223,38 @@
       location.hash = "#/" + name + (q.toString() ? "?" + q : "");
     }
     if (ev.target.matches("[data-import]")) {
-      var file = ev.target.files[0]; if (!file) return;
-      if (!confirm(L("Replace ALL current data with this backup?", "แทนที่ข้อมูลปัจจุบันทั้งหมดด้วยไฟล์สำรองนี้?"))) return;
-      file.text().then(function (txt) { return A.api("POST", "restore", JSON.parse(txt)); })
-        .then(function () { A.toast(L("Backup restored", "กู้คืนข้อมูลแล้ว")); return A.load(); }).then(function () { root.innerHTML = ""; A.route(); })
-        .catch(function (e) { A.toast(L("Could not restore: ", "กู้คืนไม่สำเร็จ: ") + e.message, "err"); });
+      var file = ev.target.files[0], input = ev.target; if (!file) return;
+      input.value = "";
+      file.text().then(function (txt) {
+        var data;
+        try { data = JSON.parse(txt); } catch (x) { data = null; }
+        if (!data || data.v !== 1 || !Array.isArray(data.users)) { A.toast(L("This is not a DeepDistrict backup file (.json from Export backup).", "ไฟล์นี้ไม่ใช่ไฟล์สำรองของ DeepDistrict (.json จากปุ่มส่งออกไฟล์สำรอง)"), "err"); return; }
+        function n(list, f) { return (list || []).filter(function (x) { return !x.example && (!f || f(x)); }).length; }
+        var rows = [
+          [L("Learners", "นักเรียน"), function (d) { return n(d.users, function (u) { return u.role === "student"; }); }],
+          [L("Parents", "ผู้ปกครอง"), function (d) { return n(d.users, function (u) { return u.role === "parent"; }); }],
+          [L("Staff", "เจ้าหน้าที่"), function (d) { return n(d.users, function (u) { return u.role === "admin" || u.role === "teacher"; }); }],
+          [L("Enrolments", "การลงทะเบียน"), function (d) { return n(d.enrolments); }],
+          [L("Lessons", "คาบเรียน"), function (d) { return n(d.sessions); }],
+          [L("Payments", "การชำระเงิน"), function (d) { return n(d.payments); }],
+          [L("Requests", "คำขอ"), function (d) { return n(d.requests); }]];
+        var when = data.exportedAt ? new Date(data.exportedAt).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB") : "?";
+        var html = '<p>' + L("File", "ไฟล์") + ": <b>" + esc(file.name) + "</b> · " + L("made", "สร้างเมื่อ") + " " + esc(when) + "</p>" +
+          '<table class="table"><thead><tr><th></th><th>' + L("Now", "ตอนนี้") + "</th><th>" + L("In the file", "ในไฟล์") + "</th></tr></thead><tbody>" +
+          rows.map(function (r) { var a = r[1](A.db), b = r[1](data); return "<tr><td>" + r[0] + "</td><td>" + a + "</td><td" + (b < a ? ' style="color:var(--err);font-weight:700"' : "") + ">" + b + "</td></tr>"; }).join("") + "</tbody></table>" +
+          '<p class="note note--warn">' + L("Everything in the back office will be replaced by the file. Changes made after the file was made will no longer show (they stay in the archive and in the automatic safety copy made just before). Everyone else is signed out.", "ข้อมูลทั้งหมดในระบบหลังบ้านจะถูกแทนที่ด้วยไฟล์นี้ สิ่งที่แก้ไขหลังจากวันที่ของไฟล์จะไม่แสดงอีก (ยังเก็บอยู่ในที่เก็บถาวร และในสำเนาความปลอดภัยที่ระบบทำให้อัตโนมัติก่อนกู้คืน) ผู้ใช้คนอื่นจะถูกออกจากระบบ") + "</p>" +
+          '<p><a class="btn btn--sm" href="../api/backup" download>⬇ ' + L("Download the current data first", "ดาวน์โหลดข้อมูลปัจจุบันเก็บไว้ก่อน") + "</a></p>";
+        return A.confirmCard(L("Restore from a backup file?", "กู้คืนจากไฟล์สำรอง?"), html, L("Restore this file", "กู้คืนไฟล์นี้"), L("Cancel", "ยกเลิก")).then(function (ok) {
+          if (!ok) return;
+          var word = L("RESTORE", "กู้คืน");
+          if ((prompt(L("Type RESTORE to replace all current data with this file.", "พิมพ์คำว่า กู้คืน เพื่อแทนที่ข้อมูลทั้งหมดด้วยไฟล์นี้")) || "").trim().toUpperCase() !== word.toUpperCase()) { A.toast(L("Not restored — nothing was changed.", "ไม่ได้กู้คืน — ข้อมูลไม่มีการเปลี่ยนแปลง")); return; }
+          A.toast(L("Restoring… please wait", "กำลังกู้คืน… กรุณารอสักครู่"));
+          return A.api("POST", "restore", data).then(function (r) {
+            A.toast(L("Backup restored. Safety copy of the data before: ", "กู้คืนข้อมูลแล้ว สำเนาข้อมูลก่อนกู้คืน: ") + (r.safety || ""));
+            return A.load();
+          }).then(function () { root.innerHTML = ""; A.route(); });
+        });
+      }).catch(function (e) { A.toast(L("Could not restore: ", "กู้คืนไม่สำเร็จ: ") + e.message, "err"); });
     }
   });
   var searchTimer;

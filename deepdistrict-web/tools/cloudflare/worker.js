@@ -18,6 +18,7 @@ export default {
     }
     const target = new URL(url.pathname + url.search, "https://" + ORIGIN);
     const headers = new Headers(request.headers);
+    for (const h of ["X-Forwarded-For", "X-Real-IP", "Forwarded", "X-Forwarded-Server"]) headers.delete(h);   // visitors cannot fake these
     headers.set("X-Forwarded-Host", HOME);
     headers.set("X-Forwarded-Proto", "https");
     headers.delete("Host");

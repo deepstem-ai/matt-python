@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.5 r41 — December 2026
+- **Forgot password?** on the back-office sign-in: type your email and get a one-time link (30 minutes) to set a new
+  password; the account is signed out everywhere else. Needs email set up in Settings → Email; without it the page says to
+  ask the admin (menus 4 / 10 stay for the owner). Links always use https://deepdistrict.si (or localhost on this computer).
+- **Backup & restore** (Settings): "Download backup (.json)" and "Restore from a backup file…". Restore now shows what is
+  in the file next to what is in the system now (fewer records in red), offers to download the current data first, asks
+  you to type RESTORE / กู้คืน, makes a checked safety copy (server/data/backups/before-restore-*.db) and only then
+  replaces the data. Backup files up to 120 MB (admin only; refused before upload for anyone else).
+- **Security**: teachers can change only their own learners and those learners' parents (not others', not the sign-in
+  email of an account, not archived records); sign-in no longer reveals which emails have accounts; attempt limits work
+  per account (behind Cloudflare everyone can share one address) and cannot fill the server's memory; small bodies only
+  on the sign-in pages; email settings are staff-only; the last admin cannot be closed. Cloudflare: TLS 1.2 minimum,
+  Always HTTPS, strict certificate check; the Worker drops visitor-supplied forwarding headers.
 ## 6.5 r40 — December 2026
 - **New look for students**: flat bright colours (blue, lime, pink, tangerine, lilac), thick ink outlines and
   sticker-style cards and buttons that press down, a hand-drawn underline in the home headline, sticker labels, coloured

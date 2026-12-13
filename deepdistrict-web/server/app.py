@@ -62,6 +62,8 @@ KV_KEYS = ("org", "courseOverrides", "customCourses", "prepCatalog", "pathways")
 STATIC_DIRS = ("assets", "pages", "admin")
 STAFF = ("admin", "teacher")
 MAX_BODY = 15 * 1024 * 1024
+RESTORE_MAX = 120 * 1024 * 1024        # a whole backup file (admin only)
+OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent")
 
 DEFAULT_ORG = {"name": "DeepDistrict.si", "address": "Bangkok, Thailand", "email": "info@deepdistrict.si", "phone": "",
                "taxId": "", "currency": "THB", "rate": 800, "lowHours": 2, "noShowCounts": True, "teachersApprove": False}
@@ -488,16 +490,17 @@ def session_user(con, environ):
 # The link carries a random one-time token (only its SHA-256 is stored), works for 30 minutes, and is always built on
 # a known address of this website, so a forged Host header cannot send people to another site.
 RESET_MINUTES = 30
-KNOWN_HOSTS = {"deepdistrict.si", "www.deepdistrict.si", "localhost", "127.0.0.1"}
 
 
 def public_origin(environ):
-    proto = "https" if (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme")) == "https" else "http"
-    for h in (environ.get("HTTP_X_FORWARDED_HOST", ""), environ.get("HTTP_HOST", "")):
-        name = h.split(":")[0].lower()
-        extra = {x.strip().lower() for x in os.environ.get("DD_PUBLIC_HOSTS", "").split(",") if x.strip()}
-        if re.fullmatch(r"[a-z0-9.-]{3,100}(:\d{2,5})?", h.lower()) and (name in KNOWN_HOSTS | extra or name.endswith(".pythonanywhere.com")):
-            return proto + "://" + h.lower()
+    """The address put in emailed links. Online: always the centre's own address (or DD_PUBLIC_ORIGIN), never taken
+    from request headers, so nobody can make a real email point to another site. On this computer: localhost."""
+    fixed = os.environ.get("DD_PUBLIC_ORIGIN", "").strip().rstrip("/")
+    if re.fullmatch(r"https://[a-z0-9.-]{3,100}", fixed):
+        return fixed
+    h = environ.get("HTTP_HOST", "").lower()
+    if BOOT and re.fullmatch(r"(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d{2,5})?", h):
+        return "http://" + h                       # the back office running on this computer / office network
     return "https://deepdistrict.si"
 
 
@@ -515,12 +518,18 @@ def send_reset_link(con, environ, email):
     con.execute("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?,?,?)", (token_hash(t), u["id"], time.time() + RESET_MINUTES * 60))
     link = public_origin(environ) + "/admin/#/reset?t=" + t
     name = u.get("nick") or u.get("name") or ""
-    err = text_mail(cfg, u["email"], "DeepDistrict: set a new password / ตั้งรหัสผ่านใหม่",
+    audit(con, u, "Asked for a password reset link")
+    threading.Thread(target=_send_reset, daemon=True, args=(dict(cfg), u["email"], name, link)).start()
+    return True
+
+
+def _send_reset(cfg, to, name, link):
+    err = text_mail(cfg, to, "DeepDistrict: set a new password / ตั้งรหัสผ่านใหม่",
                     f"สวัสดี {name}\n\nกดลิงก์นี้เพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ครั้งเดียว ภายใน {RESET_MINUTES} นาที):\n{link}\n\n"
                     f"Hello {name},\n\nOpen this link to set a new password (works once, within {RESET_MINUTES} minutes):\n{link}\n\n"
                     "ถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้ / If you did not ask for this, do nothing: your password stays the same.")
-    audit(con, u, "Asked for a password reset link" + (" (email failed: " + err + ")" if err else ""))
-    return True
+    if err:
+        print("reset email not sent:", err, file=sys.stderr)
 
 
 def use_reset_link(con, token, password):
@@ -536,17 +545,26 @@ def use_reset_link(con, token, password):
     return u
 
 
-def too_many_attempts(key):
+def too_many_attempts(key, limit=8):
     n, first = _login_fail.get(key, (0, time.time()))
     if time.time() - first > 900:
         _login_fail.pop(key, None)
         return False
-    return n >= 8
+    return n >= limit
 
 
 def note_failure(key):
-    n, first = _login_fail.get(key, (0, time.time()))
+    now = time.time()
+    if len(_login_fail) > 5000:                    # never grows without end: drop counters older than 15 minutes
+        for k in [k for k, v in _login_fail.items() if now - v[1] > 900]:
+            _login_fail.pop(k, None)
+        if len(_login_fail) > 5000:
+            _login_fail.clear()
+    n, first = _login_fail.get(key, (0, now))
     _login_fail[key] = (n + 1, first)
+
+
+_DUMMY_SALT = secrets.token_hex(16)
 
 
 # ---------------------------------------------------------------- what each person may see
@@ -609,11 +627,28 @@ class Denied(Exception):
     pass
 
 
+def teacher_owns(con, me, uid):
+    """A learner or parent is a teacher's own when the teacher added them, teaches them, or is the parent of one."""
+    if not uid:
+        return False
+    u = get_rec(con, "users", uid)
+    if not u:
+        return False
+    if u.get("createdBy") == me["id"]:
+        return True
+    mine = {e.get("studentId") for e in load_col(con, "enrolments") if e.get("teacherId") == me["id"]}
+    if u.get("role") == "student":
+        return uid in mine
+    if u.get("role") == "parent":
+        return any((get_rec(con, "users", sid) or {}).get("guardianId") == uid for sid in mine)
+    return False
+
+
 def can_write(con, me, col, new, old):
     role = me["role"]
     if role == "admin":
-        if col == "users" and old and old["id"] == me["id"] and new and new.get("role") != "admin":
-            admins = [u for u in load_col(con, "users") if u.get("role") == "admin" and u.get("active", True)]
+        if col == "users" and old and old.get("role") == "admin" and (new is None or new.get("role") != "admin" or new.get("active", True) is False):
+            admins = [u for u in load_col(con, "users") if u.get("role") == "admin" and u.get("active", True) is not False]
             if len(admins) < 2:
                 raise Denied("keep at least one admin")
         return True
@@ -627,6 +662,18 @@ def can_write(con, me, col, new, old):
             raise Denied("staff accounts are managed by an admin")
         if new is None:
             raise Denied("only admins delete people")
+        if old:
+            if not teacher_owns(con, me, old["id"]):
+                raise Denied("not your learner")
+            has_login = con.execute("SELECT 1 FROM credentials WHERE user_id=?", (old["id"],)).fetchone()
+            if has_login and (new.get("email") or "").lower() != (old.get("email") or "").lower():
+                raise Denied("the sign-in email is changed by an admin")
+            new["createdBy"] = old.get("createdBy")          # never taken from the browser
+            if old.get("active", True) is not False and new.get("active") is False:
+                raise Denied("an admin closes accounts")
+        g = new.get("guardianId")
+        if g and g != (old or {}).get("guardianId") and get_rec(con, "users", g) and not teacher_owns(con, me, g):
+            raise Denied("not your learner's parent")
         return True
     if col == "enrolments":
         # teachers enrol their own students (they are the teacher on it); fees and payments stay with admins
@@ -635,6 +682,8 @@ def can_write(con, me, col, new, old):
         if new is None:
             raise Denied("only admins archive enrolments")
         if new.get("teacherId") != me["id"] or (old and old.get("teacherId") != me["id"]):
+            raise Denied("you can only enrol your own students")
+        if (not old or old.get("studentId") != new.get("studentId")) and not teacher_owns(con, me, new.get("studentId")):
             raise Denied("you can only enrol your own students")
         if old and any(old.get(k) != new.get(k) for k in ("fee", "rate", "discount")):
             raise Denied("fees are changed by an admin")
@@ -685,6 +734,8 @@ def apply_sync(con, me, body):
             for k in ("pass", "hasLogin"):
                 rec.pop(k, None)
             old = get_rec(con, col, rec["id"])
+            if not old and me["role"] != "admin" and con.execute("SELECT 1 FROM records WHERE col=? AND id=?", (col, rec["id"])).fetchone():
+                raise Denied("this record was archived — an admin restores it")
             if col == "requests" and not old:
                 rec["createdBy"] = me["id"]
             if col == "sessions" and old and old.get("autoDone") and rec.get("status") != "done":
@@ -1097,12 +1148,12 @@ def cookie(environ, token, clear=False, staff=False):
     return ("Set-Cookie", v)
 
 
-def read_json(environ):
+def read_json(environ, limit=MAX_BODY):
     try:
         n = int(environ.get("CONTENT_LENGTH") or 0)
     except ValueError:
         n = 0
-    if n > MAX_BODY:
+    if n > limit or n < 0:
         raise ValueError("too large")
     raw = environ["wsgi.input"].read(n) if n else b"{}"
     return json.loads(raw or b"{}")
@@ -1282,10 +1333,19 @@ def api(environ, start, path):
         return feed_request(environ, start, path[4:-4])
     if method == "POST" and environ.get("HTTP_X_DD") != "1":       # blocks cross-site form posts (CSRF)
         return respond(start, "403 Forbidden", {"error": "missing header"})
+    limit = MAX_BODY
+    if path in OPEN_POSTS:
+        limit = 64 * 1024                    # sign-in pages: small bodies only (nobody signed in yet)
+    elif path == "restore":                  # a whole backup file: larger, and only read for a signed-in admin
+        with _lock, db() as con:
+            who = session_user(con, environ)
+        if not who or who.get("role") != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        limit = RESTORE_MAX
     try:
-        body = read_json(environ) if method == "POST" else {}
+        body = read_json(environ, limit) if method == "POST" else {}
     except (ValueError, json.JSONDecodeError):
-        return respond(start, "400 Bad Request", {"error": "bad json"})
+        return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     with _lock, db() as con:
         me = session_user(con, environ)
         has_admin = any(u.get("role") == "admin" for u in load_col(con, "users"))
@@ -1334,12 +1394,14 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=True)])
 
         if path == "login" and method == "POST":
-            email = (body.get("email") or "").strip().lower()
-            key = (environ.get("REMOTE_ADDR", ""), email)
+            email = str(body.get("email") or "").strip().lower()[:254]
+            key = ("login", email)                     # per account: behind Cloudflare every visitor can share one address
             if too_many_attempts(key):
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email and x.get("active", True) is not False), None)
-            if not u or not check_password(con, u["id"], body.get("password") or ""):
+            if not u:
+                hash_pw(str(body.get("password") or "")[:200], _DUMMY_SALT)   # same time as a real check: does not tell who has an account
+            if not u or not check_password(con, u["id"], str(body.get("password") or "")[:200]):
                 note_failure(key)
                 return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
             _login_fail.pop(key, None)
@@ -1347,17 +1409,17 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=u.get("role") in ("admin", "teacher"))])
 
         if path == "forgot" and method == "POST":
-            email = (body.get("email") or "").strip().lower()[:200]
-            key = ("forgot", environ.get("REMOTE_ADDR", ""))
-            if too_many_attempts(key):
+            email = str(body.get("email") or "").strip().lower()[:254]
+            key, everyone = ("forgot", email), ("forgot", "*")
+            if too_many_attempts(key, 3) or too_many_attempts(everyone, 60):   # 3 links per address, 60 for the whole site, per 15 minutes
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
-            note_failure(key)
+            note_failure(key); note_failure(everyone)
             mail = send_reset_link(con, environ, email) if "@" in email else bool(get_kv(con, "smtp", {}).get("host"))
             return respond(start, "200 OK", {"ok": True, "mail": mail, "minutes": RESET_MINUTES})
 
         if path == "reset" and method == "POST":
-            key = ("reset", environ.get("REMOTE_ADDR", ""))
-            if too_many_attempts(key):
+            key = ("reset", "*")
+            if too_many_attempts(key, 100):
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             pw = body.get("password") or ""
             if len(pw) < 8:
@@ -1432,6 +1494,8 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"ok": True})
 
         if path == "smtp" and method == "GET":
+            if me["role"] not in STAFF:
+                return respond(start, "403 Forbidden", {"error": "staff only"})
             cfg = get_kv(con, "smtp", {})
             return respond(start, "200 OK", {"configured": bool(cfg.get("host")), **{k: cfg.get(k) for k in ("host", "port", "user", "sender", "security")}})
 
@@ -1654,7 +1718,22 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": "not a backup file"})
             if not any(u.get("role") == "admin" for u in body["users"]):
                 return respond(start, "400 Bad Request", {"error": "backup has no admin"})
+            for col in COLLECTIONS:
+                if not isinstance(body.get(col) or [], list) or any(not isinstance(r, dict) or not isinstance(r.get("id"), str) or not r["id"] for r in body.get(col) or []):
+                    return respond(start, "400 Bad Request", {"error": "not a backup file"})
             daily_backup()
+            safety = None
+            for folder in backup_folders():          # a copy of the data exactly as it was just before this restore
+                try:
+                    safety = folder / f"before-restore-{datetime.now():%Y-%m-%d-%H%M%S}.db"
+                    con.commit()
+                    copy_db(safety)
+                    break
+                except (OSError, sqlite3.Error) as e:
+                    print("safety copy skipped:", folder, e, file=sys.stderr)
+                    safety = None
+            if not safety:
+                return respond(start, "500 Internal Server Error", {"error": "could not make a safety copy first — nothing was changed"})
             con.execute("UPDATE records SET archived=1 WHERE archived=0")   # kept; records in the file come back live
             con.execute("DELETE FROM credentials")                            # (earlier copies stay in the archive)
             for col in COLLECTIONS:
@@ -1676,8 +1755,8 @@ def api(environ, start, path):
                 set_kv(con, "popups", {"enabled": bool(body["popups"].get("enabled")), "items": kept[:50]})
             learning.restore(con, body)
             con.execute("DELETE FROM auth_sessions WHERE user_id != ?", (me["id"],))
-            audit(con, me, "Restored backup")
-            return respond(start, "200 OK", {"ok": True})
+            audit(con, me, f"Restored backup from {str(body.get('exportedAt') or '?')[:25]} (safety copy: {safety.name})")
+            return respond(start, "200 OK", {"ok": True, "safety": safety.name})
 
         if path == "erase" and method == "POST":
             return respond(start, "410 Gone", {"error": "nothing is ever deleted — records can only be archived"})
