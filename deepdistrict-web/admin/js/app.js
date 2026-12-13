@@ -627,43 +627,58 @@
     var low = active.map(function (e) { return { e: e, st: A.stats(e) }; }).filter(function (x) { return x.st.total && x.st.remaining <= A.db.org.lowHours; });
     var owing = enrs.map(function (e) { return { e: e, st: A.stats(e) }; }).filter(function (x) { return x.st.balance > 0.009 && x.e.status !== "cancelled"; });
     var owed = owing.reduce(function (t, x) { return t + x.st.balance; }, 0);
-    var fixN = enrs.filter(function (e) { return A.fitIssue(e); }).length;
-    var find = A.isStaff() ? '<section class="home-find"><h2>' + L("Who are you working on?", "จะจัดการให้นักเรียนคนไหน?") + "</h2>" +
-      '<div class="home-find__box"><input type="search" data-findstu autocomplete="off" placeholder="' + esc(L("Type a student's name or nickname…", "พิมพ์ชื่อหรือชื่อเล่นนักเรียน…")) + '"><div class="home-find__list" data-findlist></div></div>' +
-      '<p class="muted">' + L("Everything about a learner is on one page: lessons, hours (− / +), days & times, days off, payments and documents.", "ทุกอย่างของนักเรียนอยู่ในหน้าเดียว: คาบเรียน ชั่วโมง (− / +) วันเวลาเรียน วันหยุด การชำระเงิน และเอกสาร") + "</p>" +
-      (fixN || overdue.length ? '<div class="home-fix">' + (fixN ? '<a class="cc-btn cc-btn--warn" href="#/enrolments?status=fit">⚖ ' + L(fixN + " course(s): timetable ≠ package", fixN + " คอร์ส: ตารางไม่ตรงแพ็กเกจ") + "</a>" : "") +
-        (overdue.length ? '<a class="cc-btn cc-btn--warn" href="#/enrolment/' + overdue[0].enrolmentId + '">⏰ ' + L(overdue.length + " past lesson(s) to update", "คาบที่ผ่านแล้ว " + overdue.length + " คาบ ยังไม่อัปเดต") + "</a>" : "") + "</div>" : "") + "</section>" : "";
-    var quick = A.isAdmin() ? '<div class="quick">' +
-      '<button class="quick__btn quick__btn--main" data-act="new-person" data-role="student">' + ico("people") + "<span><b>" + L("Add a student", "เพิ่มนักเรียน") + "</b><small>" + L("name, school, parent", "ชื่อ โรงเรียน ผู้ปกครอง") + "</small></span></button>" +
-      '<button class="quick__btn" data-act="new-enrolment">' + ico("enrol") + "<span><b>" + L("Enrol in a course", "ลงทะเบียนเรียน") + "</b><small>" + L("course, fee, days & times", "หลักสูตร ค่าเรียน วันเวลาเรียน") + "</small></span></button>" +
-      '<button class="quick__btn" data-act="new-payment">' + ico("payments") + "<span><b>" + L("Record a payment", "รับชำระเงิน") + "</b><small>" + L("receipt is made for you", "ออกใบเสร็จให้อัตโนมัติ") + "</small></span></button>" +
-      '<a class="quick__btn" href="#/calendar">' + ico("calendar") + "<span><b>" + L("Calendar", "ปฏิทิน") + "</b><small>" + L("all lessons", "คาบเรียนทั้งหมด") + "</small></span></a></div>" : "";
-    var kpis = '<div class="kpis kpis--home">' +
-      kpi(L("Active students", "นักเรียนที่กำลังเรียน"), Object.keys(students).length) +
-      kpi(L("Hours taught this month", "ชั่วโมงที่สอนเดือนนี้"), A.num(hoursMonth)) +
-      kpi(L("Lessons in next 7 days", "คาบเรียนใน 7 วันข้างหน้า"), upcoming.length) +
-      (A.isAdmin() ? kpi(L("Outstanding fees", "ค่าเรียนค้างชำระ"), A.money(owed), owing.length + " " + L("enrolments", "รายการ"), owed > 0 ? "warn" : "") : "") +
-
-      "</div>";
-    var html = find;
+    var fixList = enrs.filter(function (e) { return A.fitIssue(e) && A.canEditEnrolment(e); });
+    var todayL = sess.filter(function (s) { return s.status === "scheduled" && s.date === today; }).sort(function (a, b) { return (a.start || "").localeCompare(b.start || ""); });
+    var week = upcoming.filter(function (s) { return s.date > today; });
     var reqs = A.pendingRequests();
-    if (reqs.length) html += '<div class="alert alert--info">' + esc(L(reqs.length + " change request(s) from learners or parents are waiting.", "มีคำขอเปลี่ยนแปลงจากผู้เรียนหรือผู้ปกครอง " + reqs.length + " รายการรอพิจารณา")) + ' <a href="#/requests">' + L("Review", "พิจารณา") + "</a></div>";
-    // past lessons not updated: shown in the box at the top (one tap opens that course's planner)
-    html += '<div class="grid2">' +
-      '<section class="box"><header><h2>' + L("Next lessons — tap “Learned” after class", "คาบเรียนถัดไป — กด “เรียนแล้ว” หลังเรียนจบ") + '</h2><a href="#/calendar">' + L("Calendar", "ปฏิทิน") + " →</a></header>" +
-      (upcoming.length ? '<ul class="list">' + upcoming.slice(0, 8).map(function (s) {
+    // past lessons not marked yet, grouped by course (one button per course opens just that question)
+    var od = {}; overdue.forEach(function (s) { od[s.enrolmentId] = (od[s.enrolmentId] || 0) + 1; });
+    var who = function (e) { var u = A.byId("users", e.studentId); return esc(u ? (u.nick || u.name) : "–") + ' <span class="muted">' + esc(e.courseCode) + "</span>"; };
+    var row = function (icon, text, btn, cls) { return '<li class="todo__i' + (cls ? " " + cls : "") + '"><span class="todo__ic">' + icon + '</span><span class="todo__t">' + text + "</span>" + btn + "</li>"; };
+    var todo = [];
+    todayL.forEach(function (s) {
+      var e = A.byId("enrolments", s.enrolmentId); if (!e) return;
+      todo.push(row("🕒", "<b>" + esc(s.start || "") + "</b> " + who(e) + ' <span class="muted">· ' + A.hrs(s.hours) + "</span>",
+        '<button type="button" class="btn btn--primary btn--sm" data-done="' + s.id + '">✓ ' + L("Learned", "เรียนแล้ว") + "</button>", "todo__i--now"));
+    });
+    Object.keys(od).forEach(function (id) {
+      var e = A.byId("enrolments", id); if (!e || !A.canEditEnrolment(e)) return;
+      todo.push(row("⏰", who(e) + " — " + L(od[id] + " past lesson(s) not marked yet", "มี " + od[id] + " คาบที่ผ่านไปแล้ว ยังไม่ได้บันทึก"),
+        '<button type="button" class="btn btn--sm" data-act="plan-past" data-enr="' + id + '">' + L("Mark them", "บันทึก") + " →</button>"));
+    });
+    if (reqs.length) todo.push(row("📨", L(reqs.length + " request(s) from parents or learners", "คำขอจากผู้ปกครองหรือนักเรียน " + reqs.length + " รายการ"), '<a class="btn btn--sm" href="#/requests">' + L("Answer", "ตอบ") + " →</a>"));
+    fixList.forEach(function (e) {
+      var fi = A.fitIssue(e);
+      todo.push(row("⚖", who(e) + " — " + L("booked " + A.num(fi.booked) + " h, package " + A.num(fi.total) + " h", "นัดไว้ " + A.num(fi.booked) + " ชม. แพ็กเกจ " + A.num(fi.total) + " ชม."),
+        '<button type="button" class="btn btn--sm" data-act="fit-package" data-enr="' + e.id + '">' + L("Fix", "แก้ไข") + " →</button>"));
+    });
+    if (A.isAdmin()) owing.slice(0, 5).forEach(function (x) {
+      todo.push(row("💳", who(x.e) + " — " + L("owes ", "ค้างชำระ ") + A.money(x.st.balance), '<a class="btn btn--sm" href="#/enrolment/' + x.e.id + '">' + L("Open", "เปิด") + " →</a>"));
+    });
+    low.forEach(function (x) {
+      todo.push(row("⌛", who(x.e) + " — " + L("only " + A.hrs(x.st.remaining) + " left", "เหลือเพียง " + A.hrs(x.st.remaining)), '<a class="btn btn--sm" href="#/enrolment/' + x.e.id + '">' + L("Open", "เปิด") + " →</a>"));
+    });
+    var bk = A.isAdmin() && A.db.backup ? (function () {
+      var at = A.db.backup.at ? new Date(A.db.backup.at) : null, min = at ? Math.max(0, Math.round((Date.now() - at.getTime()) / 60000)) : -1;
+      var ago = min < 0 ? "" : min < 2 ? L("just now", "เมื่อสักครู่") : min < 60 ? L(min + " min ago", min + " นาทีที่แล้ว") : min < 1440 ? L(Math.round(min / 60) + " h ago", Math.round(min / 60) + " ชม. ที่แล้ว") : L(Math.round(min / 1440) + " day(s) ago", Math.round(min / 1440) + " วันที่แล้ว");
+      return '<a class="home-bk' + (min < 0 || min > 1440 ? " home-bk--warn" : "") + '" href="#/rawdata" title="' + esc(A.db.backup.folder || "") + '">' + (min < 0 ? "⚠ " + L("No backup copy yet", "ยังไม่มีสำเนาสำรอง") : "✓ " + L("Data backed up ", "สำรองข้อมูลแล้ว ") + ago) + "</a>";
+    })() : "";
+    var dayName = A.fmtDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var html = '<section class="home-today"><header><div><h2>' + L("To do today", "สิ่งที่ต้องทำวันนี้") + '</h2><p class="muted">' + esc(dayName) + "</p></div>" + bk + "</header>" +
+      (todo.length ? '<ul class="todo">' + todo.join("") + "</ul>" : '<p class="todo__none">✓ ' + L("Nothing waiting — all up to date.", "ไม่มีงานค้าง เรียบร้อยทุกอย่าง") + "</p>") + "</section>";
+    if (A.isStaff()) html += '<section class="home-find"><h2>' + L("Find a student", "ค้นหานักเรียน") + "</h2>" +
+      '<div class="home-find__box"><input type="search" data-findstu autocomplete="off" placeholder="' + esc(L("Type a name or nickname…", "พิมพ์ชื่อหรือชื่อเล่น…")) + '"><div class="home-find__list" data-findlist></div></div>' +
+      '<p class="muted">' + L("One page per student: lessons, hours − / +, days & times, payments, documents.", "หน้าเดียวต่อนักเรียน: คาบเรียน ชั่วโมง − / + วันเวลาเรียน การชำระเงิน เอกสาร") + "</p></section>";
+    if (A.isAdmin()) html += '<div class="quick quick--home">' +
+      '<button class="quick__btn quick__btn--main" data-act="new-person" data-role="student">' + ico("people") + "<span><b>" + L("Add a student", "เพิ่มนักเรียน") + "</b></span></button>" +
+      '<button class="quick__btn" data-act="new-enrolment">' + ico("enrol") + "<span><b>" + L("Enrol in a course", "ลงทะเบียนเรียน") + "</b></span></button>" +
+      '<button class="quick__btn" data-act="new-payment">' + ico("payments") + "<span><b>" + L("Record a payment", "รับชำระเงิน") + "</b></span></button></div>";
+    html += '<details class="box home-week"><summary><b>' + L("Coming lessons (next 7 days)", "คาบเรียน 7 วันข้างหน้า") + "</b> <span class=\"muted\">" + week.length + "</span></summary>" +
+      (week.length ? '<ul class="list">' + week.slice(0, 20).map(function (s) {
         var e = A.byId("enrolments", s.enrolmentId);
-        return '<li><button type="button" class="linkish" data-session="' + s.id + '"><b>' + esc(A.fmtDate(s.date, { weekday: "short", day: "numeric", month: "short" })) + " · " + esc(s.start || "") + "</b> " + esc(A.userName(e.studentId)) + ' <span class="muted">' + esc(e.courseCode) + " · " + A.hrs(s.hours) + "</span>" + (A.markHtml(s) ? '<span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</button>" +
-          '<button type="button" class="btn btn--xs" data-done="' + s.id + '">' + L("Mark done", "เรียนแล้ว") + "</button></li>";
-      }).join("") + "</ul>" : A.empty("No lessons in the next 7 days.", "ไม่มีคาบเรียนใน 7 วันข้างหน้า")) + "</section>" +
-      '<section class="box"><header><h2>' + L("Needs attention", "ต้องติดตาม") + "</h2></header>" +
-      (low.length || owing.length ? '<ul class="list">' +
-        low.map(function (x) { return '<li><a href="#/enrolment/' + x.e.id + '">' + esc(A.enrolmentLabel(x.e)) + '</a><span class="badge badge--noshow">' + L("left ", "เหลือ ") + A.hrs(x.st.remaining) + "</span></li>"; }).join("") +
-        (A.isAdmin() ? owing.slice(0, 6).map(function (x) { return '<li><a href="#/enrolment/' + x.e.id + '">' + esc(A.enrolmentLabel(x.e)) + '</a><span class="badge badge--scheduled">' + L("owes ", "ค้าง ") + A.money(x.st.balance) + "</span></li>"; }).join("") : "") +
-        "</ul>" : A.empty("All good — nothing to follow up.", "เรียบร้อยดี ไม่มีเรื่องต้องติดตาม")) + "</section>" +
-      "</div>" + quick + kpis +
-      '<section class="box"><header><h2>' + L("Recent activity", "ความเคลื่อนไหวล่าสุด") + "</h2></header>" +
-      (A.db.log.length ? '<ul class="list list--log">' + A.db.log.slice(0, 8).map(function (l) { return "<li><span>" + esc(l.text) + '</span><span class="muted">' + esc(l.by) + " · " + esc(new Date(l.at).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" })) + "</span></li>"; }).join("") + "</ul>" : A.empty("No activity yet.", "ยังไม่มีความเคลื่อนไหว")) + "</section>";
+        return '<li><button type="button" class="linkish" data-session="' + s.id + '"><b>' + esc(A.fmtDate(s.date, { weekday: "short", day: "numeric", month: "short" })) + " · " + esc(s.start || "") + "</b> " + esc(A.userName(e.studentId)) + ' <span class="muted">' + esc(e.courseCode) + " · " + A.hrs(s.hours) + "</span></button></li>";
+      }).join("") + "</ul>" : A.empty("No lessons in the next 7 days.", "ไม่มีคาบเรียนใน 7 วันข้างหน้า")) +
+      '<p><a href="#/calendar">' + L("Open the calendar", "เปิดปฏิทิน") + " →</a></p></details>";
     return { title: L("Home", "หน้าแรก"), actions: A.isAdmin() ? "" : '<button class="btn btn--primary" data-act="new-session">+ ' + L("Log a lesson", "บันทึกคาบเรียน") + "</button>", html: html };
   };
 

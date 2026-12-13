@@ -233,11 +233,18 @@
   /* Full-screen document viewer used for receipts, schedules and enrolment packs */
   A.showDoc = function (html, base, emailOpts) {
     var dlg = document.createElement("dialog"); dlg.className = "docview";
-    var vers = emailOpts && emailOpts.version;      // documents with a summary and a full version
+    var vers0 = emailOpts && emailOpts.version;     // documents with a summary and a full version
+    var docLang = (function () { try { return localStorage.getItem("dd-doc-lang") || A.lang; } catch (e) { return A.lang; } })();
+    // the document is written in the language chosen here (Thai or English), whatever the language of the screen
+    var vers = vers0 && function (v) { var old = A.lang; A.lang = docLang; A._docLang = docLang; try { return vers0(v); } finally { A.lang = old; A._docLang = ""; } };
     if (vers) { emailOpts.ver = emailOpts.ver || "full"; html = vers(emailOpts.ver); }
-    var verBar = vers ? '<div class="doc-ver" role="group" aria-label="Version"><button type="button" data-ver="summary">' + L("Summary", "แบบสรุป") + '</button><button type="button" data-ver="full">' + L("Full", "แบบเต็ม") + "</button></div>" : "";
+    var verBar = vers ? '<div class="doc-ver" role="group" aria-label="Version"><button type="button" data-ver="summary">' + L("Summary", "แบบสรุป") + '</button><button type="button" data-ver="full">' + L("Full", "แบบเต็ม") + "</button></div>" +
+      '<div class="doc-ver" role="group" aria-label="' + esc(L("Language of the document", "ภาษาของเอกสาร")) + '"><button type="button" data-doclang="th">ไทย</button><button type="button" data-doclang="en">English</button></div>' : "";
     dlg.innerHTML = '<div class="docview__bar">' + verBar + A.exportBar() + '<button type="button" class="btn" data-x>' + L("Close", "ปิด") + "</button></div>" + '<div class="docview__body">' + html + "</div>";
-    function markVer() { Array.prototype.forEach.call(dlg.querySelectorAll("[data-ver]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-ver") === emailOpts.ver)); }); }
+    function markVer() {
+      Array.prototype.forEach.call(dlg.querySelectorAll("[data-ver]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-ver") === emailOpts.ver)); });
+      Array.prototype.forEach.call(dlg.querySelectorAll("[data-doclang]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-doclang") === docLang)); });
+    }
     if (vers) markVer();
     document.body.appendChild(dlg);
     var prevReport = document.getElementById("report"); if (prevReport && !dlg.contains(prevReport)) prevReport.id = "report-page";
@@ -247,6 +254,8 @@
     dlg.addEventListener("click", function (ev) {
       var v = ev.target.closest("[data-ver]");
       if (v && vers) { emailOpts.ver = v.getAttribute("data-ver"); dlg.querySelector(".docview__body").innerHTML = vers(emailOpts.ver); markVer(); return; }
+      var lg = ev.target.closest("[data-doclang]");
+      if (lg && vers) { docLang = lg.getAttribute("data-doclang"); try { localStorage.setItem("dd-doc-lang", docLang); } catch (e) {} dlg.querySelector(".docview__body").innerHTML = vers(emailOpts.ver); markVer(); return; }
       var b = ev.target.closest("[data-doc]"); if (!b) return;
       var kind = b.getAttribute("data-doc");
       if (kind === "print") document.body.classList.add("printing-doc");

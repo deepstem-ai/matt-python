@@ -49,10 +49,10 @@
 
     if (view === "month") {
       var first = new Date(cur.getFullYear(), cur.getMonth(), 1);
-      var start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7)); // weeks start Monday
+      var start = new Date(first); start.setDate(1 - first.getDay()); // weeks start Sunday
       label = first.toLocaleDateString(loc, { month: "long", year: "numeric" });
       prev = A.iso(new Date(cur.getFullYear(), cur.getMonth() - 1, 1)); next = A.iso(new Date(cur.getFullYear(), cur.getMonth() + 1, 1));
-      html += '<div class="cal"><div class="cal__head">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return "<span>" + esc(A.dayName(d)) + "</span>"; }).join("") + "</div><div class=\"cal__grid\">";
+      html += '<div class="cal"><div class="cal__head">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) { return "<span>" + esc(A.dayName(d)) + "</span>"; }).join("") + "</div><div class=\"cal__grid\">";
       for (var i = 0; i < 42; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i);
         var ds = A.iso(d), list = byDate[ds] || [], out = d.getMonth() !== cur.getMonth();
@@ -63,7 +63,7 @@
       }
       html += "</div></div>";
     } else if (view === "week") {
-      var ws = new Date(cur); ws.setDate(cur.getDate() - ((cur.getDay() + 6) % 7));
+      var ws = new Date(cur); ws.setDate(cur.getDate() - cur.getDay());   // weeks start Sunday
       var we = new Date(ws); we.setDate(ws.getDate() + 6);
       label = ws.toLocaleDateString(loc, { day: "numeric", month: "short" }) + " – " + we.toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" });
       prev = A.addDays(A.iso(ws), -7); next = A.addDays(A.iso(ws), 7);

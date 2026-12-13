@@ -29,11 +29,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent if HERE.name == "_files" else None          # running from the one-folder kit
-BASE = KIT.parent if KIT else HERE                            # where backups go (normally Downloads)
+BASE = KIT.parent if KIT else HERE                            # where helper files go (normally Downloads)
+BACKUPS = Path.home() / "DeepDistrict Backups"               # every copy, in one place outside the program folder
 sys.path.insert(0, str(HERE))
 import find_data  # noqa: E402
 
 YES = "--yes" in sys.argv
+BACKUP_ONLY = "--backup" in sys.argv   # menu 6: a checked copy of the data right now
 QUICK = "--start" in sys.argv     # menu 1: bring the program up to this kit's version if needed (data untouched), then start
 ROOTS = [a for a in sys.argv[1:] if not a.startswith("--")]
 
@@ -61,6 +63,35 @@ def newest_zip():
     rx = re.compile(r"^deepdistrict-web-v(\d+)\.(\d+)r(\d+)\.zip$")
     zs = [(tuple(map(int, rx.match(p.name).groups())), p) for p in HERE.iterdir() if p.is_file() and rx.match(p.name)]
     return max(zs)[1] if zs else None
+
+
+def backup(target, why):
+    """A checked copy of <target>/server/data/deepdistrict.db in DeepDistrict Backups (read only on the original;
+    works while DeepDistrict is open). Returns the copy's path."""
+    import sqlite3
+    db = target / "server" / "data" / "deepdistrict.db"
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    dest = BACKUPS / f"{why}-deepdistrict-{time.strftime('%Y-%m-%d-%H%M%S')}.db"
+    tmp = dest.with_name("." + dest.name + ".tmp")
+    dst = sqlite3.connect(tmp)
+    try:
+        src = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        with dst:
+            src.backup(dst)
+    except sqlite3.Error:            # some WAL databases cannot be opened read-only: a normal reader changes no record
+        src = sqlite3.connect(db)
+        with dst:
+            src.backup(dst)
+    src.close(); dst.close()
+    got, orig = find_data.read_db(tmp), find_data.read_db(db)
+    chk = sqlite3.connect(tmp); ok = chk.execute("PRAGMA quick_check").fetchone()[0] == "ok"; chk.close()
+    if not ok or not got or got["count"] != orig["count"]:
+        tmp.unlink()
+        raise SystemExit("STOPPED: the backup copy did not check out — nothing changed. Send this message for help.")
+    os.replace(tmp, dest)
+    c = got["count"]
+    print(f"✓ Backup checked: {len(got['students'])} learners · {c['sessions']} lessons · {c['payments']} payments\n  {dest}")
+    return dest
 
 
 def server_running():
@@ -168,6 +199,25 @@ def status(port):
         return ""
 
 
+def live_target():
+    found = find_data.scan(ROOTS or find_data.default_roots(HERE))
+    live = [f for f in found if f["kind"].startswith("LIVE") and f["students"]]
+    if not found or not found[0]["students"] or not live or found[0] is not live[0]:
+        return None
+    return Path(live[0]["folder"] or live[0]["path"].parent.parent.parent).resolve()
+
+
+def backup_only():
+    t = live_target()
+    if not t:
+        raise SystemExit("No DeepDistrict program folder with your learners was found — choose 2 in the menu (it shows every copy).")
+    print(f"Program folder: {t}")
+    backup(t, "manual")
+    print("The newest copies are also made automatically every 10 minutes while DeepDistrict is open.")
+    if os.name == "nt":
+        os.startfile(str(BACKUPS))  # noqa: S606 (Windows only)
+
+
 def quick():
     """menu 1 — no questions in the normal case. Prints START=<folder> or OPEN=<port> for the menu to act on."""
     found = find_data.scan(ROOTS or find_data.default_roots(HERE))
@@ -190,8 +240,7 @@ def quick():
         return
     if z and want and have != want:
         print(f"Updating {target} from {have or '?'} to {want} — your data is not touched…")
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        shutil.copytree(target / "server" / "data", BASE / f"deepdistrict-data-backup-{stamp}")
+        backup(target, "before-update")
         n, _ = update_folder(target, z)
         have = (target / "VERSION").read_text(encoding="utf-8").strip()
         if have != want:
@@ -201,6 +250,8 @@ def quick():
 
 
 def main():
+    if BACKUP_ONLY:
+        return backup_only()
     if QUICK:
         return quick()
     print("DeepDistrict — check and fix everything (your data is kept)\n")
@@ -233,9 +284,7 @@ def main():
 
     # 2) backup
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    bak = BASE / f"deepdistrict-data-backup-{stamp}"
-    shutil.copytree(target / "server" / "data", bak)
-    print(f"✓ Data backed up to {bak}")
+    backup(target, "before-update")
 
     # 3) update the program
     z = newest_zip()

@@ -88,7 +88,7 @@ def kind_of(p):
     s = str(p).replace("\\", "/").lower()
     if s.endswith("/server/data/deepdistrict.db"):
         return "LIVE (used by the program in this folder)"
-    if "/backups/" in s:
+    if "/backups/" in s or "/deepdistrict backups/" in s:
         return "backup copy"
     if "safe-copies" in s:
         return "safe copy"
@@ -97,7 +97,7 @@ def kind_of(p):
 
 def default_roots(here=None):
     home = Path.home()
-    return [home / "Downloads", home / "Desktop", home / "Documents", home / "OneDrive", home / "deepdistrict-safe-copies",
+    return [home / "Downloads", home / "Desktop", home / "Documents", home / "OneDrive", home / "DeepDistrict Backups", home / "deepdistrict-safe-copies",
             home / "DeepDistrict", home] + ([here] if here else [])   # home last: catches folders kept anywhere else (AppData is skipped)
 
 

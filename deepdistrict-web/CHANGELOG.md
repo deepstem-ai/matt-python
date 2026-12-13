@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.5 r32 — December 2026
+- **Home is one to-do list**: today's lessons (✓ Learned), past lessons not marked yet, requests, timetables that do
+  not match the package, fees owed and low hours — each with one button. Then one search box and three buttons
+  (add a student, enrol, record a payment). The next 7 days are folded away; the figures and activity log moved off Home.
+- **Lesson boxes say what they show**: "Lesson 1 · 7 Dec · 2026 · 18:00" in every box, readable in dark mode, with a
+  Thai | English switch above them (remembered; independent of the screen language).
+- **Schedule report in Thai or English**: a ไทย | English switch in the report window (remembered).
+- **Calendar weeks start on Sunday** (month and week views).
+- **Backups redesigned**: checked copies (integrity + record count) in  <user folder>\DeepDistrict Backups , outside the
+  program folder — automatically at start and every 10 minutes when something changed (deepdistrict-latest.db), daily
+  copies for 30 days plus the 1st of every month. Home shows "✓ Data backed up N min ago". Kit menu 6 "Back up my
+  data now"; updates use the same checked copy. Records are only read.
+- **Hosting (PythonAnywhere)**: the timer link also makes the backups; the "sign in again after every start" rule only
+  applies on your own computer. The guide now moves the data as the database file itself.
+
 ## 6.5 r31 — December 2026
 - **Menu 1 "Start" updates first**: if the program folder that holds your data is older than the kit, it is brought up
   to this version (data backed up first and checked byte for byte), then started. No more starting an old copy by mistake.

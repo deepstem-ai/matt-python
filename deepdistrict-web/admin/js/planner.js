@@ -17,8 +17,18 @@
   /* ------------------------------------------------------------ simple numbered timeline
      points: [{date, start, hours, status, tag}] — grouped by month, one numbered square per lesson,
      a "today" line between past and future. tag: "new" | "moved" | "off" (no class) */
+  /* the boxes can show Thai or English whatever the page language (remembered on this computer) */
+  A.stepsLang = function (v) {
+    if (!v && A._docLang) return A._docLang;      // inside a document: the document's language
+    try { if (v) localStorage.setItem("dd-steps-lang", v); return localStorage.getItem("dd-steps-lang") || A.lang; } catch (e) { return v || A.lang; }
+  };
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-stepslang]"); if (!b) return;
+    A.stepsLang(b.getAttribute("data-stepslang")); if (A.route) A.route();
+  });
   A.lessonSteps = function (points, opts) {
     opts = opts || {};
+    var th = A.stepsLang() === "th", loc = th ? "th-TH" : "en-GB";
     var today = opts.today || A.today(), n = 0, months = {}, order = [], todayPut = false;
     points.slice().sort(sortL).forEach(function (p) { var m = p.date.slice(0, 7); if (!months[m]) { months[m] = []; order.push(m); } months[m].push(p); });
     if (!order.length) return "";
@@ -27,11 +37,12 @@
         var off = p.status === "cancelled" || p.status === "rescheduled", num = off ? "–" : ++n, cut = "";
         if (!todayPut && opts.showToday !== false && p.date >= today) { todayPut = true; if (n > 1 || off) cut = '<i class="lsx__today" title="' + esc(L("today", "วันนี้")) + '"></i>'; }
         var st = p.status === "scheduled" && p.date < today ? "overdue" : p.status;
-        return cut + '<span class="lsx lsx--' + esc(st) + (p.tag ? " lsx--" + esc(p.tag) : "") + '" title="' + esc(when(p, true) + " · " + A.num(p.hours) + L(" h", " ชม.") + " · " + (A.STATUS[p.status] ? A.statusName(p.status) : p.status)) + '"><b>' + num + "</b><small>" + A.parse(p.date).getDate() + "</small></span>";
+        return cut + '<span class="lsx lsx--' + esc(st) + (p.tag ? " lsx--" + esc(p.tag) : "") + '" title="' + esc(when(p, true) + " · " + A.num(p.hours) + L(" h", " ชม.") + " · " + (A.STATUS[p.status] ? A.statusName(p.status) : p.status)) + '"><small class="lsx__n">' + (off ? (th ? "งด" : "no class") : (th ? "คาบที่ " : "Lesson ") + num) + "</small><b>" + esc(A.parse(p.date).toLocaleDateString(loc, { day: "numeric", month: "short" })) + '</b><small class="lsx__y">' + (A.parse(p.date).getFullYear() + (th ? 543 : 0)) + (p.start ? " · " + esc(p.start) : "") + "</small></span>";
       }).join("");
-      return '<div class="lsx-m"><div class="lsx-m__h">' + esc(A.parse(m + "-01").toLocaleDateString(A.lang === "th" ? "th-TH" : "en-GB", { month: "short", year: "numeric" })) + '</div><div class="lsx-m__row">' + items + "</div></div>";
+      return '<div class="lsx-m"><div class="lsx-m__h">' + esc(A.parse(m + "-01").toLocaleDateString(loc, { month: "long", year: "numeric" })) + '</div><div class="lsx-m__row">' + items + "</div></div>";
     }).join("");
-    var leg = opts.legend === false ? "" : '<div class="lsx-leg"><span class="lsx lsx--done"><b></b></span>' + L("learned", "เรียนแล้ว") +
+    var leg = opts.legend === false ? "" : '<div class="lsx-leg"><span class="lsx-leg__how">' + L("Each box: lesson number · date · year · start time", "ในแต่ละกล่อง: คาบที่ · วันที่ · ปี · เวลาเริ่ม") +
+      (opts.plan ? "" : '<span class="lsx-lang" role="group" aria-label="' + esc(L("Language of the boxes", "ภาษาในกล่อง")) + '"><button type="button" data-stepslang="th"' + (th ? ' class="is-on"' : "") + '>ไทย</button><button type="button" data-stepslang="en"' + (th ? "" : ' class="is-on"') + ">English</button></span>") + "</span>" + '<span class="lsx lsx--done"><b></b></span>' + L("learned", "เรียนแล้ว") +
       '<span class="lsx lsx--scheduled"><b></b></span>' + L("booked", "นัดแล้ว") + '<span class="lsx lsx--noshow"><b></b></span>' + L("no-show", "ขาด") +
       (opts.plan ? '<span class="lsx lsx--scheduled lsx--moved"><b></b></span>' + L("new date", "วันใหม่") + '<span class="lsx lsx--scheduled lsx--new"><b></b></span>' + L("added", "เพิ่ม") : '<span class="lsx lsx--overdue"><b></b></span>' + L("past, not updated", "ยังไม่อัปเดต")) +
       '<span class="lsx-leg__today"></span>' + L("today", "วันนี้") + "</div>";

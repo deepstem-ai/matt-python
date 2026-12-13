@@ -83,6 +83,10 @@ function Do-Password {
   Push-Location $t; & $p (Join-Path $t 'tools\reset_password.py'); Pop-Location
   Remove-Item Env:\DD_DATA_DIR -ErrorAction SilentlyContinue
 }
+function Do-Backup {
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'fix_all.py') --backup
+}
 function Do-Cleanup {
   # old downloads only: release zips, old kit zips, old kit folders — never a folder that holds data, never this kit
   Say "Looking in: $Base" Cyan
@@ -119,9 +123,11 @@ while ($true) {
   Say '  3  My data is on a USB drive / other disk    ข้อมูลอยู่ในแฟลชไดรฟ์/ดิสก์อื่น' White
   Say '  4  Forgot the admin password                 ลืมรหัสผ่านแอดมิน' White
   Say '  5  Clean up old downloads                    ลบไฟล์ดาวน์โหลดเก่า' White
+  Say '  6  Back up my data now                       สำรองข้อมูลตอนนี้' White
   Say '  0  Close                                     ปิด' White
   Say '  ─────────────────────────────────────────────'
   Say '  New version? Choose 2 once, then 1 every day.  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' DarkGray
+  Say '  Backups are automatic (every 10 min) in  DeepDistrict Backups  in your user folder.  สำรองอัตโนมัติทุก 10 นาที' DarkGray
   $c = Read-Host "`n  Choose / เลือก"
   switch ($c.Trim()) {
     '1' { if (Do-Start) { Start-Sleep 4; exit 0 } else { Pause1 } }
@@ -129,6 +135,7 @@ while ($true) {
     '3' { Do-Usb; Pause1 }
     '4' { Do-Password; Pause1 }
     '5' { Do-Cleanup; Pause1 }
+    '6' { Do-Backup; Pause1 }
     '0' { exit 0 }
     default { }
   }

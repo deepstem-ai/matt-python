@@ -50,9 +50,11 @@ DATA_DIR = Path(os.environ.get("DD_DATA_DIR", Path(__file__).resolve().parent / 
 DB_PATH = Path(os.environ.get("DD_DB", DATA_DIR / "deepdistrict.db"))
 BACKUP_DIR = DATA_DIR / "backups"
 # a second copy outside the website folder, so replacing the folder with a new version can never lose data
-SAFE_DIR = Path(os.environ.get("DD_SAFE_DIR", Path.home() / "deepdistrict-safe-copies"))
+SAFE_DIR = Path(os.environ.get("DD_SAFE_DIR", Path.home() / "DeepDistrict Backups"))   # outside the program folder
+OLD_SAFE_DIR = Path.home() / "deepdistrict-safe-copies"                                     # used before 6.5 r32 (still listed)
+_last_copy = {"at": 0.0, "src": 0.0, "where": ""}
 SESSION_HOURS = 12
-BOOT = time.time()   # staff (admin / teacher) sign in again after every start of DeepDistrict and when the browser closes
+BOOT = 0.0   # set by main() (start.bat on this computer): staff then sign in again after every start; on a host it stays 0
 PBKDF2_ROUNDS = 600_000          # OWASP 2023 level for PBKDF2-HMAC-SHA256; older hashes are upgraded at sign-in
 COLLECTIONS = ("users", "enrolments", "sessions", "payments", "requests")
 KV_KEYS = ("org", "courseOverrides", "customCourses", "prepCatalog", "pathways")   # prepCatalog/pathways: None = website defaults
@@ -150,28 +152,84 @@ def audit(con, user, text):
                 (now_iso(), user and user["id"], user and user.get("name"), str(text)[:500]))
 
 
+def copy_db(target):
+    """A checked copy of the database: written to a temporary file with SQLite's online backup (safe while the
+    program runs, takes well under a second), checked (integrity + the same number of records), then renamed into
+    place, so a half-written copy never replaces a good one. Reads the database only."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.{secrets.token_hex(3)}.tmp")
+    try:
+        src = sqlite3.connect(DB_PATH); dst = sqlite3.connect(tmp)
+        with dst:
+            src.backup(dst)
+        n_src = src.execute("SELECT COUNT(*) FROM records").fetchone()[0]
+        ok = dst.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        n_dst = dst.execute("SELECT COUNT(*) FROM records").fetchone()[0]
+        src.close(); dst.close()
+        if not ok or n_src != n_dst:
+            raise OSError("the copy did not check out")
+        os.replace(tmp, target)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return target
+
+
+def backup_folders():
+    return [BACKUP_DIR] + ([SAFE_DIR] if "DD_DATA_DIR" not in os.environ or "DD_SAFE_DIR" in os.environ else [])
+
+
+def db_changed_at():
+    return max((q.stat().st_mtime for q in (DB_PATH, Path(str(DB_PATH) + "-wal")) if q.exists()), default=0.0)
+
+
 def daily_backup():
-    """Copy the database once per day, in server/data/backups and in a safe folder outside the website
-    folder (DD_SAFE_DIR, default ~/deepdistrict-safe-copies). Keep the last 30 days and the 1st of every month."""
+    """Copy the database once per day, in server/data/backups and in DeepDistrict Backups outside the program
+    folder (DD_SAFE_DIR). Keep the last 30 days and the 1st of every month."""
     if not DB_PATH.exists():
         return
-    folders = [BACKUP_DIR] + ([SAFE_DIR] if "DD_DATA_DIR" not in os.environ or "DD_SAFE_DIR" in os.environ else [])
-    for folder in folders:
+    for folder in backup_folders():
         try:
-            folder.mkdir(parents=True, exist_ok=True)
             target = folder / f"deepdistrict-{datetime.now():%Y-%m-%d}.db"
             if target.exists():
                 continue
-            src = sqlite3.connect(DB_PATH)
-            dst = sqlite3.connect(target)
-            with dst:
-                src.backup(dst)
-            src.close(); dst.close()
-            for old in sorted(folder.glob("deepdistrict-*.db"))[:-30]:
+            copy_db(target)
+            for old in sorted(folder.glob("deepdistrict-????-??-??.db"))[:-30]:
                 if not old.stem.endswith("-01"):      # the copy from the 1st of each month is kept for good
                     old.unlink()
-        except OSError as e:                          # a read-only home folder must not stop the site
+        except (OSError, sqlite3.Error) as e:         # a read-only home folder must not stop the site
             print("backup copy skipped:", folder, e, file=sys.stderr)
+
+
+def latest_backup(force=False):
+    """Every few minutes while the program runs: if anything changed since the last copy, refresh
+    deepdistrict-latest.db in each backup folder, so at most a few minutes of work could ever be lost."""
+    if not DB_PATH.exists():
+        return
+    changed = db_changed_at()
+    if not force and changed <= _last_copy["src"]:
+        return
+    done = []
+    for folder in backup_folders():
+        try:
+            copy_db(folder / "deepdistrict-latest.db")
+            done.append(str(folder))
+        except (OSError, sqlite3.Error) as e:
+            print("latest copy skipped:", folder, e, file=sys.stderr)
+    if done:
+        _last_copy.update(at=time.time(), src=changed, where=done[-1])
+
+
+def backup_info():
+    """when the newest copy outside the program folder was made (for the Home page)"""
+    best = 0.0
+    for folder in backup_folders():
+        for f in (folder.glob("*.db") if folder.is_dir() else []):
+            try:
+                best = max(best, f.stat().st_mtime)
+            except OSError:
+                pass
+    return {"at": datetime.fromtimestamp(best).isoformat(timespec="minutes") if best else "", "folder": str(backup_folders()[-1])}
 
 
 # ---------------------------------------------------------------- passwords & sessions
@@ -220,7 +278,7 @@ def session_user(con, environ):
     if not r or r["expires"] < time.time():
         return None
     u = get_rec(con, "users", r["user_id"])
-    if u and u.get("role") in ("admin", "teacher") and r["expires"] - SESSION_HOURS * 3600 < BOOT - 1:
+    if BOOT and u and u.get("role") in ("admin", "teacher") and r["expires"] - SESSION_HOURS * 3600 < BOOT - 1:
         return None   # signed in before this start: ask for the e-mail and password again
     return u if u and u.get("active", True) is not False else None
 
@@ -827,6 +885,11 @@ def cron(environ, start):
         auto_complete(con)
     run_notifications(with_reminders=True)
     learning.tick()
+    try:                      # on a host the timer link is the only clock: checked copies of the data as well
+        daily_backup()
+        latest_backup()
+    except Exception as e:  # noqa: BLE001
+        print("backup error", repr(e), file=sys.stderr)
     return respond(start, "200 OK", {"ok": True})
 
 # ---------------------------------------------------------------- calendar feeds (Google / Apple / Outlook subscribe)
@@ -1044,7 +1107,10 @@ def api(environ, start, path):
             return respond(start, out[0], out[1], extra=[("Cache-Control", "no-store")])
 
         if path == "bootstrap" and method == "GET":
-            return respond(start, "200 OK", bootstrap(con, me))
+            out = bootstrap(con, me)
+            if me and me.get("role") == "admin":
+                out["backup"] = backup_info()
+            return respond(start, "200 OK", out)
 
         if path == "sync" and method == "POST":
             try:
@@ -1219,7 +1285,7 @@ def api(environ, start, path):
         # ---- raw data & backups (read-only: nothing here changes a record)
         if path == "rawdata/backups" and method == "GET":
             items = []
-            for folder, where in ((BACKUP_DIR, "server/data/backups"), (SAFE_DIR, str(SAFE_DIR))):
+            for folder, where in ((BACKUP_DIR, "server/data/backups"), (SAFE_DIR, str(SAFE_DIR)), (OLD_SAFE_DIR, str(OLD_SAFE_DIR))):
                 try:
                     for f in sorted(folder.glob("*.db"), reverse=True):
                         st = f.stat()
@@ -1249,7 +1315,7 @@ def api(environ, start, path):
                 name = (q.get("name") or [""])[0]
                 if not re.fullmatch(r"(manual-)?deepdistrict-[0-9-]+\.db", name):
                     return respond(start, "400 Bad Request", {"error": "bad name"})
-                f = next((d / name for d in (BACKUP_DIR, SAFE_DIR) if (d / name).is_file()), None)
+                f = next((d / name for d in (BACKUP_DIR, SAFE_DIR, OLD_SAFE_DIR) if (d / name).is_file()), None)
                 if not f:
                     return respond(start, "404 Not Found", {"error": "no such copy"})
                 data = f.read_bytes()
@@ -1258,14 +1324,18 @@ def api(environ, start, path):
                            extra=[("Content-Disposition", f'attachment; filename="{name}"'), ("Cache-Control", "no-store")])
         if path == "rawdata/backup-now" and method == "POST":
             # an extra copy right now (a new file; nothing existing is changed)
-            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-            target = BACKUP_DIR / f"manual-deepdistrict-{datetime.now():%Y-%m-%d-%H%M%S}.db"   # own name: never counted by the daily clean-up
-            src = sqlite3.connect(DB_PATH); dst = sqlite3.connect(target)
-            with dst:
-                src.backup(dst)
-            src.close(); dst.close()
-            audit(con, me, "Made a backup copy " + target.name)
-            return respond(start, "200 OK", {"ok": True, "name": target.name, "where": "server/data/backups"})
+            name = f"manual-deepdistrict-{datetime.now():%Y-%m-%d-%H%M%S}.db"   # own name: never counted by the daily clean-up
+            con.commit()
+            where = []
+            for folder in backup_folders():
+                try:
+                    copy_db(folder / name); where.append(str(folder))
+                except (OSError, sqlite3.Error) as e:
+                    print("backup copy skipped:", folder, e, file=sys.stderr)
+            if not where:
+                return respond(start, "500 Internal Server Error", {"error": "the copy could not be made"})
+            audit(con, me, "Made a backup copy " + name)
+            return respond(start, "200 OK", {"ok": True, "name": name, "where": where[-1], "folders": where})
 
         if path == "restore" and method == "POST":
             if body.get("v") != 1 or not isinstance(body.get("users"), list):
@@ -1451,6 +1521,8 @@ class QuietHandler(WSGIRequestHandler):
 
 
 def main():
+    global BOOT
+    BOOT = time.time()
     lan = "--lan" in sys.argv
     port = int(next((a for a in sys.argv[1:] if a.isdigit()), os.environ.get("PORT", 8000)))
     host = "0.0.0.0" if lan else "127.0.0.1"
@@ -1466,7 +1538,17 @@ def main():
                 print("auto-complete error", repr(e), file=sys.stderr)
             run_notifications(with_reminders=True)
             learning.tick()
+
+    def copies():   # checked copies outside the program folder: at start, then every 10 minutes if anything changed
+        while True:
+            try:
+                daily_backup()
+                latest_backup()
+            except Exception as e:  # noqa: BLE001
+                print("backup error", repr(e), file=sys.stderr)
+            time.sleep(600)
     threading.Thread(target=loop, daemon=True).start()
+    threading.Thread(target=copies, daemon=True).start()
     # if the port is taken (often an older DeepDistrict still running), use the next free one
     httpd = None
     for p in range(port, port + 20):
