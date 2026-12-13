@@ -10,6 +10,8 @@ site work fully offline.
 | Sora | English headings | 500, 600, 700 | SIL OFL 1.1 |
 | Michroma | Brand accents | 400 | SIL OFL 1.1 |
 | IBM Plex Sans Thai | Thai body text | 400, 500, 600 | SIL OFL 1.1 |
+| IBM Plex Sans | English text and headings (since 6.5 r40) | 400, 500, 600, 700, 400 italic | SIL OFL 1.1 |
+| Bricolage Grotesque | English headings (since 6.5 r40) | 600, 700, 800 | SIL OFL 1.1 |
 | Anuphan (Cadson Demak) | Thai headings | 500, 600, 700 | SIL OFL 1.1 |
 
 The `@font-face` rules live in `assets/css/fonts.css`. Licence texts are in `licenses/`.

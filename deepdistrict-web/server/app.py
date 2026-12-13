@@ -1170,6 +1170,8 @@ def calendar_feed(con, feed):
         e = enrs.get(s.get("enrolmentId"))
         if s.get("example") or not e or not s.get("date"):
             continue
+        if (s.get("status") or "") in ("cancelled", "rescheduled"):
+            continue                    # since r40: cancelled / moved-away lessons leave the calendar (the new lesson shows the move)
         tid = s.get("teacherId") or e.get("teacherId") or ""
         if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who:
             continue

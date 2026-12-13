@@ -8,7 +8,8 @@
   "use strict";
 
   var DATA = window.DD_CONTENT || {};
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Since 6.5 r40 the site is calm by design: no word reveals, particle network, tilt or magnetic buttons.
+  var reduce = true;
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   function $(s, c) { return (c || document).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }

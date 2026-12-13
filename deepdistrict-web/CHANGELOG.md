@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r40 — December 2026
+- **New look for students**: flat bright colours (blue, lime, pink, tangerine, lilac), thick ink outlines and
+  sticker-style cards and buttons that press down, a hand-drawn underline in the home headline, sticker labels, coloured
+  step numbers. New self-hosted fonts: Bricolage Grotesque (English headings) and IBM Plex Sans (English text); Thai keeps
+  Anuphan and IBM Plex Sans Thai. All in assets/css/finish.css, loaded last.
+- Removed the generic effects: gradient text, glowing aurora backgrounds, the moving network in the hero (also taken out
+  of the hero picture), word-by-word and fade-in animations, cursor glow and tilt. Pages show at once.
+- **Google Calendar links**: cancelled and moved-away lessons now disappear from the calendar by themselves instead of
+  staying as crossed-out events; the new lesson still shows where it moved from. Each lesson stays one event (no copies).
+  Nothing stored is changed — only what the link sends.
 ## 6.5 r39 — December 2026
 - **Shorter, easier home page**: smaller headings and spacing, 4 practice tests and 4 courses instead of 8, the Innovation
   Lab banner and the news ticker taken off the home page (about 30% shorter on computers and phones).
