@@ -413,6 +413,42 @@ def set_password(con, uid, password, sign_out=True):
         con.execute("DELETE FROM auth_sessions WHERE user_id=?", (uid,))   # sign out everywhere
 
 
+RESET_FILE = DATA_DIR / "password-reset.json"
+
+
+def apply_password_reset():
+    """The owner's "forgot the website admin password" (DeepDistrict.bat menu 10): their PythonAnywhere token wrote
+    server/data/password-reset.json with a salted hash only (never the password). Used once, only within 15 minutes,
+    only for a staff account, then deleted; the account is signed out everywhere and the audit log notes it."""
+    if not RESET_FILE.exists():
+        return
+    try:
+        req = json.loads(RESET_FILE.read_text(encoding="utf-8"))
+        fresh = time.time() - RESET_FILE.stat().st_mtime < 900
+    except (OSError, ValueError):
+        req, fresh = {}, False
+    try:
+        RESET_FILE.unlink()
+    except OSError:
+        return
+    if not fresh or not isinstance(req, dict) or not all(isinstance(req.get(k), str) and req.get(k) for k in ("email", "salt", "hash")):
+        print("password reset request ignored (old or incomplete)", file=sys.stderr)
+        return
+    email = req["email"].strip().lower()
+    rounds = req.get("rounds") if isinstance(req.get("rounds"), int) and req.get("rounds") >= 200_000 else PBKDF2_ROUNDS
+    with _lock, db() as con:
+        u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email
+                  and x.get("role") in ("admin", "teacher") and x.get("active", True) is not False), None)
+        if not u:
+            print("password reset request ignored (no such staff account)", file=sys.stderr)
+            return
+        con.execute("INSERT INTO credentials (user_id, salt, hash, rounds) VALUES (?,?,?,?) "
+                    "ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt, hash=excluded.hash, rounds=excluded.rounds",
+                    (u["id"], req["salt"][:64], req["hash"][:128], rounds))
+        con.execute("DELETE FROM auth_sessions WHERE user_id=?", (u["id"],))
+        audit(con, None, f"Password set again for {email} by the owner (DeepDistrict.bat, website)")
+
+
 def check_password(con, uid, password):
     r = con.execute("SELECT salt, hash, rounds FROM credentials WHERE user_id=?", (uid,)).fetchone()
     if not r or not hmac.compare_digest(hash_pw(password, r["salt"], r["rounds"] or 200_000)[1], r["hash"]):
@@ -1689,6 +1725,7 @@ def application(environ, start):
     _https.on = environ.get("wsgi.url_scheme") == "https" or environ.get("HTTP_X_FORWARDED_PROTO") == "https"
     backup_once_a_day()
     try:
+        apply_password_reset()
         if path.startswith("/api/"):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):

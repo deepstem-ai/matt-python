@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r38 — December 2026
+- **Forgot the website admin password** (DeepDistrict.bat → 10): brings the website up to this version if needed, saves a
+  checked copy of the website's data on this computer, lists the staff accounts, asks for the new password (hidden) and
+  sends only a salted hash. The website applies it once (within 15 minutes, staff accounts only), deletes the request,
+  signs that account out everywhere and notes it in the audit log; the menu then signs in with the new password to prove
+  it works. Menu 4 stays for the copy on this computer. The sign-in page names both.
+- Menu 7 uses the one website already on the PythonAnywhere account (for example one made by hand) instead of
+  trying to make another.
+
 ## 6.5 r37 — December 2026
 - **The centre's own address, free**: tools/cloudflare/worker.js — a Cloudflare Worker (free plan) that serves the website
   at https://deepdistrict.si (www.deepdistrict.si comes there too); the pages still come from PythonAnywhere, and the address

@@ -74,6 +74,10 @@ function Do-Domain {  # menu 9: the centre's own domain (paid PythonAnywhere pla
   $p = Py; if (-not $p) { return }
   & $p (Join-Path $Files 'pa_deploy.py') --own-domain
 }
+function Do-WebPassword {  # menu 10: the website's admin password, set again by the owner
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'pa_deploy.py') --web-password
+}
 function Do-Start {   # brings the program up to this kit's version if needed (data untouched), then opens the sign-in page
   $p = Py; if (-not $p) { return $false }
   Stop-Old
@@ -214,9 +218,10 @@ while ($true) {
   $a8 = if ($web -and $web.auto) { @('ON', 'Green') } elseif ($web -and $web.user) { @('off', 'Yellow') } else { @('choose 7 first', 'DarkGray') }
   Item '8' 'Automatic website updates on/off' 'เปิด/ปิด อัปเดตเว็บอัตโนมัติ' 'Magenta' $a8[0] $a8[1]
   Item '9' 'Use my own domain (deepdistrict.si)' 'ใช้โดเมนของตัวเอง' 'Magenta'
+  Item '10' 'Forgot the WEBSITE admin password' 'ลืมรหัสผ่านแอดมินบนเว็บ' 'Magenta'
   Section 'Help' 'ช่วยเหลือ'
   Item '3' 'Data on a USB drive / other disk' 'ข้อมูลอยู่ในแฟลชไดรฟ์' 'DarkYellow'
-  Item '4' 'Forgot the admin password' 'ลืมรหัสผ่านแอดมิน' 'DarkYellow'
+  Item '4' 'Forgot the admin password (this PC)' 'ลืมรหัสผ่านแอดมิน (ในเครื่อง)' 'DarkYellow'
   Item '5' 'Clean up old downloads' 'ลบไฟล์ดาวน์โหลดเก่า' 'DarkYellow'
   Write-Host ''
   Item '0' 'Close' 'ปิด' 'DarkGray'
@@ -235,6 +240,7 @@ while ($true) {
     '7' { Screen 'Put online / update the website  ·  ขึ้นเว็บ / อัปเดตเว็บ'; Do-Web; Pause1 }
     '8' { Screen 'Automatic website updates  ·  อัปเดตเว็บอัตโนมัติ'; Do-WebAuto; Pause1 }
     '9' { Screen 'Use my own domain  ·  ใช้โดเมนของตัวเอง'; Do-Domain; Pause1 }
+    '10' { Screen 'Forgot the website admin password  ·  ลืมรหัสผ่านแอดมินบนเว็บ'; Do-WebPassword; Pause1 }
     '0' { Clear-Host; exit 0 }
     default { }
   }

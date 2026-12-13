@@ -16,6 +16,10 @@ checked copy of the website's data on this computer, replaces the free  <usernam
 www.<domain> (the program and data folders stay; if anything fails the old web app is put back), points it at the
 program, then turns on a free HTTPS certificate as soon as the domain's DNS points to PythonAnywhere (menu 7 retries).
 
+Forgot the website admin password (menu 10): brings the website up to this version if needed, saves a checked copy
+of the website's data on this computer, asks for the new password, sends only a salted hash (the website uses it once
+and deletes it), then signs in with the new password to prove it works. Only the chosen staff account changes.
+
 Automatic updates (menu 8 turns them on or off): after menu 1 or 2 brings this computer to a new version,
 `pa_deploy.py --auto` uploads the changed program files to the website and reloads it — no questions, never any
 data. It does nothing when the website already runs this version or when menu 7 has not been used yet.
@@ -42,6 +46,7 @@ PYTHONS = ("python313", "python312", "python311", "python310")
 YES = "--yes" in sys.argv
 EVERYTHING = "--all" in sys.argv      # upload every program file, not only the changed ones
 OWN = "--own-domain" in sys.argv      # menu 9: use the centre's own domain (paid PythonAnywhere plans)
+WEBPW = "--web-password" in sys.argv  # menu 10: set a new password for a staff account on the website
 AUTO = "--auto" in sys.argv           # menus 1 and 2: update the website's program if automatic updates are on
 
 
@@ -292,6 +297,70 @@ def https_and_dns(pa, conf, domain):
     return False
 
 
+def web_password(pa, domain, site):
+    """menu 10 — the website's admin password, set again by the owner"""
+    import getpass
+    import sqlite3
+    blob = pa.download(f"{site}/server/data/deepdistrict.db")
+    if not blob:
+        raise SystemExit("STOPPED: the website's data was not found — choose 7 first. / ไม่พบข้อมูลบนเว็บ เลือก 7 ก่อน")
+    dest = Path.home() / "DeepDistrict Backups" / f"website-before-password-{time.strftime('%Y-%m-%d-%H%M%S')}.db"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(blob)
+    con = sqlite3.connect(dest)
+    try:
+        if con.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise SystemExit("STOPPED: the copy of the website's data did not check out — nothing changed.")
+        users = [json.loads(r[0]) for r in con.execute("SELECT data FROM records WHERE col='users' AND archived=0")]
+    finally:
+        con.close()
+    say(f"✓ Copy of the website's data saved first: {dest}", "บันทึกสำเนาข้อมูลจากเว็บไว้ในเครื่องก่อนแล้ว")
+    staff = sorted([u for u in users if u.get("role") in ("admin", "teacher") and u.get("email") and u.get("active", True) is not False],
+                   key=lambda u: (u.get("role") != "admin", u.get("email", "")))
+    if not staff:
+        raise SystemExit("STOPPED: the website has no staff accounts. / บนเว็บไม่มีบัญชีเจ้าหน้าที่")
+    say("\nAccounts on the website / บัญชีบนเว็บ:")
+    for i, u in enumerate(staff, 1):
+        say(f"  {i}. {u['email']}  ({u.get('role')})")
+    pick = "1" if len(staff) == 1 and YES else input("Number of the account (Enter = 1) / หมายเลขบัญชี (Enter = 1): ").strip() or "1"
+    if not pick.isdigit() or not 0 < int(pick) <= len(staff):
+        raise SystemExit("Nothing changed. / ไม่มีอะไรเปลี่ยน")
+    email = staff[int(pick) - 1]["email"].strip().lower()
+    say("New password: at least 8 characters. Typing is hidden — that is normal.",
+        "รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร ขณะพิมพ์จะไม่เห็นตัวอักษร เป็นเรื่องปกติ")
+    pw = os.environ.get("DD_TEST_PW") or getpass.getpass("  New password / รหัสใหม่: ")
+    if len(pw) < 8:
+        raise SystemExit("Too short — nothing changed. / สั้นเกินไป ไม่มีอะไรเปลี่ยน")
+    if (os.environ.get("DD_TEST_PW") or getpass.getpass("  Again / พิมพ์อีกครั้ง: ")) != pw:
+        raise SystemExit("The two passwords differ — nothing changed. / รหัสสองครั้งไม่ตรงกัน ไม่มีอะไรเปลี่ยน")
+    rounds = 600_000                                   # the same as the program (PBKDF2-HMAC-SHA256)
+    salt = secrets.token_hex(16)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), rounds).hex()
+    pa.upload(f"{site}/server/data/password-reset.json", json.dumps({"email": email, "salt": salt, "hash": h, "rounds": rounds}).encode())
+    base = os.environ.get("DD_PA_SITE", f"https://{domain}")
+    ok = False
+    for _ in range(6):
+        site_version(domain)                            # any visit makes the website apply the request (once)
+        req = urllib.request.Request(base + "/api/login", data=json.dumps({"email": email, "password": pw}).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "X-DD": "1", "User-Agent": "DeepDistrict-deploy"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                ok = r.status == 200
+        except Exception:  # noqa: BLE001
+            ok = False
+        if ok:
+            break
+        time.sleep(5)
+    if not ok:
+        pa.call("DELETE", "files/path" + urllib.parse.quote(f"{site}/server/data/password-reset.json"))
+        raise SystemExit("! The website did not take the new password. Nothing else changed. Choose 10 again; if it repeats,\n"
+                         "  send a photo of this window. / เว็บยังไม่รับรหัสใหม่ เลือก 10 อีกครั้ง ถ้ายังไม่ได้ ถ่ายรูปหน้าจอส่งมา")
+    say(f"\n✓ DONE: sign in at https://{domain}/admin/ as {email} with the new password.",
+        "เสร็จแล้ว เข้าสู่ระบบบนเว็บด้วยรหัสใหม่ได้เลย (บัญชีนี้ถูกออกจากระบบทุกเครื่อง)")
+    if os.name == "nt" and not YES:
+        os.startfile(f"https://{domain}/admin/")  # noqa: S606 (Windows only)
+
+
 def site_version(domain):
     try:
         with urllib.request.urlopen(urllib.request.Request(os.environ.get("DD_PA_SITE", f"https://{domain}") + "/api/status", headers={"User-Agent": "DeepDistrict-deploy"}), timeout=20) as r:
@@ -341,7 +410,12 @@ def main():
     # 1. the web app
     code, apps = pa.call("GET", "webapps/")
     names = {a.get("domain_name") for a in apps} if code == 200 and isinstance(apps, list) else set()
-    if domain not in names and AUTO:
+    if domain not in names and not conf.get("domain") and len(names) == 1:
+        domain = next(iter(names))                  # the one website on this account (e.g. made by hand): use it
+        conf["domain"] = domain
+        save_conf(conf)
+        say(f"✓ Using the website already on this account: {domain}", "ใช้เว็บที่มีอยู่แล้วในบัญชีนี้")
+    if domain not in names and (AUTO or WEBPW):
         raise SystemExit(f"! Website not updated: {domain} was not found on PythonAnywhere — choose 7. / ไม่พบเว็บ — เลือก 7")
     if domain not in names:
         say(f"Creating the website {domain} …", "กำลังสร้างเว็บ")
@@ -359,7 +433,7 @@ def main():
     if has_data:
         say("✓ The website already has its data — it is kept exactly as it is (staff work there).",
             "เว็บมีข้อมูลอยู่แล้ว — ไม่แตะต้องข้อมูลบนเว็บ")
-    elif AUTO:
+    elif AUTO or WEBPW:
         raise SystemExit("! Website not updated: it has no data yet — choose 7 (it asks before uploading your data once).\n"
                          "  ยังไม่ได้อัปเดตเว็บ: เว็บยังไม่มีข้อมูล — เลือก 7")
     else:
@@ -409,6 +483,10 @@ def main():
     if code not in (200, 201):
         say(f"! Reload answered {code}: {msg}", "กด Reload บนหน้า Web ของ PythonAnywhere เองอีกครั้ง")
     if not https_and_dns(pa, conf, domain):
+        if WEBPW:
+            raise SystemExit(f"! {domain} does not open yet (the DNS step above), so the password cannot be set and checked there.\n"
+                             "  Nothing was changed. Choose 10 again once the address opens.\n"
+                             "  เว็บยังเปิดไม่ได้ (รอขั้น DNS) จึงยังตั้งรหัสไม่ได้ ไม่มีอะไรเปลี่ยน — เลือก 10 อีกครั้งเมื่อเว็บเปิดได้")
         say(f"\n✓ The website is set up as {domain}; it opens as soon as the DNS step above is done.",
             "ตั้งค่าเว็บเรียบร้อย จะเปิดได้เมื่อทำขั้น DNS ด้านบนเสร็จ")
         return
@@ -426,6 +504,9 @@ def main():
         raise SystemExit(f"! The website did not answer with {version} yet. Open {url} in a minute; if it shows an error,\n"
                          f"  open PythonAnywhere -> Web -> Error log and send the last lines.\n"
                          f"  เว็บยังไม่ตอบเป็นเวอร์ชันใหม่ — รอ 1 นาทีแล้วเปิดดู ถ้าขึ้นข้อผิดพลาด เปิด Web -> Error log แล้วส่งบรรทัดท้าย ๆ มา")
+    if WEBPW:
+        say(f"✓ The website runs {version}.", "เว็บเป็นเวอร์ชันล่าสุดแล้ว")
+        return web_password(pa, domain, site)
     say(f"\n✓ DONE: {url}  is running DeepDistrict {version}", f"เสร็จแล้ว เว็บทำงานเป็นเวอร์ชัน {version}")
     if st.get("setup"):
         say("! The website asks to create a first admin: its data is empty. Do NOT create an account there — send a message for help.",
