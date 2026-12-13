@@ -100,6 +100,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS credentials (user_id TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS auth_sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS pw_resets (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS audit (at TEXT NOT NULL, user_id TEXT, user_name TEXT, text TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS consent_log (ref TEXT NOT NULL, at TEXT NOT NULL, received TEXT NOT NULL, version INTEGER, choices TEXT NOT NULL, page TEXT);
         """)
@@ -481,6 +482,58 @@ def session_user(con, environ):
     if BOOT and u and u.get("role") in ("admin", "teacher") and r["expires"] - SESSION_HOURS * 3600 < BOOT - 1:
         return None   # signed in before this start: ask for the e-mail and password again
     return u if u and u.get("active", True) is not False else None
+
+
+# ---------------------------------------------------------------- "Forgot password?" by email (since r40)
+# The link carries a random one-time token (only its SHA-256 is stored), works for 30 minutes, and is always built on
+# a known address of this website, so a forged Host header cannot send people to another site.
+RESET_MINUTES = 30
+KNOWN_HOSTS = {"deepdistrict.si", "www.deepdistrict.si", "localhost", "127.0.0.1"}
+
+
+def public_origin(environ):
+    proto = "https" if (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme")) == "https" else "http"
+    for h in (environ.get("HTTP_X_FORWARDED_HOST", ""), environ.get("HTTP_HOST", "")):
+        name = h.split(":")[0].lower()
+        extra = {x.strip().lower() for x in os.environ.get("DD_PUBLIC_HOSTS", "").split(",") if x.strip()}
+        if re.fullmatch(r"[a-z0-9.-]{3,100}(:\d{2,5})?", h.lower()) and (name in KNOWN_HOSTS | extra or name.endswith(".pythonanywhere.com")):
+            return proto + "://" + h.lower()
+    return "https://deepdistrict.si"
+
+
+def send_reset_link(con, environ, email):
+    """Returns True when email is set up (whether or not the address has an account: the answer never tells)."""
+    cfg = get_kv(con, "smtp", {})
+    if not cfg.get("host"):
+        return False
+    u = next((x for x in load_col(con, "users") if (x.get("email") or "").strip().lower() == email
+              and x.get("active", True) is not False and not x.get("example")), None)
+    if not u:
+        return True
+    t = secrets.token_urlsafe(32)
+    con.execute("DELETE FROM pw_resets WHERE user_id=? OR expires < ?", (u["id"], time.time()))
+    con.execute("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?,?,?)", (token_hash(t), u["id"], time.time() + RESET_MINUTES * 60))
+    link = public_origin(environ) + "/admin/#/reset?t=" + t
+    name = u.get("nick") or u.get("name") or ""
+    err = text_mail(cfg, u["email"], "DeepDistrict: set a new password / ตั้งรหัสผ่านใหม่",
+                    f"สวัสดี {name}\n\nกดลิงก์นี้เพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ครั้งเดียว ภายใน {RESET_MINUTES} นาที):\n{link}\n\n"
+                    f"Hello {name},\n\nOpen this link to set a new password (works once, within {RESET_MINUTES} minutes):\n{link}\n\n"
+                    "ถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้ / If you did not ask for this, do nothing: your password stays the same.")
+    audit(con, u, "Asked for a password reset link" + (" (email failed: " + err + ")" if err else ""))
+    return True
+
+
+def use_reset_link(con, token, password):
+    r = con.execute("SELECT user_id, expires FROM pw_resets WHERE token_hash=?", (token_hash(token or ""),)).fetchone()
+    if not r or r["expires"] < time.time():
+        return None
+    u = get_rec(con, "users", r["user_id"])
+    if not u or u.get("active", True) is False:
+        return None
+    set_password(con, u["id"], password)          # also signs that account out everywhere
+    con.execute("DELETE FROM pw_resets WHERE user_id=?", (u["id"],))
+    audit(con, u, "Set a new password with an email link")
+    return u
 
 
 def too_many_attempts(key):
@@ -1292,6 +1345,28 @@ def api(environ, start, path):
             _login_fail.pop(key, None)
             audit(con, u, "Signed in")
             return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=u.get("role") in ("admin", "teacher"))])
+
+        if path == "forgot" and method == "POST":
+            email = (body.get("email") or "").strip().lower()[:200]
+            key = ("forgot", environ.get("REMOTE_ADDR", ""))
+            if too_many_attempts(key):
+                return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
+            note_failure(key)
+            mail = send_reset_link(con, environ, email) if "@" in email else bool(get_kv(con, "smtp", {}).get("host"))
+            return respond(start, "200 OK", {"ok": True, "mail": mail, "minutes": RESET_MINUTES})
+
+        if path == "reset" and method == "POST":
+            key = ("reset", environ.get("REMOTE_ADDR", ""))
+            if too_many_attempts(key):
+                return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
+            pw = body.get("password") or ""
+            if len(pw) < 8:
+                return respond(start, "400 Bad Request", {"error": "password too short"})
+            u = use_reset_link(con, str(body.get("token") or "")[:200], pw)
+            if not u:
+                note_failure(key)
+                return respond(start, "400 Bad Request", {"error": "link expired"})
+            return respond(start, "200 OK", {"ok": True, "email": u.get("email", "")})
 
         if path == "logout" and method == "POST":
             c = SimpleCookie(environ.get("HTTP_COOKIE", ""))

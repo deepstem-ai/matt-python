@@ -47,6 +47,11 @@ input[type="checkbox"] { width: 18px; min-height: 0; height: 18px; accent-color:
 .auth__box img { height: 30px; width: auto; margin-bottom: 6px; }
 .auth__box label:not(.mf-check) { display: grid; gap: 5px; font-size: 0.86rem; font-weight: 600; }
 .auth__box .btn { min-height: 44px; }
+.auth__forgot { margin: -4px 0 0; text-align: center; }
+.linkbtn { padding: 4px 2px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover { text-decoration-thickness: 2px; }
+.auth__box .mf-error { margin: 0; }
+.mf-error.is-ok { color: var(--ok, #15803d); }
 .auth__foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 0.86rem; }
 .on-dark { display: none; }
 :root[data-theme="dark"] .on-dark { display: block; }

@@ -1241,7 +1241,7 @@
       var s = $("[data-search]"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
     }, 250);
   });
-  window.addEventListener("hashchange", function () { A.route(); refresh(); });   // also fetch fresh data when moving between pages
+  window.addEventListener("hashchange", function () { if (/^#\/reset\?t=/.test(location.hash)) return A.boot(); A.route(); refresh(); });   // also fetch fresh data when moving between pages
   ["keydown", "pointerdown"].forEach(function (e) { document.addEventListener(e, A.touch, { passive: true }); });
   setInterval(function () { if (A.me && Date.now() - (A.lastActive || 0) > A.IDLE_MS) { A.logout().then(A.boot); A.toast(L("Signed out after 30 minutes of inactivity.", "ออกจากระบบอัตโนมัติหลังไม่มีการใช้งาน 30 นาที")); } }, 60000);
 
@@ -1273,12 +1273,14 @@
       "<label>" + L("Password", "รหัสผ่าน") + '<input name="password" type="password" required minlength="' + (setup ? 8 : 1) + '" autocomplete="' + (setup ? "new-password" : "current-password") + '"></label>' +
       (setup ? '<label class="mf-check"><input type="checkbox" name="demo" checked> <span>' + L("Add demo data so I can try it", "เพิ่มข้อมูลตัวอย่างเพื่อทดลองใช้") + "</span></label>" : "") +
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
-      (setup ? "" : '<p class="muted small">' + L("Forgot your password? Ask the DeepDistrict admin to set a new one (admins: DeepDistrict.bat, menu 4 on the computer or 10 for the website).", "ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบ DeepDistrict เพื่อตั้งรหัสผ่านใหม่ (แอดมิน: DeepDistrict.bat เมนู 4 ในเครื่อง หรือ 10 สำหรับเว็บ)") + "</p>")) +
+      (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>")) +
       '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });
     if (offline) { $("[data-retry]", f).addEventListener("click", A.boot); return; }
+    var fg = $("[data-forgot]", f);
+    if (fg) fg.addEventListener("click", function () { resetScreen("ask", f.elements.email.value.trim()); });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var err = $(".mf-error", f), email = f.elements.email.value.trim(), pw = f.elements.password.value, btn = $("button[type=submit]", f);
@@ -1297,9 +1299,61 @@
     f.elements[setup ? "name" : "email"].focus();
   }
 
+  /* ------------------------------------------------------------ forgot password: ask for a link, then set a new password */
+  function resetScreen(step, email, token) {
+    var ask = step === "ask";
+    root.innerHTML = '<div class="auth"><form class="auth__box" data-reset>' +
+      '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
+      "<h1>" + (ask ? L("Forgot password", "ลืมรหัสผ่าน") : L("Set a new password", "ตั้งรหัสผ่านใหม่")) + "</h1>" +
+      (ask ? '<p class="muted">' + L("Type the email you sign in with. We'll send a link to set a new password.", "ใส่อีเมลที่ใช้เข้าสู่ระบบ เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้") + "</p>" +
+        "<label>" + L("Email", "อีเมล") + '<input name="email" type="email" required autocomplete="username" value="' + esc(email || "") + '"></label>'
+      : '<p class="muted">' + L("At least 8 characters. You'll be signed out on other devices.", "อย่างน้อย 8 ตัวอักษร ระบบจะออกจากระบบในเครื่องอื่นให้") + "</p>" +
+        "<label>" + L("New password", "รหัสผ่านใหม่") + '<input name="pw1" type="password" required minlength="8" autocomplete="new-password"></label>' +
+        "<label>" + L("Type it again", "พิมพ์อีกครั้ง") + '<input name="pw2" type="password" required minlength="8" autocomplete="new-password"></label>') +
+      '<p class="mf-error" role="alert"></p><div class="note" data-done hidden></div>' +
+      '<button class="btn btn--primary" type="submit">' + (ask ? L("Send the link", "ส่งลิงก์") : L("Save new password", "บันทึกรหัสผ่านใหม่")) + "</button>" +
+      '<p class="auth__forgot"><button type="button" class="linkbtn" data-back>← ' + L("Back to sign in", "กลับไปหน้าเข้าสู่ระบบ") + "</button></p></form></div>";
+    document.title = (ask ? L("Forgot password", "ลืมรหัสผ่าน") : L("Set a new password", "ตั้งรหัสผ่านใหม่")) + " · DeepDistrict";
+    var f = $("[data-reset]"), err = $(".mf-error", f), done = $("[data-done]", f), btn = $("button[type=submit]", f);
+    $("[data-back]", f).addEventListener("click", function () { if (location.hash.indexOf("#/reset") === 0) history.replaceState(null, "", location.pathname); authScreen("login"); });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); err.textContent = "";
+      if (!ask && f.elements.pw1.value !== f.elements.pw2.value) { err.textContent = L("The two passwords are not the same.", "รหัสผ่านทั้งสองช่องไม่ตรงกัน"); return; }
+      btn.disabled = true;
+      var go = ask ? A.api("POST", "forgot", { email: f.elements.email.value.trim() }) : A.api("POST", "reset", { token: token, password: f.elements.pw1.value });
+      go.then(function (r) {
+        done.hidden = false;
+        if (ask && !r.mail) {
+          btn.disabled = false;
+          done.innerHTML = L("Email is not set up on this system yet, so we can't send a link. Please ask the DeepDistrict admin to set a new password for you. (Admins: DeepDistrict.bat, menu 4 on the computer or 10 for the website.)",
+            "ระบบยังไม่ได้ตั้งค่าอีเมล จึงส่งลิงก์ไม่ได้ กรุณาติดต่อผู้ดูแลระบบ DeepDistrict เพื่อตั้งรหัสผ่านใหม่ให้ (แอดมิน: DeepDistrict.bat เมนู 4 ในเครื่อง หรือ 10 สำหรับเว็บ)");
+          return;
+        }
+        if (ask) {
+          done.innerHTML = L("If this email has an account, a link is on its way. It works once, within " + r.minutes + " minutes. No email after a few minutes? Check spam, or ask the DeepDistrict admin.",
+            "ถ้าอีเมลนี้มีบัญชีอยู่ ลิงก์กำลังส่งไป ใช้ได้ครั้งเดียว ภายใน " + r.minutes + " นาที ถ้าไม่ได้รับภายในไม่กี่นาที ลองดูในจดหมายขยะ หรือติดต่อผู้ดูแลระบบ DeepDistrict");
+          btn.hidden = true;
+          return;
+        }
+        history.replaceState(null, "", location.pathname);
+        authScreen("login", "");
+        var m = $(".mf-error"); if (m) { m.textContent = L("New password saved. Sign in with it now.", "บันทึกรหัสผ่านใหม่แล้ว เข้าสู่ระบบได้เลย"); m.classList.add("is-ok"); }
+        var em = $("[data-auth] input[name=email]"); if (em && r.email) { em.value = r.email; $("[data-auth] input[name=password]").focus(); }
+      }).catch(function (x) {
+        btn.disabled = false;
+        err.textContent = x.status === 429 ? L("Too many attempts. Wait 15 minutes and try again.", "ลองหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่")
+          : !ask && x.status === 400 && /short/.test(x.message || "") ? L("Use at least 8 characters.", "ใช้อย่างน้อย 8 ตัวอักษร")
+          : !ask && x.status === 400 ? L("This link has expired or was already used. Ask for a new one.", "ลิงก์นี้หมดอายุหรือใช้ไปแล้ว กรุณาขอลิงก์ใหม่") : (x.message || "");
+      });
+    });
+    f.elements[ask ? "email" : "pw1"].focus();
+  }
+
   A.boot = function () {
     document.body.classList.remove("nav-open");
     if (location.protocol === "file:") return authScreen("offline");
+    var rt = /^#\/reset\?t=([A-Za-z0-9_-]{20,200})$/.exec(location.hash);
+    if (rt) return resetScreen("set", "", rt[1]);
     A.api("GET", "status").then(function (st) {
       if (st.setup) return authScreen("setup");
       if (!st.signedIn) return authScreen("login");
