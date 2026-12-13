@@ -36,7 +36,6 @@ function Live {   # program folders that hold the real data, newest first (same 
   $max = ($f | Measure-Object Size -Maximum).Maximum
   return @($f | Where-Object { $_.Size -ge ($max / 2) } | Sort-Object Changed -Descending)
 }
-function Pause1 { Read-Host "`nPress Enter to go back to the menu / กด Enter เพื่อกลับไปที่เมนู" | Out-Null }
 
 function Unblock($dir) {   # no "Security Warning" pop-ups for the program's own .bat/.ps1 files (data files are not touched)
   Get-ChildItem -Path $dir -Recurse -File -Include *.bat, *.ps1, *.py -ErrorAction SilentlyContinue |
@@ -59,6 +58,18 @@ function Stop-Old {   # an older DeepDistrict that is still running (often minim
   if (@(Running | Where-Object { $_.Version -ne $NewVer })) { Say 'An old DeepDistrict window is still open: close it (taskbar), then choose 1 again. / ยังมีหน้าต่างเก่าเปิดอยู่ ปิดที่แถบงานแล้วเลือก 1 ใหม่' Red }
   else { Say '✓ Old version closed (your data is saved). / ปิดเวอร์ชันเก่าแล้ว ข้อมูลบันทึกไว้ครบ' Green }
 }
+function Web-Auto {   # automatic website updates (menu 8): the website gets this version's program too (never any data)
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'pa_deploy.py') --auto
+}
+function Do-Web {     # menu 7: put DeepDistrict on PythonAnywhere the first time, or update the website
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'pa_deploy.py')
+}
+function Do-WebAuto { # menu 8: automatic website updates on / off
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'pa_deploy.py') --toggle
+}
 function Do-Start {   # brings the program up to this kit's version if needed (data untouched), then opens the sign-in page
   $p = Py; if (-not $p) { return $false }
   Stop-Old
@@ -66,7 +77,7 @@ function Do-Start {   # brings the program up to this kit's version if needed (d
   $out = @(& $p (Join-Path $Files 'fix_all.py') --start 2>&1 | ForEach-Object { "$_" })
   $out | Where-Object { $_ -notmatch '^(START|OPEN)=' } | ForEach-Object { Say $_ }
   $o = $out | Where-Object { $_ -match '^OPEN=\d+$' } | Select-Object -Last 1
-  if ($o) { Start-Process ('http://localhost:' + $o.Substring(5) + '/admin/'); return $true }
+  if ($o) { Start-Process ('http://localhost:' + $o.Substring(5) + '/admin/'); Web-Auto; return $true }
   $s = $out | Where-Object { $_ -match '^START=' } | Select-Object -Last 1
   if (-not $s) { return $false }
   $t = $s.Substring(6)
@@ -79,6 +90,7 @@ function Do-Start {   # brings the program up to this kit's version if needed (d
   if ($ok -and $ok.Version -eq $NewVer) {
     Say ("✓ DeepDistrict v{0} is running. The browser opens the sign-in page by itself." -f $ok.Version) Green
     Say ("  ✓ เปิดโปรแกรมเวอร์ชัน {0} แล้ว เบราว์เซอร์จะเปิดหน้าเข้าสู่ระบบให้เอง · มุมซ้ายบนต้องขึ้น v{0}" -f $ok.Version) Green
+    Web-Auto
     return $true
   }
   if ($ok) { Say ("⚠ The running version is v{0}, not v{1}. Take a photo of this window and send it for help." -f $ok.Version, $NewVer) Red }
@@ -88,6 +100,7 @@ function Do-Start {   # brings the program up to this kit's version if needed (d
 function Do-Update($extra) {
   $p = Py; if (-not $p) { return }
   if ($extra) { & $p (Join-Path $Files 'fix_all.py') $extra } else { & $p (Join-Path $Files 'fix_all.py') }
+  Web-Auto
 }
 function Do-Usb {
   Say 'Plug in the USB drive / disk that holds your DeepDistrict data. / เสียบแฟลชไดรฟ์หรือดิสก์ที่มีข้อมูล' Cyan
@@ -139,30 +152,83 @@ function Do-Cleanup {
   Say ("Done: {0} moved to the Recycle Bin. / เสร็จ ย้าย {0} รายการไปถังขยะ" -f $items.Count) Cyan
 }
 
+function Bar($t, $c = 'DarkCyan') {   # a coloured title bar across the window
+  $w = [Math]::Max(60, [Math]::Min(78, $Host.UI.RawUI.WindowSize.Width - 2))
+  Write-Host ''
+  Write-Host ('  ' + $t).PadRight($w) -ForegroundColor White -BackgroundColor $c
+}
+function Screen($t) { Clear-Host; Bar $t; Write-Host '' }   # each action starts on a clean screen
+function Item($k, $en, $th, $c = 'Cyan', $tag = '', $tagc = 'DarkGray') {
+  Write-Host '   ' -NoNewline
+  Write-Host (' ' + $k + ' ') -ForegroundColor Black -BackgroundColor $c -NoNewline
+  Write-Host ('  ' + $en.PadRight(36)) -ForegroundColor White -NoNewline
+  Write-Host $th -ForegroundColor Gray -NoNewline
+  if ($tag) { Write-Host ('  ' + $tag) -ForegroundColor $tagc } else { Write-Host '' }
+}
+function Section($en, $th) { Write-Host ''; Write-Host ('   ' + $en.ToUpper() + '  ·  ' + $th) -ForegroundColor DarkCyan }
+function LocalUp {   # quick check (well under a second): is DeepDistrict open on this computer?
+  foreach ($port in 8000..8003) {
+    $c = New-Object Net.Sockets.TcpClient
+    try { if ($c.ConnectAsync('127.0.0.1', $port).Wait(120) -and $c.Connected) { return $port } } catch { } finally { $c.Close() }
+  }
+  return 0
+}
+function WebConf {
+  $f = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.deepdistrict\pythonanywhere.json'
+  try { return (Get-Content $f -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null }
+}
+function Pause1 {
+  Write-Host ''
+  Write-Host '  Press Enter to go back to the menu  ·  กด Enter เพื่อกลับไปที่เมนู ' -ForegroundColor Black -BackgroundColor Gray -NoNewline
+  Read-Host | Out-Null
+}
+
+$Host.UI.RawUI.WindowTitle = "DeepDistrict $NewVer"
+try { $Host.UI.RawUI.BackgroundColor = 'Black'; $Host.UI.RawUI.ForegroundColor = 'Gray' } catch { }
+Clear-Host
 Unblock $Kit
 while ($true) {
   Clear-Host
-  Say "  DeepDistrict  $NewVer" Cyan
-  Say '  ─────────────────────────────────────────────'
-  Say '  1  Start DeepDistrict                        เปิดโปรแกรม' White
-  Say "  2  Update to $NewVer / repair (keeps data)   อัปเดต/ซ่อม (ข้อมูลอยู่ครบ)" White
-  Say '  3  My data is on a USB drive / other disk    ข้อมูลอยู่ในแฟลชไดรฟ์/ดิสก์อื่น' White
-  Say '  4  Forgot the admin password                 ลืมรหัสผ่านแอดมิน' White
-  Say '  5  Clean up old downloads                    ลบไฟล์ดาวน์โหลดเก่า' White
-  Say '  6  Back up my data now                       สำรองข้อมูลตอนนี้' White
-  Say '  0  Close                                     ปิด' White
-  Say '  ─────────────────────────────────────────────'
-  Say '  New version? Choose 2 once, then 1 every day.  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' DarkGray
-  Say '  Backups are automatic (every 10 min) in  DeepDistrict Backups  in your user folder.  สำรองอัตโนมัติทุก 10 นาที' DarkGray
-  $c = Read-Host "`n  Choose / เลือก"
+  $up = LocalUp; $web = WebConf
+  Bar ("DeepDistrict   v$NewVer") 'DarkBlue'
+  Write-Host '   ' -NoNewline
+  if ($up) { Write-Host '● Open on this computer · เปิดอยู่ในเครื่องนี้' -ForegroundColor Green -NoNewline }
+  else { Write-Host '○ Not open · ยังไม่ได้เปิด' -ForegroundColor DarkGray -NoNewline }
+  if ($web -and $web.user) {
+    $auto = if ($web.auto) { 'auto-update ON' } else { 'auto-update off' }
+    Write-Host ('    Website: ' + $web.user + '.pythonanywhere.com · ' + $auto) -ForegroundColor $(if ($web.auto) { 'Green' } else { 'Yellow' })
+  } else { Write-Host '' }
+
+  Section 'Every day' 'ใช้ทุกวัน'
+  Item '1' 'Start DeepDistrict' 'เปิดโปรแกรม' 'Green'
+  Item '6' 'Back up my data now' 'สำรองข้อมูลตอนนี้' 'Green' '(also automatic every 10 min)'
+  Section 'New version' 'เวอร์ชันใหม่'
+  Item '2' "Update to $NewVer / repair" 'อัปเดต/ซ่อม (ข้อมูลอยู่ครบ)' 'Cyan'
+  Section 'Website' 'เว็บไซต์ PythonAnywhere'
+  Item '7' 'Put online / update the website' 'ขึ้นเว็บ / อัปเดตเว็บ' 'Magenta'
+  $a8 = if ($web -and $web.auto) { @('ON', 'Green') } elseif ($web -and $web.user) { @('off', 'Yellow') } else { @('choose 7 first', 'DarkGray') }
+  Item '8' 'Automatic website updates on/off' 'เปิด/ปิด อัปเดตเว็บอัตโนมัติ' 'Magenta' $a8[0] $a8[1]
+  Section 'Help' 'ช่วยเหลือ'
+  Item '3' 'Data on a USB drive / other disk' 'ข้อมูลอยู่ในแฟลชไดรฟ์' 'DarkYellow'
+  Item '4' 'Forgot the admin password' 'ลืมรหัสผ่านแอดมิน' 'DarkYellow'
+  Item '5' 'Clean up old downloads' 'ลบไฟล์ดาวน์โหลดเก่า' 'DarkYellow'
+  Write-Host ''
+  Item '0' 'Close' 'ปิด' 'DarkGray'
+  Write-Host ''
+  Write-Host '   New version? Choose 2 once, then 1 every day.  ·  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' -ForegroundColor DarkGray
+  Write-Host ''
+  Write-Host '   Choose a number · เลือกหมายเลข ' -ForegroundColor Black -BackgroundColor Cyan -NoNewline
+  $c = Read-Host ' '
   switch ($c.Trim()) {
-    '1' { if (Do-Start) { Start-Sleep 4; exit 0 } else { Pause1 } }
-    '2' { Do-Update $null; Pause1 }
-    '3' { Do-Usb; Pause1 }
-    '4' { Do-Password; Pause1 }
-    '5' { Do-Cleanup; Pause1 }
-    '6' { Do-Backup; Pause1 }
-    '0' { exit 0 }
+    '1' { Screen 'Start DeepDistrict  ·  เปิดโปรแกรม'; if (Do-Start) { Start-Sleep 4; exit 0 } else { Pause1 } }
+    '2' { Screen "Update to $NewVer / repair  ·  อัปเดต/ซ่อม"; Do-Update $null; Pause1 }
+    '3' { Screen 'Data on a USB drive / other disk  ·  ข้อมูลอยู่ในแฟลชไดรฟ์'; Do-Usb; Pause1 }
+    '4' { Screen 'Forgot the admin password  ·  ลืมรหัสผ่านแอดมิน'; Do-Password; Pause1 }
+    '5' { Screen 'Clean up old downloads  ·  ลบไฟล์ดาวน์โหลดเก่า'; Do-Cleanup; Pause1 }
+    '6' { Screen 'Back up my data now  ·  สำรองข้อมูลตอนนี้'; Do-Backup; Pause1 }
+    '7' { Screen 'Put online / update the website  ·  ขึ้นเว็บ / อัปเดตเว็บ'; Do-Web; Pause1 }
+    '8' { Screen 'Automatic website updates  ·  อัปเดตเว็บอัตโนมัติ'; Do-WebAuto; Pause1 }
+    '0' { Clear-Host; exit 0 }
     default { }
   }
 }

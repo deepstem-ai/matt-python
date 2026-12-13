@@ -264,9 +264,7 @@ def daily_readable(folder):
             tmp.write_text(json.dumps(readable_data(con), ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(tmp, j)
     for ext in ("xlsx", "json"):
-        for old in sorted(folder.glob(f"deepdistrict-????-??-??.{ext}"))[:-30]:
-            if not old.stem.endswith("-01"):
-                old.unlink()
+        prune(folder, ext)
 
 
 def to_cloud(files):
@@ -313,7 +311,20 @@ def copy_db(target):
 
 
 def backup_folders():
+    if not BOOT and "DD_DATA_DIR" not in os.environ:   # on a host (PythonAnywhere free: 512 MB disk): one folder only
+        return [SAFE_DIR]
     return [BACKUP_DIR] + ([SAFE_DIR] if "DD_DATA_DIR" not in os.environ or "DD_SAFE_DIR" in os.environ else [])
+
+
+def prune(folder, ext):
+    """old daily copies: on this computer keep 30 days + the 1st of every month for good; on a host (small disk)
+    keep 7 days + the last 3 firsts of the month"""
+    days = sorted(folder.glob(f"deepdistrict-????-??-??.{ext}"))
+    keep_days, keep_months = (30, None) if BOOT or "DD_DATA_DIR" in os.environ else (7, 3)
+    firsts = [f for f in days if f.stem.endswith("-01")]
+    for old in days[:-keep_days]:
+        if not old.stem.endswith("-01") or (keep_months and old in firsts[:-keep_months]):
+            old.unlink()
 
 
 def db_changed_at():
@@ -331,9 +342,7 @@ def daily_backup():
             if target.exists():
                 continue
             copy_db(target)
-            for old in sorted(folder.glob("deepdistrict-????-??-??.db"))[:-30]:
-                if not old.stem.endswith("-01"):      # the copy from the 1st of each month is kept for good
-                    old.unlink()
+            prune(folder, "db")
         except (OSError, sqlite3.Error) as e:         # a read-only home folder must not stop the site
             print("backup copy skipped:", folder, e, file=sys.stderr)
     safe = backup_folders()[-1]

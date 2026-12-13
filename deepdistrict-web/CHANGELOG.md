@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r35 — December 2026
+- **Put DeepDistrict online from the menu** (DeepDistrict.bat → 7, PythonAnywhere): asks for the PythonAnywhere username
+  and API token once (kept only on this computer, in the user folder's .deepdistrict), then creates the web app,
+  uploads the program, uploads a checked copy of the data **only the first time and only when the website has no data**
+  (asks first, checked byte for byte; stops without uploading if the website has backup copies but no data), writes the
+  WSGI file, turns on HTTPS, reloads and checks that the website answers with this version.
+  Later runs upload only the program files that changed; the website's data is never replaced.
+- **Automatic website updates** (menu 8, on/off): after menu 1 or 2 brings this computer to a new version, the website
+  gets the same program by itself — never any data. Does nothing when it is off or the website already runs this version.
+- **New-look menu**: clean screen for every choice, coloured number badges, grouped (Every day · New version · Website ·
+  Help), shows whether DeepDistrict is open and the website's auto-update state.
+- On a host (PythonAnywhere) the automatic copies go to one folder and keep 7 days + the 1st of the last 3 months, so
+  they fit the free 512 MB disk. On this computer nothing changes (30 days + every 1st of the month).
+
 ## 6.5 r34 — December 2026
 - **Excel file in one click**: Raw data & backups (and Settings → backups) → "Excel file .xlsx": one file, one tab each for
   students & parents, courses, lessons, payments and requests, with the learner's name next to every id; header frozen
