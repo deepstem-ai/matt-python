@@ -70,6 +70,10 @@ function Do-WebAuto { # menu 8: automatic website updates on / off
   $p = Py; if (-not $p) { return }
   & $p (Join-Path $Files 'pa_deploy.py') --toggle
 }
+function Do-Domain {  # menu 9: the centre's own domain (paid PythonAnywhere plans)
+  $p = Py; if (-not $p) { return }
+  & $p (Join-Path $Files 'pa_deploy.py') --own-domain
+}
 function Do-Start {   # brings the program up to this kit's version if needed (data untouched), then opens the sign-in page
   $p = Py; if (-not $p) { return $false }
   Stop-Old
@@ -196,7 +200,8 @@ while ($true) {
   else { Write-Host '○ Not open · ยังไม่ได้เปิด' -ForegroundColor DarkGray -NoNewline }
   if ($web -and $web.user) {
     $auto = if ($web.auto) { 'auto-update ON' } else { 'auto-update off' }
-    Write-Host ('    Website: ' + $web.user + '.pythonanywhere.com · ' + $auto) -ForegroundColor $(if ($web.auto) { 'Green' } else { 'Yellow' })
+    $addr = if ($web.domain) { $web.domain } else { $web.user + '.pythonanywhere.com' }
+    Write-Host ('    Website: ' + $addr + ' · ' + $auto) -ForegroundColor $(if ($web.auto) { 'Green' } else { 'Yellow' })
   } else { Write-Host '' }
 
   Section 'Every day' 'ใช้ทุกวัน'
@@ -208,6 +213,7 @@ while ($true) {
   Item '7' 'Put online / update the website' 'ขึ้นเว็บ / อัปเดตเว็บ' 'Magenta'
   $a8 = if ($web -and $web.auto) { @('ON', 'Green') } elseif ($web -and $web.user) { @('off', 'Yellow') } else { @('choose 7 first', 'DarkGray') }
   Item '8' 'Automatic website updates on/off' 'เปิด/ปิด อัปเดตเว็บอัตโนมัติ' 'Magenta' $a8[0] $a8[1]
+  Item '9' 'Use my own domain (deepdistrict.si)' 'ใช้โดเมนของตัวเอง' 'Magenta'
   Section 'Help' 'ช่วยเหลือ'
   Item '3' 'Data on a USB drive / other disk' 'ข้อมูลอยู่ในแฟลชไดรฟ์' 'DarkYellow'
   Item '4' 'Forgot the admin password' 'ลืมรหัสผ่านแอดมิน' 'DarkYellow'
@@ -228,6 +234,7 @@ while ($true) {
     '6' { Screen 'Back up my data now  ·  สำรองข้อมูลตอนนี้'; Do-Backup; Pause1 }
     '7' { Screen 'Put online / update the website  ·  ขึ้นเว็บ / อัปเดตเว็บ'; Do-Web; Pause1 }
     '8' { Screen 'Automatic website updates  ·  อัปเดตเว็บอัตโนมัติ'; Do-WebAuto; Pause1 }
+    '9' { Screen 'Use my own domain  ·  ใช้โดเมนของตัวเอง'; Do-Domain; Pause1 }
     '0' { Clear-Host; exit 0 }
     default { }
   }

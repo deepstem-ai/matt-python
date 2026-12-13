@@ -11,6 +11,11 @@ First time:   creates the web app  <username>.pythonanywhere.com  (if it is not 
 Every later time: uploads only the program files that changed and reloads. The website's data is never
               replaced, changed or deleted: once the website has data, staff work there.
 
+Own domain (menu 9, e.g. deepdistrict.si): checks that the PythonAnywhere plan allows it (paid plans only), saves a
+checked copy of the website's data on this computer, replaces the free  <username>.pythonanywhere.com  web app with
+www.<domain> (the program and data folders stay; if anything fails the old web app is put back), points it at the
+program, then turns on a free HTTPS certificate as soon as the domain's DNS points to PythonAnywhere (menu 7 retries).
+
 Automatic updates (menu 8 turns them on or off): after menu 1 or 2 brings this computer to a new version,
 `pa_deploy.py --auto` uploads the changed program files to the website and reloads it — no questions, never any
 data. It does nothing when the website already runs this version or when menu 7 has not been used yet.
@@ -36,6 +41,7 @@ SKIP_DIRS = {"__pycache__", ".git", "node_modules"}
 PYTHONS = ("python313", "python312", "python311", "python310")
 YES = "--yes" in sys.argv
 EVERYTHING = "--all" in sys.argv      # upload every program file, not only the changed ones
+OWN = "--own-domain" in sys.argv      # menu 9: use the centre's own domain (paid PythonAnywhere plans)
 AUTO = "--auto" in sys.argv           # menus 1 and 2: update the website's program if automatic updates are on
 
 
@@ -75,9 +81,11 @@ class PA:
         self.user, self.token, self.host = user, token, host
         self.base = os.environ.get("DD_PA_API", f"https://{host}") + f"/api/v0/user/{user}/"   # DD_PA_API: tests only
 
-    def call(self, method, path, data=None, body=None, ctype=None, raw=False, timeout=120):
+    def call(self, method, path, data=None, body=None, ctype=None, raw=False, timeout=120, js=None):
         url = self.base + path
         headers = {"Authorization": f"Token {self.token}", "User-Agent": "DeepDistrict-deploy"}
+        if js is not None:
+            body, ctype = json.dumps(js).encode(), "application/json"
         if data is not None:
             body = urllib.parse.urlencode(data).encode()
             ctype = "application/x-www-form-urlencoded"
@@ -178,6 +186,112 @@ def local_data():
     return fix_all.backup(t, "before-upload")
 
 
+def create_webapp(pa, domain):
+    code, msg = 0, ""
+    for py in PYTHONS:
+        code, msg = pa.call("POST", "webapps/", data={"domain_name": domain, "python_version": py})
+        if code in (200, 201):
+            say(f"✓ Website {domain} created ({py})", "สร้างเว็บแล้ว")
+            return True, ""
+    return False, f"{code} {msg}"
+
+
+def write_wsgi(pa, domain, site):
+    pa.upload(f"/var/www/{domain.replace('.', '_')}_wsgi.py",
+              ("# DeepDistrict (written by DeepDistrict.bat menu 7)\nimport sys\n"
+               f'sys.path.insert(0, "{site}/server")\nfrom wsgi import application  # noqa: E402,F401\n').encode())
+
+
+def own_domain(pa, conf):
+    """menu 9: move the website to the centre's own domain. Returns the new domain."""
+    user = pa.user
+    free = f"{user}.pythonanywhere.com" if pa.host.startswith("www.") else f"{user}.eu.pythonanywhere.com"
+    site = f"/home/{user}/deepdistrict-web"
+    say("\nYour own domain, e.g.  deepdistrict.si   (the website will be  www.deepdistrict.si)",
+        "ใส่โดเมนของคุณ เช่น deepdistrict.si (เว็บจะเป็น www.deepdistrict.si)")
+    d = (input("  Domain / โดเมน: ").strip().lower().removeprefix("https://").removeprefix("http://").strip("/ "))
+    if not d or "." not in d or " " in d or d.endswith("pythonanywhere.com"):
+        raise SystemExit("Nothing changed. / ไม่มีอะไรเปลี่ยน")
+    domain = d if d.startswith("www.") else "www." + d
+    code, apps = pa.call("GET", "webapps/")
+    names = {a.get("domain_name") for a in apps} if code == 200 and isinstance(apps, list) else set()
+    if domain in names:
+        say(f"✓ {domain} is already set up on PythonAnywhere.", "ตั้งค่าโดเมนนี้ไว้แล้ว")
+    else:
+        code, cpu = pa.call("GET", "cpu/")
+        if code == 200 and isinstance(cpu, dict) and (cpu.get("daily_cpu_limit_seconds") or 0) <= 100:
+            raise SystemExit("STOPPED: this PythonAnywhere account is on the free plan, which cannot use your own domain.\n"
+                             "  Upgrade once on pythonanywhere.com: Account -> Upgrade -> the cheapest paid plan (\"Hacker\"), then choose 9 again.\n"
+                             "  Nothing was changed: the website still works at " + free + "\n"
+                             "  หยุด: บัญชียังเป็นแบบฟรี ใช้โดเมนของตัวเองไม่ได้ — อัปเกรดที่ Account -> Upgrade (แผน Hacker) แล้วเลือก 9 ใหม่\n"
+                             "  ไม่มีอะไรเปลี่ยน เว็บเดิมยังใช้งานได้")
+        ok, why = create_webapp(pa, domain)                # some plans allow a second web app: then nothing is deleted
+        if not ok and free in names:
+            say(f"Your plan allows one website: {free} will be replaced by {domain}.\n"
+                "  Only the website setting is replaced — the program and ALL data stay where they are.",
+                f"แผนนี้มีเว็บได้ 1 เว็บ: จะแทน {free} ด้วย {domain} (โปรแกรมและข้อมูลทั้งหมดอยู่ที่เดิม)")
+            blob = pa.download(f"{site}/server/data/deepdistrict.db")
+            if blob:                                       # a copy of the website's data on this computer first
+                import sqlite3
+                dest = Path.home() / "DeepDistrict Backups" / f"website-deepdistrict-{time.strftime('%Y-%m-%d-%H%M%S')}.db"
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(blob)
+                c = sqlite3.connect(dest); good = c.execute("PRAGMA quick_check").fetchone()[0] == "ok"; c.close()
+                if not good:
+                    raise SystemExit("STOPPED: the copy of the website's data did not check out — nothing was changed.")
+                say(f"✓ Copy of the website's data saved: {dest}", "บันทึกสำเนาข้อมูลจากเว็บไว้ในเครื่องแล้ว")
+            if not ask("  Replace the website setting now? / เปลี่ยนเลยไหม?"):
+                raise SystemExit("Nothing changed. / ไม่มีอะไรเปลี่ยน")
+            pa.call("DELETE", f"webapps/{free}/")
+            ok, why = create_webapp(pa, domain)
+            if not ok:                                     # put the old website back exactly as it was
+                create_webapp(pa, free); write_wsgi(pa, free, site)
+                pa.call("PATCH", f"webapps/{free}/", data={"force_https": "true"}); pa.call("POST", f"webapps/{free}/reload/", timeout=300)
+                raise SystemExit(f"STOPPED: PythonAnywhere did not accept {domain} ({why}). The old website {free} was put back.\n"
+                                 f"  หยุด: PythonAnywhere ไม่รับโดเมนนี้ — คืนเว็บเดิมให้แล้ว ส่งข้อความนี้มาให้ช่วยดู")
+        elif not ok:
+            raise SystemExit(f"STOPPED: PythonAnywhere did not create {domain} ({why}). Send this message for help.")
+    conf["domain"] = domain
+    conf.pop("ssl", None)
+    save_conf(conf)
+    return domain
+
+
+def https_and_dns(pa, conf, domain):
+    """own domain: show the DNS record to add; turn on the free HTTPS certificate once DNS points here"""
+    if domain.endswith("pythonanywhere.com") or conf.get("ssl") == domain:
+        return True
+    code, info = pa.call("GET", f"webapps/{domain}/")
+    cname = ""
+    if code == 200 and isinstance(info, dict):
+        for v in info.values():
+            if isinstance(v, str) and v.startswith("webapp-") and v.endswith("pythonanywhere.com"):
+                cname = v
+    import socket
+    try:
+        ready = bool(cname) and socket.gethostbyname(domain) == socket.gethostbyname(cname)
+    except OSError:
+        ready = False
+    if not ready:
+        bare = domain.removeprefix("www.")
+        say("\nONE STEP LEFT, at the company where the domain was registered (their website -> DNS settings):",
+            "เหลือขั้นเดียว ที่เว็บของบริษัทที่จดโดเมน (เมนู DNS):")
+        say(f"   1) CNAME record   name: www    value: {cname or '(PythonAnywhere -> Web tab -> the line DNS setting / CNAME)'}\n"
+            f"   2) Redirect / forwarding   {bare}  ->  https://{domain}   (type 301, not \"masked\" or \"frame\")\n"
+            "   Then wait 1-24 hours and choose 7: it turns on HTTPS by itself.",
+            "   1) เพิ่ม CNAME ชื่อ www ค่าตามด้านบน  2) ตั้ง Redirect แบบ 301 จากโดเมนเปล่าไป www  แล้วรอ 1-24 ชม. แล้วเลือก 7 (เปิด HTTPS ให้เอง)")
+        return False
+    code, msg = pa.call("POST", f"webapps/{domain}/ssl/", js={"cert_type": "letsencrypt-auto-renew"}, timeout=300)
+    if code in (200, 201):
+        pa.call("PATCH", f"webapps/{domain}/", data={"force_https": "true"})
+        pa.call("POST", f"webapps/{domain}/reload/", timeout=300)
+        conf["ssl"] = domain; save_conf(conf)
+        say(f"✓ HTTPS is on for {domain} (free certificate, renews by itself)", "เปิด HTTPS แล้ว ใบรับรองต่ออายุเอง")
+        return True
+    say(f"! HTTPS not on yet ({code}). Choose 7 again in an hour.", "ยังเปิด HTTPS ไม่ได้ — เลือก 7 อีกครั้งในอีก 1 ชั่วโมง")
+    return False
+
+
 def site_version(domain):
     try:
         with urllib.request.urlopen(urllib.request.Request(os.environ.get("DD_PA_SITE", f"https://{domain}") + "/api/status", headers={"User-Agent": "DeepDistrict-deploy"}), timeout=20) as r:
@@ -215,7 +329,9 @@ def main():
     conf = load_conf()
     pa = sign_in(conf)
     user = pa.user
-    domain = f"{user}.pythonanywhere.com" if pa.host.startswith("www.") else f"{user}.eu.pythonanywhere.com"
+    domain = conf.get("domain") or (f"{user}.pythonanywhere.com" if pa.host.startswith("www.") else f"{user}.eu.pythonanywhere.com")
+    if OWN:
+        domain = own_domain(pa, conf)
     if AUTO and site_version(domain).get("version") == version:
         say(f"✓ The website already runs {version}.", "เว็บเป็นเวอร์ชันนี้อยู่แล้ว")
         return
@@ -229,12 +345,9 @@ def main():
         raise SystemExit(f"! Website not updated: {domain} was not found on PythonAnywhere — choose 7. / ไม่พบเว็บ — เลือก 7")
     if domain not in names:
         say(f"Creating the website {domain} …", "กำลังสร้างเว็บ")
-        for py in PYTHONS:
-            code, msg = pa.call("POST", "webapps/", data={"domain_name": domain, "python_version": py})
-            if code in (200, 201):
-                say(f"✓ Website created ({py})", "สร้างเว็บแล้ว"); break
-        else:
-            raise SystemExit(f"STOPPED: PythonAnywhere did not create the website ({code} {msg}).\n"
+        ok, why = create_webapp(pa, domain)
+        if not ok:
+            raise SystemExit(f"STOPPED: PythonAnywhere did not create the website ({why}).\n"
                              "  Create it by hand once: Web -> Add a new web app -> Next -> Manual configuration -> newest Python -> Next,\n"
                              "  then choose 7 again (everything else is done for you).\n"
                              "  หยุด: สร้างเว็บอัตโนมัติไม่ได้ — สร้างเองครั้งเดียว: Web -> Add a new web app -> Manual configuration ->\n"
@@ -275,7 +388,7 @@ def main():
 
     # 3. the program (only the files that changed since the last upload to this website)
     files = program_files()
-    done = conf.setdefault("uploaded", {}).setdefault(domain, {})
+    done = conf.setdefault("uploaded", {}).setdefault(site, {})     # per program folder (the same for any domain)
     if pa.listdir(f"{site}/server") is None or EVERYTHING:
         done.clear()                                # nothing there yet (or asked for everything)
     todo = [(r, b) for r, b in files if done.get(r) != sha(b)]
@@ -289,13 +402,16 @@ def main():
     save_conf(conf)
 
     # 4. point the web app at the program, HTTPS on, reload
-    wsgi = f"/var/www/{domain.replace('.', '_')}_wsgi.py"
-    pa.upload(wsgi, ("# DeepDistrict (written by DeepDistrict.bat menu 7)\nimport sys\n"
-                     f'sys.path.insert(0, "{site}/server")\nfrom wsgi import application  # noqa: E402,F401\n').encode())
-    pa.call("PATCH", f"webapps/{domain}/", data={"force_https": "true"})
+    write_wsgi(pa, domain, site)
+    if domain.endswith("pythonanywhere.com") or conf.get("ssl") == domain:
+        pa.call("PATCH", f"webapps/{domain}/", data={"force_https": "true"})
     code, msg = pa.call("POST", f"webapps/{domain}/reload/", timeout=300)
     if code not in (200, 201):
         say(f"! Reload answered {code}: {msg}", "กด Reload บนหน้า Web ของ PythonAnywhere เองอีกครั้ง")
+    if not https_and_dns(pa, conf, domain):
+        say(f"\n✓ The website is set up as {domain}; it opens as soon as the DNS step above is done.",
+            "ตั้งค่าเว็บเรียบร้อย จะเปิดได้เมื่อทำขั้น DNS ด้านบนเสร็จ")
+        return
 
     # 5. check the website itself
     url = f"https://{domain}"

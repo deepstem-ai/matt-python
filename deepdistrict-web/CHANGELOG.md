@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r36 — December 2026
+- **Own domain from the menu** (DeepDistrict.bat → 9, e.g. deepdistrict.si → www.deepdistrict.si): checks the PythonAnywhere
+  plan first (the free plan cannot use an own domain: it stops and changes nothing), saves a checked copy of the website's
+  data on this computer, replaces the free web app with www.<domain> (program and data folders stay where they are; if
+  PythonAnywhere refuses, the old web app is put back), points it at the program, prints the one DNS record to add at
+  the domain company, and turns on the free auto-renewing HTTPS certificate by itself as soon as DNS points there (menu 7
+  retries). Menu 7, 8 and the menu header then use the own domain.
+
 ## 6.5 r35 — December 2026
 - **Put DeepDistrict online from the menu** (DeepDistrict.bat → 7, PythonAnywhere): asks for the PythonAnywhere username
   and API token once (kept only on this computer, in the user folder's .deepdistrict), then creates the web app,
