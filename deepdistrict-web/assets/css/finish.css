@@ -289,3 +289,25 @@ html[lang="th"] .trk-big h3 { font-family: var(--f-display-th); letter-spacing: 
 :root[data-theme="dark"] .news-card__img--none { background-color: var(--surface-2); background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.2px, transparent 1.4px); }
 .eyebrow, .eyebrow *, .panel .eyebrow, .has-bg .eyebrow, .page-hero .eyebrow { color: var(--ink) !important; -webkit-text-fill-color: var(--ink); text-shadow: none; }
 .panel .eyebrow, .has-bg .eyebrow { border-color: #000; }
+
+/* ===== Readability pass (r43): text on its background at least 4.5:1 (3:1 for big numbers), light and dark ===== */
+body .btn.btn--line:not(.btn--primary):not(.btn--light),
+body .btn.btn--line:not(.btn--primary):not(.btn--light):is(:hover, :focus-visible) { color: var(--ink); }
+body .btn.btn--line:not(.btn--primary):not(.btn--light) .line-ico { color: var(--ink); }
+.lvl--any { background: var(--ink); color: #fff; }
+.lvl { color: color-mix(in srgb, var(--lv) 62%, #000); }
+:root[data-theme="dark"] .lvl { color: color-mix(in srgb, var(--lv) 45%, #fff); }
+.card__tag { color: #2438c4; }
+:root[data-theme="dark"] .card__tag { color: #b9c4ff; }
+.contact-card p { color: #fff; }
+.ri-block__num { color: #d81b72; -webkit-text-fill-color: #d81b72; }
+:root[data-theme="dark"] .ri-block__num { color: var(--pink); -webkit-text-fill-color: var(--pink); }
+:root[data-theme="dark"] .news-card__cat { color: #a9b6ff; }
+:root[data-theme="dark"] .dr-lang button[aria-pressed="true"] { background: #3b5bff; color: #fff; }
+.site-header.is-solid .nav-trk--stem .nav-menu__btn > span { color: var(--blue); }
+.site-header.is-solid .nav-trk--prep .nav-menu__btn > span { color: #c2185b; }
+:root[data-theme="dark"] .site-header.is-solid .nav-trk--stem .nav-menu__btn > span { color: var(--lime); }
+:root[data-theme="dark"] .site-header.is-solid .nav-trk--prep .nav-menu__btn > span { color: #ffb3d6; }
+.lvl.lvl--any { color: #fff; }
+.band__age { color: color-mix(in srgb, var(--lv) 62%, #000); }
+:root[data-theme="dark"] .band__age { color: color-mix(in srgb, var(--lv) 45%, #fff); }

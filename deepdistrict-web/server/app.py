@@ -1200,6 +1200,25 @@ def cron(environ, start):
 # A secret link per feed: everything, one teacher or one learner. Calendar apps fetch it on their own and keep
 # the lessons up to date; an admin can make a new link (the old one stops) at any time. Example records are left out.
 FEED_TZ = timedelta(hours=7)          # Asia/Bangkok, no daylight saving
+# One colour per course, shown as a coloured mark at the start of each lesson title (Google Calendar shows one colour per
+# calendar, so the mark is what tells courses apart there; COLOR is used by Apple/Outlook/Thunderbird). For a real colour
+# per course in Google, add one link per course and give each its colour in Google.
+FEED_MARKS = [("🔵", "royalblue"), ("🟢", "seagreen"), ("🟠", "darkorange"), ("🟣", "mediumpurple"), ("🔴", "crimson"),
+              ("🟡", "goldenrod"), ("🟤", "sienna"), ("⚫", "black"), ("🟦", "dodgerblue"), ("🟩", "limegreen"),
+              ("🟧", "coral"), ("🟪", "darkviolet"), ("🟥", "firebrick"), ("🟨", "gold"), ("🟫", "peru")]
+
+
+def course_marks(enrolments):
+    """Course code -> (mark, colour), in the order courses first started, so adding a new course never changes the
+    colours of the existing ones."""
+    first = {}
+    for e in enrolments:
+        code = e.get("courseCode") or ""
+        k = str(e.get("startDate") or e.get("start") or e.get("createdAt") or "9999")
+        if code and (code not in first or k < first[code]):
+            first[code] = k
+    order = sorted(first, key=lambda c: (first[c], c))
+    return {c: FEED_MARKS[i % len(FEED_MARKS)] for i, c in enumerate(order)}
 
 
 def _ics(s):
@@ -1227,10 +1246,15 @@ def calendar_feed(con, feed):
     org = get_kv(con, "org", DEFAULT_ORG)
     kind, _, who = (feed.get("scope") or "all").partition(":")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    title = {"all": "DeepDistrict · ตารางเรียนทั้งหมด", "teacher": "DeepDistrict · ตารางสอน ", "student": "DeepDistrict · ตารางเรียน "}.get(kind, "DeepDistrict")
+    title = {"all": "DeepDistrict · ตารางเรียนทั้งหมด", "teacher": "DeepDistrict · ตารางสอน ", "student": "DeepDistrict · ตารางเรียน ",
+             "course": "DeepDistrict · "}.get(kind, "DeepDistrict")
     if kind in ("teacher", "student"):
         u = users.get(who) or {}
         title += u.get("nick") or u.get("name") or ""
+    if kind == "course":
+        title += who + (" " + names[who] if names.get(who) else "")
+    marks_of = course_marks(load_col(con, "enrolments"))
+    changed_at = {r["id"]: r["updated_at"] for r in con.execute("SELECT id, updated_at FROM records WHERE col='sessions' AND archived=0")}
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DeepDistrict//Back office//TH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
              "X-WR-CALNAME:" + _ics(title), "X-WR-TIMEZONE:Asia/Bangkok", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
     fmt = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
@@ -1277,12 +1301,17 @@ def calendar_feed(con, feed):
         if (s.get("status") or "") in ("cancelled", "rescheduled"):
             continue                    # since r40: cancelled / moved-away lessons leave the calendar (the new lesson shows the move)
         tid = s.get("teacherId") or e.get("teacherId") or ""
-        if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who:
+        if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who or kind == "course" and e.get("courseCode") != who:
             continue
         stu = users.get(e.get("studentId")) or {}
         nick = stu.get("nick") or stu.get("name") or ""
         code = e.get("courseCode") or ""
-        summary = f"{code} · {nick}" if kind != "student" else f"{code} · {names.get(code) or 'DeepDistrict'}"
+        teacher = users.get(tid) or {}
+        tname = teacher.get("nick") or teacher.get("name") or ""
+        dot, colour = marks_of.get(code, ("⚪", "gray"))
+        summary = f"{dot} {code} · {nick}" if kind != "student" else f"{dot} {code} · {names.get(code) or 'DeepDistrict'}"
+        if tname:
+            summary += f" · ครู{tname}"
         mk = marks(s)
         if mk:
             summary = "".join(m[0] for m in mk) + " " + mk[0][1] + " · " + summary
@@ -1292,7 +1321,15 @@ def calendar_feed(con, feed):
         if tid and users.get(tid):
             desc.append("ครู " + (users[tid].get("nick") or users[tid].get("name") or ""))
         desc += [f"{m[0]} {m[1]}: {m[2]}" for m in mk]
-        ev = ["BEGIN:VEVENT", "UID:" + s["id"] + "@deepdistrict", "DTSTAMP:" + stamp]
+        # SEQUENCE / LAST-MODIFIED rise with every change, so calendar apps replace the same event (UID = the lesson's
+        # id) instead of keeping an old copy
+        try:
+            ch = datetime.fromisoformat(changed_at.get(s["id"]) or "").astimezone(timezone.utc)
+        except ValueError:
+            ch = None
+        ev = ["BEGIN:VEVENT", "UID:" + s["id"] + "@deepdistrict", "DTSTAMP:" + (fmt(ch) if ch else stamp)]
+        if ch:
+            ev += ["LAST-MODIFIED:" + fmt(ch), "SEQUENCE:" + str(max(0, int(ch.timestamp()) - 1_700_000_000))]
         try:
             day = datetime.strptime(s["date"], "%Y-%m-%d")
         except ValueError:
@@ -1306,6 +1343,7 @@ def calendar_feed(con, feed):
             summary += " (รอระบุเวลา)"
         ev += ["SUMMARY:" + _ics(summary), "DESCRIPTION:" + _ics(" · ".join(desc)),
                "LOCATION:" + _ics("ออนไลน์" if s.get("mode") == "online" else (s.get("location") or org.get("name") or "DeepDistrict")),
+               "COLOR:" + colour, "CATEGORIES:" + _ics(code),
                "STATUS:" + ("CANCELLED" if status in ("cancelled", "rescheduled") else "CONFIRMED"), "END:VEVENT"]
         lines += ev
     lines.append("END:VCALENDAR")
@@ -1513,7 +1551,7 @@ def api(environ, start, path):
                 set_kv(con, "calFeeds", feeds); audit(con, me, "Stopped a calendar link")
                 return respond(start, "200 OK", {"feeds": feeds})
             scope = str(body.get("scope") or "all")
-            if not re.fullmatch(r"all|(student|teacher):[A-Za-z0-9_-]{1,64}", scope):
+            if not re.fullmatch(r"all|(student|teacher):[A-Za-z0-9_-]{1,64}|course:[A-Za-z0-9_.-]{1,40}", scope):
                 return respond(start, "400 Bad Request", {"error": "bad scope"})
             f = next((x for x in feeds if x.get("scope") == scope), None)
             if f and body.get("new"):

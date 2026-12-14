@@ -79,28 +79,49 @@
   };
   A.markText = function (s) { return A.lessonMarks(s).map(function (m) { return m.icon + " " + m.label + ": " + m.text; }).join(" | "); };
 
-  /* ready-made reasons: tap one to fill the box (and still edit it), or type your own */
-  A.REASONS = function () {
+  /* ready-made reasons in groups: tap one to start the box with it, then type more after the dash (or type your own).
+     Stored as plain text ("ครูลาป่วย — ไข้หวัด"); the key is read from the part before the dash. */
+  A.REASON_GROUPS = function () {
     var L = A.L;
-    return [["sick", "🤒", L("Learner is sick", "ผู้เรียนไม่สบาย")], ["family", "👨‍👩‍👧", L("Family matter", "ติดธุระครอบครัว")],
-      ["school", "🏫", L("School exam or activity", "ติดสอบ / กิจกรรมโรงเรียน")], ["travel", "✈️", L("Travelling / out of town", "เดินทาง / ไปต่างจังหวัด")],
-      ["holiday", "🎌", L("Public holiday", "วันหยุดนักขัตฤกษ์")], ["teacher", "🧑‍🏫", L("Teacher unavailable", "ครูติดภารกิจ / ไม่สบาย")],
-      ["online", "📶", L("Internet / Zoom problem", "อินเทอร์เน็ต / Zoom มีปัญหา")], ["weather", "🌧️", L("Heavy rain / traffic", "ฝนตกหนัก / รถติด")],
-      ["parent", "🙋", L("Parent asked to change the time", "ผู้ปกครองขอเปลี่ยนเวลา")], ["plan", "🗓️", L("Timetable adjustment", "ปรับตารางเรียนให้เหมาะสม")]];
+    return [
+      [L("Teacher", "ครู"), [["teacher_sick", "🤒", L("Teacher is sick", "ครูลาป่วย")], ["teacher", "🧑‍🏫", L("Teacher on leave / other duty", "ครูลากิจ / ติดภารกิจ")],
+        ["teacher_swap", "🔁", L("Change of teacher", "เปลี่ยนครูผู้สอน")]]],
+      [L("Learner", "ผู้เรียน"), [["sick", "🤧", L("Learner is sick", "ผู้เรียนลาป่วย")], ["personal", "📝", L("Learner on personal leave", "ผู้เรียนลากิจ")],
+        ["school", "🏫", L("School exam or activity", "ติดสอบ / กิจกรรมโรงเรียน")], ["activity", "🏅", L("Outside activity / competition", "ติดกิจกรรมนอกโรงเรียน / แข่งขัน")],
+        ["travel", "✈️", L("Travelling / out of town", "เดินทาง / ไปต่างจังหวัด")], ["family", "👨‍👩‍👧", L("Family matter", "ติดธุระครอบครัว")],
+        ["noshow", "🚫", L("Did not come, no notice", "ไม่มาเรียนโดยไม่แจ้ง")]]],
+      [L("Parent", "ผู้ปกครอง"), [["parent_cancel", "🙅", L("Parent cancelled this lesson", "ผู้ปกครองแจ้งงดเรียน")], ["parent", "🙋", L("Parent asked to change the time", "ผู้ปกครองขอเปลี่ยนเวลา")]]],
+      [L("Technical", "เทคนิค"), [["online", "📶", L("Zoom / internet problem", "Zoom / อินเทอร์เน็ตมีปัญหา")], ["power", "🔌", L("Power cut / device broken", "ไฟฟ้าดับ / อุปกรณ์เสีย")]]],
+      [L("Centre", "ศูนย์"), [["holiday", "🎌", L("Public holiday", "วันหยุดนักขัตฤกษ์")], ["centre", "🏢", L("Centre closed / room not free", "ศูนย์ปิด / ห้องเรียนไม่ว่าง")],
+        ["weather", "🌧️", L("Heavy rain / flood / traffic", "ฝนตกหนัก / น้ำท่วม / รถติด")], ["plan", "🗓️", L("Timetable adjustment", "ปรับตารางเรียนให้เหมาะสม")],
+        ["makeup", "↺", L("Make-up / extra lesson", "เรียนชดเชย / เพิ่มชั่วโมง")]]]];
   };
-  A.reasonKey = function (text) { var r = A.REASONS().filter(function (x) { return x[2] === String(text || "").trim(); })[0]; return r ? r[0] : "other"; };
+  A.REASONS = function () { return A.REASON_GROUPS().reduce(function (all, g) { return all.concat(g[1]); }, []); };
+  A.reasonKey = function (text) {
+    var head = String(text || "").split(" — ")[0].trim();
+    var r = A.REASONS().filter(function (x) { return x[2] === head || x[2] === String(text || "").trim(); })[0];
+    return r ? r[0] : "other";
+  };
   A.reasonChips = function (form, name) {
     var inp = form.elements[name]; if (!inp) return;
-    inp.setAttribute("placeholder", A.L("Pick a reason below, or type your own", "เลือกเหตุผลด้านล่าง หรือพิมพ์เอง"));
+    inp.setAttribute("placeholder", A.L("Pick a reason below, then add details — or type your own", "เลือกเหตุผลด้านล่าง แล้วพิมพ์รายละเอียดเพิ่มได้ หรือพิมพ์เอง"));
     var row = document.createElement("div"); row.className = "rs-chips";
-    row.innerHTML = A.REASONS().map(function (r) { return '<button type="button" data-rs="' + A.esc(r[2]) + '">' + r[1] + " " + A.esc(r[2]) + "</button>"; }).join("") +
-      '<button type="button" data-rs="" class="rs-own">✏️ ' + A.esc(A.L("Other — type it", "อื่น ๆ — พิมพ์เอง")) + "</button>";
+    row.innerHTML = A.REASON_GROUPS().map(function (g) {
+      return '<div class="rs-group"><span class="rs-group__name">' + A.esc(g[0]) + "</span>" +
+        g[1].map(function (r) { return '<button type="button" data-rs="' + A.esc(r[2]) + '">' + r[1] + " " + A.esc(r[2]) + "</button>"; }).join("") + "</div>";
+    }).join("") + '<div class="rs-group"><button type="button" data-rs="" class="rs-own">✏️ ' + A.esc(A.L("Other — type it", "อื่น ๆ — พิมพ์เอง")) + "</button></div>";
     inp.parentNode.appendChild(row);
-    function mark() { A.$$("[data-rs]", row).forEach(function (b) { b.setAttribute("aria-pressed", String(!!b.getAttribute("data-rs") && b.getAttribute("data-rs") === inp.value.trim())); }); }
+    function head() { return inp.value.split(" — ")[0].trim(); }
+    function mark() { A.$$("[data-rs]", row).forEach(function (b) { b.setAttribute("aria-pressed", String(!!b.getAttribute("data-rs") && b.getAttribute("data-rs") === head())); }); }
     row.addEventListener("click", function (e) {
       var b = e.target.closest("[data-rs]"); if (!b) return;
-      inp.value = b.getAttribute("data-rs"); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus(); mark();
+      var pick = b.getAttribute("data-rs"), rest = inp.value.indexOf(" — ") >= 0 ? inp.value.slice(inp.value.indexOf(" — ") + 3) : "";
+      inp.value = pick ? pick + " — " + rest : rest;
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {}
+      mark();
     });
+    inp.addEventListener("blur", function () { inp.value = inp.value.replace(/\s*—\s*$/, "").trim(); });   // nothing typed after the dash
     inp.addEventListener("input", mark); mark();
   };
   /* colour class for a lesson with a change (calendar, tables) */

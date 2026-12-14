@@ -197,6 +197,7 @@
   function scopeName(sc) {
     var k = sc.split(":")[0], id = sc.split(":")[1];
     if (k === "all") return L("All lessons (every learner)", "ทุกคาบเรียน (นักเรียนทุกคน)");
+    if (k === "course") return L("Course: ", "คอร์ส: ") + A.courseName(id);
     var u = A.byId("users", id) || {};
     return (k === "teacher" ? L("Teacher: ", "ครู: ") : L("Learner: ", "นักเรียน: ")) + (u.nick ? u.nick + " · " : "") + (u.name || id);
   }
@@ -216,10 +217,14 @@
     function draw(feeds, focus) {
       var opts = [["all", L("All lessons", "ทุกคาบเรียน")]]
         .concat(A.people("staff").map(function (t) { return ["teacher:" + t.id, L("Teacher: ", "ครู: ") + t.name]; }))
-        .concat(A.people("student").filter(function (u) { return !u.example; }).map(function (u) { return ["student:" + u.id, L("Learner: ", "นักเรียน: ") + (u.nick ? u.nick + " · " : "") + u.name]; }));
+        .concat(A.people("student").filter(function (u) { return !u.example; }).map(function (u) { return ["student:" + u.id, L("Learner: ", "นักเรียน: ") + (u.nick ? u.nick + " · " : "") + u.name]; }))
+        .concat(Object.keys((A.db.enrolments || []).reduce(function (m, e) { if (e.courseCode && !e.example) m[e.courseCode] = 1; return m; }, {})).sort()
+          .map(function (c) { return ["course:" + c, L("Course: ", "คอร์ส: ") + A.courseName(c)]; }));
       dlg.innerHTML = '<div class="modal__box"><h2>🔗 ' + L("Calendar links that update by themselves", "ลิงก์ปฏิทินที่อัปเดตอัตโนมัติ") + "</h2>" +
         '<p class="muted">' + L("Add a link to Google Calendar once; new and changed lessons then appear by themselves, each lesson only once, and cancelled or moved-away lessons disappear (Google checks every few hours). Parents can add their child's link on their phone. Anyone with a link can see those lessons — share it only with the right person; make a new link to stop the old one.",
           "เพิ่มลิงก์ใน Google Calendar ครั้งเดียว แล้วคาบใหม่และคาบที่เปลี่ยนจะขึ้นเองอัตโนมัติ ไม่ซ้ำ คาบที่ยกเลิกหรือย้ายออกจะหายไปเอง (Google ตรวจทุก ๆ ไม่กี่ชั่วโมง) ส่งลิงก์ของนักเรียนให้ผู้ปกครองเพิ่มในมือถือได้ ผู้ที่มีลิงก์จะเห็นตารางนั้น จึงส่งให้เฉพาะคนที่เกี่ยวข้อง และสร้างลิงก์ใหม่เมื่อต้องการยกเลิกลิงก์เดิม") + "</p>" +
+        '<p class="note">' + L("Every lesson shows the teacher's name, and each course has its own coloured mark (🔵 🟢 🟠 🟣 …) at the start of the title. Google Calendar gives one colour per calendar: for a full colour per course, make one link per course (Course: …) and pick a colour for each in Google (⋮ next to the calendar → colour).",
+          "ทุกคาบแสดงชื่อครู และแต่ละคอร์สมีสัญลักษณ์สีของตัวเอง (🔵 🟢 🟠 🟣 …) ที่หน้าชื่อ Google Calendar ใช้สีเดียวต่อปฏิทิน ถ้าต้องการสีเต็มทั้งคาบแยกตามคอร์ส ให้สร้างลิงก์ทีละคอร์ส (คอร์ส: …) แล้วเลือกสีให้แต่ละปฏิทินใน Google (กด ⋮ ข้างชื่อปฏิทิน → เลือกสี)") + "</p>" +
         (local ? '<p class="note note--warn">' + L("This back office is running on this computer only, so Google cannot reach the link yet. It works once the site is online (e.g. PythonAnywhere) — open the back office there and make the links.", "ตอนนี้ระบบหลังบ้านเปิดอยู่บนเครื่องนี้เท่านั้น Google จึงยังเข้าถึงลิงก์ไม่ได้ ลิงก์จะใช้ได้เมื่อเว็บออนไลน์แล้ว (เช่น PythonAnywhere) — ให้เปิดระบบหลังบ้านบนเว็บแล้วสร้างลิงก์จากที่นั่น") + "</p>" : "") +
         '<div class="cal-make"><select data-cf-scope>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === focus ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>" +
         '<button type="button" class="btn btn--primary" data-cf="make">' + L("Make link", "สร้างลิงก์") + "</button></div>" +

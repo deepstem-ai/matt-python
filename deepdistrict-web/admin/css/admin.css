@@ -1,6 +1,7 @@
 /* ==========================================================================
    DeepDistrict back office — uses the site's design tokens (tokens.css)
    ========================================================================== */
+:root { --border: var(--line-strong); --muted: var(--text-faint); }   /* names some older rules use */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--f-sans); -webkit-font-smoothing: antialiased; }
@@ -830,7 +831,9 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 :root[data-theme="dark"] .badge--rescheduled { color: #c4b5fd; background: rgba(124, 58, 237, .22); }
 .lm { padding: 2px 8px 2px 3px; border-radius: 8px; background: color-mix(in srgb, currentColor 9%, transparent); }
 /* reason chips */
-.rs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rs-chips { display: grid; gap: 6px; margin-top: 8px; }
+.rs-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rs-group__name { min-width: 72px; font-size: .76rem; font-weight: 700; color: var(--text-dim, var(--muted)); }
 .rs-chips button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
 .rs-chips button:hover { border-color: var(--accent); }
 .rs-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -1124,3 +1127,42 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .rd-cloud__list .btn { white-space: normal; text-align: left; }
 .rd-cloud__on { margin: 0 0 10px; color: var(--ok, #15803d); font-weight: 600; } .rd-cloud__on small { color: var(--text-dim); font-weight: 400; }
 .rd-auto { margin: 10px 0 0; }
+
+/* ===== Readability pass (r43): every text/background pair at least 4.5:1 in light and dark ===== */
+.side nav a.is-locked { opacity: 1; color: var(--text-faint); }
+.side nav a.is-locked:hover { color: var(--text-dim); }
+.nav-group { opacity: 1; color: var(--text-faint); }
+.hours__grid span { color: var(--text-dim); }
+.kpi--warn span { color: var(--text-dim); }
+.badge--done, .badge--active { color: #03684b; }
+.badge--noshow { color: #8a5600; }
+.mk--cancelled { --mk: #b91c1c; } .mk--makeup, .mk--replace { --mk: #15803d; } .mk--changed { --mk: #a35400; } .mk--extra { --mk: #0369a1; }
+.ev--done span, .ev--scheduled span, .cal__day .ev span { color: var(--text-dim); }
+.cal__day.is-out .cal__n { color: var(--text-dim); }
+.legend .lg-s, .legend { color: var(--text-dim); }
+:root[data-theme="dark"] .is-today .cal__n,
+:root[data-theme="dark"] .quick__btn--main, :root[data-theme="dark"] .quick__btn--main b { color: #0b1324; }
+:root[data-theme="dark"] .quick__btn--main svg, :root[data-theme="dark"] .quick__btn--main small { color: rgba(11, 19, 36, .8); }
+:root[data-theme="dark"] .bell b { background: #dc2626; }
+/* light-only tints get a dark version */
+:root[data-theme="dark"] .hist-note { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .4); color: #a7f3d0; }
+:root[data-theme="dark"] .hist-note a { color: #6ee7b7; }
+:root[data-theme="dark"] .note--warn { background: rgba(251, 191, 36, .12); }
+:root[data-theme="dark"] :is(.enrol__quick, .pn-bank) { background: #14213d; }
+:root[data-theme="dark"] .mk--cancelled { --mk: #fca5a5; --mkbg: rgba(248, 113, 113, .16); }
+:root[data-theme="dark"] .mk--moved { --mk: #c4b5fd; --mkbg: rgba(167, 139, 250, .16); }
+:root[data-theme="dark"] :is(.mk--makeup, .mk--replace) { --mk: #86efac; --mkbg: rgba(74, 222, 128, .14); }
+:root[data-theme="dark"] .mk--changed { --mk: #fcd34d; --mkbg: rgba(251, 191, 36, .14); }
+:root[data-theme="dark"] .mk--extra { --mk: #7dd3fc; --mkbg: rgba(56, 189, 248, .14); }
+:root[data-theme="dark"] .lm--cancelled { color: #fca5a5; } :root[data-theme="dark"] .lm--changed { color: #fcd34d; }
+:root[data-theme="dark"] .badge--cancelled { color: #fca5a5; background: rgba(248, 113, 113, .16); }
+:root[data-theme="dark"] .badge--rescheduled { color: #c4b5fd; background: rgba(167, 139, 250, .16); }
+:root[data-theme="dark"] .badge--done, :root[data-theme="dark"] .badge--active { color: #6ee7b7; }
+:root[data-theme="dark"] .tt-newtag, :root[data-theme="dark"] .pl-tag--new { color: #86efac; background: rgba(74, 222, 128, .14); }
+:root[data-theme="dark"] .tt-moved, :root[data-theme="dark"] .pl-tag--moved { color: #93c5fd; background: rgba(96, 165, 250, .16); }
+:root[data-theme="dark"] .pl-tag--del { color: #fca5a5; background: rgba(248, 113, 113, .16); }
+:root[data-theme="dark"] .pl-tag { color: #cbd5e1; background: rgba(148, 163, 184, .18); }
+:root[data-theme="dark"] .pl-chip, :root[data-theme="dark"] .rn-diff { color: #fcd34d; background: rgba(251, 191, 36, .14); }
+:root[data-theme="dark"] .rd-health li > span { color: #86efac; background: rgba(74, 222, 128, .14); }
+:root[data-theme="dark"] .rd-health li.warn > span { color: #fdba74; background: rgba(251, 146, 60, .16); }
+:root[data-theme="dark"] .rd-health li.warn > div { color: #fdba74; }
