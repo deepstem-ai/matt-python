@@ -1166,3 +1166,30 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 :root[data-theme="dark"] .rd-health li > span { color: #86efac; background: rgba(74, 222, 128, .14); }
 :root[data-theme="dark"] .rd-health li.warn > span { color: #fdba74; background: rgba(251, 146, 60, .16); }
 :root[data-theme="dark"] .rd-health li.warn > div { color: #fdba74; }
+/* Google Calendar direct update (r44) */
+.gc-panel .modal__box { max-width: 680px; }
+.gc-steps { margin: 8px 0 12px 1.2em; padding: 0; display: grid; gap: 6px; font-size: .92rem; }
+.gc-form { display: grid; gap: 10px; margin: 10px 0; }
+.gc-form label { display: grid; gap: 4px; font-weight: 600; }
+.gc-form input[name=cal] { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
+.gc-ok { margin: 0 0 8px; } .gc-ok code { font-size: .82rem; overflow-wrap: anywhere; }
+.gc-auto { display: flex; gap: 8px; align-items: center; font-size: .9rem; }
+.gc-last { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); line-height: 1.6; }
+.gc-panel details { margin-top: 10px; } .gc-panel summary { cursor: pointer; font-weight: 600; }
+/* Menu: clear sections and "where am I" (r44) */
+.nav-group--main { margin-top: 4px; }
+.nav-group { display: flex; align-items: center; gap: 8px; color: var(--text-dim); }
+.nav-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.nav-sec { margin: 2px 0; padding: 2px 0; border-radius: 12px; }
+.nav-sec.is-here { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.nav-sec.is-here .nav-group { color: var(--accent); }
+.side nav a.is-on { position: relative; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-weight: 700; }
+.side nav a.is-on::before { content: ""; position: absolute; left: -4px; top: 7px; bottom: 7px; width: 4px; border-radius: 4px; background: var(--accent); }
+.side nav a.is-on svg { color: var(--accent); }
+.nav-more > summary { flex-wrap: wrap; color: var(--text); }
+.nav-more > summary small { flex-basis: 100%; padding-left: 18px; font-weight: 500; font-size: .74rem; color: var(--text-faint); line-height: 1.35; }
+.nav-more[open] > summary small { display: none; }
+.top__where { display: grid; gap: 0; min-width: 0; }
+.crumb { margin: 0; font-size: .78rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb:empty { display: none; }
+.crumb a { color: var(--accent); }

@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notify  # noqa: E402
 import popups  # noqa: E402
 import learning  # noqa: E402  (AI news blog + SAT / IELTS exams)
+import gcal  # noqa: E402  (direct Google Calendar update)
 import xlsx  # noqa: E402  (Excel files, standard library only)
 import access  # noqa: E402  (menu & permissions by role)
 import history  # noqa: E402  (every version and every removed row is kept)
@@ -1200,17 +1201,16 @@ def cron(environ, start):
 # A secret link per feed: everything, one teacher or one learner. Calendar apps fetch it on their own and keep
 # the lessons up to date; an admin can make a new link (the old one stops) at any time. Example records are left out.
 FEED_TZ = timedelta(hours=7)          # Asia/Bangkok, no daylight saving
-# One colour per course, shown as a coloured mark at the start of each lesson title (Google Calendar shows one colour per
-# calendar, so the mark is what tells courses apart there; COLOR is used by Apple/Outlook/Thunderbird). For a real colour
-# per course in Google, add one link per course and give each its colour in Google.
-FEED_MARKS = [("🔵", "royalblue"), ("🟢", "seagreen"), ("🟠", "darkorange"), ("🟣", "mediumpurple"), ("🔴", "crimson"),
-              ("🟡", "goldenrod"), ("🟤", "sienna"), ("⚫", "black"), ("🟦", "dodgerblue"), ("🟩", "limegreen"),
-              ("🟧", "coral"), ("🟪", "darkviolet"), ("🟥", "firebrick"), ("🟨", "gold"), ("🟫", "peru")]
+# One colour per course: a coloured mark at the start of each lesson title, the event colour in Google Calendar (direct
+# update, colorId 1-11) and COLOR for Apple/Outlook/Thunderbird. Courses get colours in the order they first started,
+# so a new course never changes the colour of an existing one. (mark, css colour, Google colorId)
+FEED_MARKS = [("🔵", "royalblue", "9"), ("🟢", "seagreen", "10"), ("🟠", "darkorange", "6"), ("🟣", "mediumpurple", "3"),
+              ("🔴", "crimson", "11"), ("🟡", "goldenrod", "5"), ("🟦", "darkturquoise", "7"), ("🟩", "darkseagreen", "2"),
+              ("🌸", "lightcoral", "4"), ("🟪", "plum", "1"), ("⚫", "dimgray", "8")]
 
 
 def course_marks(enrolments):
-    """Course code -> (mark, colour), in the order courses first started, so adding a new course never changes the
-    colours of the existing ones."""
+    """Course code -> (mark, css colour, Google colorId), in the order courses first started."""
     first = {}
     for e in enrolments:
         code = e.get("courseCode") or ""
@@ -1239,28 +1239,33 @@ def _fold(line):
     return "\r\n ".join(out)
 
 
-def calendar_feed(con, feed):
+TH_DAY = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]
+
+
+def lesson_events(con, kind="all", who=""):
+    """The lessons a calendar shows (shared by the .ics links and the direct Google Calendar update): one entry per
+    lesson that will take place or took place. Cancelled and moved-away lessons are left out (the new lesson carries the
+    change mark and reason). Read-only: nothing is written."""
     users = {u["id"]: u for u in load_col(con, "users")}
-    enrs = {e["id"]: e for e in load_col(con, "enrolments") if not e.get("example")}
+    all_e = load_col(con, "enrolments")
+    enrs = {e["id"]: e for e in all_e if not e.get("example")}
     names = {c.get("code"): (c.get("title") or {}).get("th") or (c.get("title") or {}).get("en") or "" for c in get_kv(con, "customCourses", []) or []}
     org = get_kv(con, "org", DEFAULT_ORG)
-    kind, _, who = (feed.get("scope") or "all").partition(":")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    title = {"all": "DeepDistrict · ตารางเรียนทั้งหมด", "teacher": "DeepDistrict · ตารางสอน ", "student": "DeepDistrict · ตารางเรียน ",
-             "course": "DeepDistrict · "}.get(kind, "DeepDistrict")
-    if kind in ("teacher", "student"):
-        u = users.get(who) or {}
-        title += u.get("nick") or u.get("name") or ""
-    if kind == "course":
-        title += who + (" " + names[who] if names.get(who) else "")
-    marks_of = course_marks(load_col(con, "enrolments"))
+    marks_of = course_marks(all_e)
     changed_at = {r["id"]: r["updated_at"] for r in con.execute("SELECT id, updated_at FROM records WHERE col='sessions' AND archived=0")}
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DeepDistrict//Back office//TH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-             "X-WR-CALNAME:" + _ics(title), "X-WR-TIMEZONE:Asia/Bangkok", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
-    fmt = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
     all_s = load_col(con, "sessions")
     by_id = {x.get("id"): x for x in all_s}
-    th_day = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]
+    gone = ("cancelled", "rescheduled")
+
+    # lesson number within its course: lessons that count, in date order ("ครั้งที่ 3/12")
+    nums, per = {}, {}
+    for x in all_s:
+        if x.get("enrolmentId") in enrs and not x.get("example") and x.get("date") and (x.get("status") or "") not in gone:
+            per.setdefault(x["enrolmentId"], []).append(x)
+    for lst in per.values():
+        lst.sort(key=lambda x: (x.get("date") or "", x.get("start") or "", x.get("id") or ""))
+        for i, x in enumerate(lst):
+            nums[x["id"]] = (i + 1, len(lst))
 
     def when(x):
         if not x or not x.get("date"):
@@ -1269,7 +1274,7 @@ def calendar_feed(con, feed):
             dd = datetime.strptime(x["date"], "%Y-%m-%d")
         except ValueError:
             return x["date"]
-        return f"{th_day[dd.weekday()]} {dd.day}/{dd.month}/{dd.year + 543 - 2500}" + (f" {x.get('start')}" if x.get("start") else "")
+        return f"{TH_DAY[dd.weekday()]} {dd.day}/{dd.month}/{dd.year + 543 - 2500}" + (f" {x.get('start')}" if x.get("start") else "")
 
     def why(x):
         return f" · เหตุผล: {x['reason']}" if x and x.get("reason") else ""
@@ -1277,11 +1282,6 @@ def calendar_feed(con, feed):
     def marks(x):
         """the same change marks as the back office: symbol, label and what it replaces / why"""
         out = []
-        if x.get("status") == "cancelled":
-            rb = by_id.get(x.get("replacedBy"))
-            out.append(("✕", "ยกเลิก", (f"เหตุผล: {x['reason']}" if x.get("reason") else "ไม่ระบุเหตุผล") + (f" · คาบใหม่ {when(rb)}" if rb else "")))
-        if x.get("status") == "rescheduled":
-            out.append(("↪", "ย้ายแล้ว", f"ย้ายไป {when(by_id.get(x.get('movedTo')))}" + why(x)))
         if x.get("movedFrom"):
             fr = by_id.get(x["movedFrom"])
             out.append(("↩", "คาบที่ย้ายมา", f"แทนคาบ {when(fr)}" + why(fr)))
@@ -1294,60 +1294,139 @@ def calendar_feed(con, feed):
             out.append(("+", "ชั่วโมงชดเชย", f"+{float(x['extraHours']):g} ชม."))
         return out
 
+    out = []
     for s in all_s:
         e = enrs.get(s.get("enrolmentId"))
-        if s.get("example") or not e or not s.get("date"):
+        if s.get("example") or not e or not s.get("date") or (s.get("status") or "") in gone:
             continue
-        if (s.get("status") or "") in ("cancelled", "rescheduled"):
-            continue                    # since r40: cancelled / moved-away lessons leave the calendar (the new lesson shows the move)
         tid = s.get("teacherId") or e.get("teacherId") or ""
         if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who or kind == "course" and e.get("courseCode") != who:
+            continue
+        try:
+            day = datetime.strptime(s["date"], "%Y-%m-%d")
+        except ValueError:
             continue
         stu = users.get(e.get("studentId")) or {}
         nick = stu.get("nick") or stu.get("name") or ""
         code = e.get("courseCode") or ""
         teacher = users.get(tid) or {}
         tname = teacher.get("nick") or teacher.get("name") or ""
-        dot, colour = marks_of.get(code, ("⚪", "gray"))
-        summary = f"{dot} {code} · {nick}" if kind != "student" else f"{dot} {code} · {names.get(code) or 'DeepDistrict'}"
+        dot, colour, gcol = marks_of.get(code, ("⚪", "gray", "8"))
+        n, total = nums.get(s["id"], (0, 0))
+        parts = [f"{dot} {code}", nick if kind != "student" else (names.get(code) or "DeepDistrict")]
+        if n:
+            parts.append(f"ครั้งที่ {n}/{total}")
         if tname:
-            summary += f" · ครู{tname}"
+            parts.append(f"ครู{tname}")
+        summary = " · ".join(p for p in parts if p)
         mk = marks(s)
         if mk:
             summary = "".join(m[0] for m in mk) + " " + mk[0][1] + " · " + summary
         status = s.get("status") or "scheduled"
-        desc = [names.get(code) or code, f"{float(s.get('hours') or 0):g} ชม.", {"done": "เรียนแล้ว", "scheduled": "นัดเรียน", "cancelled": "ยกเลิก",
-                "noshow": "ขาดเรียน", "rescheduled": "เลื่อนแล้ว"}.get(status, status)]
-        if tid and users.get(tid):
-            desc.append("ครู " + (users[tid].get("nick") or users[tid].get("name") or ""))
+        desc = [names.get(code) or code, f"{float(s.get('hours') or 0):g} ชม.",
+                {"done": "เรียนแล้ว", "scheduled": "นัดเรียน", "noshow": "ขาดเรียน"}.get(status, status)]
+        if n:
+            desc.append(f"ครั้งที่ {n} จาก {total}")
+        if nick and kind == "student":
+            desc.append("นักเรียน " + nick)
+        if tname:
+            desc.append("ครู " + tname)
+        else:
+            desc.append("ครู: ยังไม่ได้ระบุ")
         desc += [f"{m[0]} {m[1]}: {m[2]}" for m in mk]
-        # SEQUENCE / LAST-MODIFIED rise with every change, so calendar apps replace the same event (UID = the lesson's
-        # id) instead of keeping an old copy
         try:
             ch = datetime.fromisoformat(changed_at.get(s["id"]) or "").astimezone(timezone.utc)
         except ValueError:
             ch = None
-        ev = ["BEGIN:VEVENT", "UID:" + s["id"] + "@deepdistrict", "DTSTAMP:" + (fmt(ch) if ch else stamp)]
+        start = end = None
+        if s.get("start"):
+            try:
+                h, m = (s["start"].split(":") + ["0"])[:2]
+                start = day.replace(hour=int(h), minute=int(m))
+                end = start + timedelta(hours=float(s.get("hours") or 1))
+            except ValueError:
+                start = None
+        if not start:
+            summary += " (รอระบุเวลา)"
+        out.append({"id": s["id"], "summary": summary, "description": " · ".join(desc), "date": day, "start": start, "end": end,
+                    "location": "ออนไลน์" if s.get("mode") == "online" else (s.get("location") or org.get("name") or "DeepDistrict"),
+                    "colour": colour, "gcolor": gcol, "code": code, "changed": ch})
+    return out
+
+
+def calendar_feed(con, feed):
+    users = {u["id"]: u for u in load_col(con, "users")}
+    names = {c.get("code"): (c.get("title") or {}).get("th") or (c.get("title") or {}).get("en") or "" for c in get_kv(con, "customCourses", []) or []}
+    kind, _, who = (feed.get("scope") or "all").partition(":")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    title = {"all": "DeepDistrict · ตารางเรียนทั้งหมด", "teacher": "DeepDistrict · ตารางสอน ", "student": "DeepDistrict · ตารางเรียน ",
+             "course": "DeepDistrict · "}.get(kind, "DeepDistrict")
+    if kind in ("teacher", "student"):
+        u = users.get(who) or {}
+        title += u.get("nick") or u.get("name") or ""
+    if kind == "course":
+        title += who + (" " + names[who] if names.get(who) else "")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DeepDistrict//Back office//TH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+             "X-WR-CALNAME:" + _ics(title), "X-WR-TIMEZONE:Asia/Bangkok", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
+    fmt = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
+    for x in lesson_events(con, kind, who):
+        ch = x["changed"]
+        # UID = the lesson's id; SEQUENCE / LAST-MODIFIED rise with every change, so calendar apps replace the same event
+        ev = ["BEGIN:VEVENT", "UID:" + x["id"] + "@deepdistrict", "DTSTAMP:" + (fmt(ch) if ch else stamp)]
         if ch:
             ev += ["LAST-MODIFIED:" + fmt(ch), "SEQUENCE:" + str(max(0, int(ch.timestamp()) - 1_700_000_000))]
-        try:
-            day = datetime.strptime(s["date"], "%Y-%m-%d")
-        except ValueError:
-            continue
-        if s.get("start"):
-            h, m = (s["start"].split(":") + ["0"])[:2]
-            a = day.replace(hour=int(h), minute=int(m)) - FEED_TZ
-            ev += ["DTSTART:" + fmt(a), "DTEND:" + fmt(a + timedelta(hours=float(s.get("hours") or 1)))]
+        if x["start"]:
+            ev += ["DTSTART:" + fmt(x["start"] - FEED_TZ), "DTEND:" + fmt(x["end"] - FEED_TZ)]
         else:
-            ev += ["DTSTART;VALUE=DATE:" + day.strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + (day + timedelta(days=1)).strftime("%Y%m%d")]
-            summary += " (รอระบุเวลา)"
-        ev += ["SUMMARY:" + _ics(summary), "DESCRIPTION:" + _ics(" · ".join(desc)),
-               "LOCATION:" + _ics("ออนไลน์" if s.get("mode") == "online" else (s.get("location") or org.get("name") or "DeepDistrict")),
-               "COLOR:" + colour, "CATEGORIES:" + _ics(code),
-               "STATUS:" + ("CANCELLED" if status in ("cancelled", "rescheduled") else "CONFIRMED"), "END:VEVENT"]
+            ev += ["DTSTART;VALUE=DATE:" + x["date"].strftime("%Y%m%d"), "DTEND;VALUE=DATE:" + (x["date"] + timedelta(days=1)).strftime("%Y%m%d")]
+        ev += ["SUMMARY:" + _ics(x["summary"]), "DESCRIPTION:" + _ics(x["description"]), "LOCATION:" + _ics(x["location"]),
+               "COLOR:" + x["colour"], "CATEGORIES:" + _ics(x["code"]), "STATUS:CONFIRMED", "END:VEVENT"]
         lines += ev
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(l) for l in lines) + "\r\n"
+
+
+# ---------------------------------------------------------------- direct Google Calendar update
+_gcal_timer = [None]
+
+
+def gcal_run(by="system"):
+    """Make the connected Google Calendar match the lessons now (in the background). -> False if a run is going."""
+    def job():
+        res, err = None, None
+        try:
+            with _lock, db() as con:
+                cfg = get_kv(con, "gcal", {}) or {}
+                lessons = lesson_events(con, "all", "")
+            key = gcal.load_key(DATA_DIR)
+            if not key or not cfg.get("calendarId"):
+                raise gcal.GoogleError(0, "not connected")
+            res = gcal.sync(key, cfg["calendarId"], lessons, progress=lambda d, t: gcal.STATE.update(done=d, total=t))
+        except gcal.GoogleError as e:
+            err = str(e)
+        except Exception as e:  # noqa: BLE001  (shown to the admin, never crashes the site)
+            err = type(e).__name__ + ": " + str(e)[:300]
+        with _lock, db() as con:
+            cfg = get_kv(con, "gcal", {}) or {}
+            cfg["last"] = {"at": now_iso(), "by": by, "result": res, "error": err}
+            set_kv(con, "gcal", cfg)
+            if err or (res and (res["added"] or res["updated"] or res["removed"])):
+                audit(con, {"id": "system", "name": by}, "Google Calendar update: " + (err or
+                      f"+{res['added']} added, {res['updated']} updated, {res['removed']} removed"))
+    return gcal.start(job)
+
+
+def gcal_soon(cfg):
+    """After lessons change: update Google Calendar about a minute later (changes made together go in one run).
+    Called inside a request (which already holds _lock), so it gets the settings from the caller."""
+    if not (cfg.get("auto") and cfg.get("calendarId") and gcal.key_path(DATA_DIR).exists()):
+        return
+    if _gcal_timer[0]:
+        _gcal_timer[0].cancel()
+    t = threading.Timer(60, lambda: gcal_run("auto"))
+    t.daemon = True
+    _gcal_timer[0] = t
+    t.start()
 
 
 def feed_request(environ, start, token):
@@ -1496,6 +1575,8 @@ def api(environ, start, path):
                 con.rollback()
                 return respond(start, "403 Forbidden", {"error": str(e)})
             kick()
+            if n and any(body.get("upserts", {}).get(c) or body.get("deletes", {}).get(c) for c in ("sessions", "enrolments", "users", "customCourses")):
+                gcal_soon(get_kv(con, "gcal", {}) or {})
             return respond(start, "200 OK", {"ok": True, "changed": n})
 
         if path == "password" and method == "POST":
@@ -1539,6 +1620,50 @@ def api(environ, start, path):
 
         if me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})
+
+        if path == "gcal" and method == "GET":
+            cfg = get_kv(con, "gcal", {}) or {}
+            key = gcal.load_key(DATA_DIR)
+            return respond(start, "200 OK", {"connected": bool(key and cfg.get("calendarId")), "email": key and key.get("client_email"),
+                                             "calendarId": cfg.get("calendarId", ""), "calendarName": cfg.get("calendarName", ""),
+                                             "auto": bool(cfg.get("auto")), "last": cfg.get("last"), "running": gcal.STATE["running"],
+                                             "done": gcal.STATE["done"], "total": gcal.STATE["total"]}, extra=[("Cache-Control", "no-store")])
+        if path == "gcal" and method == "POST":
+            cfg = get_kv(con, "gcal", {}) or {}
+            if body.get("disconnect"):
+                gcal.remove_key(DATA_DIR); set_kv(con, "gcal", {}); audit(con, me, "Google Calendar disconnected")
+                return respond(start, "200 OK", {"ok": True})
+            if "auto" in body and len(body) == 1:
+                cfg["auto"] = bool(body["auto"]); set_kv(con, "gcal", cfg)
+                return respond(start, "200 OK", {"ok": True})
+            if body.get("run"):
+                if not (cfg.get("calendarId") and gcal.load_key(DATA_DIR)):
+                    return respond(start, "400 Bad Request", {"error": "connect a calendar first"})
+                return respond(start, "200 OK", {"ok": True, "started": gcal_run(me.get("name") or "admin")})
+            # connect: {key: "<service account .json text>" (optional when one is saved), calendarId}
+            cal = str(body.get("calendarId") or "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9._@+-]{3,200}", cal):
+                return respond(start, "400 Bad Request", {"error": "calendar id looks wrong (Google Calendar → Settings → Integrate calendar → Calendar ID)"})
+            key = None
+            if body.get("key"):
+                key, problem = gcal.check_key(str(body["key"])[:20000])
+                if problem:
+                    return respond(start, "400 Bad Request", {"error": problem})
+            key = key or gcal.load_key(DATA_DIR)
+            if not key:
+                return respond(start, "400 Bad Request", {"error": "add the key file (.json)"})
+            try:
+                name = gcal.check_calendar(key, cal)
+            except gcal.GoogleError as e:
+                hint = {404: "calendar not found — check the Calendar ID, and share the calendar with " + key["client_email"] + " (Make changes to events)",
+                        403: "no permission — share the calendar with " + key["client_email"] + " and choose 'Make changes to events'",
+                        400: "Google refused the key — make a new key file for the service account",
+                        401: "Google refused the key — make a new key file for the service account"}.get(e.status, str(e))
+                return respond(start, "400 Bad Request", {"error": hint})
+            gcal.save_key(DATA_DIR, key)
+            cfg.update(calendarId=cal, calendarName=name, connectedAt=now_iso(), auto=cfg.get("auto", True))
+            set_kv(con, "gcal", cfg); audit(con, me, "Google Calendar connected: " + cal)
+            return respond(start, "200 OK", {"ok": True, "calendarName": name, "email": key["client_email"]})
 
         if path == "calfeeds" and method == "GET":
             return respond(start, "200 OK", {"feeds": get_kv(con, "calFeeds", []) or []}, extra=[("Cache-Control", "no-store")])

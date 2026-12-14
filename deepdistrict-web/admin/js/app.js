@@ -1011,7 +1011,7 @@
   function navLinks(ids) { return ids.map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; }).filter(Boolean).map(navLink).join(""); }
   function navGroupHtml(g, skip) {
     var links = NAV.filter(function (n) { return A.navGroup(n[0]) === g[0] && skip.indexOf(n[0]) === -1 && !(n[0] === "home" && A.isStaff()); }).map(navLink).join("");
-    return links ? '<p class="nav-group">' + L(g[1], g[2]) + "</p>" + links : "";
+    return links ? '<div class="nav-sec" data-sec="' + g[0] + '"><p class="nav-group">' + L(g[1], g[2]) + "</p>" + links + "</div>" : "";
   }
 
   /* home: find a student as you type */
@@ -1034,15 +1034,15 @@
   function shell() {
     root.innerHTML =
       '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
-      navLinks(MAIN[A.me.role] || [], true) +
+      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks(MAIN[A.me.role] || [], true) +
       (function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
         if (!rest) return "";
         var open = (function () { try { return localStorage.getItem("dd-nav-more") === "1"; } catch (e) { return false; } })();
-        return '<details class="nav-more"' + (open ? " open" : "") + '><summary>' + L("More menus", "เมนูเพิ่มเติม") + "</summary>" + rest + "</details>";
+        return '<details class="nav-more"' + (open ? " open" : "") + '><summary>' + L("More menus", "เมนูเพิ่มเติม") + '<small>' + esc(NAV_GROUPS.filter(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).map(function (g) { return L(g[1], g[2]); }).join(" · ")) + "</small></summary>" + rest + "</details>";
       })() +
       '</nav><div class="side__foot"><button class="btn btn--sm" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + '</button><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></aside>" +
-      '<div class="main"><header class="top"><button class="ibtn menu" type="button" data-act="menu" aria-label="Menu">☰</button><h1 id="page-title"></h1><div class="top__act" id="page-actions"></div>' +
+      '<div class="main"><header class="top"><button class="ibtn menu" type="button" data-act="menu" aria-label="Menu">☰</button><div class="top__where"><p class="crumb" id="page-crumb"></p><h1 id="page-title"></h1></div><div class="top__act" id="page-actions"></div>' +
       '<div class="top__tools"><div class="seg"><button type="button" data-lang="th"' + (A.lang === "th" ? ' aria-pressed="true"' : "") + '>TH</button><button type="button" data-lang="en"' + (A.lang === "en" ? ' aria-pressed="true"' : "") + ">EN</button></div>" +
       '<button class="ibtn" type="button" data-act="theme" aria-label="Light / dark" title="Light / dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>' +
       '<a class="ibtn bell" href="#/inbox" aria-label="' + L("Notifications", "การแจ้งเตือน") + '">' + ico("bell") + '<b data-bell' + (A.db.inboxUnread ? "" : " hidden") + ">" + (A.db.inboxUnread || "") + "</b></a>" +
@@ -1071,10 +1071,22 @@
     var page = P[name] || (A.isStaff() ? P.dashboard : P.home);
     var out = page(q, path[1]);
     $("#page-title").textContent = out.title;
+    (function () {   // where am I: section › page (sub-pages show their parent page too)
+      var parent = { enrolment: "enrolments", student: "people", person: "people" }[name] || name;
+      var main = (MAIN[A.me.role] || []).indexOf(parent) !== -1;
+      var g = NAV_GROUPS.filter(function (x) { return x[0] === A.navGroup(parent); })[0];
+      var sec = main ? L("Everyday", "งานประจำวัน") : g ? L("More menus", "เมนูเพิ่มเติม") + " › " + L(g[1], g[2]) : "";
+      var crumb = $("#page-crumb");
+      if (crumb) crumb.innerHTML = sec ? esc(sec) + (parent !== name && P[parent] ? ' › <a href="#/' + parent + '">' + esc(A.navLabel(parent)) + "</a>" : "") : "";
+    })();
     $("#page-actions").innerHTML = out.actions || "";
     $("#view").innerHTML = out.html;
     document.title = out.title + " · DeepDistrict " + L("Back office", "ระบบหลังบ้าน");
     $$("[data-nav]").forEach(function (a) { a.classList.toggle("is-on", a.getAttribute("data-nav") === name || (name === "enrolment" && a.getAttribute("data-nav") === "enrolments")); });
+    var parentNav = { enrolment: "enrolments", student: "people", person: "people" }[name];
+    if (parentNav) $$('[data-nav="' + parentNav + '"]').forEach(function (a) { a.classList.add("is-on"); });
+    $$("[data-nav]").forEach(function (a) { if (a.classList.contains("is-on")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $$(".nav-sec").forEach(function (sec) { sec.classList.toggle("is-here", !!sec.querySelector("a.is-on")); });
     var onMore = $(".nav-more a.is-on"); if (onMore) onMore.closest("details").open = true;   // the page you are on is never hidden
     document.body.classList.remove("nav-open");
     if (out.after) out.after();

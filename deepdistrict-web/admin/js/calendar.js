@@ -135,7 +135,8 @@
     A._calSessions = all;
     return {
       title: L("Calendar", "ปฏิทิน"),
-      actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="cal-links">🔗 ' + L("Google Calendar (auto-update)", "Google Calendar (อัปเดตอัตโนมัติ)") + "</button>" : "") +
+      actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="gcal">🔄 ' + L("Update Google Calendar", "อัปเดต Google Calendar") + "</button>" +
+        '<button class="btn" data-act="cal-links">🔗 ' + L("Calendar links", "ลิงก์ปฏิทิน") + "</button>" : "") +
         '<button class="btn" data-act="ics">' + L("Export .ics", "ส่งออก .ics") + "</button>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
       html: bar + html
     };
@@ -146,6 +147,7 @@
   A.onAct = function (act, b, ev) {
     if (act === "ics") return exportICS();
     if (act === "cal-links") return A.calLinks(b.getAttribute("data-scope") || "");
+    if (act === "gcal") return A.gcalPanel();
     if (prevAct) prevAct(act, b, ev);
   };
   document.addEventListener("click", function (ev) {
@@ -253,5 +255,87 @@
       dlg.showModal();
       if (scope && !(r.feeds || []).some(function (f) { return f.scope === scope; })) post({ scope: scope }, scope);
     }).catch(function (e) { A.toast(e.message, "err"); dlg.remove(); });
+  };
+})();
+
+/* ==========================================================================
+   Update Google Calendar now (direct): writes every lesson into one Google calendar shared with the centre's
+   Google "service account". Each lesson = one event with a fixed id, so nothing is ever added twice; cancelled /
+   moved-away lessons are removed; titles carry the course colour, lesson number and teacher. Admin only.
+   ========================================================================== */
+(function () {
+  "use strict";
+  var A = window.DDA, L = A.L, esc = A.esc;
+  function when(iso) { try { return new Date(iso).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso || ""; } }
+  function result(last) {
+    if (!last) return '<p class="muted">' + L("Not updated yet.", "ยังไม่เคยอัปเดต") + "</p>";
+    if (last.error) return '<p class="note note--warn">⚠ ' + esc(when(last.at)) + " — " + esc(last.error) + "</p>";
+    var r = last.result || {};
+    return '<p class="gc-last">✅ ' + esc(when(last.at)) + (last.by === "auto" ? L(" (automatic)", " (อัตโนมัติ)") : "") + "<br>" +
+      L("Lessons: ", "คาบเรียน: ") + "<b>" + (r.lessons || 0) + "</b> · " + L("added ", "เพิ่ม ") + "<b>" + (r.added || 0) + "</b> · " +
+      L("updated ", "แก้ไข ") + "<b>" + (r.updated || 0) + "</b> · " + L("unchanged ", "เหมือนเดิม ") + "<b>" + (r.same || 0) + "</b> · " +
+      L("removed ", "ลบออก ") + "<b>" + (r.removed || 0) + "</b>" +
+      ((r.errors || []).length ? '<br><span class="err-text">' + L("Problems: ", "มีปัญหา: ") + esc(r.errors.slice(0, 3).join(" | ")) + "</span>" : "") + "</p>";
+  }
+  A.gcalPanel = function () {
+    var dlg = document.createElement("dialog"); dlg.className = "modal gc-panel"; document.body.appendChild(dlg);
+    var poll = null;
+    function close() { clearInterval(poll); dlg.close(); dlg.remove(); }
+    function draw(g) {
+      var steps = '<ol class="gc-steps">' +
+        "<li>" + L("Google Cloud console (console.cloud.google.com) → new project → APIs & Services → enable <b>Google Calendar API</b>.", "เปิด Google Cloud console (console.cloud.google.com) → สร้างโปรเจกต์ → APIs & Services → เปิดใช้ <b>Google Calendar API</b>") + "</li>" +
+        "<li>" + L("IAM & Admin → Service accounts → Create (any name) → Keys → Add key → JSON. A .json file downloads.", "IAM & Admin → Service accounts → Create (ตั้งชื่ออะไรก็ได้) → Keys → Add key → JSON จะได้ไฟล์ .json") + "</li>" +
+        "<li>" + L("Google Calendar → create a calendar, e.g. “DeepDistrict lessons” → Settings and sharing → Share with specific people → add the service account's email → <b>Make changes to events</b>.", "Google Calendar → สร้างปฏิทินใหม่ เช่น “DeepDistrict ตารางเรียน” → Settings and sharing → Share with specific people → ใส่อีเมลของ service account → เลือก <b>Make changes to events</b>") + "</li>" +
+        "<li>" + L("Same page → Integrate calendar → copy the <b>Calendar ID</b> and paste it below with the .json file.", "หน้าเดียวกัน → Integrate calendar → คัดลอก <b>Calendar ID</b> มาวางด้านล่าง พร้อมเลือกไฟล์ .json") + "</li></ol>";
+      var form = '<form class="gc-form" data-gc-form><label>' + L("Key file (.json)", "ไฟล์กุญแจ (.json)") + (g.email ? ' <small class="muted">' + L("saved — choose a file only to replace it", "บันทึกไว้แล้ว — เลือกไฟล์เฉพาะเมื่อต้องการเปลี่ยน") + "</small>" : "") +
+        '<input type="file" accept=".json,application/json" data-gc-key></label>' +
+        "<label>" + L("Calendar ID", "Calendar ID") + '<input name="cal" value="' + esc(g.calendarId || "") + '" placeholder="xxxx@group.calendar.google.com" required></label>' +
+        '<button class="btn btn--primary" type="submit">' + (g.connected ? L("Save & check", "บันทึกและตรวจสอบ") : L("Connect & check", "เชื่อมต่อและตรวจสอบ")) + "</button></form>";
+      dlg.innerHTML = '<div class="modal__box"><header><h2>🔄 ' + L("Update Google Calendar", "อัปเดต Google Calendar") + '</h2><button type="button" class="ibtn" data-gc="close" aria-label="Close">✕</button></header>' +
+        (g.connected ?
+          '<p class="gc-ok">✅ ' + L("Connected to ", "เชื่อมต่อกับปฏิทิน ") + "<b>" + esc(g.calendarName || g.calendarId) + "</b> · " + L("robot account ", "บัญชีระบบ ") + "<code>" + esc(g.email || "") + "</code></p>" +
+          '<p class="muted">' + L("Checks every current lesson and makes the Google calendar match: missing lessons are added, changed ones are updated in place (time, teacher, lesson number, colour, reason), cancelled or moved-away ones are removed. Each lesson has one fixed event, so nothing is ever duplicated. Events you added yourself in that calendar are not touched.",
+            "ตรวจทุกคาบเรียนปัจจุบันแล้วทำให้ Google Calendar ตรงกัน: คาบที่ยังไม่มีจะถูกเพิ่ม คาบที่เปลี่ยนจะแก้ที่นัดเดิม (เวลา ครู ครั้งที่ สี เหตุผล) คาบที่ยกเลิกหรือย้ายออกจะถูกลบ แต่ละคาบมีนัดเดียวตายตัว จึงไม่มีทางซ้ำ และนัดที่คุณสร้างเองในปฏิทินนั้นจะไม่ถูกแตะ") + "</p>" +
+          '<div class="btnrow"><button type="button" class="btn btn--primary" data-gc="run"' + (g.running ? " disabled" : "") + ">" + (g.running ? "⏳ " + L("Updating… ", "กำลังอัปเดต… ") + (g.total ? g.done + "/" + g.total : "") : "🔄 " + L("Update now", "อัปเดตตอนนี้")) + "</button>" +
+          '<label class="gc-auto"><input type="checkbox" data-gc="auto"' + (g.auto ? " checked" : "") + "> " + L("Also update automatically about a minute after any lesson change", "อัปเดตอัตโนมัติประมาณ 1 นาทีหลังมีการเปลี่ยนคาบเรียน") + "</label></div>" +
+          result(g.last) +
+          '<p class="note">' + L("Titles look like: 🔵 SKB110 · Nick · lesson 3/12 · teacher name. Each course has its own Google colour (11 colours). If you also added the old “calendar link” of all lessons to the same Google account, remove that one, or every lesson shows twice (once from each).",
+            "ชื่อนัดจะเป็นแบบ: 🔵 SKB110 · ชื่อเล่น · ครั้งที่ 3/12 · ครูชื่อครู แต่ละคอร์สมีสีของ Google เป็นของตัวเอง (11 สี) ถ้าเคยเพิ่ม “ลิงก์ปฏิทิน” แบบทุกคาบไว้ในบัญชี Google เดียวกัน ให้ลบลิงก์นั้นออก ไม่อย่างนั้นจะเห็นคาบซ้ำจากสองปฏิทิน") + "</p>" +
+          "<details><summary>" + L("Change the key or calendar", "เปลี่ยนไฟล์กุญแจหรือปฏิทิน") + "</summary>" + form + steps + "</details>" +
+          '<div class="btnrow modal__foot"><button type="button" class="btn btn--danger btn--sm" data-gc="disconnect">' + L("Disconnect", "ยกเลิกการเชื่อมต่อ") + '</button><span class="spacer"></span><button type="button" class="btn" data-gc="close">' + L("Close", "ปิด") + "</button></div>"
+        :
+          '<p class="muted">' + L("Connect once, then one button writes every lesson into Google Calendar right away — with the course colour, lesson number and teacher — and keeps it right without duplicates.",
+            "เชื่อมต่อครั้งเดียว แล้วกดปุ่มเดียวระบบจะเขียนทุกคาบเรียนลง Google Calendar ทันที พร้อมสีคอร์ส ครั้งที่ และชื่อครู และอัปเดตให้ถูกต้องโดยไม่ซ้ำ") + "</p>" + steps + form +
+          '<div class="btnrow modal__foot"><span class="spacer"></span><button type="button" class="btn" data-gc="close">' + L("Close", "ปิด") + "</button></div>") + "</div>";
+      if (!dlg.open) dlg.showModal();
+      clearInterval(poll);
+      if (g.running) poll = setInterval(refresh, 1500);
+    }
+    function refresh() { return A.api("GET", "gcal").then(draw).catch(function (e) { A.toast(e.message, "err"); }); }
+    dlg.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-gc]"); if (!b) return;
+      var k = b.getAttribute("data-gc");
+      if (k === "close") return close();
+      if (k === "run") { b.disabled = true; return A.api("POST", "gcal", { run: true }).then(function () { setTimeout(refresh, 400); }).catch(function (e) { A.toast(e.message, "err"); b.disabled = false; }); }
+      if (k === "disconnect") { if (!confirm(L("Disconnect Google Calendar? Events already in Google stay there.", "ยกเลิกการเชื่อมต่อ? นัดที่อยู่ใน Google แล้วจะยังอยู่"))) return; return A.api("POST", "gcal", { disconnect: true }).then(refresh); }
+    });
+    dlg.addEventListener("change", function (ev) {
+      if (ev.target.matches('[data-gc="auto"]')) A.api("POST", "gcal", { auto: ev.target.checked }).then(function () { A.toast(L("Saved", "บันทึกแล้ว")); });
+    });
+    dlg.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var f = ev.target, file = f.querySelector("[data-gc-key]").files[0], btn = f.querySelector("[type=submit]");
+      var send = function (key) {
+        btn.disabled = true;
+        A.api("POST", "gcal", { key: key || "", calendarId: f.elements.cal.value.trim() }).then(function (r) {
+          A.toast(L("Connected: ", "เชื่อมต่อแล้ว: ") + r.calendarName); return refresh();
+        }).catch(function (e) { A.toast(e.message, "err"); btn.disabled = false; });
+      };
+      if (!file) return send("");
+      if (file.size > 20000) return A.toast(L("That file is too big to be a key file.", "ไฟล์ใหญ่เกินกว่าจะเป็นไฟล์กุญแจ"), "err");
+      var rd = new FileReader(); rd.onload = function () { send(String(rd.result)); }; rd.readAsText(file);
+    });
+    dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
+    refresh();
   };
 })();
