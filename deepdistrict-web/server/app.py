@@ -55,7 +55,9 @@ BACKUP_DIR = DATA_DIR / "backups"
 SAFE_DIR = Path(os.environ.get("DD_SAFE_DIR", Path.home() / "DeepDistrict Backups"))   # outside the program folder
 OLD_SAFE_DIR = Path.home() / "deepdistrict-safe-copies"                                     # used before 6.5 r32 (still listed)
 _last_copy = {"at": 0.0, "src": 0.0, "where": ""}
-SESSION_HOURS = 12
+SESSION_HOURS = 12        # learners and parents
+STAFF_IDLE_HOURS = 3      # admins and teachers: signed out after 3 hours without using the back office (6.5 r45)
+RUN_SINCE = 0.0           # when this version first started: staff sign in again after every website update
 BOOT = 0.0   # set by main() (start.bat on this computer): staff then sign in again after every start; on a host it stays 0
 PBKDF2_ROUNDS = 600_000          # OWASP 2023 level for PBKDF2-HMAC-SHA256; older hashes are upgraded at sign-in
 COLLECTIONS = ("users", "enrolments", "sessions", "payments", "requests")
@@ -110,6 +112,14 @@ def init_db():
         history.prepare(con)
         if "rounds" not in [c[1] for c in con.execute("PRAGMA table_info(credentials)")]:
             con.execute("ALTER TABLE credentials ADD COLUMN rounds INTEGER")     # NULL = the old 200,000
+        if "created" not in [c[1] for c in con.execute("PRAGMA table_info(auth_sessions)")]:
+            con.execute("ALTER TABLE auth_sessions ADD COLUMN created REAL")     # sign-in time (NULL = before r45: sign in again)
+        global RUN_SINCE
+        run = get_kv(con, "runVersion", {}) or {}
+        if run.get("version") != VERSION:                 # a new version was installed: staff sign in again
+            run = {"version": VERSION, "since": time.time()}
+            set_kv(con, "runVersion", run)
+        RUN_SINCE = float(run.get("since") or 0)
         notify.init(con)
         learning.init(con)
         history.init(con)          # last, so every table gets its keep-forever triggers
@@ -466,11 +476,16 @@ def token_hash(t):
     return hashlib.sha256(t.encode()).hexdigest()
 
 
+def _is_staff(u):
+    return bool(u) and u.get("role") in ("admin", "teacher")
+
+
 def new_session(con, uid):
-    t = secrets.token_urlsafe(32)
-    con.execute("DELETE FROM auth_sessions WHERE expires < ?", (time.time(),))
-    con.execute("INSERT INTO auth_sessions (token_hash, user_id, expires) VALUES (?,?,?)",
-                (token_hash(t), uid, time.time() + SESSION_HOURS * 3600))
+    t, now = secrets.token_urlsafe(32), time.time()
+    hours = STAFF_IDLE_HOURS if _is_staff(get_rec(con, "users", uid)) else SESSION_HOURS
+    con.execute("DELETE FROM auth_sessions WHERE expires < ?", (now,))
+    con.execute("INSERT INTO auth_sessions (token_hash, user_id, expires, created) VALUES (?,?,?,?)",
+                (token_hash(t), uid, now + hours * 3600, now))
     return t
 
 
@@ -478,12 +493,18 @@ def session_user(con, environ):
     c = SimpleCookie(environ.get("HTTP_COOKIE", ""))
     if "dd_session" not in c:
         return None
-    r = con.execute("SELECT user_id, expires FROM auth_sessions WHERE token_hash=?", (token_hash(c["dd_session"].value),)).fetchone()
-    if not r or r["expires"] < time.time():
+    th = token_hash(c["dd_session"].value)
+    r = con.execute("SELECT user_id, expires, created FROM auth_sessions WHERE token_hash=?", (th,)).fetchone()
+    now = time.time()
+    if not r or r["expires"] < now:
         return None
     u = get_rec(con, "users", r["user_id"])
-    if BOOT and u and u.get("role") in ("admin", "teacher") and r["expires"] - SESSION_HOURS * 3600 < BOOT - 1:
-        return None   # signed in before this start: ask for the e-mail and password again
+    if _is_staff(u):
+        made = r["created"] or 0
+        if made < RUN_SINCE - 1 or (BOOT and made < BOOT - 1):
+            return None   # signed in before this version / this start: ask for the e-mail and password again
+        if r["expires"] - now < STAFF_IDLE_HOURS * 3600 - 300:      # still working: keep the sign-in 3 more hours
+            con.execute("UPDATE auth_sessions SET expires=? WHERE token_hash=?", (now + STAFF_IDLE_HOURS * 3600, th))
     return u if u and u.get("active", True) is not False else None
 
 

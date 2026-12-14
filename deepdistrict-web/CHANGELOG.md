@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r45 — December 2026
+- **Sign-in**: after every website update, admins and teachers sign in again; the back office stays signed in while you
+  work and signs out after 3 hours without use (learners and parents unchanged).
+- **Calendar**: the easy way is now the main button — "Google Calendar (auto-updating link)": make a link, press Add to
+  Google Calendar, done (teacher, class, lesson n/N, colour mark, no duplicates; Google refreshes every few hours).
+  "Make one link per course" gives each course its own colour in Google. The Google API way stays as "advanced".
 ## 6.5 r44 — December 2026
 - **Exam blueprint builder** (Question sets → Import from AI → Blueprint): pick subject (English, Maths, Physics), exam and
   level — school classes P.4–M.6, M.1 / M.4 entrance, TGAT/TPAT/A-Level, MUIC, CU-TEP, TU-GET, SAT, IELTS, TOEFL,

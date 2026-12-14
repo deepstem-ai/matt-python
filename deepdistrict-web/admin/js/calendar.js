@@ -135,8 +135,8 @@
     A._calSessions = all;
     return {
       title: L("Calendar", "ปฏิทิน"),
-      actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="gcal">🔄 ' + L("Update Google Calendar", "อัปเดต Google Calendar") + "</button>" +
-        '<button class="btn" data-act="cal-links">🔗 ' + L("Calendar links", "ลิงก์ปฏิทิน") + "</button>" : "") +
+      actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="cal-links">📅 ' + L("Google Calendar (auto-updating link)", "Google Calendar (ลิงก์อัปเดตอัตโนมัติ)") + "</button>" +
+        '<button class="btn" data-act="gcal" title="' + esc(L("Advanced: direct update with a Google API key", "ขั้นสูง: อัปเดตตรงด้วยคีย์ Google API")) + '">⚙ ' + L("Google API (advanced)", "Google API (ขั้นสูง)") + "</button>" : "") +
         '<button class="btn" data-act="ics">' + L("Export .ics", "ส่งออก .ics") + "</button>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
       html: bar + html
     };
@@ -227,6 +227,10 @@
           "เพิ่มลิงก์ใน Google Calendar ครั้งเดียว แล้วคาบใหม่และคาบที่เปลี่ยนจะขึ้นเองอัตโนมัติ ไม่ซ้ำ คาบที่ยกเลิกหรือย้ายออกจะหายไปเอง (Google ตรวจทุก ๆ ไม่กี่ชั่วโมง) ส่งลิงก์ของนักเรียนให้ผู้ปกครองเพิ่มในมือถือได้ ผู้ที่มีลิงก์จะเห็นตารางนั้น จึงส่งให้เฉพาะคนที่เกี่ยวข้อง และสร้างลิงก์ใหม่เมื่อต้องการยกเลิกลิงก์เดิม") + "</p>" +
         '<p class="note">' + L("Every lesson shows the teacher's name, and each course has its own coloured mark (🔵 🟢 🟠 🟣 …) at the start of the title. Google Calendar gives one colour per calendar: for a full colour per course, make one link per course (Course: …) and pick a colour for each in Google (⋮ next to the calendar → colour).",
           "ทุกคาบแสดงชื่อครู และแต่ละคอร์สมีสัญลักษณ์สีของตัวเอง (🔵 🟢 🟠 🟣 …) ที่หน้าชื่อ Google Calendar ใช้สีเดียวต่อปฏิทิน ถ้าต้องการสีเต็มทั้งคาบแยกตามคอร์ส ให้สร้างลิงก์ทีละคอร์ส (คอร์ส: …) แล้วเลือกสีให้แต่ละปฏิทินใน Google (กด ⋮ ข้างชื่อปฏิทิน → เลือกสี)") + "</p>" +
+        '<ol class="cal-steps"><li>' + L("Choose <b>All lessons</b> (or a course / teacher / learner) and press <b>Make link</b>.", "เลือก <b>ทุกคาบเรียน</b> (หรือคอร์ส / ครู / นักเรียน) แล้วกด <b>สร้างลิงก์</b>") + "</li><li>" +
+          L("Press <b>+ Add to Google Calendar</b> → Google opens → <b>Add</b>. (On a computer you can also: Google Calendar → Other calendars <b>+</b> → From URL → paste the copied link.)", "กด <b>+ เพิ่มใน Google Calendar</b> → Google เปิดขึ้นมา → กด <b>Add / เพิ่ม</b> (หรือบนคอมพิวเตอร์: Google Calendar → ปฏิทินอื่นๆ <b>+</b> → จาก URL → วางลิงก์ที่คัดลอก)") + "</li><li>" +
+          L("Done. Changes made here appear in Google by themselves (Google refreshes every few hours) — no duplicates.", "เสร็จแล้ว การเปลี่ยนแปลงในระบบจะขึ้นใน Google เอง (Google ดึงข้อมูลใหม่ทุก ๆ ไม่กี่ชั่วโมง) และไม่มีนัดซ้ำ") + "</li></ol>" +
+        '<p><button type="button" class="btn btn--sm" data-cf="courses">🎨 ' + L("Make one link per course (each course its own colour in Google)", "สร้างลิงก์แยกทุกคอร์ส (ให้แต่ละคอร์สมีสีของตัวเองใน Google)") + "</button></p>" +
         (local ? '<p class="note note--warn">' + L("This back office is running on this computer only, so Google cannot reach the link yet. It works once the site is online (e.g. PythonAnywhere) — open the back office there and make the links.", "ตอนนี้ระบบหลังบ้านเปิดอยู่บนเครื่องนี้เท่านั้น Google จึงยังเข้าถึงลิงก์ไม่ได้ ลิงก์จะใช้ได้เมื่อเว็บออนไลน์แล้ว (เช่น PythonAnywhere) — ให้เปิดระบบหลังบ้านบนเว็บแล้วสร้างลิงก์จากที่นั่น") + "</p>" : "") +
         '<div class="cal-make"><select data-cf-scope>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === focus ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>" +
         '<button type="button" class="btn btn--primary" data-cf="make">' + L("Make link", "สร้างลิงก์") + "</button></div>" +
@@ -240,6 +244,15 @@
       var b = ev.target.closest("[data-cf]"); if (!b) return;
       var k = b.getAttribute("data-cf"), box = b.closest(".cal-feed"), tok = box && box.getAttribute("data-token");
       if (k === "close") { dlg.close(); dlg.remove(); return; }
+      if (k === "courses") {
+        var codes = Object.keys((A.db.enrolments || []).reduce(function (m, e) { if (e.courseCode && !e.example && e.status === "active") m[e.courseCode] = 1; return m; }, {})).sort();
+        if (!codes.length) return A.toast(L("No courses yet.", "ยังไม่มีคอร์ส"));
+        var chain = Promise.resolve();
+        codes.forEach(function (c) { chain = chain.then(function () { return A.api("POST", "calfeeds", { scope: "course:" + c }); }); });
+        return chain.then(function () { return A.api("GET", "calfeeds"); }).then(function (r) {
+          draw(r.feeds || [], ""); A.toast(L("Links ready for " + codes.length + " courses — add each one, then pick a colour in Google (⋮ next to the calendar).", "สร้างลิงก์ครบ " + codes.length + " คอร์สแล้ว — เพิ่มทีละลิงก์ แล้วเลือกสีใน Google (กด ⋮ ข้างชื่อปฏิทิน)"));
+        }).catch(function (e) { A.toast(e.message, "err"); });
+      }
       if (k === "make") { var sc = dlg.querySelector("[data-cf-scope]").value; return post({ scope: sc }, sc); }
       if (k === "new") { if (!confirm(L("Make a new link? Calendars using the old link stop updating.", "สร้างลิงก์ใหม่? ปฏิทินที่ใช้ลิงก์เดิมจะไม่อัปเดตอีก"))) return; return post({ scope: b.getAttribute("data-scope"), "new": true }, b.getAttribute("data-scope")); }
       if (k === "stop") { if (!confirm(L("Stop this link?", "หยุดใช้ลิงก์นี้?"))) return; return post({ token: tok, revoke: true }, ""); }
