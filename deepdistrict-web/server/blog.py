@@ -33,7 +33,11 @@ DEFAULT_SETTINGS = {
         {"id": "coding", "branch": "stem", "name": {"en": "Coding, apps & Apple tech", "th": "โค้ดดิ้ง แอป และเทคโนโลยี Apple"}},
         {"id": "stem", "branch": "stem", "name": {"en": "STEM & innovation", "th": "STEM และนวัตกรรม"}},
         {"id": "research", "branch": "stem", "name": {"en": "Research & competitions", "th": "งานวิจัยและการแข่งขัน"}},
+        {"id": "eng", "branch": "stem", "name": {"en": "Engineering", "th": "วิศวกรรม"}},
+        {"id": "bio", "branch": "stem", "name": {"en": "Medical tech & bioengineering", "th": "เทคโนโลยีการแพทย์และวิศวกรรมชีวภาพ"}},
+        {"id": "world", "branch": "stem", "name": {"en": "World tech & science news (IEEE, ACM, CNN, BBC…)", "th": "ข่าวเทคโนโลยีและวิทยาศาสตร์ทั่วโลก (IEEE, ACM, CNN, BBC…)"}},
         {"id": "tcas", "branch": "tests", "name": {"en": "TCAS & Thai admissions", "th": "TCAS และการสอบเข้าในไทย"}},
+        {"id": "mhesi", "branch": "tests", "name": {"en": "MHESI (อว.) & higher-education policy", "th": "อว. และนโยบายอุดมศึกษา"}},
         {"id": "sat", "branch": "tests", "name": {"en": "SAT", "th": "SAT"}},
         {"id": "ielts", "branch": "tests", "name": {"en": "IELTS & English tests", "th": "IELTS และการสอบภาษาอังกฤษ"}},
         {"id": "med", "branch": "tests", "name": {"en": "Medicine & health sciences", "th": "แพทย์และวิทยาศาสตร์สุขภาพ"}},
@@ -43,18 +47,23 @@ DEFAULT_SETTINGS = {
     "allow": {
         "stem": ["nature.com", "science.org", "sciencedaily.com", "mit.edu", "stanford.edu", "nasa.gov", "esa.int", "ieee.org", "acm.org",
                  "arxiv.org", "developer.apple.com", "apple.com", "blog.google", "deepmind.google", "anthropic.com", "microsoft.com",
-                 "unesco.org", "oecd.org", "nstda.or.th", "depa.or.th", "nia.or.th", "mhesi.go.th", "ipst.ac.th"],
+                 "unesco.org", "oecd.org", "nstda.or.th", "depa.or.th", "nia.or.th", "mhesi.go.th", "ipst.ac.th",
+                 "technologyreview.com", "cacm.acm.org", "cnn.com", "bbc.com", "bbc.co.uk", "reuters.com", "apnews.com", "who.int", "nih.gov",
+                 "nejm.org", "thelancet.com", "statnews.com", "medicalxpress.com", "phys.org", "techxplore.com", "interestingengineering.com",
+                 "techcrunch.com", "wired.com", "theverge.com", "arstechnica.com", "newscientist.com", "scientificamerican.com", "cell.com",
+                 "narit.or.th", "gistda.or.th", "tcels.or.th", "nrct.go.th", "bangkokpost.com", "nationthailand.com", "thaipbs.or.th"],
         "tests": ["mytcas.com", "niets.or.th", "mhesi.go.th", "collegeboard.org", "ielts.org", "britishcouncil.org", "idp.com",
                   "cambridgeenglish.org", "ets.org", "ucat.ac.uk", "uat-uk.ac.uk", "ucas.com", "chula.ac.th", "mahidol.ac.th", "tu.ac.th",
                   "kmitl.ac.th", "kmutt.ac.th", "kmutnb.ac.th", "cmu.ac.th", "cra.ac.th", "pcm.ac.th", "ku.ac.th", "kku.ac.th", "psu.ac.th",
-                  "studyinthailand.org", "ocsc.go.th", "fulbright.or.th", "chevening.org", "mext.go.jp", "studyinjapan.go.jp"],
+                  "studyinthailand.org", "ocsc.go.th", "fulbright.or.th", "chevening.org", "mext.go.jp", "studyinjapan.go.jp",
+                  "dpst.ipst.ac.th", "nrct.go.th", "tsri.or.th", "bangkokpost.com", "nationthailand.com", "thaipbs.or.th", "dek-d.com"],
     },
     "banned": ["ข้อสอบรั่ว", "leaked exam", "guaranteed score", "การันตีคะแนน", "รับประกันติด"],
     "tone": "Friendly, clear and accurate; written for Thai secondary students (M.1–M.6) and their parents. Explain terms simply. No hype.",
     "words": 600,
     "image": "photo-then-draw",
     "label": {"en": "Written with AI · checked by the DeepDistrict team", "th": "เรียบเรียงด้วย AI · ตรวจทานโดยทีม DeepDistrict"},
-    "auto": {"enabled": False, "days": [1, 4], "hour": 9, "perRun": 1, "categories": [], "publish": []},
+    "auto": {"enabled": True, "days": [1, 2, 3, 4, 5], "hour": 9, "perRun": 1, "categories": [], "publish": [], "fromSources": True},
 }
 
 
@@ -132,9 +141,19 @@ def save_settings(con, body):
                        "hour": max(0, min(23, int(a.get("hour") or 0))),
                        "perRun": max(1, min(3, int(a.get("perRun") or 1))),
                        "categories": [c for c in a.get("categories") or [] if c in ids],
-                       "publish": [c for c in a.get("publish") or [] if c in ids]}
+                       "publish": [c for c in a.get("publish") or [] if c in ids],
+                       "fromSources": a.get("fromSources", True) is not False}
     con.execute("INSERT INTO kv (key, value) VALUES ('blog', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(cfg, ensure_ascii=False),))
     return cfg
+
+
+FEED_FOR = {"ai": ("ai", "si"), "coding": ("coding",), "stem": ("stem", "innov", "space"), "research": ("research", "bio", "space"),
+            "eng": ("eng",), "bio": ("bio", "med"), "med": ("med", "bio"), "world": ("world", "ai", "eng", "research"),
+            "tcas": ("edu",), "mhesi": ("edu",), "abroad": ("edu", "world"), "scholar": ("edu",)}
+
+
+def feed_cats(cid):
+    return FEED_FOR.get(cid, ())
 
 
 def category(cfg, cid):
@@ -374,14 +393,23 @@ def write_system(cfg, branch):
     )
 
 
-def write_prompt(cfg, cat, topic, scope, recent):
+def write_prompt(cfg, cat, topic, scope, recent, lead=None):
     c = category(cfg, cat)
     name = c["name"]["en"] if c else cat
     today = datetime.now(TZ).strftime("%d %B %Y")
     head = f"Today is {today} (Bangkok). Category: {name}.\n"
+    if lead:
+        head += ("Start from this recent headline collected from a publisher's news feed (it is only a lead, not a source of facts):\n"
+                 f"- Headline: {lead.get('title', '')[:300]}\n- Publisher: {lead.get('source', '')[:80]}\n- Link: {lead.get('link', '')[:400]}\n"
+                 f"- Excerpt: {lead.get('summary', '')[:400]}\n"
+                 "Confirm the story with your own web searches on trusted sites before writing; if you cannot confirm it, "
+                 "choose another newsworthy topic from the last 30 days in this category instead. "
+                 "Credit the publisher and include its page in sources if you opened it.\n")
     if topic:
         return head + f"Topic: {topic}\n" + (f"Scope and points to cover: {scope}\n" if scope else "") + "Write the article."
     lst = "\n".join("- " + t for t in recent[:15]) or "- (none yet)"
+    if lead:
+        return head + "Avoid repeating these recent posts:\n" + lst + "\n" + (f"Scope and points to cover: {scope}\n" if scope else "") + "Write the article."
     return (head + "Choose ONE newsworthy topic from the last 30 days in this category that matters to Thai secondary "
             "students or their parents, and that has not been covered in these recent posts:\n" + lst + "\nThen write the article.")
 

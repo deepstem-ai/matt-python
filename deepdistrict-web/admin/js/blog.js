@@ -57,7 +57,7 @@
       '<section class="box blog-top"><div><h2>' + L("Status", "สถานะ") + "</h2><p>" +
       (ai.ready ? '<span class="ok">● ' + L("AI ready", "AI พร้อมใช้งาน") + "</span> · " + L("this month: ", "เดือนนี้: ") + ai.month.jobs + "/" + (ai.settings.monthlyJobs || "∞") + L(" jobs", " งาน") + " · $" + A.num(ai.month.cost, 2) + (ai.settings.monthlyUSD ? " / $" + ai.settings.monthlyUSD : "")
         : '<span class="off">● ' + L("AI not ready: ", "AI ยังไม่พร้อม: ") + esc(aiProblems(ai)) + '</span> <a href="#/ai">' + L("AI settings →", "ตั้งค่า AI →") + "</a>") + "<br>" +
-      L("Automatic writer: ", "เขียนอัตโนมัติ: ") + (auto.enabled ? '<span class="ok">' + L("ON", "เปิด") + "</span> · " + (auto.days.length ? auto.days.map(function (d) { return A.dayName(d); }).join(" ") : L("every day", "ทุกวัน")) + " " + L("from ", "ตั้งแต่ ") + A.pad(auto.hour) + ":00 · " + auto.perRun + L(" post(s) each time", " บทความต่อครั้ง") : '<span class="off">' + L("OFF", "ปิด") + "</span>") +
+      L("Automatic writer: ", "เขียนอัตโนมัติ: ") + (auto.enabled ? '<span class="ok">' + L("ON", "เปิด") + "</span> · " + (auto.days.length ? auto.days.map(function (d) { return A.dayName(d); }).join(" ") : L("every day", "ทุกวัน")) + " " + L("from ", "ตั้งแต่ ") + A.pad(auto.hour) + ":00 · " + auto.perRun + L(" post(s) each time", " บทความต่อครั้ง") + (auto.fromSources !== false ? " · " + L("from News sources", "จากแหล่งข่าว RSS") : "") + (ai.ready ? "" : ' <span class="off">(' + L("waits until AI is ready", "รอจน AI พร้อมใช้งาน") + ")</span>") : '<span class="off">' + L("OFF", "ปิด") + "</span>") +
       " · " + L("Public news page: ", "หน้าข่าวสาธารณะ: ") + (s.enabled ? '<span class="ok">' + L("ON", "เปิด") + "</span>" : '<span class="off">' + L("OFF", "ปิด") + "</span>") +
       '</p></div><div class="btnrow"><button class="btn" data-act="blog-settings">' + L("Blog settings", "ตั้งค่าบล็อก") + '</button><button class="btn" data-act="feeds-src">' + L("News from other sources (RSS)", "ข่าวจากแหล่งอื่น (RSS)") + '</button><a class="btn" href="../pages/blog.html" target="_blank" rel="noopener">' + L("Open news page ↗", "เปิดหน้าข่าว ↗") + "</a></div></section>" +
       '<div class="tabs">' + [["", L("All", "ทั้งหมด"), state.posts.length]].concat(["review", "scheduled", "published", "idea", "archived", "rejected"].map(function (k) { return [k, L(ST[k][0], ST[k][1]), (counts[k] || 0) + (k === "review" ? counts.drafting || 0 : 0)]; }))
@@ -87,19 +87,45 @@
       intro: esc(L("The AI searches only the trusted sites of the branch, writes Thai and English versions in our tone, lists its sources and finds a free-licence photo (or draws a cover). The draft waits for your review — nothing is published automatically from here.",
         "AI จะค้นข้อมูลเฉพาะเว็บไซต์ที่เชื่อถือได้ของหมวดนั้น เขียนทั้งภาษาไทยและอังกฤษตามสำนวนของเรา ระบุแหล่งอ้างอิง และหาภาพฟรีลิขสิทธิ์ (หรือวาดภาพปก) ร่างจะรอให้คุณตรวจก่อน จากหน้านี้จะไม่มีการเผยแพร่อัตโนมัติ")),
       fields: [
-        { name: "category", label: L("Category (branch)", "หมวด (สาขา)"), type: "select", options: catOptions(), value: post ? post.category : "tcas", full: true },
+        post ? { name: "category", label: L("Category (branch)", "หมวด (สาขา)"), type: "select", options: catOptions(), value: post.category, full: true }
+          : { name: "areas", label: L("Topic areas — one article for each area you tick (up to 5)", "หมวดหัวข้อ — เขียน 1 บทความต่อ 1 หมวดที่เลือก (สูงสุด 5)"), type: "checks", options: catOptions().map(function (o) { return [o[0], o[1]]; }), value: ["world"] },
+        { name: "lead", label: L("Start from", "เริ่มจาก"), type: "select", value: "auto", full: true,
+          options: [["auto", L("The newest headline from our News sources (RSS) in this area — the AI checks it first", "ข่าวล่าสุดจากแหล่งข่าว (RSS) ในหมวดนี้ — AI ตรวจสอบข้อเท็จจริงก่อน")], ["", L("Let the AI search and choose a recent topic", "ให้ AI ค้นหาและเลือกหัวข้อล่าสุดเอง")]],
+          hint: L("Tick one area to choose a specific headline from the list.", "เลือกหมวดเดียวเพื่อเลือกหัวข่าวที่ต้องการจากรายการ") },
         { name: "topic", label: L("Topic (leave empty to let the AI choose a recent topic)", "หัวข้อ (เว้นว่างเพื่อให้ AI เลือกข่าวล่าสุดเอง)"), value: post ? post.ai.topic : "", full: true },
         { name: "scope", label: L("Scope — what to cover, who it is for, what to avoid", "ขอบเขต — ประเด็นที่ต้องการ กลุ่มผู้อ่าน สิ่งที่ไม่ต้องการ"), type: "textarea", value: post ? post.ai.scope : "", full: true,
           hint: L("e.g. \"TCAS70 round 1 portfolio dates for medicine; for M.5–M.6 and parents; no rumours\"", "เช่น \"วันยื่นพอร์ต TCAS70 รอบ 1 สายแพทย์ สำหรับ ม.5–ม.6 และผู้ปกครอง ไม่เอาข่าวลือ\"") }
       ],
       submit: L("Start writing", "เริ่มเขียน"),
+      validate: function (v) { if (!post && !(v.areas || []).length) return L("Tick at least one topic area.", "เลือกอย่างน้อย 1 หมวด"); if (!post && v.areas.length > 5) return L("Up to 5 areas at a time.", "เลือกได้สูงสุด 5 หมวดต่อครั้ง"); },
       onSave: function (v) {
-        return act({ generate: { id: post && post.id, category: v.category, topic: v.topic, scope: v.scope } }).then(function (r) {
-          A.toast(L("The AI is writing — this takes about a minute.", "AI กำลังเขียน ใช้เวลาประมาณ 1 นาที"));
+        return act({ generate: { id: post && post.id, category: post ? v.category : (v.areas || [])[0], categories: post ? [] : v.areas, lead: v.topic ? "" : v.lead, topic: v.topic, scope: v.scope } }).then(function (r) {
+          A.toast((r.ids && r.ids.length > 1 ? L("The AI is writing " + r.ids.length + " articles", "AI กำลังเขียน " + r.ids.length + " บทความ") : L("The AI is writing", "AI กำลังเขียน")) + L(" — about a minute each.", " ใช้เวลาประมาณ 1 นาทีต่อบทความ"));
           return load().then(function () { if (location.hash === "#/blog/" + r.id) A.route(); else location.hash = "#/blog/" + r.id; });
         }).catch(function () { return false; });
       }
     });
+    var dlg = document.querySelector("dialog.modal:last-of-type"), sel = dlg && dlg.querySelector('[name="lead"]');
+    if (!sel) return;
+    var base = sel.innerHTML;
+    function area() {
+      if (post) return dlg.querySelector('[name="category"]').value;
+      var on = $$('input[name="areas"]:checked', dlg); return on.length === 1 ? on[0].value : "";
+    }
+    function refill() {
+      var cat = area(), keep = sel.value;
+      sel.innerHTML = base;
+      if (!cat) return;
+      A.api("GET", "blog-admin/leads?cat=" + encodeURIComponent(cat)).then(function (d) {
+        if (area() !== cat || !d.items.length) return;
+        sel.insertAdjacentHTML("beforeend", '<optgroup label="' + esc(L("Recent headlines in this area", "หัวข่าวล่าสุดในหมวดนี้")) + '">' + d.items.map(function (x) {
+          return '<option value="' + esc(x.link) + '">' + (x.used ? "✓ " : "") + esc(x.source + " — " + x.title).slice(0, 140) + "</option>";
+        }).join("") + "</optgroup>");
+        if ($$("option", sel).some(function (o) { return o.value === keep; })) sel.value = keep;
+      }).catch(function () {});
+    }
+    dlg.addEventListener("change", function (e) { if (e.target.name === "areas" || e.target.name === "category") refill(); });
+    refill();
   }
 
   /* ------------------------------------------------------------ editor */
@@ -241,13 +267,14 @@
         { name: "days", label: L("On these days (none = every day)", "ในวันเหล่านี้ (ไม่เลือก = ทุกวัน)"), type: "days", value: a.days },
         { name: "hour", label: L("From this hour (Bangkok)", "ตั้งแต่เวลา (กรุงเทพฯ)"), type: "number", min: 0, value: a.hour },
         { name: "perRun", label: L("Articles each time (1–3)", "จำนวนบทความต่อครั้ง (1–3)"), type: "number", min: 1, value: a.perRun },
+        { name: "autoSrc", label: L("Start each automatic article from the newest unused headline in our News sources (RSS) for that area; the AI checks it before writing", "ให้แต่ละบทความอัตโนมัติเริ่มจากข่าวล่าสุดที่ยังไม่เคยใช้ในแหล่งข่าว (RSS) ของหมวดนั้น โดย AI ตรวจสอบก่อนเขียน"), type: "checkbox", value: a.fromSources !== false, full: true },
         { name: "autoCats", label: L("Take turns between these categories (none = all)", "สลับหมวดเหล่านี้ (ไม่เลือก = ทุกหมวด)"), type: "checks", options: cats, value: a.categories },
         { name: "autoPublish", label: L("Publish without review in these categories (only if every check passes) — leave empty to review everything", "เผยแพร่ทันทีโดยไม่ต้องตรวจในหมวดเหล่านี้ (เมื่อผ่านทุกเงื่อนไข) — เว้นว่างเพื่อตรวจทุกบทความ"), type: "checks", options: cats, value: a.publish }
       ],
       onSave: function (v) {
         var lines = function (t) { return t.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean); };
         return act({ settings: { enabled: v.enabled, tone: v.tone, words: v.words, image: v.image, allow: { stem: lines(v.allowStem), tests: lines(v.allowTests) }, banned: lines(v.banned),
-          label: { en: v.labelEn, th: v.labelTh }, auto: { enabled: v.autoOn, days: v.days, hour: v.hour, perRun: v.perRun, categories: v.autoCats, publish: v.autoPublish } } })
+          label: { en: v.labelEn, th: v.labelTh }, auto: { enabled: v.autoOn, days: v.days, hour: v.hour, perRun: v.perRun, categories: v.autoCats, publish: v.autoPublish, fromSources: v.autoSrc } } })
           .then(function () { A.toast(L("Saved", "บันทึกแล้ว")); return load().then(drawList); }).catch(function () { return false; });
       }
     });

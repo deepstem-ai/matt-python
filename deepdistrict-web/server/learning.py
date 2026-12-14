@@ -151,7 +151,44 @@ def cleanup_stale(con):
 
 
 # ---------------------------------------------------------------- blog: AI writer
-def generate(con, uid, cat, topic="", scope="", auto=False, pid=None):
+def leads(con, cat, limit=30, days=21):
+    """Recent headlines from the News sources (RSS) that fit a blog category, newest first, with 'used' marked."""
+    fc = blog.feed_cats(cat)
+    if not fc:
+        return []
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+    on = {x["id"] for x in feeds.settings(con)["sources"] if x.get("on")}
+    rows = con.execute(f"SELECT source_id, data FROM feed_items WHERE category IN ({','.join('?' * len(fc))}) AND published >= ? "
+                       "ORDER BY published DESC LIMIT ?", list(fc) + [since, limit * 3]).fetchall()
+    used = set(_used_leads(con))
+    out = []
+    for r in rows:
+        if r["source_id"] not in on:
+            continue
+        d = json.loads(r["data"])
+        out.append({"title": d.get("title", ""), "link": d.get("link", ""), "source": d.get("source", ""), "summary": d.get("summary", ""),
+                    "published": d.get("published", ""), "used": d.get("link") in used})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _used_leads(con):
+    r = con.execute("SELECT value FROM kv WHERE key='blogUsedLeads'").fetchone()
+    return json.loads(r["value"]) if r else []
+
+
+def _use_lead(con, link):
+    used = _used_leads(con)
+    if link and link not in used:
+        con.execute("INSERT INTO kv (key, value) VALUES ('blogUsedLeads', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    (json.dumps((used + [link])[-500:]),))
+
+
+def generate(con, uid, cat, topic="", scope="", auto=False, pid=None, lead=""):
+    st = ai.status(con)
+    if not st["ready"]:                                # nothing is created while the AI cannot run (no key, limits, off)
+        raise ai.AIError("AI is not ready: " + ", ".join(st["problems"]))
     bcfg = blog.settings(con)
     p = blog.get(con, pid) if pid else None
     if p and p["status"] == "drafting":
@@ -162,7 +199,16 @@ def generate(con, uid, cat, topic="", scope="", auto=False, pid=None):
     topic, scope = p["ai"].get("topic", ""), p["ai"].get("scope", "")
     branch, cat = p["branch"], p["category"]
     recent = [x["title"]["en"] or x["title"]["th"] for x in blog.all_posts(con) if x["category"] == cat and x["title"]["en"]][:15]
-    system, prompt = blog.write_system(bcfg, branch), blog.write_prompt(bcfg, cat, topic, scope, recent)
+    # a lead from the News sources: picked by staff (link), or the newest unused one for the automatic writer
+    found = None
+    if lead and lead != "auto":
+        found = next((x for x in leads(con, cat, 200, 60) if x["link"] == lead), None)
+    elif not topic and (lead == "auto" or (auto and (bcfg["auto"] or {}).get("fromSources", True) is not False)):
+        found = next((x for x in leads(con, cat) if not x["used"]), None)
+    if found:
+        _use_lead(con, found["link"])
+        p["ai"]["lead"] = {k: found[k] for k in ("title", "link", "source")}
+    system, prompt = blog.write_system(bcfg, branch), blog.write_prompt(bcfg, cat, topic, scope, recent, found)
     domains, mode = bcfg["allow"].get(branch) or [], bcfg["image"]
     p["status"] = "drafting"; p["ai"].pop("error", None)
     blog.log(p, uid or "auto", "AI writing started" + (" (automatic)" if auto else ""))
@@ -293,7 +339,7 @@ def tick():
             if feeds.due(con, feeds.settings(con)):          # headlines from other publishers, fetched outside the lock
                 feeds.refresh_in_background(H["db"], H["lock"])
             exam_auto(con)
-            if blog.auto_due(con, bcfg):
+            if blog.auto_due(con, bcfg) and ai.status(con)["ready"]:   # waits quietly until the AI key is set
                 blog.mark_auto_ran(con)
                 for cat in blog.next_auto_categories(con, bcfg):
                     try:
@@ -816,6 +862,8 @@ def routes(con, me, path, method, body, environ):
             cfg = ai.save_settings(con, body)
             H["audit"](con, me, "Updated AI settings")
             return "200 OK", {"settings": cfg}
+        if path == "blog-admin/leads" and method == "GET":
+            return "200 OK", {"items": leads(con, one("cat"), 30)}
         if path == "blog-admin/feeds" and method == "GET":
             return "200 OK", {"settings": feeds.settings(con), "status": feeds.status(con), "cats": feeds.CATS, "suggested": feeds.suggested(con),
                               "count": con.execute("SELECT COUNT(*) FROM feed_items").fetchone()[0]}
@@ -845,7 +893,15 @@ def routes(con, me, path, method, body, environ):
                 return "200 OK", {"ok": True, "settings": bcfg}
             if isinstance(body.get("generate"), dict):
                 g = body["generate"]
-                p = generate(con, me["id"], g.get("category"), str(g.get("topic") or "").strip(), str(g.get("scope") or "").strip(), pid=g.get("id"))
+                cats = [c for c in (g.get("categories") or []) if blog.category(blog.settings(con), c)][:5] if not g.get("id") else []
+                if len(cats) > 1:                          # one article for each chosen topic area
+                    ids = []
+                    for c in cats:
+                        ids.append(generate(con, me["id"], c, str(g.get("topic") or "").strip(), str(g.get("scope") or "").strip(),
+                                            lead="auto" if g.get("lead") else "")["id"])
+                    return "200 OK", {"ok": True, "id": ids[0], "ids": ids}
+                p = generate(con, me["id"], cats[0] if cats else g.get("category"), str(g.get("topic") or "").strip(), str(g.get("scope") or "").strip(),
+                             pid=g.get("id"), lead=str(g.get("lead") or "")[:500] if g.get("lead") is not True else "auto")
                 return "200 OK", {"ok": True, "id": p["id"]}
             if body.get("draw"):
                 draw_cover(con, me["id"], body["draw"])
