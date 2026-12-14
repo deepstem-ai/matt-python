@@ -817,7 +817,7 @@ def routes(con, me, path, method, body, environ):
             H["audit"](con, me, "Updated AI settings")
             return "200 OK", {"settings": cfg}
         if path == "blog-admin/feeds" and method == "GET":
-            return "200 OK", {"settings": feeds.settings(con), "status": feeds.status(con), "cats": feeds.CATS,
+            return "200 OK", {"settings": feeds.settings(con), "status": feeds.status(con), "cats": feeds.CATS, "suggested": feeds.suggested(con),
                               "count": con.execute("SELECT COUNT(*) FROM feed_items").fetchone()[0]}
         if path == "blog-admin/feeds" and method == "POST":
             if body.get("fetch"):

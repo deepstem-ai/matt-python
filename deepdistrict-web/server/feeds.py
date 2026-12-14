@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-CATS = ("ai", "si", "stem", "coding", "research", "space")
+CATS = ("ai", "si", "stem", "coding", "research", "space", "eng", "med", "bio", "edu", "innov", "world")
 DEFAULT_SOURCES = [
     # name, feed URL, category, language
     ("MIT Technology Review", "https://www.technologyreview.com/feed/", "ai", "en"),
@@ -38,6 +38,27 @@ DEFAULT_SOURCES = [
     ("The Verge — AI", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "ai", "en"),
     ("Blognone", "https://www.blognone.com/atom.xml", "coding", "th"),
     ("Techsauce", "https://techsauce.co/feed", "coding", "th"),
+    # 6.5 r44: engineering, medicine, bioengineering, Thai education (TCAS / อว.), innovation, IEEE, ACM, world news
+    ("IEEE Spectrum", "https://spectrum.ieee.org/feeds/feed.rss", "eng", "en"),
+    ("Communications of the ACM", "https://cacm.acm.org/feed/", "coding", "en"),
+    ("ScienceDaily — Engineering", "https://www.sciencedaily.com/rss/matter_energy/engineering.xml", "eng", "en"),
+    ("MIT News — Engineering", "https://news.mit.edu/rss/school/engineering", "eng", "en"),
+    ("Interesting Engineering", "https://interestingengineering.com/feed", "eng", "en"),
+    ("ScienceDaily — Health & medicine", "https://www.sciencedaily.com/rss/health_medicine.xml", "med", "en"),
+    ("Medical Xpress", "https://medicalxpress.com/rss-feed/", "med", "en"),
+    ("WHO — News", "https://www.who.int/rss-feeds/news-english.xml", "med", "en"),
+    ("NIH — News releases", "https://www.nih.gov/news-releases/feed.xml", "med", "en"),
+    ("ScienceDaily — Biotechnology", "https://www.sciencedaily.com/rss/plants_animals/biotechnology.xml", "bio", "en"),
+    ("MIT News — Bioengineering", "https://news.mit.edu/rss/topic/bioengineering", "bio", "en"),
+    ("Phys.org — Biotechnology", "https://phys.org/rss-feed/biology-news/biotechnology/", "bio", "en"),
+    ("TechCrunch", "https://techcrunch.com/feed/", "innov", "en"),
+    ("Wired — Science", "https://www.wired.com/feed/category/science/latest/rss", "innov", "en"),
+    ("CNN — Technology", "http://rss.cnn.com/rss/edition_technology.rss", "world", "en"),
+    ("CNN — Health", "http://rss.cnn.com/rss/edition_health.rss", "world", "en"),
+    ("BBC News — Technology", "https://feeds.bbci.co.uk/news/technology/rss.xml", "world", "en"),
+    ("Google News — TCAS", "https://news.google.com/rss/search?q=TCAS&hl=th&gl=TH&ceid=TH:th", "edu", "th"),
+    ("Google News — กระทรวง อว.", "https://news.google.com/rss/search?q=%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%A3%E0%B8%A7%E0%B8%87%20%E0%B8%AD%E0%B8%A7.&hl=th&gl=TH&ceid=TH:th", "edu", "th"),
+    ("Google News — นวัตกรรมไทย (NIA · สวทช.)", "https://news.google.com/rss/search?q=%E0%B8%99%E0%B8%A7%E0%B8%B1%E0%B8%95%E0%B8%81%E0%B8%A3%E0%B8%A3%E0%B8%A1%20NIA%20OR%20%E0%B8%AA%E0%B8%A7%E0%B8%97%E0%B8%8A.&hl=th&gl=TH&ceid=TH:th", "innov", "th"),
 ]
 DEFAULT = {"enabled": True, "everyHours": 3, "perSource": 12,
            "sources": [{"id": hashlib.sha1(u.encode()).hexdigest()[:10], "name": n, "url": u, "category": c, "lang": l, "on": True}
@@ -92,6 +113,13 @@ def save_settings(con, body):
         cfg["sources"] = out
     _set(con, "feeds", cfg)
     return cfg
+
+
+def suggested(con):
+    """Built-in sources this server's saved list does not have yet (added in later versions). Offered in
+    News blog → Sources so staff can add them with one click; nothing is added by itself."""
+    have = {s.get("url") for s in settings(con)["sources"]}
+    return [s for s in DEFAULT["sources"] if s["url"] not in have]
 
 
 def status(con):
@@ -243,5 +271,6 @@ def public_list(con, cat=None, source=None, limit=24, offset=0):
     total = con.execute("SELECT COUNT(*) " + q, args).fetchone()[0]
     rows = con.execute("SELECT data " + q + " ORDER BY published DESC LIMIT ? OFFSET ?", args + [limit, offset]).fetchall()
     have = {r["source_id"] for r in con.execute("SELECT DISTINCT source_id FROM feed_items")}
-    return {"items": [json.loads(r["data"]) for r in rows], "total": total,
+    cats = sorted({on[i]["category"] for i in have if i in on})
+    return {"items": [json.loads(r["data"]) for r in rows], "total": total, "cats": cats,
             "sources": [{"id": s["id"], "name": s["name"], "category": s["category"]} for s in on.values() if s["id"] in have]}

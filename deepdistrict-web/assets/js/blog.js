@@ -141,11 +141,58 @@
     }).catch(function () { if (sec) sec.hidden = true; });
   });
 
+  /* ---------------------------------------------------------------- display layouts (6.5 r44)
+     Every news list can be shown as cards, magazine (one big story + the rest), list (picture beside the
+     text), headlines only (compact, two columns) or a timeline grouped by day. The visitor's choice is
+     remembered in this browser only and applies to both our articles and the headlines from publishers. */
+  var LAYOUTS = [["grid", "Cards", "การ์ด", "▦"], ["magazine", "Magazine", "นิตยสาร", "◧"], ["list", "List", "รายการ", "☰"], ["headlines", "Headlines", "หัวข่าว", "≣"], ["timeline", "Timeline", "ไทม์ไลน์", "⋮"]];
+  var redraws = [];
+  function layout() {
+    var v = "";
+    try { v = localStorage.getItem("ddNewsLayout") || ""; } catch (e) { v = ""; }
+    return LAYOUTS.some(function (x) { return x[0] === v; }) ? v : "grid";
+  }
+  function setLayout(v) {
+    try { localStorage.setItem("ddNewsLayout", v); } catch (e) { /* private mode: this page only */ }
+    window.__ddLayout = v;
+    redraws.forEach(function (f) { f(); });
+  }
+  function current() { return window.__ddLayout || layout(); }
+  function switcher() {
+    var cur = current();
+    return '<div class="news-layouts" role="group" aria-label="Layout">' + '<span class="news-layouts__lbl">' + bi("View", "รูปแบบ") + "</span>" + LAYOUTS.map(function (x) {
+      return '<button type="button" class="news-layouts__btn" data-layout="' + x[0] + '" aria-pressed="' + (x[0] === cur ? "true" : "false") + '" title="' + x[1] + " · " + x[2] + '"><span aria-hidden="true">' + x[3] + "</span> " + bi(x[1], x[2]) + "</button>";
+    }).join("") + "</div>";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-layout]");
+    if (b) setLayout(b.getAttribute("data-layout"));
+  });
+  function dayKey(iso) { var t = when(iso); return t ? new Date(t + 7 * 3600e3).toISOString().slice(0, 10) : ""; }
+  function dayLabel(iso) {
+    var d = new Date(when(iso)), o = { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" };
+    return isNaN(d) ? "" : bi(esc(d.toLocaleDateString("en-GB", o)), esc(d.toLocaleDateString("th-TH", o)));
+  }
+  // items: already sorted newest first; render(item) → card html; dateOf(item) → ISO date; kind: "own" | "feed"
+  function laid(items, render, dateOf, kind) {
+    var lay = current();
+    if (lay === "timeline") {
+      var groups = [], last = null;
+      items.forEach(function (it) { var k = dayKey(dateOf(it)); if (k !== last) { groups.push({ iso: dateOf(it), items: [] }); last = k; } groups[groups.length - 1].items.push(it); });
+      return '<div class="news-tl news-tl--' + kind + '">' + groups.map(function (g) {
+        return '<section class="news-tl__day"><h3 class="news-tl__date">' + (dayLabel(g.iso) || bi("Undated", "ไม่ระบุวันที่")) + '</h3><div class="news-lay news-lay--list news-lay--' + kind + '">' + g.items.map(render).join("") + "</div></section>";
+      }).join("") + "</div>";
+    }
+    return '<div class="news-lay news-lay--' + lay + " news-lay--" + kind + (kind === "own" ? " news-grid" : " feed-grid") + '">' + items.map(render).join("") + "</div>";
+  }
+
   /* ---------------------------------------------------------------- news from other publishers (RSS)
      [data-feeds="9"] shows headlines the DeepDistrict server collects from trusted publishers: title, a short
      excerpt, the publisher's name and a link to read the full story on their site (credit + traffic go to
      them). data-feeds-filters adds category chips. Hidden when there is no server or nothing collected. */
-  var FCATS = [["", "All", "ทั้งหมด"], ["ai", "AI", "AI"], ["si", "SI", "SI"], ["stem", "STEM", "STEM"], ["research", "Science & research", "วิทยาศาสตร์และงานวิจัย"], ["space", "Space", "อวกาศ"], ["coding", "Tech & coding", "เทคโนโลยีและโค้ดดิ้ง"]];
+  var FCATS = [["", "All", "ทั้งหมด"], ["ai", "AI", "AI"], ["si", "SI", "SI"], ["stem", "STEM", "STEM"], ["research", "Science & research", "วิทยาศาสตร์และงานวิจัย"], ["space", "Space", "อวกาศ"], ["coding", "Tech & coding", "เทคโนโลยีและโค้ดดิ้ง"],
+    ["eng", "Engineering", "วิศวกรรม"], ["med", "Medicine & health", "การแพทย์และสุขภาพ"], ["bio", "Bioengineering", "วิศวกรรมชีวภาพ"], ["edu", "TCAS · อว.", "TCAS · อว."],
+    ["innov", "Innovation", "นวัตกรรม"], ["world", "World", "ข่าวโลก"]];
   function fcat(k) { var c = FCATS.filter(function (x) { return x[0] === k; })[0]; return c ? bi(c[1], c[2]) : esc(k); }
   function feedCard(it) {
     var u = safeUrl(it.link) || (/^http:\/\//.test(it.link) ? it.link : "");
@@ -163,19 +210,28 @@
   document.querySelectorAll("[data-feeds]").forEach(function (el) {
     var n = +el.getAttribute("data-feeds") || 9, sec = el.closest("section"), filters = el.hasAttribute("data-feeds-filters");
     if (!online || /[?&]p=/.test(location.search)) { if (sec) sec.hidden = true; return; }   // reading one article: no headlines above it
+    var shown = [], lastD = null, lastCat = "", lastOff = 0;
+    if (filters) redraws.push(function () { if (lastD) paint(lastD, lastCat, lastOff); });
     function draw(cat, offset) {
       getFeeds("limit=" + n + "&offset=" + (offset || 0) + (cat ? "&cat=" + cat : "")).then(function (d) {
         if (!d.items.length && !cat && !offset) { if (sec) sec.hidden = true; return; }
         if (sec) sec.hidden = false;
-        el.innerHTML = (filters ? '<div class="news-cats feed-cats">' + FCATS.map(function (c) { return '<button type="button" class="news-chip' + (c[0] === (cat || "") ? " is-on" : "") + '" data-fcat="' + c[0] + '">' + bi(c[1], c[2]) + "</button>"; }).join("") + "</div>" : "") +
-          (d.items.length ? '<div class="grid grid--3 feed-grid">' + d.items.map(feedCard).join("") + "</div>" : '<p class="news-empty">' + bi("Nothing in this category yet.", "ยังไม่มีข่าวในหมวดนี้") + "</p>") +
-          (filters && d.total > (offset || 0) + n ? '<div class="btn-row news-more"><button class="btn" type="button" data-fmore>' + bi("More headlines", "ข่าวเพิ่มเติม") + "</button></div>" : "") +
+        shown = offset ? shown.concat(d.items) : d.items.slice();
+        lastD = { items: shown, total: d.total, sources: d.sources, cats: d.cats }; lastCat = cat; lastOff = offset || 0;
+        paint(lastD, cat, offset || 0);
+      }).catch(function () { if (sec && !offset) sec.hidden = true; });
+    }
+    function paint(d, cat, offset) {
+        var have = d.cats ? FCATS.filter(function (c) { return !c[0] || c[0] === cat || d.cats.indexOf(c[0]) >= 0; }) : FCATS;
+        var items = d.items.slice().sort(function (a, b) { return when(b.published) - when(a.published); });
+        el.innerHTML = (filters ? '<div class="news-bar">' + '<div class="news-cats feed-cats">' + have.map(function (c) { return '<button type="button" class="news-chip' + (c[0] === (cat || "") ? " is-on" : "") + '" data-fcat="' + c[0] + '">' + bi(c[1], c[2]) + "</button>"; }).join("") + "</div>" + switcher() + "</div>" : "") +
+          (items.length ? (filters ? laid(items, feedCard, function (x) { return x.published; }, "feed") : '<div class="grid grid--3 feed-grid">' + items.map(feedCard).join("") + "</div>") : '<p class="news-empty">' + bi("Nothing in this category yet.", "ยังไม่มีข่าวในหมวดนี้") + "</p>") +
+          (filters && d.total > d.items.length ? '<div class="btn-row news-more"><button class="btn" type="button" data-fmore>' + bi("More headlines", "ข่าวเพิ่มเติม") + "</button></div>" : "") +
           '<p class="feed-note">' + bi("Headlines and short excerpts from each publisher's public news feed — every story belongs to its publisher; tap to read it on their website.",
             "หัวข่าวและบทคัดย่อสั้น ๆ จากช่องทางข่าวสาธารณะ (RSS) ของแต่ละสำนักข่าว ลิขสิทธิ์เป็นของผู้เผยแพร่ กดเพื่ออ่านฉบับเต็มบนเว็บไซต์ต้นทาง") +
           (d.sources && d.sources.length ? " " + bi("Sources: ", "แหล่งข่าว: ") + d.sources.map(function (x) { return esc(x.name); }).join(" · ") : "") + "</p>";
         el.querySelectorAll("[data-fcat]").forEach(function (b) { b.addEventListener("click", function () { draw(b.getAttribute("data-fcat"), 0); }); });
-        var more = el.querySelector("[data-fmore]"); if (more) more.addEventListener("click", function () { draw(cat, (offset || 0) + n); });
-      }).catch(function () { if (sec && !offset) sec.hidden = true; });
+        var more = el.querySelector("[data-fmore]"); if (more) more.addEventListener("click", function () { draw(cat, d.items.length); });
     }
     draw("", 0);
   });
@@ -288,10 +344,13 @@
   if (!root) return;
   if (!online && !window.DD_NEWS) return offline(root);
   var q = new URLSearchParams(location.search), slug = q.get("p");
+  var listArgs = null;
+  redraws.push(function () { if (listArgs) list.apply(null, listArgs.concat([true])); });
   slug ? article(slug) : list(q.get("branch") || "", q.get("cat") || "", 0);
 
-  function list(branch, cat, offset) {
-    root.innerHTML = '<p class="news-empty">' + bi("Loading…", "กำลังโหลด…") + "</p>";
+  function list(branch, cat, offset, again) {
+    listArgs = [branch, cat, offset];
+    if (!again) root.innerHTML = '<p class="news-empty">' + bi("Loading…", "กำลังโหลด…") + "</p>";
     get("blog?limit=12&offset=" + offset + (branch ? "&branch=" + encodeURIComponent(branch) : "") + (cat ? "&cat=" + encodeURIComponent(cat) : "")).then(function (d) {
       var tabs = [["", bi("All news", "ข่าวทั้งหมด")]].concat(Object.keys(d.branches).map(function (b) { return [b, both(d.branches[b])]; }));
       var cats = d.categories.filter(function (c) { return !branch || c.branch === branch; });
@@ -302,7 +361,8 @@
         '<div class="news-cats">' + cats.map(function (c) {
           return '<a href="?branch=' + c.branch + "&cat=" + c.id + '" class="news-chip' + (c.id === cat ? " is-on" : "") + '">' + both(c.name) + "</a>";
         }).join("") + "</div>" +
-        (d.items.length ? '<div class="grid grid--3 news-grid">' + d.items.slice().sort(newest).map(card).join("") + "</div>"
+        switcher() +
+        (d.items.length ? laid(d.items.slice().sort(newest), card, function (x) { return x.publishedAt; }, "own")
           : '<p class="news-empty">' + (d.off ? bi("The news section is being prepared.", "หน้าข่าวสารกำลังเตรียมเนื้อหา") : bi("No articles here yet — check back soon.", "ยังไม่มีบทความในหมวดนี้ แวะกลับมาเร็ว ๆ นี้")) + "</p>") +
         (d.total > offset + 12 ? '<div class="btn-row news-more"><button class="btn" type="button" data-more>' + bi("Older articles", "บทความก่อนหน้า") + "</button></div>" : "");
       photos(root);

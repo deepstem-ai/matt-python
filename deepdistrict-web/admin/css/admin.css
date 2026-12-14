@@ -1193,3 +1193,9 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .crumb { margin: 0; font-size: .78rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crumb:empty { display: none; }
 .crumb a { color: var(--accent); }
+
+/* 6.5 r44 — suggested news sources */
+.feeds-sugg { margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--line, #ccd); border-radius: 10px; }
+.feeds-sugg summary { cursor: pointer; font-weight: 700; }
+.feeds-sugg__list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.feeds-sugg__list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

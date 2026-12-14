@@ -301,7 +301,9 @@
   }
 
   /* News from other publishers: which RSS / Atom feeds the server reads, their status, fetch now */
-  var FCAT = [["ai", "AI"], ["si", "SI"], ["stem", "STEM"], ["research", L("Science & research", "วิทยาศาสตร์และงานวิจัย")], ["space", L("Space", "อวกาศ")], ["coding", L("Tech & coding", "เทคโนโลยีและโค้ดดิ้ง")]];
+  var FCAT = [["ai", "AI"], ["si", "SI"], ["stem", "STEM"], ["research", L("Science & research", "วิทยาศาสตร์และงานวิจัย")], ["space", L("Space", "อวกาศ")], ["coding", L("Tech & coding", "เทคโนโลยีและโค้ดดิ้ง")],
+    ["eng", L("Engineering", "วิศวกรรม")], ["med", L("Medicine & health", "การแพทย์และสุขภาพ")], ["bio", L("Bioengineering & biotech", "วิศวกรรมชีวภาพและไบโอเทค")],
+    ["edu", L("Thai education (TCAS · อว.)", "การศึกษาไทย (TCAS · อว.)")], ["innov", L("Innovation & startups", "นวัตกรรมและสตาร์ทอัพ")], ["world", L("World news", "ข่าวโลก")]];
   function feedsForm() {
     A.api("GET", "blog-admin/feeds").then(function (d) {
       var cfg = d.settings, st = d.status || {};
@@ -322,12 +324,23 @@
         '<div class="mf"><label>' + L("Fetch every (hours)", "ดึงข่าวทุก (ชั่วโมง)") + '</label><input type="number" name="every" min="1" max="24" value="' + cfg.everyHours + '"></div></div>' +
         '<div class="tbl-wrap feeds-scroll"><table class="tbl feeds-tbl"><thead><tr><th>' + L("On", "เปิด") + "</th><th>" + L("Publisher · feed URL", "ผู้เผยแพร่ · ลิงก์ RSS") + "</th><th>" + L("Category · language", "หมวด · ภาษา") + "</th><th>" + L("Last fetch", "ดึงล่าสุด") + "</th><th></th></tr></thead><tbody>" +
         cfg.sources.map(row).join("") + "</tbody></table></div>" +
+        ((d.suggested || []).length ? '<details class="feeds-sugg" open><summary>' + L("Suggested sources not in your list yet", "แหล่งข่าวแนะนำที่ยังไม่มีในรายการ") + " (" + d.suggested.length + ')</summary><p class="muted">' +
+          L("Engineering, medicine, bioengineering, TCAS / อว., innovation, IEEE, ACM, CNN and more. Add the ones you want, then Save.", "วิศวกรรม การแพทย์ วิศวกรรมชีวภาพ TCAS / อว. นวัตกรรม IEEE ACM CNN และอื่น ๆ เลือกเพิ่มที่ต้องการ แล้วกดบันทึก") +
+          '</p><ul class="feeds-sugg__list">' + d.suggested.map(function (s, i) {
+            var c = FCAT.filter(function (x) { return x[0] === s.category; })[0];
+            return '<li><button type="button" class="btn btn--sm" data-sugg="' + i + '">+ ' + L("Add", "เพิ่ม") + "</button> <b>" + esc(s.name) + "</b> <small>" + esc(c ? c[1] : s.category) + " · " + esc(s.lang.toUpperCase()) + "</small></li>";
+          }).join("") + '</ul><button type="button" class="btn" data-sugg-all>+ ' + L("Add all suggested", "เพิ่มทั้งหมด") + "</button></details>" : "") +
         '<p class="mf-error" role="alert"></p><footer><button type="button" class="btn" data-add-src>+ ' + L("Add a source", "เพิ่มแหล่งข่าว") + '</button><button type="button" class="btn" data-fetch>' + L("Fetch now", "ดึงข่าวตอนนี้") + '</button><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Cancel", "ยกเลิก") + '</button><button type="submit" class="btn btn--primary">' + L("Save", "บันทึก") + "</button></footer></form>";
       document.body.appendChild(dlg); dlg.showModal();
       var tb = dlg.querySelector("tbody");
       function close() { dlg.close(); dlg.remove(); }
       $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
       dlg.addEventListener("click", function (e) { if (e.target.closest("[data-del-src]")) e.target.closest("tr").remove(); });
+      function addSugg(b) { var s = d.suggested[+b.getAttribute("data-sugg")]; if (!s) return; tb.insertAdjacentHTML("beforeend", row(s)); b.closest("li").hidden = true; b.removeAttribute("data-sugg"); }
+      dlg.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-sugg]"); if (b) addSugg(b);
+        if (e.target.closest("[data-sugg-all]")) { $$("[data-sugg]", dlg).forEach(addSugg); A.toast(L("Added — press Save to keep them.", "เพิ่มแล้ว กดบันทึกเพื่อเก็บไว้")); }
+      });
       dlg.querySelector("[data-add-src]").addEventListener("click", function () { tb.insertAdjacentHTML("beforeend", row({ id: "", name: "", url: "", category: "ai", lang: "en", on: true })); });
       dlg.querySelector("[data-fetch]").addEventListener("click", function () { A.api("POST", "blog-admin/feeds", { fetch: true }).then(function () { A.toast(L("Fetching in the background — open this window again in a minute to see the status.", "กำลังดึงข่าวเบื้องหลัง เปิดหน้าต่างนี้อีกครั้งในอีกสักครู่เพื่อดูสถานะ")); }); });
       dlg.querySelector("form").addEventListener("submit", function (e) {
