@@ -388,7 +388,7 @@
     var inp = e.target.closest && e.target.closest("[data-blog-import]");
     if (!inp || !inp.files[0]) return;
     var f = inp.files[0]; inp.value = "";
-    if (f.size > 5 * 1024 * 1024) return A.toast(L("This file is too big (max 5 MB).", "ไฟล์ใหญ่เกินไป (สูงสุด 5 MB)"), "err");
+    if (f.size > 12 * 1024 * 1024) return A.toast(L("This file is too big (max 12 MB).", "ไฟล์ใหญ่เกินไป (สูงสุด 12 MB)"), "err");
     f.text().then(function (t) {
       var items;
       try { items = JSON.parse(t); } catch (x) { throw new Error(L("This is not a DeepDistrict news file.", "ไฟล์นี้ไม่ใช่ไฟล์ข่าวของ DeepDistrict")); }

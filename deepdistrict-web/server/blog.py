@@ -443,7 +443,7 @@ def public(p, cfg, full=True):
     out["aiLabel"] = cfg["label"] if p.get("ai", {}).get("used") else None
     out["reviewedAt"] = p.get("reviewedAt")
     if full:
-        out["body"], out["sources"] = p["body"], p["sources"]
+        out["body"], out["sources"], out["figures"] = p["body"], p["sources"], p.get("figures") or []
     return out
 
 

@@ -7,6 +7,7 @@ check the official site.
 """
 
 import json
+import re
 
 import images
 
@@ -237,6 +238,7 @@ def seed(con):
                 p["cover"], p["coverKind"] = _cover(*x["cover"]), "drawing"
             except Exception:  # noqa: BLE001 — a missing cover never blocks the post
                 p["cover"], p["coverKind"] = "", ""
+        _media(p, x)
         p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
         if x.get("review"):                       # a claim we could not confirm: staff check it before it goes live
             blog.set_status(p, "review", cfg, "DeepDistrict")
@@ -250,6 +252,35 @@ def seed(con):
     done["v"] = V
     con.execute("INSERT INTO kv (key, value) VALUES ('blogSeed', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(done),))
     return n
+
+
+def _media(p, x):
+    """Pictures carried inside a news file: a real cover (PNG/JPEG/WebP/SVG as a data: URL or an https address,
+    with an optional credit) and up to 8 figures used in the text as ![caption](fig-id). Bad pictures are left out."""
+    cv = x.get("cover")
+    if isinstance(cv, str) and cv.strip():
+        try:
+            p["cover"] = images.check_cover(cv)
+            cc = x.get("coverCredit") if isinstance(x.get("coverCredit"), dict) else None
+            p["coverCredit"] = {k: str(cc.get(k) or "")[:300] for k in ("title", "creator", "creatorUrl", "license", "licenseUrl", "source", "provider")} if cc else None
+            p["coverKind"] = "photo" if cc else ("drawing" if p["cover"].startswith("data:image/svg") else "upload")
+        except Exception:  # noqa: BLE001 — a bad picture never blocks the article
+            p["cover"], p["coverKind"], p["coverCredit"] = "", "", None
+    figs = []
+    for f in (x.get("figures") or [])[:8] if isinstance(x.get("figures"), list) else []:
+        if not isinstance(f, dict):
+            continue
+        fid = re.sub(r"[^a-z0-9\-]", "", str(f.get("id") or "").lower())[:30]
+        try:
+            src = images.check_cover(f.get("src"))
+        except Exception:  # noqa: BLE001
+            continue
+        if fid and src:
+            cap = f.get("caption") if isinstance(f.get("caption"), dict) else {"en": str(f.get("caption") or ""), "th": str(f.get("caption") or "")}
+            figs.append({"id": fid, "src": src, "caption": {"en": str(cap.get("en") or "")[:300], "th": str(cap.get("th") or "")[:300]},
+                         "credit": str(f.get("credit") or "")[:300]})
+    if figs:
+        p["figures"] = figs
 
 
 def import_posts(con, items, by):
@@ -279,6 +310,7 @@ def import_posts(con, items, by):
                 p["cover"], p["coverKind"] = _cover(*[str(v)[:60] for v in x["cover"]]), "drawing"
             except Exception:  # noqa: BLE001 — a missing cover never blocks the article
                 p["cover"], p["coverKind"] = "", ""
+        _media(p, x)
         p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
         try:
             blog.set_status(p, "review" if x.get("review") else "published", cfg, by)

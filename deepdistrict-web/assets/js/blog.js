@@ -37,10 +37,22 @@
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     return s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, function (m, t, u) { return '<a href="' + u + '" target="_blank" rel="noopener nofollow">' + t + "</a>"; });
   }
-  function md(text) {
+  // figures: pictures that came with the article; a line "![caption](fig-id)" (or an https picture) shows one
+  function figure(l, figs, th) {
+    var m = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(l);
+    if (!m) return null;
+    var f = (figs || []).filter(function (x) { return x.id === m[2]; })[0], src = f ? img(f.src) : img(m[2]);
+    if (!src) return "";
+    var cap = f && f.caption ? (th ? f.caption.th || f.caption.en : f.caption.en || f.caption.th) : m[1];
+    return '<figure class="news-fig"><img src="' + esc(src) + '" alt="' + esc(cap || m[1]) + '" loading="lazy">' +
+      (cap || (f && f.credit) ? "<figcaption>" + esc(cap || "") + (f && f.credit ? ' <small>' + esc(f.credit) + "</small>" : "") + "</figcaption>" : "") + "</figure>";
+  }
+  function md(text, figs, th) {
     var out = [], list = null;
     String(text || "").split(/\n/).forEach(function (line) {
       var l = line.trim();
+      var fg = figure(l, figs, th);
+      if (fg !== null) { if (list) { out.push("<ul>" + list.join("") + "</ul>"); list = null; } out.push(fg); return; }
       if (/^[-*] /.test(l)) { if (!list) { list = []; } list.push("<li>" + inline(l.slice(2)) + "</li>"); return; }
       if (list) { out.push("<ul>" + list.join("") + "</ul>"); list = null; }
       if (!l) return;
@@ -394,7 +406,7 @@
         '<p class="news-meta">' + date(p.publishedAt) + (p.aiLabel ? ' · <span class="news-ai">' + both(p.aiLabel) + "</span>" : "") + "</p>" +
         (c ? '<figure class="news-cover"' + (p.coverKind !== "photo" && p.photoQuery ? ' data-photo-q="' + esc(p.photoQuery) + '"' : "") + '><img src="' + c + '" alt="">' + (p.coverKind === "photo" ? credit : "") + "</figure>" : "") +
         '<p class="news-lead">' + both(p.summary) + "</p>" +
-        '<div class="news-body"><div lang="en">' + md(p.body.en || p.body.th) + '</div><div lang="th">' + md(p.body.th || p.body.en) + "</div></div>" +
+        '<div class="news-body"><div lang="en">' + md(p.body.en || p.body.th, p.figures, false) + '</div><div lang="th">' + md(p.body.th || p.body.en, p.figures, true) + "</div></div>" +
         (p.sources && p.sources.length ? '<aside class="news-sources"><h2>' + bi("Sources", "แหล่งอ้างอิง") + "</h2><ul>" + p.sources.map(function (s) {
           var u = safeUrl(s.url); return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(s.title || u) + "</a>" : esc(s.title)) + "</li>";
         }).join("") + "</ul></aside>" : "") +

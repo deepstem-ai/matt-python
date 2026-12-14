@@ -369,3 +369,9 @@ body .btn.btn--line:not(.btn--primary):not(.btn--light) .line-ico { color: var(-
 }
 .news-lay--list .news-card__img { aspect-ratio: 1200 / 630; min-height: 0; align-self: center; margin-left: 12px; border-radius: var(--r-sm); }
 @media (max-width: 560px) { .news-lay--list .news-card__img { margin: 0; border-radius: 0; } }
+
+/* pictures inside an article (6.5 r44) */
+.news-fig { margin: 22px 0; }
+.news-fig img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.news-fig figcaption { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-dim); }
+.news-fig figcaption small { color: var(--text-faint); }
