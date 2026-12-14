@@ -13,7 +13,25 @@
   function uline(h) { return String(h).replace(/\[\[([^\]]+)\]\]/g, "<u class=\"ul-part\">$1</u>"); }   // [[text]] = underlined part (error identification)
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var LET = ["A", "B", "C", "D"];
-  var NAME = { sat: "SAT Reading and Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing" };
+  var NAME = { sat: "SAT Reading and Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", "sat-m": "SAT Math", "toefl-r": "TOEFL iBT Reading (2026 format)" };
+  var MDOM = { alg: "Algebra", adv: "Advanced Math", psda: "Problem-Solving and Data Analysis", geo: "Geometry and Trigonometry" };
+  var TASK = { ctw: "Complete the Words", daily: "Read in Daily Life", academic: "Read an Academic Passage" };
+  function mth(h) { return String(h).replace(/\^\(([^()]{1,30})\)/g, "<sup>$1</sup>").replace(/\^(-?[0-9a-zA-Z]{1,6})/g, "<sup>$1</sup>").replace(/sqrt\(/g, "√("); }
+  /* lesson notes, markdown-lite: "# " heading, "## " subheading, "- " bullet, "> " tip, **bold**, blank line = new paragraph */
+  function notesHtml(md) {
+    var out = [], list = null;
+    function inline(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
+    String(md || "").split(/\r?\n/).forEach(function (l) {
+      if (/^- /.test(l)) { (list = list || []).push("<li>" + inline(l.slice(2)) + "</li>"); return; }
+      if (list) { out.push("<ul>" + list.join("") + "</ul>"); list = null; }
+      if (/^## /.test(l)) out.push("<h3>" + inline(l.slice(3)) + "</h3>");
+      else if (/^# /.test(l)) out.push("<h2>" + inline(l.slice(2)) + "</h2>");
+      else if (/^> /.test(l)) out.push('<p class="nt-tip">' + inline(l.slice(2)) + "</p>");
+      else if (l.trim()) out.push("<p>" + inline(l) + "</p>");
+    });
+    if (list) out.push("<ul>" + list.join("") + "</ul>");
+    return out.join("");
+  }
   var DOM = { cs: "Craft and Structure", ii: "Information and Ideas", sec: "Standard English Conventions", eoi: "Expression of Ideas" };
   var CRIT = { ta: "Task Achievement / Response", cc: "Coherence & Cohesion", lr: "Lexical Resource", gra: "Grammatical Range & Accuracy" };
 
@@ -52,7 +70,8 @@
       ".ap-disc{border:2px solid #b45309;background:#fffbeb}.ap-disc h2{color:#92400e}.ap-disc p{margin:3px 0}" +
       ".ap-legalbox{border:2px solid #111827;border-radius:8px;padding:14px 18px;font-size:10.5px;line-height:1.5}.ap-legalbox h2{font-size:14px;margin:0 0 8px}" +
       ".ap-lsec{margin:0 0 8px}.ap-lsec h3{font-size:11.5px;margin:0 0 2px}.ap-lsec p{margin:0 0 2px}.ap-lsec .th{color:#46506a}.ap-conf{margin:8px 0 0;font-weight:700;color:#b91c1c}" +
-      ".ap-end{height:30px}";
+      ".ap-end{height:30px}.ap-nt h2{font-size:17px;margin:14px 0 6px;color:#1e3a8a}.ap-nt h3{font-size:14px;margin:10px 0 4px}.ap-nt p{margin:0 0 7px}.ap-nt ul{margin:0 0 8px;padding-left:20px}" +
+      ".ap-nt .nt-tip{border-left:4px solid #b45309;background:#fffbeb;padding:6px 10px;border-radius:4px}.ap-nt .nt-th{color:#334155}.ap-cw{display:inline-block;letter-spacing:4px;font-family:ui-monospace,Menlo,Consolas,monospace}";
     document.head.appendChild(st);
   }
   function tbl(t) { return t && t.rows && t.rows.length ? (t.title ? "<p><b>" + esc(t.title) + "</b></p>" : "") + '<table class="ap-tbl">' + t.rows.map(function (r, i) { return "<tr>" + r.map(function (c) { return i ? "<td>" + esc(c) + "</td>" : "<th>" + esc(c) + "</th>"; }).join("") + "</tr>"; }).join("") + "</table>" : ""; }
@@ -67,7 +86,7 @@
 
   function header(p) {
     var exam = NAME[p.exam] || "";
-    var rows = [["Document / เอกสาร", p.kind === "paper" ? (p.withKey ? "Test paper — TEACHER COPY with answer key / ข้อสอบ ฉบับครู (มีเฉลย)" : p.notes ? "Test paper (student copy with notes column) / ข้อสอบ ฉบับนักเรียน มีช่องจดโน้ต" : "Test paper (student copy) / ข้อสอบ ฉบับนักเรียน") : "Score report / รายงานผลสอบ"],
+    var rows = [["Document / เอกสาร", p.kind === "paper" ? (p.handout ? "Lesson notes handout (questions without answers) / เอกสารประกอบการเรียน (ข้อสอบไม่มีเฉลย)" : p.withKey ? "Test paper — TEACHER COPY with answer key / ข้อสอบ ฉบับครู (มีเฉลย)" : p.notes ? "Test paper (student copy with notes column) / ข้อสอบ ฉบับนักเรียน มีช่องจดโน้ต" : "Test paper (student copy) / ข้อสอบ ฉบับนักเรียน") : "Score report / รายงานผลสอบ"],
       ["Verification code / รหัสตรวจสอบ", p.code], ["Created / สร้างเมื่อ", p.createdAtLocal + " · " + (p.createdBy || "—") + " (" + p.role + ")"],
       ["This copy / ฉบับนี้พิมพ์เมื่อ", p.generatedAt + " · " + (p.generatedBy || "—")]];
     if (p.note) rows.push(["Class / note · ห้อง/หมายเหตุ", p.note]);
@@ -83,12 +102,15 @@
   var HOW = {
     sat: ["Each question has one short passage and four choices. Choose the one best answer. There is no penalty for wrong answers.", "แต่ละข้อมีบทอ่านสั้นและ 4 ตัวเลือก เลือกคำตอบที่ดีที่สุดเพียงข้อเดียว ตอบผิดไม่หักคะแนน", "Real test: 2 modules × 27 questions, 32 minutes each (≈71 seconds per question)."],
     "ielts-r": ["Read the passage and answer the questions. Follow each instruction: write NO MORE THAN the number of words allowed; spelling must be correct.", "อ่านบทความแล้วตอบคำถาม ทำตามคำสั่งแต่ละชุด เขียนไม่เกินจำนวนคำที่กำหนด และต้องสะกดให้ถูกต้อง", "Real test: 3 passages, 40 questions, 60 minutes, no extra transfer time."],
+    "sat-m": ["Four-choice questions: choose one answer. Typed-answer questions: write a number, decimal or fraction (at most 5 characters, 6 with a minus sign; no mixed numbers). No penalty for wrong answers.", "ข้อแบบ 4 ตัวเลือก เลือกคำตอบเดียว ข้อแบบเติมคำตอบ เขียนเป็นจำนวน ทศนิยม หรือเศษส่วน (ไม่เกิน 5 ตัวอักษร หรือ 6 ถ้ามีเครื่องหมายลบ ห้ามจำนวนคละ) ตอบผิดไม่หักคะแนน", "Real test: 2 modules × 22 questions, 35 minutes each; a calculator is allowed throughout."],
+    "toefl-r": ["Complete the Words: write the missing letters of each word. Other tasks: choose one answer for each question.", "Complete the Words: เติมตัวอักษรที่หายไปของแต่ละคำ งานอื่น: เลือกคำตอบเดียวในแต่ละข้อ", "Real test (from January 2026): about 50 items in about 30 minutes, in two adaptive modules; scored as a band from 1 to 6."],
     "ielts-w": ["Write your answers in English. Task 1: at least 150 words (about 20 minutes). Task 2: at least 250 words (about 40 minutes). Task 2 counts twice as much.", "เขียนเป็นภาษาอังกฤษ Task 1 อย่างน้อย 150 คำ (ประมาณ 20 นาที) Task 2 อย่างน้อย 250 คำ (ประมาณ 40 นาที) Task 2 มีน้ำหนักเป็นสองเท่า", "Real test: 60 minutes for both tasks."]
   };
   function instructions(p) {
     if (p.kind === "report") return block('<div class="ap-box"><h2>About this report · เกี่ยวกับรายงานนี้</h2><ul><li>Results of a DeepDistrict online practice test, marked by our server (Writing bands are confirmed by a teacher). Scores are practice estimates, not official results.</li>' +
       "<li>ผลการสอบฝึกออนไลน์ของ DeepDistrict ตรวจโดยระบบ (คะแนน Writing ยืนยันโดยครู) คะแนนเป็นค่าประมาณเพื่อการฝึก ไม่ใช่ผลสอบทางการ</li></ul></div>");
-    var h = HOW[p.exam] || ["", "", ""];
+    var h = HOW[p.exam] || ["Answer every question. There is no penalty for wrong answers.", "ตอบทุกข้อ ตอบผิดไม่หักคะแนน", "DeepDistrict practice paper."];
+    if (p.handout) h = ["Read the notes first, then try the questions. Use the lined pages to write your own notes.", "อ่านโน้ตก่อน แล้วลองทำข้อสอบ ใช้หน้าบรรทัดจดโน้ตของตัวเอง", h[2]];
     return block('<div class="ap-box"><h2>How to use this paper · วิธีใช้</h2><ul><li>' + esc(h[0]) + "</li><li>" + esc(h[1]) + "</li><li>" + esc(h[2]) +
       "</li>" + (p.notes ? "<li>Use the NOTES column to write key words, reasons and your teacher's explanations during the live class. · ใช้ช่อง NOTES จดคำสำคัญ เหตุผล และคำอธิบายของครูระหว่างเรียน</li>" : "") + "<li>For classroom practice at DeepDistrict. Scores are practice estimates, not official results. · ใช้ฝึกในชั้นเรียน DeepDistrict คะแนนเป็นค่าประมาณ ไม่ใช่ผลสอบทางการ</li></ul></div>");
   }
@@ -133,11 +155,25 @@
   function paperBody(p) {
     var out = [], n = 0;
     p.items.forEach(function (it) {
-      if (it.kind === "sat" || it.kind === "m1") {
+      if (it.kind === "sat" || it.kind === "m1" || it.kind === "sat-m") {
         n++;
-        out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div>" + lines(it.passage) + tbl(it.table) + (it.image ? '<img src="' + esc(it.image) + '" style="max-width:100%;margin:6px 0" alt="">' : "") + '<p class="ap-stem">' + uline(esc(it.stem)) + "</p>" +
-          (it.format === "fill" ? '<div class="ap-ch">Answer · คำตอบ: ______________________ ' + esc(it.unit || "") + "</div>" : "") +
-          (it.choices || []).map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + esc(c) + "</div>"; }).join("") + "</div></div>", wc(it.passage) + 30)));
+        var m = it.kind === "sat-m" ? mth : function (x) { return x; };
+        out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div>" + m(lines(it.passage)) + tbl(it.table) + (it.image ? '<img src="' + esc(it.image) + '" style="max-width:100%;margin:6px 0" alt="">' : "") + '<p class="ap-stem">' + m(uline(esc(it.stem))) + "</p>" +
+          (it.format === "fill" || it.format === "spr" ? '<div class="ap-ch">Answer · คำตอบ: ______________________ ' + esc(it.unit || "") + "</div>" : "") +
+          (it.choices || []).map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + m(esc(c)) + "</div>"; }).join("") + "</div></div>", wc(it.passage) + 30)));
+      } else if (it.kind === "toefl-r") {
+        out.push(block('<h2 class="ap-h2">' + esc(TASK[it.task] || "") + (it.title ? " · " + esc(it.title) : "") + "</h2>"));
+        if (it.task === "ctw") {
+          var from = n + 1;
+          var txt = it.parts.map(function (pt) { if (pt[0] === "t") return esc(pt[1]); n++; return "<b>" + esc(pt[1]) + '</b><span class="ap-cw">' + new Array(pt[2] + 1).join("_") + "</span><sub>" + n + "</sub>"; }).join("");
+          out.push(block('<p class="ap-instr">Questions ' + from + "–" + n + " · Write the missing letters to complete each word. · เติมตัวอักษรที่หายไปให้ครบคำ</p>" + noted(p, '<p class="ap-para" style="line-height:2.2">' + txt + "</p>", wc(txt))));
+        } else {
+          out.push(block(lines(it.text)));
+          it.questions.forEach(function (q) {
+            n++;
+            out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div><p class=\"ap-stem\">" + esc(q.text) + "</p>" + q.choices.map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + esc(c) + "</div>"; }).join("") + "</div></div>", 30)));
+          });
+        }
       } else if (it.kind === "ielts-r") {
         out.push(block('<h2 class="ap-h2">' + esc(it.title) + "</h2>"));
         it.paragraphs.forEach(function (para, i) { out.push(block('<p class="ap-para">' + (it.labelled ? "<b>" + String.fromCharCode(65 + i) + "</b>" : "") + esc(para) + "</p>")); });
@@ -171,6 +207,11 @@
     p.items.forEach(function (it) {
       if (it.kind === "m1") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + (it.format === "fill" ? esc((it.accept || []).join(" / ") + " " + (it.unit || "")) : LET[it.answer]) + "</b></td><td>" + esc({ math: "Mathematics", sci: "Science", eng: "English", thai: "Thai" }[it.subject] || "") + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + (it.skill ? " · " + esc((it.skill.th || it.skill.en) + " / " + ((it.topic || {}).th || "")) : "") + "<br>" + esc((it.explanation || {}).en || "") + (it.explanation && it.explanation.th ? "<br>" + esc(it.explanation.th) : "") + "</td></tr>"); }
       else if (it.kind === "sat") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + LET[it.answer] + "</b></td><td>" + esc(DOM[it.domain] || "") + " · " + esc(it.skill) + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + "<br>" + esc((it.explanation || {}).en || "") + (it.explanation && it.explanation.th ? "<br>" + esc(it.explanation.th) : "") + "</td></tr>"); }
+      else if (it.kind === "sat-m") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + (it.format === "spr" ? esc((it.accept || []).join(" / ")) + "</b><br><small>or an equivalent form</small>" : LET[it.answer] + "</b>") + "</td><td>" + esc(MDOM[it.domain] || "") + (it.skill ? " · " + esc(it.skill) : "") + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + "<br>" + mth(esc((it.explanation || {}).en || "")) + (it.explanation && it.explanation.th ? "<br>" + mth(esc(it.explanation.th)) : "") + "</td></tr>"); }
+      else if (it.kind === "toefl-r") {
+        if (it.task === "ctw") (it.answers || []).forEach(function (alts, gi) { n++; var pre = (it.parts.filter(function (pt) { return pt[0] === "g" && pt[3] === gi; })[0] || [])[1] || ""; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + esc(pre) + "<u>" + esc(alts.join(" / ")) + "</u></b></td><td>Complete the Words</td></tr>"); });
+        else it.questions.forEach(function (q) { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + LET[q.answer] + "</b></td><td>" + esc(TASK[it.task]) + "<br>" + esc((q.explanation || {}).en || "") + (q.explanation && q.explanation.th ? "<br>" + esc(q.explanation.th) : "") + "</td></tr>"); });
+      }
       else if (it.kind === "ielts-r") it.groups.forEach(function (g) { g.questions.forEach(function (q) { n++; var m = q.marks || 1; rows.push("<tr><td><b>" + n + (m > 1 ? "–" + (n + m - 1) : "") + "</b></td><td><b>" + esc((q.answer || []).join(m > 1 ? ", " : " / ")) + "</b>" + (m > 1 ? "<br><small>any order; one mark per letter</small>" : "") + "</td><td>" + esc(g.type) + "</td></tr>"); n += m - 1; }); });
     });
     for (var i = 0; i < rows.length; i += 6) out.push(block('<table class="ap-tbl ap-key" style="width:100%">' + rows.slice(i, i + 6).join("") + "</table>"));
@@ -178,6 +219,13 @@
   }
   function reportBody(p) {
     var a = p.attempt || {}, out = [];
+    if (a.kind === "toefl-r") {
+      out.push(block('<div class="ap-score"><b>' + esc(a.band) + "</b><div>Estimated TOEFL Reading band (1–6) · CEFR " + esc(a.cefr) + " · " + a.correct + "/" + a.total + " (" + a.percent + "%)<br>Comparable 0–120 total for this band: about " + (a.approx120 || []).join("–") +
+        " (approximate)<br><small>Band from DeepDistrict's percent-correct table — an estimate, not an ETS score. · band โดยประมาณจากตารางของ DeepDistrict ไม่ใช่คะแนนของ ETS</small></div></div>" +
+        '<table class="ap-tbl" style="width:100%"><tr><th>Task</th><th>Correct</th></tr>' + Object.keys(a.byTask || {}).map(function (k) { return "<tr><td>" + esc(TASK[k] || k) + "</td><td>" + a.byTask[k].c + " / " + a.byTask[k].t + "</td></tr>"; }).join("") + "</table>"));
+    }
+    if (a.kind === "sat-m") out.push(block('<div class="ap-score"><b>' + (a.estimate || a.correct + "/" + a.total) + "</b><div>" + (a.estimate ? "Estimated SAT Math score (200–800) · " : "Correct answers · ") + a.correct + "/" + a.total + "</div></div>" +
+      '<table class="ap-tbl" style="width:100%"><tr><th>Domain</th><th>Correct</th></tr>' + Object.keys(a.byDomain || {}).filter(function (d) { return a.byDomain[d].t; }).map(function (d) { return "<tr><td>" + esc(MDOM[d] || d) + "</td><td>" + a.byDomain[d].c + " / " + a.byDomain[d].t + "</td></tr>"; }).join("") + "</table>"));
     var big = a.kind === "m1" ? a.percent + "%" : a.kind === "sat" ? (a.estimate ? a.estimate : a.correct + "/" + a.total) : a.kind === "ielts-r" ? a.band : (a.band != null ? a.band : "—");
     var label = a.kind === "m1" ? "Correct answers (" + a.correct + "/" + a.total + ")" : a.kind === "sat" ? (a.estimate ? "Estimated Reading and Writing score (200–800)" : "Correct answers") : a.kind === "ielts-r" ? "Estimated Reading band (" + a.correct + "/" + a.total + ")" : (a.band != null ? "Writing band confirmed by " + (a.markedBy || "teacher") : "Waiting for the teacher's marks");
     out.push(block('<div class="ap-score"><b>' + esc(big) + "</b><div>" + esc(label) + "<br><small>" + esc(a.mode === "mock" ? "Full test" : a.mode === "set" ? "Full practice set" : "Practice") + " · " + esc(a.startedAt || "") + (a.finishedAt ? " → " + esc(a.finishedAt) : "") + " (UTC+7)</small></div></div>"));
@@ -215,7 +263,14 @@
   function build(p) {
     css();
     var doc = document.createElement("div"); doc.className = "ap-doc";
-    var blocks = [header(p), disclaimer(p), instructions(p)].concat(p.kind === "paper" ? paperBody(p) : reportBody(p)).concat(p.kind === "paper" && p.withKey ? answerKey(p) : []).concat([legal(p), '<div class="ap-end"></div>']);
+    var nb = [];
+    var ho = p.handout && typeof p.handout === "object" ? [p.handout.en, p.handout.th].filter(Boolean).join("\n\n") : typeof p.handout === "string" ? p.handout : "";
+    if (p.kind === "paper" && ho) {
+      nb = ho.split(/\n\s*\n/).map(function (para) { return block('<div class="ap-nt">' + notesHtml(para) + "</div>"); });
+      nb.unshift(block('<h2 class="ap-h2">Lesson notes · โน้ตบทเรียน</h2>'));
+    }
+    var lined = nb.length ? [block('<h2 class="ap-h2">My notes · โน้ตของฉัน</h2>')].concat([0, 1].map(function () { return block('<div class="ap-notes">' + new Array(16).join("<div></div>") + "</div>"); })) : [];
+    var blocks = [header(p), disclaimer(p), instructions(p)].concat(nb).concat(p.kind === "paper" ? paperBody(p) : reportBody(p)).concat(lined).concat(p.kind === "paper" && p.withKey ? answerKey(p) : []).concat([legal(p), '<div class="ap-end"></div>']);
     doc.innerHTML = blocks.join('<div class="ap-gap"></div>');
     document.body.appendChild(doc);
     var imgs = Array.prototype.slice.call(doc.querySelectorAll("img"));
@@ -272,5 +327,5 @@
       return blob;
     });
   }
-  window.DDPDF = { build: build, save: save, verifyUrl: verifyUrl };
+  window.DDPDF = { build: build, save: save, verifyUrl: verifyUrl, notesHtml: notesHtml };
 })();

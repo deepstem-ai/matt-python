@@ -220,7 +220,13 @@
 
   /* ------------------------------------------------------------ sign-in (server sessions, HttpOnly cookie) */
   A.login = function (email, password) {
-    return A.api("POST", "login", { email: email, password: password }).then(function () { return A.load(); }).then(function () { A.touch(); return A.me; });
+    return A.api("POST", "login", { email: email, password: password }).then(function () { return A.load(); }).then(function () {
+      A.touch();
+      // opened a test share link before signing in → go back to it (same site, exam.html?share=… only)
+      try { var back = sessionStorage.getItem("dd-after-login"); sessionStorage.removeItem("dd-after-login");
+        if (back) { var u = new URL(back, location.href); if (u.origin === location.origin && /\/exam\.html$/.test(u.pathname) && /^\?share=[\w-]+$/.test(u.search)) location.href = u.href; } } catch (e) {}
+      return A.me;
+    });
   };
   A.logout = function () { A.me = null; A.db = blank(); snapshot(); return A.api("POST", "logout").catch(function () {}); };
   A.isAdmin = function () { return A.me && A.me.role === "admin"; };
