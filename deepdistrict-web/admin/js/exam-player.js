@@ -19,10 +19,12 @@
   var $ = function (s, c) { return (c || document).querySelector(s); }, $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var root = $("#exam"), q = new URLSearchParams(location.search), id = q.get("a"), markMode = q.get("mark") === "1", shareTok = q.get("share");
   var T = window.DDExamTools || { mathText: function (h) { return h; } };
-  function mt(h) { return A && A.kind === "sat-m" ? T.mathText(h) : h; }          // SAT Math: x^2 and 3/4 shown as maths
+  function mt(h) { return A && (A.kind === "sat-m" || mathItem) ? T.mathText(h) : h; }          // SAT Math: x^2 and 3/4 shown as maths
   function secTitle(s) { return s ? (lang === "th" && s.titleTh ? s.titleTh : s.title) : ""; }
   var A = null, offset = 0, idx = 0, part = 0, task = 0, timer = null, dirty = {}, saveT = null, hideTime = false, submitting = false, view = "q";
-  var LET = ["A", "B", "C", "D"];
+  var LET = ["A", "B", "C", "D", "E"];
+  var MD = window.DDMedia, mathItem = false;
+  function media(list) { return MD && list && list.length ? MD.html(list, { L: L }) : ""; }   // tables, charts, drawings, pictures
 
   function api(method, path, body) {
     return fetch("../api/" + path, { method: method, credentials: "same-origin", headers: method === "POST" ? { "Content-Type": "application/json", "X-DD": "1" } : {}, body: method === "POST" ? JSON.stringify(body) : undefined })
@@ -167,6 +169,7 @@
     var h = $("[data-hide]"); if (h) h.addEventListener("click", function () { hideTime = !hideTime; h.textContent = hideTime ? L("Show time", "แสดงเวลา") : L("Hide", "ซ่อน"); tick(); });
     var lv = $("[data-leave]"); if (lv) lv.addEventListener("click", function () { flush(); });
     if (active) applyTools();
+    if (MD) MD.hydrate(root, function (n) { return api("GET", "exam/media?f=" + encodeURIComponent(n)).then(function (d) { return d.data; }); });
     tick();
   }
   function draw() {
@@ -195,8 +198,9 @@
       bindNav(); return;
     }
     var it = items[idx], ans = answers()[it.id], marked = !!sec().marked[it.id], struck = sec().struck[it.id] || [];
-    var hasPassage = !!(it.passage || (it.table && it.table.rows) || it.image);
-    shell((hasPassage ? '<section class="ex-pane ex-passage">' + mt(passageText(it.passage || "")) + table(it.table) + (it.image ? '<img class="ex-diagram" src="' + esc(it.image) + '" alt="">' : "") + "</section>" : "") +
+    mathItem = it.subject === "math" || it.subject === "sci";
+    var hasPassage = !!(it.passage || (it.table && it.table.rows) || it.image || (it.media && it.media.length));
+    shell((hasPassage ? '<section class="ex-pane ex-passage">' + mt(passageText(it.passage || "")) + media(it.media) + table(it.table) + (it.image ? '<img class="ex-diagram" src="' + esc(it.image) + '" alt="">' : "") + "</section>" : "") +
       '<section class="ex-pane ex-q' + (hasPassage ? "" : " ex-q--solo") + '">' + subTabs(items, it) + '<div class="ex-qhead"><span class="ex-num">' + (idx + 1) + '</span>' + (it.part && PARTS[it.part] ? '<span class="ex-subj ex-subj--eng">' + partLabel(it.part) + "</span>" : it.subject && SUBJ[it.subject] ? '<span class="ex-subj ex-subj--' + it.subject + '">' + L(SUBJ[it.subject][0], SUBJ[it.subject][1]) + (it.format === "fill" ? " · " + L("written answer", "อัตนัย") : "") + "</span>" : "") + '<button type="button" class="ex-mark' + (marked ? " on" : "") + '" data-flag>⚑ ' + L("Mark for review", "ทำเครื่องหมายทบทวน") + "</button>" +
       (it.format === "spr" ? "" : '<button type="button" class="ex-link" data-elim aria-pressed="' + !!window.__elim + '" title="' + esc(L("Cross out choices you think are wrong", "ขีดฆ่าตัวเลือกที่คิดว่าผิด")) + '">A̶B̶C̶</button>') + '</div><p class="ex-stem">' + mt(uline(esc(it.stem))) + "</p>" +
       (it.format === "spr" ? '<div class="ex-spr"><label for="spr-in">' + L("Your answer", "คำตอบของคุณ") + '</label><input id="spr-in" data-spr maxlength="6" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="spr-prev spr-rules" value="' + esc(ans || "") + '">' +
@@ -207,6 +211,7 @@
         L("Fractions and decimals are fine: 1/2, .5 and 0.5 are all the same answer. If a fraction does not fit, enter its decimal, using all the space (2/3 → .6666 or .6667).", "ตอบเป็นเศษส่วนหรือทศนิยมได้: 1/2, .5 และ 0.5 ถือเป็นคำตอบเดียวกัน ถ้าเศษส่วนยาวเกิน ให้ตอบเป็นทศนิยมให้เต็มช่อง (2/3 → .6666 หรือ .6667)") + "</li><li>" +
         L("No mixed numbers (write 3½ as 7/2 or 3.5) and no symbols such as %, $ or commas.", "ห้ามใช้จำนวนคละ (3½ ให้ตอบ 7/2 หรือ 3.5) และห้ามใส่ % $ หรือจุลภาค") + "</li></ul></details></div>" : "") +
       (it.format === "fill" ? '<div class="ex-fill"><input data-fill inputmode="text" autocomplete="off" aria-label="' + esc(L("Your answer", "คำตอบ")) + '" value="' + esc(ans || "") + '">' + (it.unit ? "<span>" + esc(it.unit) + "</span>" : "") + "</div>" : "") +
+      (it.format === "written" ? '<div class="ex-written"><textarea data-fill rows="8" maxlength="4000" aria-label="' + esc(L("Your answer", "คำตอบ")) + '">' + esc(ans || "") + "</textarea><small>" + L("A teacher marks this answer" + (it.marks ? " (" + it.marks + " marks)" : "") + ".", "ครูเป็นผู้ให้คะแนนข้อนี้" + (it.marks ? " (" + it.marks + " คะแนน)" : "")) + "</small></div>" : "") +
       '<div class="ex-choices">' + it.choices.map(function (c, i) {
         return '<div class="ex-choice' + (String(i) === ans ? " sel" : "") + (struck.indexOf(String(i)) !== -1 ? " struck" : "") + '"><button type="button" data-choice="' + i + '" aria-pressed="' + (String(i) === ans) + '"><b>' + LET[i] + "</b><span>" + mt(esc(c)) + "</span></button>" +
           (window.__elim ? '<button type="button" class="ex-x" data-strike="' + i + '" aria-label="' + esc(L("Cross out ", "ขีดฆ่า ") + LET[i]) + '">' + (struck.indexOf(String(i)) !== -1 ? "↺" : "✕") + "</button>" : "") + "</div>";
@@ -264,7 +269,7 @@
       var box = g.options && g.options.length && !/^(tfng|ynng|matching-info|mcq|mcq-multi)$/.test(g.type) ? '<ul class="ex-opts">' + g.options.map(function (o) { return "<li><b>" + esc(o.key) + "</b> " + esc(o.text) + "</li>"; }).join("") + "</ul>" : "";
       if (g.context) box = '<div class="ex-context">' + passageText(g.context) + "</div>" + box;
       var img = g.image ? '<img class="ex-diagram" src="' + esc(g.image) + '" alt="">' : "";
-      return '<div class="ex-group">' + head + box + img + g.questions.map(function (qq, qi) {
+      return '<div class="ex-group">' + head + box + img + media(g.media) + g.questions.map(function (qq, qi) {
         var k = rkey(s, gi, qi), v = answers()[k] || "", n = qq.n || g.from + qi, input, label = n + (qq.marks > 1 ? "–" + (n + qq.marks - 1) : "");
         if (g.type === "mcq-multi") {
           var picked = v ? v.split(",") : [];
@@ -278,7 +283,7 @@
     }).join("");
     var nums = [];
     sets.forEach(function (st, si) { st.groups.forEach(function (g, gi) { g.questions.forEach(function (x, qi) { var n0 = x.n || g.from + qi; for (var m = 0; m < (x.marks || 1); m++) nums.push('<button type="button" data-jump="' + si + ":" + n0 + '" data-key="' + esc(rkey(st, gi, qi)) + '" class="' + (answers()[rkey(st, gi, qi)] ? "ans" : "unans") + (si === part ? " cur" : "") + '">' + (n0 + m) + "</button>"); }); }); });
-    shell('<section class="ex-pane ex-passage ex-reading"><h2>' + L("Part ", "ส่วนที่ ") + (part + 1) + ": " + esc(s.title) + "</h2>" + s.paragraphs.map(function (p, i) { return "<p>" + (s.labelled ? '<b class="ex-para">' + String.fromCharCode(65 + i) + "</b> " : "") + esc(p) + "</p>"; }).join("") + "</section>" +
+    shell('<section class="ex-pane ex-passage ex-reading"><h2>' + L("Part ", "ส่วนที่ ") + (part + 1) + ": " + esc(s.title) + "</h2>" + s.paragraphs.map(function (p, i) { return "<p>" + (s.labelled ? '<b class="ex-para">' + String.fromCharCode(65 + i) + "</b> " : "") + esc(p) + "</p>"; }).join("") + media(s.media) + "</section>" +
       '<section class="ex-pane ex-q ex-rqs">' + qs + "</section>",
       '<div class="ex-parts">' + sets.map(function (x, i) { return '<button type="button" class="btn btn--sm' + (i === part ? " btn--primary" : "") + '" data-part="' + i + '">' + L("Part ", "ส่วนที่ ") + (i + 1) + "</button>"; }).join("") + '</div><div class="ex-grid ex-grid--inline">' + nums.join("") + '</div><span class="spacer"></span><button class="btn btn--primary" data-submit>' + L("Submit", "ส่งคำตอบ") + "</button>");
     $$("[data-k]").forEach(function (el) {
@@ -326,9 +331,9 @@
           var v = a[tkey(it, p[3])] || "", boxes = "";
           for (var k = 0; k < p[2]; k++) boxes += '<input class="ex-ctw__box" data-cw="' + p[3] + '" data-pos="' + k + '" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(v.charAt(k)) + '" aria-label="' + esc(L("Word " + (p[3] + 1) + ", letter " + (k + 1) + " of " + p[2], "คำที่ " + (p[3] + 1) + " ตัวอักษรที่ " + (k + 1) + " จาก " + p[2])) + '">';
           return '<span class="ex-ctw__word">' + esc(p[1]) + boxes + "</span>";
-        }).join("") + "</p></section>";
+        }).join("") + "</p>" + media(it.media) + "</section>";
     } else {
-      body = '<section class="ex-pane ex-passage">' + (it.title ? "<h2>" + esc(it.title) + "</h2>" : "") + passageText(it.text || "") + "</section>" +
+      body = '<section class="ex-pane ex-passage">' + (it.title ? "<h2>" + esc(it.title) + "</h2>" : "") + passageText(it.text || "") + media(it.media) + "</section>" +
         '<section class="ex-pane ex-q">' + head + it.questions.map(function (x, qi) {
           var k = tkey(it, qi), v = a[k];
           return '<fieldset class="ex-tq"><legend><b>' + (qi + 1) + ".</b> " + esc(x.text) + "</legend>" + x.choices.map(function (c, ci) {
@@ -422,12 +427,12 @@
   /* ---------------------------------------------------------------- results & review */
   // Every question in one table: what it measures, its topic, your answer, the key.
   function rowTable() {
-    var n = 0, LETS = ["A", "B", "C", "D"];
+    var n = 0, LETS = ["A", "B", "C", "D", "E"];
     var rows = A.sections.map(function (s) {
       return (s.items || []).map(function (it) {
         n++;
         var a = s.answers[it.id], ok = (s.correct || {})[it.id];
-        var typed = it.format === "fill" || it.format === "spr";
+        var typed = it.format === "fill" || it.format === "spr" || it.format === "written";
         var mine = typed ? (a || "–") : (a !== undefined && a !== "" ? LETS[+a] : "–"), key = typed ? (it.accept || []).join(" / ") : LETS[it.answer];
         var what = A.kind === "sat" ? (DOMN[it.domain] || "") + " · " + String(it.skill || "").replace(/-/g, " ") : A.kind === "sat-m" ? (MDOM[it.domain] ? L(MDOM[it.domain][0], MDOM[it.domain][1]) : "") + (it.skill ? " · " + it.skill : "") : L((it.skill || {}).en || "", (it.skill || {}).th || "");
         var subj = A.kind === "sat" ? "RW" : A.kind === "sat-m" ? "Math" : (SUBJ[it.subject] ? L(SUBJ[it.subject][0], SUBJ[it.subject][1]) : it.subject);
@@ -453,8 +458,9 @@
       if (A.review) html += rowTable() + "<h2>" + L("Answers and explanations", "เฉลยและคำอธิบาย") + "</h2>" + A.sections.map(function (s) {
         return (s.items || []).map(function (it, i) {
           var a = s.answers[it.id], ok = (s.correct || {})[it.id];
-          return '<details class="ex-rev ' + (ok ? "ok" : "bad") + '"><summary><b>' + (i + 1) + "</b> " + (ok ? "✓" : "✗") + " " + uline(esc(it.stem)) + "</summary>" + (it.passage ? passageText(it.passage) : "") + table(it.table) + (it.image ? '<img class="ex-diagram" src="' + esc(it.image) + '" alt="">' : "") +
-            (it.format === "fill" ? "<p>" + L("Your answer: ", "คำตอบของคุณ: ") + "<b>" + esc(a || "–") + "</b> · " + L("Accepted: ", "คำตอบที่ถูก: ") + "<b>" + esc((it.accept || []).join(" / ")) + "</b> " + esc(it.unit || "") + "</p>"
+          return '<details class="ex-rev ' + (ok ? "ok" : "bad") + '"><summary><b>' + (i + 1) + "</b> " + (ok ? "✓" : it.format === "written" ? "✎" : "✗") + " " + uline(esc(it.stem)) + "</summary>" + (it.passage ? passageText(it.passage) : "") + media(it.media) + table(it.table) + (it.image ? '<img class="ex-diagram" src="' + esc(it.image) + '" alt="">' : "") +
+            (it.format === "written" ? "<p>" + L("Your answer: ", "คำตอบของคุณ: ") + "<b>" + esc(a || "–") + "</b></p><p class=\"ex-note\">" + L("Marked by a teacher (counts 0 until marked).", "ครูเป็นผู้ให้คะแนน (นับ 0 จนกว่าครูจะตรวจ)") + "</p>" + (it.model ? "<p><b>" + L("Model answer", "คำตอบตัวอย่าง") + ":</b> " + esc(L(it.model.en || it.model.th, it.model.th || it.model.en)) + "</p>" : "") :
+            it.format === "fill" ? "<p>" + L("Your answer: ", "คำตอบของคุณ: ") + "<b>" + esc(a || "–") + "</b> · " + L("Accepted: ", "คำตอบที่ถูก: ") + "<b>" + esc((it.accept || []).join(" / ")) + "</b> " + esc(it.unit || "") + "</p>"
               : "<ol type=A>" + it.choices.map(function (c, k) { return '<li class="' + (k === it.answer ? "right" : String(k) === a ? "wrong" : "") + '">' + esc(c) + "</li>"; }).join("") + "</ol>") +
             '<p class="ex-note">' + L("Measures: ", "วัด: ") + esc(L((it.skill || {}).en || "", (it.skill || {}).th || "")) + " · " + L("Topic: ", "เรื่อง: ") + esc(L((it.topic || {}).en || "", (it.topic || {}).th || "")) + "</p>" +
             "<p>" + esc(lang === "th" ? it.explanation.th || it.explanation.en : it.explanation.en || it.explanation.th) + "</p></details>";
@@ -468,7 +474,7 @@
         return "<h2>" + esc(secTitle(s)) + "</h2>" + (s.items || []).map(function (it, i) {
           var a = s.answers[it.id], ok = (s.correct || {})[it.id];
           return '<details class="ex-rev ' + (ok ? "ok" : "bad") + '"><summary><b>' + (i + 1) + "</b> " + (ok ? "✓" : "✗") + " " + T.mathText(esc(it.stem)) + "</summary>" + (it.passage ? T.mathText(passageText(it.passage)) : "") + table(it.table) + (it.image ? '<img class="ex-diagram" src="' + esc(it.image) + '" alt="">' : "") +
-            (it.format === "spr" ? "<p>" + L("Your answer: ", "คำตอบของคุณ: ") + "<b>" + esc(a || "–") + "</b> · " + L("Accepted: ", "คำตอบที่ถูก: ") + "<b>" + esc((it.accept || []).join(" / ")) + "</b> " + L("(and equivalent forms)", "(และรูปที่เท่ากัน)") + "</p>"
+            media(it.media) + (it.format === "spr" ? "<p>" + L("Your answer: ", "คำตอบของคุณ: ") + "<b>" + esc(a || "–") + "</b> · " + L("Accepted: ", "คำตอบที่ถูก: ") + "<b>" + esc((it.accept || []).join(" / ")) + "</b> " + L("(and equivalent forms)", "(และรูปที่เท่ากัน)") + "</p>"
               : "<ol type=A>" + it.choices.map(function (c, k) { return '<li class="' + (k === it.answer ? "right" : String(k) === a ? "wrong" : "") + '">' + T.mathText(esc(c)) + "</li>"; }).join("") + "</ol>") +
             "<p>" + T.mathText(esc(lang === "th" ? it.explanation.th || it.explanation.en : it.explanation.en || it.explanation.th)) + "</p></details>";
         }).join("");

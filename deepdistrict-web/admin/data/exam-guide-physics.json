@@ -1,0 +1,92 @@
+{
+ "format": "deepdistrict-exam-guide",
+ "version": 1,
+ "updated": "2026-12-14",
+ "subject": "physics",
+ "note": "PLACEHOLDER",
+ "families": [
+  {
+   "id": "phys-m4",
+   "en": "Physics · M.4–M.6",
+   "th": "ฟิสิกส์ ม.4–ม.6",
+   "packExam": "custom",
+   "subject": "physics",
+   "levels": [
+    {
+     "id": "phys-m4-mech",
+     "en": "M.4 mechanics",
+     "th": "ม.4 กลศาสตร์",
+     "grade": "M4",
+     "track": "regular",
+     "minutes": 60,
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Multiple choice",
+       "th": "ปรนัย",
+       "questionType": "mcq",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 15,
+       "minutes": 30,
+       "media": "chart",
+       "confidence": "suggestion",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Calculation",
+       "th": "คำนวณ",
+       "questionType": "calc",
+       "answerFormat": "calc",
+       "choices": null,
+       "count": 4,
+       "minutes": 30,
+       "media": "",
+       "confidence": "suggestion",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      }
+     ],
+     "difficultyMix": {
+      "basic": 30,
+      "standard": 50,
+      "advanced": 20
+     },
+     "topics": [
+      {
+       "id": "motion",
+       "en": "Motion in a straight line",
+       "th": "การเคลื่อนที่แนวตรง",
+       "level": "basic"
+      },
+      {
+       "id": "forces",
+       "en": "Forces and Newton's laws",
+       "th": "แรงและกฎของนิวตัน",
+       "level": "standard"
+      },
+      {
+       "id": "energy",
+       "en": "Work and energy",
+       "th": "งานและพลังงาน",
+       "level": "standard"
+      }
+     ],
+     "sources": [
+      {
+       "en": "Placeholder",
+       "th": "ชั่วคราว",
+       "confidence": "suggestion"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

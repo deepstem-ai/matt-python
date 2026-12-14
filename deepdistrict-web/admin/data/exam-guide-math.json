@@ -1,0 +1,143 @@
+{
+ "format": "deepdistrict-exam-guide",
+ "version": 1,
+ "updated": "2026-12-14",
+ "subject": "math",
+ "note": "PLACEHOLDER",
+ "families": [
+  {
+   "id": "math-m1",
+   "en": "Maths entrance · M.1",
+   "th": "คณิตศาสตร์ สอบเข้า ม.1",
+   "packExam": "custom",
+   "subject": "math",
+   "levels": [
+    {
+     "id": "math-m1-gifted",
+     "en": "M.1 gifted maths/science",
+     "th": "ม.1 ห้องเรียนพิเศษ วิทย์-คณิต",
+     "grade": "M1",
+     "track": "gifted-science",
+     "minutes": 90,
+     "overview": {
+      "en": "Placeholder: four-option and written-answer maths for gifted programmes.",
+      "th": "ตัวอย่างชั่วคราว: คณิตแบบเลือกตอบและเขียนตอบสำหรับห้องพิเศษ"
+     },
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Multiple choice",
+       "th": "ปรนัย",
+       "questionType": "mcq",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 20,
+       "minutes": 40,
+       "media": "",
+       "confidence": "suggestion",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Short answer",
+       "th": "เติมคำตอบ",
+       "questionType": "short",
+       "answerFormat": "fill",
+       "choices": null,
+       "count": 10,
+       "minutes": 30,
+       "media": "",
+       "confidence": "suggestion",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p3",
+       "en": "Show your working",
+       "th": "แสดงวิธีทำ",
+       "questionType": "calc",
+       "answerFormat": "calc",
+       "choices": null,
+       "count": 3,
+       "minutes": 20,
+       "media": "",
+       "confidence": "suggestion",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "scoring": {
+        "en": "Marks for method and answer",
+        "th": "คะแนนวิธีทำและคำตอบ"
+       }
+      }
+     ],
+     "difficultyMix": {
+      "basic": 20,
+      "standard": 40,
+      "advanced": 30,
+      "olympiad": 10
+     },
+     "topics": [
+      {
+       "id": "fractions",
+       "en": "Fractions and decimals",
+       "th": "เศษส่วนและทศนิยม",
+       "level": "basic"
+      },
+      {
+       "id": "ratio",
+       "en": "Ratio and percentage",
+       "th": "อัตราส่วนและร้อยละ",
+       "level": "standard"
+      },
+      {
+       "id": "geometry",
+       "en": "Area and perimeter",
+       "th": "พื้นที่และความยาวรอบรูป",
+       "sub": [
+        {
+         "id": "area-tri",
+         "en": "Triangles",
+         "th": "สามเหลี่ยม",
+         "level": "basic"
+        },
+        {
+         "id": "area-circle",
+         "en": "Circles",
+         "th": "วงกลม",
+         "level": "standard"
+        }
+       ],
+       "level": "standard"
+      },
+      {
+       "id": "patterns",
+       "en": "Number patterns",
+       "th": "แบบรูปของจำนวน",
+       "level": "advanced"
+      },
+      {
+       "id": "logic",
+       "en": "Logic puzzles",
+       "th": "โจทย์ตรรกะ",
+       "level": "olympiad"
+      }
+     ],
+     "sources": [
+      {
+       "en": "Placeholder",
+       "th": "ชั่วคราว",
+       "confidence": "suggestion"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

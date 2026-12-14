@@ -32,7 +32,7 @@ API = [
     (("exam/start",), "tests"),
     (("exam/bank", "exam/item", "exam/settings", "exam/stats", "exam/calibrate", "exam/sets-load"), "bank"),
     (("exam/marking", "exam/mark", "exam/feedback"), "marking"),
-    (("qset/", "exam/import"), "sets"),
+    (("qset/", "exam/import", "exam/media-up", "exam/blueprints", "exam/present"), "sets"),
     (("live/create", "live/list", "live/host", "live/control", "live/share"), "live"),
     (("doc/paper", "doc/list", "doc/revoke"), "docs"),
     (("blog-admin", "blog/photos"), "blog"),

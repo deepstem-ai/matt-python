@@ -1,0 +1,1229 @@
+{
+ "format": "deepdistrict-exam-guide",
+ "version": 1,
+ "updated": "2026-12-14",
+ "subject": "english",
+ "note": "PLACEHOLDER: small sample in the agreed schema (see docs/AI-PACK-TEMPLATE.md › Exam guide). Replace with the researched file.",
+ "grammarBank": [
+  {
+   "id": "sva",
+   "en": "Subject–verb agreement",
+   "th": "การสอดคล้องของประธานกับกริยา",
+   "cefr": "A2",
+   "why": {
+    "en": "Tested in almost every Thai entrance paper.",
+    "th": "ออกแทบทุกสนามสอบเข้า"
+   },
+   "confidence": "reported",
+   "sub": [
+    {
+     "id": "sva-basic",
+     "en": "Singular / plural subjects",
+     "th": "ประธานเอกพจน์ / พหูพจน์",
+     "cefr": "A1"
+    },
+    {
+     "id": "sva-there",
+     "en": "There is / there are",
+     "th": "There is / there are",
+     "cefr": "A2"
+    },
+    {
+     "id": "sva-each",
+     "en": "each, every, everyone + singular verb",
+     "th": "each, every, everyone + กริยาเอกพจน์",
+     "cefr": "A2+"
+    },
+    {
+     "id": "sva-collective",
+     "en": "Collective nouns (team, family)",
+     "th": "คำนามรวม (team, family)",
+     "cefr": "B1"
+    },
+    {
+     "id": "sva-either",
+     "en": "either … or / neither … nor",
+     "th": "either … or / neither … nor",
+     "cefr": "B1"
+    },
+    {
+     "id": "sva-along",
+     "en": "Subject + along with / as well as",
+     "th": "ประธาน + along with / as well as",
+     "cefr": "B1+"
+    },
+    {
+     "id": "sva-number",
+     "en": "a number of / the number of",
+     "th": "a number of / the number of",
+     "cefr": "B2"
+    },
+    {
+     "id": "sva-uncount",
+     "en": "Uncountable nouns (news, information)",
+     "th": "คำนามนับไม่ได้ (news, information)",
+     "cefr": "A2+"
+    }
+   ]
+  },
+  {
+   "id": "tenses",
+   "en": "Tenses",
+   "th": "กาล (Tense)",
+   "cefr": "A2",
+   "sub": [
+    {
+     "id": "present-simple",
+     "en": "Present simple",
+     "th": "Present simple",
+     "cefr": "A1"
+    },
+    {
+     "id": "present-cont",
+     "en": "Present continuous",
+     "th": "Present continuous",
+     "cefr": "A1"
+    },
+    {
+     "id": "past-simple",
+     "en": "Past simple",
+     "th": "Past simple",
+     "cefr": "A2"
+    },
+    {
+     "id": "present-perfect",
+     "en": "Present perfect",
+     "th": "Present perfect",
+     "cefr": "A2+"
+    },
+    {
+     "id": "past-cont",
+     "en": "Past continuous",
+     "th": "Past continuous",
+     "cefr": "B1"
+    },
+    {
+     "id": "past-perfect",
+     "en": "Past perfect",
+     "th": "Past perfect",
+     "cefr": "B1+"
+    }
+   ]
+  },
+  {
+   "id": "comparison",
+   "en": "Comparatives and superlatives",
+   "th": "ขั้นกว่า ขั้นสุด",
+   "cefr": "A2"
+  },
+  {
+   "id": "articles",
+   "en": "Articles a / an / the",
+   "th": "คำนำหน้านาม",
+   "cefr": "A2"
+  },
+  {
+   "id": "prepositions",
+   "en": "Prepositions of time and place",
+   "th": "บุพบทบอกเวลาและสถานที่",
+   "cefr": "A2"
+  },
+  {
+   "id": "modals",
+   "en": "Modal verbs",
+   "th": "กริยาช่วย modal",
+   "cefr": "A2+"
+  },
+  {
+   "id": "conditionals",
+   "en": "Conditionals",
+   "th": "ประโยคเงื่อนไข",
+   "cefr": "B1",
+   "sub": [
+    {
+     "id": "cond-0",
+     "en": "Zero conditional",
+     "th": "Zero conditional",
+     "cefr": "A2+"
+    },
+    {
+     "id": "cond-1",
+     "en": "First conditional",
+     "th": "First conditional",
+     "cefr": "B1"
+    },
+    {
+     "id": "cond-2",
+     "en": "Second conditional",
+     "th": "Second conditional",
+     "cefr": "B1+"
+    },
+    {
+     "id": "cond-3",
+     "en": "Third conditional",
+     "th": "Third conditional",
+     "cefr": "B2"
+    }
+   ]
+  },
+  {
+   "id": "passive",
+   "en": "Passive voice",
+   "th": "ประโยค passive",
+   "cefr": "B1"
+  },
+  {
+   "id": "relative",
+   "en": "Relative clauses",
+   "th": "Relative clause",
+   "cefr": "B1"
+  },
+  {
+   "id": "reported",
+   "en": "Reported speech",
+   "th": "คำพูดรายงาน",
+   "cefr": "B1+"
+  },
+  {
+   "id": "inversion",
+   "en": "Inversion after negative adverbs",
+   "th": "การสลับที่หลังคำปฏิเสธ",
+   "cefr": "C1"
+  }
+ ],
+ "topicBank": [
+  {
+   "id": "school",
+   "en": "School life",
+   "th": "ชีวิตในโรงเรียน",
+   "cefr": "A1"
+  },
+  {
+   "id": "family",
+   "en": "Family and friends",
+   "th": "ครอบครัวและเพื่อน",
+   "cefr": "A1"
+  },
+  {
+   "id": "food",
+   "en": "Food and health",
+   "th": "อาหารและสุขภาพ",
+   "cefr": "A2"
+  },
+  {
+   "id": "travel",
+   "en": "Travel and places",
+   "th": "การเดินทางและสถานที่",
+   "cefr": "A2"
+  },
+  {
+   "id": "environment",
+   "en": "Environment",
+   "th": "สิ่งแวดล้อม",
+   "cefr": "B1"
+  },
+  {
+   "id": "technology",
+   "en": "Technology",
+   "th": "เทคโนโลยี",
+   "cefr": "B1"
+  },
+  {
+   "id": "science",
+   "en": "Science in daily life",
+   "th": "วิทยาศาสตร์ในชีวิตประจำวัน",
+   "cefr": "B1"
+  },
+  {
+   "id": "thai-culture",
+   "en": "Thai festivals and culture",
+   "th": "เทศกาลและวัฒนธรรมไทย",
+   "cefr": "A2"
+  },
+  {
+   "id": "work",
+   "en": "Work and careers",
+   "th": "งานและอาชีพ",
+   "cefr": "B1+"
+  },
+  {
+   "id": "society",
+   "en": "Society and social issues",
+   "th": "สังคมและปัญหาสังคม",
+   "cefr": "B2"
+  }
+ ],
+ "vocabBank": [
+  {
+   "id": "v-daily",
+   "en": "Daily routines",
+   "th": "กิจวัตรประจำวัน",
+   "cefr": "A1"
+  },
+  {
+   "id": "v-shopping",
+   "en": "Shopping and money",
+   "th": "การซื้อของและเงิน",
+   "cefr": "A2"
+  },
+  {
+   "id": "v-feelings",
+   "en": "Feelings and opinions",
+   "th": "ความรู้สึกและความเห็น",
+   "cefr": "A2+"
+  },
+  {
+   "id": "v-academic",
+   "en": "Academic word list (starter)",
+   "th": "คำศัพท์วิชาการ (เริ่มต้น)",
+   "cefr": "B2"
+  },
+  {
+   "id": "v-phrasal",
+   "en": "Common phrasal verbs",
+   "th": "phrasal verb ที่ใช้บ่อย",
+   "cefr": "B1"
+  },
+  {
+   "id": "v-collocations",
+   "en": "Collocations",
+   "th": "คำที่ใช้คู่กัน",
+   "cefr": "B1+"
+  }
+ ],
+ "textTypeBank": [
+  {
+   "id": "notice",
+   "en": "Notice / sign",
+   "th": "ประกาศ / ป้าย",
+   "cefr": "A2"
+  },
+  {
+   "id": "email",
+   "en": "E-mail / message",
+   "th": "อีเมล / ข้อความ",
+   "cefr": "A2"
+  },
+  {
+   "id": "dialogue",
+   "en": "Dialogue",
+   "th": "บทสนทนา",
+   "cefr": "A1"
+  },
+  {
+   "id": "advert",
+   "en": "Advertisement",
+   "th": "โฆษณา",
+   "cefr": "A2+"
+  },
+  {
+   "id": "news",
+   "en": "News report",
+   "th": "ข่าว",
+   "cefr": "B1"
+  },
+  {
+   "id": "article",
+   "en": "Article",
+   "th": "บทความ",
+   "cefr": "B1+"
+  },
+  {
+   "id": "chart-text",
+   "en": "Graph / table with text",
+   "th": "กราฟ / ตารางพร้อมข้อความ",
+   "cefr": "B1"
+  }
+ ],
+ "skillBank": [
+  {
+   "id": "main-idea",
+   "en": "Main idea",
+   "th": "ใจความสำคัญ",
+   "cefr": "A2"
+  },
+  {
+   "id": "detail",
+   "en": "Finding details",
+   "th": "หารายละเอียด",
+   "cefr": "A2"
+  },
+  {
+   "id": "inference",
+   "en": "Inference",
+   "th": "อนุมาน",
+   "cefr": "B1"
+  },
+  {
+   "id": "vocab-context",
+   "en": "Vocabulary in context",
+   "th": "ศัพท์จากบริบท",
+   "cefr": "B1"
+  },
+  {
+   "id": "reference",
+   "en": "Pronoun reference",
+   "th": "การอ้างถึง",
+   "cefr": "A2+"
+  },
+  {
+   "id": "purpose",
+   "en": "Writer's purpose",
+   "th": "จุดประสงค์ผู้เขียน",
+   "cefr": "B1+"
+  }
+ ],
+ "families": [
+  {
+   "id": "school-m1",
+   "en": "School entrance English · M.1",
+   "th": "สอบเข้า ม.1 ภาษาอังกฤษ",
+   "packExam": "ep",
+   "subject": "english",
+   "levels": [
+    {
+     "id": "m1-ep",
+     "en": "M.1 English Programme (EP)",
+     "th": "ม.1 English Program (EP)",
+     "grade": "M1",
+     "track": "EP",
+     "minutes": 60,
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Vocabulary",
+       "th": "คำศัพท์",
+       "questionType": "vocabulary",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Grammar and structure",
+       "th": "ไวยากรณ์และโครงสร้าง",
+       "questionType": "grammar",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 15,
+       "minutes": 15,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p3",
+       "en": "Conversation",
+       "th": "บทสนทนา",
+       "questionType": "conversation",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "styles": [
+        {
+         "id": "best-response",
+         "en": "Best response",
+         "th": "เลือกคำตอบที่เหมาะสม",
+         "why": {
+          "en": "Most common conversation style.",
+          "th": "รูปแบบบทสนทนาที่พบบ่อยที่สุด"
+         }
+        },
+        {
+         "id": "gap-dialogue",
+         "en": "Gap in a dialogue",
+         "th": "เติมช่องว่างในบทสนทนา"
+        },
+        {
+         "id": "situation",
+         "en": "What would you say?",
+         "th": "สถานการณ์: จะพูดว่าอะไร"
+        }
+       ]
+      },
+      {
+       "id": "p4",
+       "en": "Cloze passage",
+       "th": "เติมคำในบทความ",
+       "questionType": "cloze",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 5,
+       "minutes": 8,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p5",
+       "en": "Reading",
+       "th": "การอ่าน",
+       "questionType": "reading",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 17,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      }
+     ],
+     "cefrMix": {
+      "A1": 10,
+      "A2": 30,
+      "A2+": 25,
+      "B1": 25,
+      "B1+": 10
+     },
+     "cefrWhy": {
+      "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+      "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+     },
+     "cefrConfidence": "suggestion",
+     "overview": {
+      "en": "Typical EP paper: 40–60 four-option questions in about 60 minutes, often with an interview. Schools rarely publish item counts.",
+      "th": "ข้อสอบ EP ทั่วไป: ปรนัย 4 ตัวเลือก 40–60 ข้อ ประมาณ 60 นาที มักมีสัมภาษณ์ โรงเรียนส่วนใหญ่ไม่เผยแพร่จำนวนข้อ"
+     },
+     "grammarIds": [
+      "sva",
+      "tenses",
+      "comparison",
+      "articles",
+      "prepositions",
+      "modals",
+      "cond-0",
+      "cond-1",
+      "passive"
+     ],
+     "grammarRecommended": [
+      "sva-basic",
+      "sva-there",
+      "sva-each",
+      "present-simple",
+      "past-simple",
+      "present-perfect",
+      "comparison",
+      "articles",
+      "prepositions",
+      "modals"
+     ],
+     "topicIds": [
+      "school",
+      "family",
+      "food",
+      "travel",
+      "environment",
+      "thai-culture",
+      "technology"
+     ],
+     "topicRecommended": [
+      "school",
+      "food",
+      "travel",
+      "environment",
+      "thai-culture"
+     ],
+     "vocabIds": [
+      "v-daily",
+      "v-shopping",
+      "v-feelings",
+      "v-phrasal"
+     ],
+     "textTypeIds": [
+      "notice",
+      "email",
+      "dialogue",
+      "advert",
+      "news"
+     ],
+     "skillIds": [
+      "main-idea",
+      "detail",
+      "inference",
+      "vocab-context",
+      "reference"
+     ],
+     "questionTypes": [
+      {
+       "id": "q-mcq",
+       "en": "Four-option multiple choice",
+       "th": "ปรนัย 4 ตัวเลือก",
+       "confidence": "reported"
+      },
+      {
+       "id": "q-cloze",
+       "en": "Cloze passage",
+       "th": "เติมคำในบทความ"
+      }
+     ],
+     "sources": [
+      {
+       "en": "DeepDistrict placeholder guide",
+       "th": "คู่มือชั่วคราวของ DeepDistrict",
+       "note": {
+        "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+        "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+       },
+       "confidence": "suggestion",
+       "checked": "2026-12"
+      }
+     ],
+     "variants": [
+      {
+       "id": "general-ep",
+       "en": "General EP style",
+       "th": "สไตล์ EP ทั่วไป",
+       "confidence": "reported",
+       "note": {
+        "en": "Short, direct stems; one point per question.",
+        "th": "คำถามสั้น ตรง ทีละประเด็น"
+       },
+       "stemPatterns": [
+        "Choose the correct word to complete the sentence.",
+        "Which sentence is grammatically correct?"
+       ],
+       "sampleItems": [
+        {
+         "stem": "My brother ____ football every Saturday.",
+         "choices": [
+          "play",
+          "plays",
+          "playing",
+          "played"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "large-boys-school",
+       "en": "Large Bangkok boys' school style (placeholder)",
+       "th": "แนวโรงเรียนชายขนาดใหญ่ในกรุงเทพฯ (ตัวอย่าง)",
+       "confidence": "inferred",
+       "note": {
+        "en": "Placeholder: more error identification and situation dialogues. Not an official format.",
+        "th": "ตัวอย่าง: เน้นหาจุดผิดและบทสนทนาตามสถานการณ์ ไม่ใช่รูปแบบทางการ"
+       },
+       "stemPatterns": [
+        "Which underlined part is NOT correct?",
+        "What would you say in this situation?"
+       ],
+       "sampleItems": [
+        "[[Everyone]] in my class [[have]] a [[new]] book [[for]] the test. (DeepDistrict sample)"
+       ],
+       "sources": [
+        {
+         "en": "DeepDistrict placeholder",
+         "th": "ตัวอย่างของ DeepDistrict",
+         "confidence": "inferred"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "m1-regular",
+     "en": "M.1 regular programme",
+     "th": "ม.1 ห้องปกติ",
+     "grade": "M1",
+     "track": "regular",
+     "minutes": 50,
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Vocabulary",
+       "th": "คำศัพท์",
+       "questionType": "vocabulary",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Grammar",
+       "th": "ไวยากรณ์",
+       "questionType": "grammar",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 15,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p3",
+       "en": "Conversation",
+       "th": "บทสนทนา",
+       "questionType": "conversation",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "styles": [
+        {
+         "id": "best-response",
+         "en": "Best response",
+         "th": "เลือกคำตอบที่เหมาะสม",
+         "why": {
+          "en": "Most common conversation style.",
+          "th": "รูปแบบบทสนทนาที่พบบ่อยที่สุด"
+         }
+        },
+        {
+         "id": "gap-dialogue",
+         "en": "Gap in a dialogue",
+         "th": "เติมช่องว่างในบทสนทนา"
+        },
+        {
+         "id": "situation",
+         "en": "What would you say?",
+         "th": "สถานการณ์: จะพูดว่าอะไร"
+        }
+       ]
+      },
+      {
+       "id": "p4",
+       "en": "Reading",
+       "th": "การอ่าน",
+       "questionType": "reading",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 15,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      }
+     ],
+     "cefrMix": {
+      "Pre-A1": 10,
+      "A1": 30,
+      "A2": 40,
+      "A2+": 20
+     },
+     "cefrWhy": {
+      "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+      "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+     },
+     "cefrConfidence": "suggestion",
+     "overview": {
+      "en": "A gentler paper than EP; mostly A1–A2.",
+      "th": "ง่ายกว่า EP ส่วนใหญ่ระดับ A1–A2"
+     },
+     "grammarIds": [
+      "sva",
+      "tenses",
+      "comparison",
+      "articles",
+      "prepositions"
+     ],
+     "grammarRecommended": [
+      "sva-basic",
+      "sva-there",
+      "present-simple",
+      "past-simple",
+      "comparison",
+      "articles",
+      "prepositions"
+     ],
+     "topicIds": [
+      "school",
+      "family",
+      "food",
+      "travel",
+      "thai-culture"
+     ],
+     "topicRecommended": [
+      "school",
+      "family",
+      "food"
+     ],
+     "vocabIds": [
+      "v-daily",
+      "v-shopping",
+      "v-feelings",
+      "v-phrasal"
+     ],
+     "textTypeIds": [
+      "notice",
+      "email",
+      "dialogue",
+      "advert",
+      "news"
+     ],
+     "skillIds": [
+      "main-idea",
+      "detail",
+      "inference",
+      "vocab-context",
+      "reference"
+     ],
+     "questionTypes": [
+      {
+       "id": "q-mcq",
+       "en": "Four-option multiple choice",
+       "th": "ปรนัย 4 ตัวเลือก",
+       "confidence": "reported"
+      },
+      {
+       "id": "q-cloze",
+       "en": "Cloze passage",
+       "th": "เติมคำในบทความ"
+      }
+     ],
+     "sources": [
+      {
+       "en": "DeepDistrict placeholder guide",
+       "th": "คู่มือชั่วคราวของ DeepDistrict",
+       "note": {
+        "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+        "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+       },
+       "confidence": "suggestion",
+       "checked": "2026-12"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "school-m4",
+   "en": "School entrance English · M.4",
+   "th": "สอบเข้า ม.4 ภาษาอังกฤษ",
+   "packExam": "ep",
+   "subject": "english",
+   "levels": [
+    {
+     "id": "m4-ep",
+     "en": "M.4 EP / IEP",
+     "th": "ม.4 EP / IEP",
+     "grade": "M4",
+     "track": "EP",
+     "minutes": 90,
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Grammar and structure",
+       "th": "ไวยากรณ์และโครงสร้าง",
+       "questionType": "grammar",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 15,
+       "minutes": 15,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Error identification",
+       "th": "หาจุดผิด",
+       "questionType": "error",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 12,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p3",
+       "en": "Vocabulary in context",
+       "th": "คำศัพท์ในบริบท",
+       "questionType": "vocabulary",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p4",
+       "en": "Conversation",
+       "th": "บทสนทนา",
+       "questionType": "conversation",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 10,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "styles": [
+        {
+         "id": "best-response",
+         "en": "Best response",
+         "th": "เลือกคำตอบที่เหมาะสม",
+         "why": {
+          "en": "Most common conversation style.",
+          "th": "รูปแบบบทสนทนาที่พบบ่อยที่สุด"
+         }
+        },
+        {
+         "id": "gap-dialogue",
+         "en": "Gap in a dialogue",
+         "th": "เติมช่องว่างในบทสนทนา"
+        },
+        {
+         "id": "situation",
+         "en": "What would you say?",
+         "th": "สถานการณ์: จะพูดว่าอะไร"
+        }
+       ]
+      },
+      {
+       "id": "p5",
+       "en": "Cloze / text completion",
+       "th": "เติมข้อความ",
+       "questionType": "cloze",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 10,
+       "minutes": 13,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      },
+      {
+       "id": "p6",
+       "en": "Reading",
+       "th": "การอ่าน",
+       "questionType": "reading",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 15,
+       "minutes": 30,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       }
+      }
+     ],
+     "cefrMix": {
+      "A2": 10,
+      "A2+": 15,
+      "B1": 35,
+      "B1+": 25,
+      "B2": 15
+     },
+     "cefrWhy": {
+      "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+      "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+     },
+     "cefrConfidence": "suggestion",
+     "overview": {
+      "en": "Typical M.4 EP/IEP paper: 50–80 questions in 60–90 minutes; sometimes a short essay and an interview.",
+      "th": "ข้อสอบ ม.4 EP/IEP ทั่วไป: 50–80 ข้อ 60–90 นาที บางแห่งมีเรียงความสั้นและสัมภาษณ์"
+     },
+     "grammarIds": [
+      "sva",
+      "tenses",
+      "conditionals",
+      "passive",
+      "relative",
+      "reported",
+      "modals"
+     ],
+     "grammarRecommended": [
+      "sva-collective",
+      "sva-either",
+      "sva-along",
+      "present-perfect",
+      "past-perfect",
+      "cond-1",
+      "cond-2",
+      "passive",
+      "relative",
+      "reported"
+     ],
+     "topicIds": [
+      "environment",
+      "technology",
+      "science",
+      "society",
+      "work",
+      "travel"
+     ],
+     "topicRecommended": [
+      "environment",
+      "technology",
+      "science",
+      "society"
+     ],
+     "vocabIds": [
+      "v-daily",
+      "v-shopping",
+      "v-feelings",
+      "v-phrasal"
+     ],
+     "textTypeIds": [
+      "notice",
+      "email",
+      "dialogue",
+      "advert",
+      "news"
+     ],
+     "skillIds": [
+      "main-idea",
+      "detail",
+      "inference",
+      "vocab-context",
+      "reference"
+     ],
+     "questionTypes": [
+      {
+       "id": "q-mcq",
+       "en": "Four-option multiple choice",
+       "th": "ปรนัย 4 ตัวเลือก",
+       "confidence": "reported"
+      },
+      {
+       "id": "q-cloze",
+       "en": "Cloze passage",
+       "th": "เติมคำในบทความ"
+      }
+     ],
+     "sources": [
+      {
+       "en": "DeepDistrict placeholder guide",
+       "th": "คู่มือชั่วคราวของ DeepDistrict",
+       "note": {
+        "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+        "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+       },
+       "confidence": "suggestion",
+       "checked": "2026-12"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tgat",
+   "en": "TGAT1 English Communication",
+   "th": "TGAT1 การสื่อสารภาษาอังกฤษ",
+   "packExam": "tgat",
+   "subject": "english",
+   "levels": [
+    {
+     "id": "tgat1",
+     "en": "TGAT1 (TCAS)",
+     "th": "TGAT1 (TCAS)",
+     "grade": "M6",
+     "track": "",
+     "minutes": 60,
+     "parts": [
+      {
+       "id": "p1",
+       "en": "Speaking and conversation",
+       "th": "การพูดและบทสนทนา",
+       "questionType": "conversation",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 30,
+       "minutes": 30,
+       "media": "",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "styles": [
+        {
+         "id": "best-response",
+         "en": "Best response",
+         "th": "เลือกคำตอบที่เหมาะสม",
+         "why": {
+          "en": "Most common conversation style.",
+          "th": "รูปแบบบทสนทนาที่พบบ่อยที่สุด"
+         }
+        },
+        {
+         "id": "gap-dialogue",
+         "en": "Gap in a dialogue",
+         "th": "เติมช่องว่างในบทสนทนา"
+        },
+        {
+         "id": "situation",
+         "en": "What would you say?",
+         "th": "สถานการณ์: จะพูดว่าอะไร"
+        }
+       ],
+       "scoring": {
+        "en": "50 points for the part",
+        "th": "ส่วนนี้ 50 คะแนน"
+       }
+      },
+      {
+       "id": "p2",
+       "en": "Reading: text completion and comprehension",
+       "th": "การอ่าน: เติมข้อความและอ่านจับใจความ",
+       "questionType": "reading",
+       "answerFormat": "choice",
+       "choices": 4,
+       "count": 30,
+       "minutes": 30,
+       "media": "passage",
+       "confidence": "reported",
+       "why": {
+        "en": "Common in tutor-published practice papers; not an official school specification.",
+        "th": "พบบ่อยในแนวข้อสอบที่ติวเตอร์เผยแพร่ ไม่ใช่ข้อกำหนดทางการของโรงเรียน"
+       },
+       "scoring": {
+        "en": "50 points for the part",
+        "th": "ส่วนนี้ 50 คะแนน"
+       }
+      }
+     ],
+     "cefrMix": {
+      "A2+": 10,
+      "B1": 40,
+      "B1+": 30,
+      "B2": 20
+     },
+     "cefrWhy": {
+      "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+      "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+     },
+     "cefrConfidence": "suggestion",
+     "overview": {
+      "en": "60 questions, 60 minutes, 100 points (widely reported blueprint).",
+      "th": "60 ข้อ 60 นาที 100 คะแนน (ตามโครงสร้างที่มีรายงานแพร่หลาย)"
+     },
+     "grammarIds": [
+      "sva",
+      "tenses",
+      "conditionals",
+      "passive",
+      "relative"
+     ],
+     "grammarRecommended": [
+      "tenses",
+      "conditionals",
+      "passive",
+      "relative"
+     ],
+     "topicIds": [
+      "work",
+      "technology",
+      "society",
+      "environment",
+      "travel"
+     ],
+     "topicRecommended": [
+      "work",
+      "technology",
+      "society"
+     ],
+     "vocabIds": [
+      "v-daily",
+      "v-shopping",
+      "v-feelings",
+      "v-phrasal"
+     ],
+     "textTypeIds": [
+      "notice",
+      "email",
+      "dialogue",
+      "advert",
+      "news"
+     ],
+     "skillIds": [
+      "main-idea",
+      "detail",
+      "inference",
+      "vocab-context",
+      "reference"
+     ],
+     "questionTypes": [
+      {
+       "id": "q-mcq",
+       "en": "Four-option multiple choice",
+       "th": "ปรนัย 4 ตัวเลือก",
+       "confidence": "reported"
+      },
+      {
+       "id": "q-cloze",
+       "en": "Cloze passage",
+       "th": "เติมคำในบทความ"
+      }
+     ],
+     "sources": [
+      {
+       "en": "DeepDistrict placeholder guide",
+       "th": "คู่มือชั่วคราวของ DeepDistrict",
+       "note": {
+        "en": "DeepDistrict starting suggestion — replace with the researched guide.",
+        "th": "ข้อแนะนำตั้งต้นของ DeepDistrict — จะแทนด้วยคู่มือที่ค้นคว้าแล้ว"
+       },
+       "confidence": "suggestion",
+       "checked": "2026-12"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
