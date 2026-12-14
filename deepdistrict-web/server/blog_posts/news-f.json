@@ -1,0 +1,638 @@
+[
+ {
+  "slug": "nia-national-innovation-awards-2026-ai-mammography-saf",
+  "category": "stem",
+  "days": 0,
+  "publishedAt": "2026-12-01T10:00:00+07:00",
+  "photoQuery": "innovation award stage technology",
+  "cover": [
+   "#14324f",
+   "#e0a526",
+   "National Innovation Awards",
+   "NIA"
+  ],
+  "title": {
+   "en": "Thailand's National Innovation Awards 2026: AI Mammography, Smarter CRM and Jet Fuel from Cooking Oil",
+   "th": "รางวัลนวัตกรรมแห่งชาติ 2569: AI อ่านแมมโมแกรม ระบบ CRM อัจฉริยะ และเชื้อเพลิงอากาศยานจากน้ำมันใช้แล้ว"
+  },
+  "summary": {
+   "en": "The National Innovation Agency (NIA) has spotlighted winners of its 22nd National Innovation Awards, chosen from 437 entries. Here is what won, and what the list tells students about where Thai innovation jobs are heading.",
+   "th": "สำนักงานนวัตกรรมแห่งชาติ (NIA) เผยผลงานเด่นจากรางวัลนวัตกรรมแห่งชาติครั้งที่ 22 ที่คัดจาก 437 ผลงาน มาดูว่าใครได้รางวัล และรายชื่อนี้บอกอะไรนักเรียนเกี่ยวกับงานนวัตกรรมในไทยยุคต่อไป"
+  },
+  "body": {
+   "en": "Every year Thailand's **National Innovation Agency (NIA)** hands out the National Innovation Awards, the country's best-known prize for innovations that are already working in the real world. In a statement released on 9 November 2026, NIA highlighted standout winners from the **22nd edition**, which drew **437 submissions**.\n\n## How the awards work\n\nThe awards are grouped into five pillars: **Economy, Society, Environment, Innovation Communicator** and **Innovative Organization**. Within the first three, companies compete in divisions by size, so a small social enterprise is not judged against a national energy company.\n\n## Some of the winners\n\n- **Economy:** Buzzebees Co., Ltd. took first prize in the large and medium enterprise division for an AI-enhanced customer relationship (CRM) and online engagement platform.\n- **Society:** Perceptra Co., Ltd. won first prize in the same division for **INSPECTRA MMG**, a deep-learning system that supports radiologists reading screening mammograms, especially in dense breast tissue where small lesions can be hard to see.\n- **Environment:** \"MyraShell Aroma – Sea of Love\" from Manee Mongkol Gems Factory won top honours in the micro, small and social enterprise division. In the large-enterprise division, PTT Global Chemical (GC) was first runner-up for a lightweight blow-moulded packaging resin, and Bangchak Group was second runner-up for a circular system that turns used cooking oil into **sustainable aviation fuel (SAF)**.\n\n## Why this matters for Thai students\n\nLook at the pattern. Two of the highlighted winners are **AI products**, one in marketing and one in medicine. The environmental winners are about **materials** and **fuels**. These are the same fields that university programmes in computer engineering, biomedical engineering, chemical engineering and materials science are preparing students for.\n\n- If you like **AI and medicine**, INSPECTRA MMG is a good example of what a biomedical engineering or data science graduate might build: a tool that helps doctors rather than replacing them.\n- If you like **chemistry and the environment**, SAF and lighter plastics show that chemical engineering is now closely tied to climate goals.\n- If you are a younger student, NIA also runs youth-focused competitions such as the **Thailand Innovation Awards (TIA)** with the Science Society of Thailand. A real project with a clear problem, a prototype and test results is exactly what portfolio reviewers want to see.\n\n## Try this at home\n\nPick one winner and write a one-page \"reverse engineering\" note: what problem does it solve, who uses it, what data or materials does it need, and what could go wrong? It is a great way to practise the thinking that interviews for engineering and science programmes ask for.\n\nAward details and the full list of winners are on NIA's official website, [nia.or.th](https://www.nia.or.th/), so please check there for the official results.",
+   "th": "ทุกปี **สำนักงานนวัตกรรมแห่งชาติ (NIA)** มอบรางวัลนวัตกรรมแห่งชาติ ซึ่งเป็นรางวัลที่รู้จักกันมากที่สุดของไทยสำหรับนวัตกรรมที่ใช้งานได้จริงแล้ว ในแถลงข่าวเมื่อวันที่ 9 พฤศจิกายน 2569 NIA ได้หยิบยกผลงานเด่นจากการประกวด **ครั้งที่ 22** ซึ่งมีผู้ส่งผลงานเข้าร่วม **437 ผลงาน**\n\n## รางวัลแบ่งอย่างไร\n\nรางวัลแบ่งเป็น 5 ด้าน คือ **เศรษฐกิจ สังคม สิ่งแวดล้อม ผู้สื่อสารนวัตกรรม** และ **องค์กรนวัตกรรม** ในสามด้านแรกจะแบ่งประเภทตามขนาดองค์กร วิสาหกิจเพื่อสังคมขนาดเล็กจึงไม่ต้องแข่งกับบริษัทพลังงานระดับประเทศ\n\n## ตัวอย่างผู้ได้รับรางวัล\n\n- **ด้านเศรษฐกิจ:** บริษัท Buzzebees ได้รางวัลชนะเลิศประเภทองค์กรขนาดกลางและขนาดใหญ่ จากแพลตฟอร์มบริหารความสัมพันธ์ลูกค้า (CRM) และการมีส่วนร่วมออนไลน์ที่เสริมด้วย AI\n- **ด้านสังคม:** บริษัท Perceptra ได้รางวัลชนะเลิศในประเภทเดียวกัน จาก **INSPECTRA MMG** ระบบ deep learning ที่ช่วยรังสีแพทย์อ่านภาพแมมโมแกรมคัดกรอง โดยเฉพาะในเนื้อเต้านมที่หนาแน่นซึ่งมองเห็นรอยโรคเล็ก ๆ ได้ยาก\n- **ด้านสิ่งแวดล้อม:** ผลงาน \"MyraShell Aroma – Sea of Love\" ของโรงงานมณีมงคลเจมส์ ได้รางวัลสูงสุดในประเภทวิสาหกิจรายย่อย ขนาดย่อม และวิสาหกิจเพื่อสังคม ส่วนประเภทองค์กรขนาดใหญ่ GC ได้รางวัลรองชนะเลิศอันดับหนึ่งจากเม็ดพลาสติกสำหรับบรรจุภัณฑ์เป่าขึ้นรูปน้ำหนักเบา และกลุ่มบางจากได้รองชนะเลิศอันดับสองจากระบบหมุนเวียนที่เปลี่ยนน้ำมันพืชใช้แล้วเป็น **เชื้อเพลิงอากาศยานยั่งยืน (SAF)**\n\n## เรื่องนี้สำคัญกับนักเรียนอย่างไร\n\nลองสังเกตภาพรวม ผลงานเด่นสองชิ้นเป็น **ผลิตภัณฑ์ AI** ชิ้นหนึ่งด้านการตลาด อีกชิ้นด้านการแพทย์ ส่วนผลงานด้านสิ่งแวดล้อมเป็นเรื่อง **วัสดุ** และ **เชื้อเพลิง** ซึ่งตรงกับสาขาที่มหาวิทยาลัยกำลังผลิตคน เช่น วิศวกรรมคอมพิวเตอร์ วิศวกรรมชีวการแพทย์ วิศวกรรมเคมี และวัสดุศาสตร์\n\n- ถ้าชอบ **AI กับการแพทย์** INSPECTRA MMG คือตัวอย่างงานที่บัณฑิตวิศวกรรมชีวการแพทย์หรือวิทยาการข้อมูลทำได้ คือเครื่องมือที่ช่วยแพทย์ ไม่ใช่มาแทนแพทย์\n- ถ้าชอบ **เคมีและสิ่งแวดล้อม** SAF และพลาสติกน้ำหนักเบาแสดงให้เห็นว่าวิศวกรรมเคมีวันนี้ผูกกับเป้าหมายด้านภูมิอากาศอย่างใกล้ชิด\n- สำหรับน้อง ๆ ม.ต้น NIA ยังมีเวทีสำหรับเยาวชน เช่น **Thailand Innovation Awards (TIA)** ที่จัดร่วมกับสมาคมวิทยาศาสตร์แห่งประเทศไทยฯ โครงงานจริงที่มีโจทย์ชัด มีต้นแบบ และมีผลทดสอบ คือสิ่งที่กรรมการพอร์ตอยากเห็น\n\n## ลองทำดู\n\nเลือกผลงานที่ชนะมาหนึ่งชิ้น แล้วเขียนบันทึก \"ถอดแบบ\" หนึ่งหน้า: แก้ปัญหาอะไร ใครใช้ ต้องใช้ข้อมูลหรือวัสดุอะไร และอะไรอาจผิดพลาดได้ เป็นการฝึกคิดแบบที่การสัมภาษณ์คณะวิศวะและวิทยาศาสตร์มักถาม\n\nรายละเอียดรางวัลและรายชื่อผู้ชนะทั้งหมดอยู่บนเว็บไซต์ทางการของ NIA ที่ [nia.or.th](https://www.nia.or.th/) โปรดตรวจสอบผลอย่างเป็นทางการที่นั่น"
+  },
+  "tags": [
+   "NIA",
+   "Innovation",
+   "National Innovation Awards",
+   "AI",
+   "Sustainable fuel"
+  ],
+  "sources": [
+   {
+    "title": "NIA Highlights Three Exemplary Breakthroughs from National Innovation Awards (The Manila Times / Media OutReach, 9 Nov 2026)",
+    "url": "https://www.manilatimes.net/2026/11/09/tmt-newswire/media-outreach-newswire/nia-highlights-three-exemplary-breakthroughs-from-national-innovation-awards-driving-thailand-toward-a-global-innovation-nation/2464951"
+   },
+   {
+    "title": "Bangchak Group: second runner-up, Environmental category, National Innovation Awards 2026",
+    "url": "https://www.bangchak.co.th/en/newsroom/bangchak-news/2016/bangchak-group-wins-second-runner-up-award-in-the-environmental-category-at-the-national-innovation-awards-2026-for-smart-circular-uco-ecosystem-for-sustainable-aviation-fuel-saf-production"
+   },
+   {
+    "title": "Polymerupdate: GC wins the 2026 National Innovation Award",
+    "url": "https://www.polymerupdate.com/pressrelease/details/41888"
+   },
+   {
+    "title": "NIA: Thailand Innovation Awards 2026",
+    "url": "https://www.nia.or.th/thailand-Innovation-awards-2026"
+   }
+  ]
+ },
+ {
+  "slug": "us-loses-measles-elimination-status-paho-what-it-means",
+  "category": "med",
+  "days": 0,
+  "publishedAt": "2026-12-02T09:30:00+07:00",
+  "photoQuery": "vaccine vial syringe clinic",
+  "cover": [
+   "#5b1020",
+   "#e05252",
+   "Measles · elimination lost",
+   "MMR"
+  ],
+  "title": {
+   "en": "The US Has Lost Its Measles-Free Status: What Happened and What It Teaches Future Health Workers",
+   "th": "สหรัฐฯ เสียสถานะปลอดหัด: เกิดอะไรขึ้น และบทเรียนสำหรับคนที่อยากทำงานสายสุขภาพ"
+  },
+  "summary": {
+   "en": "On 17 November 2026 a regional health commission ruled that measles is once again spreading continuously in the United States, ending more than 25 years of 'elimination' status. We explain the rule behind the decision and why epidemiology is a career worth knowing about.",
+   "th": "เมื่อวันที่ 17 พฤศจิกายน 2569 คณะกรรมการด้านสาธารณสุขระดับภูมิภาคตัดสินว่าโรคหัดกลับมาแพร่ต่อเนื่องในสหรัฐฯ อีกครั้ง ปิดฉากสถานะ 'กำจัดโรคได้แล้ว' ที่ถือมากว่า 25 ปี เราอธิบายเกณฑ์เบื้องหลัง และทำไมระบาดวิทยาเป็นอาชีพที่ควรรู้จัก"
+  },
+  "body": {
+   "en": "It was one of the biggest health stories of November, covered by CNBC, NBC News, PBS and many other outlets. On **17 November 2026**, an independent commission of the **Pan American Health Organization (PAHO)** removed the United States' status as a country that has eliminated measles. The US had held that status since 2000.\n\n## What \"elimination\" actually means\n\nElimination does not mean zero cases. It means the virus is **not spreading continuously** inside the country. Travellers can still bring measles in, but each outbreak is stopped before it becomes permanent.\n\nPAHO's rule is precise: if the **same genotype and lineage** of measles virus circulates without a break for **at least 12 months**, transmission is considered re-established. That is what the commission found. US reports described the 2026 case count as the highest since the early 1990s, and officials and experts linked the spread to falling vaccination coverage in some communities.\n\nThe US is not alone. Coverage of the decision noted that **Canada**, the **UK** and **Spain** had recently lost their measles-free status too, and PBS reported that **Mexico** lost it at the same time.\n\n## Can a country win it back?\n\nYes. A country must stop endemic transmission for at least 12 months and show the evidence, which means strong vaccination programmes, good laboratory testing and fast outbreak response. US health officials said they would work to regain the status.\n\n## Why this matters for Thai students\n\nThis story is a real-world lesson in **epidemiology**, the science of how diseases spread through populations.\n\n- **Biology + maths:** deciding whether \"the same lineage\" has spread for 12 months needs genetic sequencing (biology) and careful case data (statistics). Both are skills you can start building in M.4–M.6.\n- **Careers:** public health, medical technology, nursing, pharmacy and data science all play a part in outbreak response. If you are applying to health programmes through TCAS, being able to explain a story like this clearly is good interview practice.\n- **Science communication:** measles is one of the most contagious diseases known, and vaccines are one of the best-studied tools in medicine. Explaining evidence calmly to worried families is a skill every health worker needs.\n\n## A note on health\n\nThis article is for learning only. If you are unsure whether you are up to date with your vaccinations, ask your school nurse, family doctor or local health centre.\n\nFor the official decision and guidance, please check the original reports and PAHO's own announcements.",
+   "th": "นี่คือหนึ่งในข่าวสุขภาพใหญ่ที่สุดของเดือนพฤศจิกายน ซึ่ง CNBC, NBC News, PBS และสื่ออีกมากรายงาน เมื่อวันที่ **17 พฤศจิกายน 2569** คณะกรรมการอิสระขององค์การอนามัยแห่งภูมิภาคอเมริกา (**PAHO**) ได้ถอนสถานะ \"กำจัดโรคหัดได้แล้ว\" ของสหรัฐอเมริกา ซึ่งถือมาตั้งแต่ปี 2000\n\n## \"กำจัดโรค\" หมายถึงอะไรกันแน่\n\nการกำจัดโรคไม่ได้แปลว่าไม่มีผู้ป่วยเลย แต่หมายถึงเชื้อ **ไม่ได้แพร่ต่อเนื่อง** ภายในประเทศ ผู้เดินทางยังนำเชื้อเข้ามาได้ แต่การระบาดแต่ละครั้งถูกหยุดก่อนจะกลายเป็นการแพร่ถาวร\n\nเกณฑ์ของ PAHO ชัดเจน ถ้าไวรัสหัด **สายพันธุ์ย่อยและสายวงศ์เดียวกัน** แพร่โดยไม่ขาดช่วงนาน **อย่างน้อย 12 เดือน** ถือว่าการแพร่เชื้อกลับมาตั้งหลักอีกครั้ง ซึ่งคณะกรรมการพบเช่นนั้น รายงานในสหรัฐฯ ระบุว่าจำนวนผู้ป่วยปี 2569 สูงที่สุดนับตั้งแต่ต้นทศวรรษ 1990 และเจ้าหน้าที่กับผู้เชี่ยวชาญเชื่อมโยงการระบาดกับอัตราการฉีดวัคซีนที่ลดลงในบางชุมชน\n\nสหรัฐฯ ไม่ได้เป็นประเทศเดียว ข่าวระบุว่า **แคนาดา สหราชอาณาจักร** และ **สเปน** ก็เพิ่งเสียสถานะนี้ไปเช่นกัน และ PBS รายงานว่า **เม็กซิโก** เสียสถานะพร้อมกัน\n\n## ได้สถานะคืนได้ไหม\n\nได้ ประเทศต้องหยุดการแพร่เชื้อภายในให้ได้อย่างน้อย 12 เดือนและแสดงหลักฐาน ซึ่งต้องอาศัยระบบวัคซีนที่เข้มแข็ง ห้องปฏิบัติการที่ดี และการรับมือการระบาดที่รวดเร็ว เจ้าหน้าที่สาธารณสุขสหรัฐฯ ระบุว่าจะทำงานเพื่อให้ได้สถานะคืน\n\n## เรื่องนี้เกี่ยวกับนักเรียนไทยอย่างไร\n\nข่าวนี้คือบทเรียนจริงของ **ระบาดวิทยา** ศาสตร์ที่ศึกษาว่าโรคแพร่ในประชากรอย่างไร\n\n- **ชีววิทยา + คณิตศาสตร์:** การตัดสินว่าเชื้อ \"สายวงศ์เดียวกัน\" แพร่ครบ 12 เดือนหรือไม่ ต้องใช้การถอดรหัสพันธุกรรม (ชีววิทยา) และข้อมูลผู้ป่วยที่ละเอียด (สถิติ) ทั้งสองอย่างเริ่มฝึกได้ตั้งแต่ ม.4–ม.6\n- **อาชีพ:** สาธารณสุข เทคนิคการแพทย์ พยาบาล เภสัช และวิทยาการข้อมูล ล้วนมีบทบาทในการรับมือโรคระบาด ใครยื่น TCAS สายสุขภาพ การอธิบายข่าวแบบนี้ได้ชัดเจนคือการซ้อมสัมภาษณ์ที่ดี\n- **การสื่อสารวิทยาศาสตร์:** หัดเป็นโรคที่ติดต่อง่ายที่สุดชนิดหนึ่ง และวัคซีนเป็นเครื่องมือที่ได้รับการศึกษามากที่สุดในการแพทย์ การอธิบายหลักฐานอย่างใจเย็นให้ครอบครัวที่กังวลเข้าใจ คือทักษะที่บุคลากรสุขภาพทุกคนต้องมี\n\n## หมายเหตุด้านสุขภาพ\n\nบทความนี้เพื่อการเรียนรู้เท่านั้น หากไม่แน่ใจว่าได้รับวัคซีนครบหรือยัง ควรสอบถามครูพยาบาล แพทย์ประจำครอบครัว หรือโรงพยาบาลส่งเสริมสุขภาพใกล้บ้าน\n\nโปรดตรวจสอบรายละเอียดคำตัดสินและคำแนะนำทางการจากรายงานต้นฉบับและประกาศของ PAHO"
+  },
+  "tags": [
+   "Measles",
+   "Public health",
+   "Epidemiology",
+   "Vaccines",
+   "PAHO"
+  ],
+  "sources": [
+   {
+    "title": "CNBC: U.S. officially loses measles elimination status amid ongoing outbreaks (17 Nov 2026)",
+    "url": "https://www.cnbc.com/2026/11/17/us-measles-elimination-status.html"
+   },
+   {
+    "title": "NBC News: U.S. loses measles-elimination status, erasing decades of progress",
+    "url": "https://www.nbcnews.com/health/health-news/measles-no-longer-eliminated-us-rcna607920"
+   },
+   {
+    "title": "PBS NewsHour: U.S. and Mexico officially lose measles-elimination status",
+    "url": "https://www.pbs.org/newshour/health/u-s-and-mexico-officially-lose-measles-elimination-status"
+   },
+   {
+    "title": "Johns Hopkins IVAC: U.S. Officially Loses Measles Elimination Status",
+    "url": "https://publichealth.jhu.edu/ivac/2026/us-officially-loses-measles-elimination-status"
+   }
+  ]
+ },
+ {
+  "slug": "acm-gordon-bell-prize-2026-femoco-exascale-storm-climate",
+  "category": "research",
+  "days": 0,
+  "publishedAt": "2026-12-03T10:00:00+07:00",
+  "photoQuery": "supercomputer data center racks",
+  "cover": [
+   "#0b1d3a",
+   "#2f80ed",
+   "ACM Gordon Bell Prize 2026",
+   "ACM"
+  ],
+  "title": {
+   "en": "ACM Gordon Bell Prize 2026: A Chemistry Problem 'Saved for Quantum Computers' Solved on a Classical Supercomputer",
+   "th": "รางวัล ACM Gordon Bell 2026: โจทย์เคมีที่เคย 'รอคอมพิวเตอร์ควอนตัม' ถูกแก้ด้วยซูเปอร์คอมพิวเตอร์แบบดั้งเดิม"
+  },
+  "summary": {
+   "en": "ACM's top prize for high-performance computing went to a Chinese team that simulated the FeMo-cofactor at exascale, while the climate prize went to an AI data-assimilation project run on Frontier. What the winners did, and why it matters for future programmers and scientists.",
+   "th": "รางวัลสูงสุดด้านการคำนวณสมรรถนะสูงของ ACM ตกเป็นของทีมจีนที่จำลองโมเลกุล FeMo-cofactor ในระดับเอกซะสเกล ส่วนรางวัลด้านภูมิอากาศเป็นของโครงการ AI ผสานข้อมูลบน Frontier ทั้งสองทีมทำอะไร และทำไมสำคัญกับนักเรียนที่อยากเป็นโปรแกรมเมอร์หรือนักวิทยาศาสตร์"
+  },
+  "body": {
+   "en": "The **ACM Gordon Bell Prize** is often called the \"Nobel of supercomputing\". It is awarded by the Association for Computing Machinery (ACM) for outstanding achievements in high-performance computing, and the 2026 prizes were presented on **19 November 2026** at the SC26 conference.\n\n## The main prize: chemistry at exascale\n\nThe 2026 Gordon Bell Prize went to a ten-person team from Chinese institutions, including the University of Science and Technology of China (USTC), for a project titled *Closing the FeMo-Cofactor \"Quantum-Advantage\" Gap with Exascale Supercomputers*.\n\n- **What is FeMoco?** It is the metal cluster at the heart of nitrogenase, the enzyme that bacteria use to turn nitrogen from the air into ammonia. Understanding it in detail could help chemists design better fertiliser processes.\n- **Why is it famous?** Its electronic structure is so complex that it has long been used as a benchmark problem for future **quantum computers**.\n- **What the team did:** according to ACM, they produced the first exascale classical solution to this problem, sustaining about **1.456 exaflops** in double precision on **20,480 nodes** of the LineShine supercomputer, around 59% of the machine's peak.\n\nIn other words, clever algorithms plus a huge classical machine pushed back the point where quantum computers are needed for this problem.\n\n## The climate prize: generative AI for weather and Earth systems\n\nThe **Gordon Bell Prize for Climate Modelling** went to a 13-member international team led from **Oak Ridge National Laboratory** for **STORM**, a generative-AI framework for *data assimilation*: the step where real observations are combined with a model to produce the best starting picture for a forecast. The team used diffusion-model sampling and a transformer with linear complexity, running on the **Frontier** supercomputer. Reports say the award carries a US$10,000 prize.\n\n## Why this matters for Thai students\n\n- **Computing is a science tool.** Both winners are really about chemistry and climate. Many careers now sit at the meeting point of computer science and another subject.\n- **Algorithms beat brute force.** The FeMoco team did not just use more hardware; they designed methods that scale. Topics like linear algebra, parallel programming and numerical methods are worth learning early.\n- **Competitions to try:** the Thailand Computing Olympiad (via POSN), coding contests and student cluster competitions are good ways to start thinking about performance.\n\n## For your portfolio\n\nTry a small experiment: write the same calculation (for example, a large matrix multiplication) in plain Python and with NumPy, time both and explain the difference. That one page shows real understanding of why performance matters.\n\nFor the official list of winners and citations, please check ACM's announcement on [acm.org](https://www.acm.org/articles/bulletins/2026/november/gordon-bell-prizes-2026).",
+   "th": "**รางวัล ACM Gordon Bell** มักถูกเรียกว่า \"โนเบลแห่งวงการซูเปอร์คอมพิวเตอร์\" มอบโดยสมาคม ACM (Association for Computing Machinery) ให้ผลงานยอดเยี่ยมด้านการคำนวณสมรรถนะสูง และรางวัลปี 2026 ประกาศเมื่อวันที่ **19 พฤศจิกายน 2569** ในงานประชุม SC26\n\n## รางวัลหลัก: เคมีในระดับเอกซะสเกล\n\nรางวัล Gordon Bell ปีนี้เป็นของทีมนักวิจัย 10 คนจากสถาบันในจีน รวมถึงมหาวิทยาลัยวิทยาศาสตร์และเทคโนโลยีแห่งประเทศจีน (USTC) จากโครงการชื่อ *Closing the FeMo-Cofactor \"Quantum-Advantage\" Gap with Exascale Supercomputers*\n\n- **FeMoco คืออะไร** คือกลุ่มโลหะที่เป็นหัวใจของเอนไซม์ไนโตรจีเนส ซึ่งแบคทีเรียใช้เปลี่ยนไนโตรเจนในอากาศเป็นแอมโมเนีย ถ้าเข้าใจโมเลกุลนี้ละเอียดขึ้น อาจช่วยออกแบบกระบวนการผลิตปุ๋ยที่ดีขึ้น\n- **ทำไมมีชื่อเสียง** โครงสร้างอิเล็กตรอนของมันซับซ้อนมากจนถูกใช้เป็นโจทย์มาตรฐานสำหรับ **คอมพิวเตอร์ควอนตัม** ในอนาคตมานาน\n- **ทีมทำอะไร** ตามข้อมูลของ ACM ทีมนี้สร้างคำตอบแบบคอมพิวเตอร์ดั้งเดิมระดับเอกซะสเกลเป็นครั้งแรก โดยทำความเร็วได้ราว **1.456 เอกซะฟล็อป** แบบ double precision บน **20,480 โหนด** ของซูเปอร์คอมพิวเตอร์ LineShine ประมาณ 59% ของประสิทธิภาพสูงสุดของเครื่อง\n\nพูดง่าย ๆ คืออัลกอริทึมที่ฉลาดบวกกับเครื่องขนาดมหึมา ช่วยเลื่อนจุดที่ \"ต้องรอควอนตัม\" ของโจทย์นี้ออกไป\n\n## รางวัลด้านภูมิอากาศ: Generative AI กับการพยากรณ์โลก\n\n**รางวัล Gordon Bell ด้านการจำลองภูมิอากาศ** เป็นของทีมนานาชาติ 13 คนที่นำโดย **Oak Ridge National Laboratory** จากโครงการ **STORM** ซึ่งใช้ generative AI ทำ *data assimilation* หรือขั้นตอนผสานข้อมูลสังเกตจริงเข้ากับแบบจำลอง เพื่อได้ภาพตั้งต้นที่ดีที่สุดก่อนพยากรณ์ ทีมใช้การสุ่มตัวอย่างแบบ diffusion model และ transformer ที่มีความซับซ้อนเชิงเส้น รันบนซูเปอร์คอมพิวเตอร์ **Frontier** มีรายงานว่ารางวัลนี้มาพร้อมเงิน 10,000 ดอลลาร์สหรัฐ\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **คอมพิวเตอร์คือเครื่องมือของวิทยาศาสตร์** ผู้ชนะทั้งสองทีมจริง ๆ แล้วทำงานด้านเคมีและภูมิอากาศ อาชีพจำนวนมากวันนี้อยู่ตรงรอยต่อระหว่างวิทยาการคอมพิวเตอร์กับวิชาอื่น\n- **อัลกอริทึมสำคัญกว่าแรงเครื่อง** ทีม FeMoco ไม่ได้แค่ใช้ฮาร์ดแวร์มากขึ้น แต่ออกแบบวิธีที่ขยายขนาดได้ พีชคณิตเชิงเส้น การเขียนโปรแกรมแบบขนาน และระเบียบวิธีเชิงตัวเลข จึงเป็นเรื่องที่ควรเริ่มเรียนเร็ว\n- **เวทีที่ลองได้** โอลิมปิกวิชาการคอมพิวเตอร์ (ผ่าน สอวน.) การแข่งเขียนโปรแกรม และการแข่งขัน student cluster เป็นจุดเริ่มต้นที่ดีในการคิดเรื่องประสิทธิภาพ\n\n## ไอเดียสำหรับพอร์ต\n\nลองทดลองเล็ก ๆ: เขียนการคำนวณเดียวกัน (เช่น คูณเมทริกซ์ขนาดใหญ่) ด้วย Python ธรรมดาและด้วย NumPy จับเวลาทั้งสองแบบ แล้วอธิบายว่าทำไมต่างกัน กระดาษหน้าเดียวนี้แสดงความเข้าใจจริงว่าทำไมประสิทธิภาพจึงสำคัญ\n\nรายชื่อผู้ชนะและคำประกาศเกียรติคุณอย่างเป็นทางการ โปรดตรวจสอบจากประกาศของ ACM ที่ [acm.org](https://www.acm.org/articles/bulletins/2026/november/gordon-bell-prizes-2026)"
+  },
+  "tags": [
+   "ACM",
+   "Gordon Bell Prize",
+   "Supercomputing",
+   "Quantum chemistry",
+   "Climate AI"
+  ],
+  "sources": [
+   {
+    "title": "ACM: Gordon Bell Prizes Awarded at SC26 Conference",
+    "url": "https://www.acm.org/articles/bulletins/2026/november/gordon-bell-prizes-2026"
+   },
+   {
+    "title": "ACM news release: 2026 Gordon Bell Prize (PDF)",
+    "url": "https://awards.acm.org/binaries/content/assets/press-releases/2026/november/gordon-bell-prize-2026.pdf"
+   },
+   {
+    "title": "HPCwire: STORM Team Wins Gordon Bell Climate Prize for AI-Based Data Assimilation on Frontier",
+    "url": "https://www.hpcwire.com/off-the-wire/storm-team-wins-gordon-bell-climate-prize-for-ai-based-data-assimilation-on-frontier/"
+   },
+   {
+    "title": "Florida State University News: FSU-led team wins 2026 ACM Gordon Bell Prize for Climate Modelling",
+    "url": "https://news.fsu.edu/news/science-technology/2026/11/20/fsu-led-team-wins-2026-acm-gordon-bell-prize-for-climate-modelling/"
+   }
+  ]
+ },
+ {
+  "slug": "mhesi-imperial-college-25-phd-scholarships-chip-design-biosensors",
+  "category": "scholar",
+  "days": 0,
+  "publishedAt": "2026-12-04T11:00:00+07:00",
+  "photoQuery": "microchip semiconductor wafer lab",
+  "cover": [
+   "#2a1450",
+   "#c084fc",
+   "อว. × Imperial · 25 PhD",
+   "ทุน"
+  ],
+  "title": {
+   "en": "MHESI and Imperial College London: 25 PhD Scholarships in Chip Design and Biosensors",
+   "th": "อว. จับมือ Imperial College London: ทุนปริญญาเอก 25 ทุน ด้านออกแบบชิปและไบโอเซนเซอร์"
+  },
+  "summary": {
+   "en": "Thailand's science minister met Imperial College London's president in early December to push a plan for 25 PhD scholarships over about five years, focused on advanced chip design and biosensors. What we know, and why semiconductors are a smart field to watch from M.4.",
+   "th": "รัฐมนตรี อว. หารือกับอธิการบดี Imperial College London ต้นเดือนธันวาคม เดินหน้าแผนทุนปริญญาเอก 25 ทุนในราว 5 ปี เน้นการออกแบบชิปขั้นสูงและไบโอเซนเซอร์ สรุปสิ่งที่รู้ และทำไมเซมิคอนดักเตอร์เป็นสาขาที่ควรจับตาตั้งแต่ ม.4"
+  },
+  "body": {
+   "en": "Thailand's **Ministry of Higher Education, Science, Research and Innovation (MHESI, or อว.)** is building links with one of the world's leading engineering universities. Thai media reported that on **2 December 2026**, Deputy Prime Minister and MHESI Minister **Prof. Dr. Yodchanan Wongsawat** met **Imperial College London** President **Prof. Hugh Brady** in London to discuss research cooperation and a plan for **25 PhD scholarships**.\n\n## What has been reported\n\n- **The scholarships:** 25 doctoral scholarships spread over about **five years**, according to Thai news reports. The first three scholars were reported to be preparing their research at Imperial.\n- **The fields:** advanced **integrated-circuit (IC) chip design** and **biosensors**. Example research topics mentioned include a sensor for early lung-cancer screening linked to PM2.5 exposure and a bioreactor for growing stem cells.\n- **The partner lab:** the visit included the **MUT–Imperial SABER Lab**, a joint lab with Mahanakorn University of Technology (MUT). Some reports describe the scholarships as part of this MHESI–MUT–Imperial cooperation.\n- **A first chip:** separate reports said the partners presented what they described as Thailand's first 65-nanometre organoid chip prototype.\n\nReports differ on exactly which organisation awards each scholarship and on the application details, so we have marked this article for staff review. Always rely on official announcements.\n\n## Why this matters for Thai students\n\nThese are PhD scholarships, so they are for graduates, not school students. But they send a clear signal about where Thailand wants talent: **semiconductors** and **medical devices**.\n\n- **University majors to look at:** electrical engineering, computer engineering, electronics, biomedical engineering, and physics.\n- **What to study now:** physics (electricity and circuits), mathematics (calculus and complex numbers later on), and programming. Chip design uses hardware description languages, and simple microcontroller projects are a great first step.\n- **Portfolio idea:** build a simple sensor project with an Arduino or similar board, for example a dust (PM2.5) monitor, then explain how you checked whether its readings were accurate. That links directly to the biosensor theme.\n- **Long-term path:** a bachelor's degree in Thailand, research experience in a university lab, then a master's or PhD abroad on a scholarship is a common and realistic route.\n\n## How DeepDistrict can help\n\nOur STEM labs include electronics and coding projects that can grow into a portfolio piece. Ask us about a project that fits the programme you want.\n\nScholarship rules, eligibility and deadlines change, so please check the official MHESI website ([mhesi.go.th](https://www.mhesi.go.th/)) and Imperial College London before you plan.",
+   "th": "**กระทรวงการอุดมศึกษา วิทยาศาสตร์ วิจัยและนวัตกรรม (อว.)** กำลังสร้างความร่วมมือกับมหาวิทยาลัยด้านวิศวกรรมชั้นนำของโลก สื่อไทยรายงานว่าเมื่อวันที่ **2 ธันวาคม 2569** **ศ.ดร.ยศชนัน วงศ์สวัสดิ์** รองนายกรัฐมนตรีและรัฐมนตรีว่าการ อว. ได้พบหารือกับ **Prof. Hugh Brady** อธิการบดี **Imperial College London** ที่กรุงลอนดอน เรื่องความร่วมมือวิจัยและแผน **ทุนปริญญาเอก 25 ทุน**\n\n## สิ่งที่มีการรายงาน\n\n- **ทุน:** ทุนปริญญาเอก 25 ทุน ภายในราว **5 ปี** ตามรายงานข่าว โดยนักศึกษาทุนรุ่นแรก 3 คนกำลังเตรียมงานวิจัยที่ Imperial\n- **สาขา:** **การออกแบบวงจรรวม (IC) ขั้นสูง** และ **ไบโอเซนเซอร์** ตัวอย่างหัวข้อวิจัยที่กล่าวถึง เช่น เซนเซอร์คัดกรองมะเร็งปอดระยะแรกที่เกี่ยวข้องกับการสัมผัสฝุ่น PM2.5 และเครื่องปฏิกรณ์ชีวภาพสำหรับเพาะเลี้ยงเซลล์ต้นกำเนิด\n- **ห้องแล็บ:** การเยือนครั้งนี้รวมถึง **MUT–Imperial SABER Lab** ห้องแล็บร่วมกับมหาวิทยาลัยเทคโนโลยีมหานคร (มทม.) บางรายงานระบุว่าทุนเป็นส่วนหนึ่งของความร่วมมือ อว.–มทม.–Imperial\n- **ชิปตัวแรก:** อีกรายงานระบุว่ามีการเปิดตัวต้นแบบชิปออร์แกนอยด์ขนาด 65 นาโนเมตร ที่ระบุว่าเป็นตัวแรกของไทย\n\nรายงานแต่ละแหล่งอธิบายหน่วยงานผู้ให้ทุนและวิธีสมัครไม่ตรงกันทั้งหมด เราจึงทำเครื่องหมายให้ทีมงานตรวจสอบบทความนี้ และควรยึดประกาศทางการเสมอ\n\n## เรื่องนี้สำคัญกับนักเรียนอย่างไร\n\nนี่เป็นทุนปริญญาเอก จึงสำหรับผู้จบปริญญาแล้ว ไม่ใช่นักเรียนมัธยม แต่ส่งสัญญาณชัดว่าประเทศไทยต้องการคนด้านไหน คือ **เซมิคอนดักเตอร์** และ **อุปกรณ์การแพทย์**\n\n- **สาขาที่ควรดู:** วิศวกรรมไฟฟ้า วิศวกรรมคอมพิวเตอร์ อิเล็กทรอนิกส์ วิศวกรรมชีวการแพทย์ และฟิสิกส์\n- **สิ่งที่ควรเรียนตอนนี้:** ฟิสิกส์ (ไฟฟ้าและวงจร) คณิตศาสตร์ (แคลคูลัส และจำนวนเชิงซ้อนในภายหลัง) และการเขียนโปรแกรม การออกแบบชิปใช้ภาษาบรรยายฮาร์ดแวร์ และโครงงานไมโครคอนโทรลเลอร์ง่าย ๆ คือก้าวแรกที่ดี\n- **ไอเดียพอร์ต:** ทำเครื่องวัดฝุ่น PM2.5 ด้วย Arduino หรือบอร์ดคล้ายกัน แล้วอธิบายว่าตรวจสอบความแม่นยำของค่าที่วัดได้อย่างไร ซึ่งเชื่อมกับธีมไบโอเซนเซอร์โดยตรง\n- **เส้นทางระยะยาว:** เรียนปริญญาตรีในไทย ทำวิจัยในแล็บมหาวิทยาลัย แล้วไปต่อโทหรือเอกต่างประเทศด้วยทุน เป็นเส้นทางที่พบบ่อยและเป็นไปได้จริง\n\n## DeepDistrict ช่วยได้อย่างไร\n\nแล็บ STEM ของเรามีโครงงานอิเล็กทรอนิกส์และการเขียนโค้ดที่ต่อยอดเป็นผลงานในพอร์ตได้ สอบถามเราเรื่องโครงงานที่เหมาะกับหลักสูตรที่อยากเข้าได้เลย\n\nเงื่อนไขทุน คุณสมบัติ และกำหนดการเปลี่ยนแปลงได้ โปรดตรวจสอบจากเว็บไซต์ทางการของ อว. ([mhesi.go.th](https://www.mhesi.go.th/)) และ Imperial College London ก่อนวางแผน"
+  },
+  "tags": [
+   "MHESI",
+   "อว.",
+   "Scholarships",
+   "Semiconductors",
+   "Imperial College London"
+  ],
+  "sources": [
+   {
+    "title": "THE STANDARD: ยศชนันจับมือ Imperial ปั้นนักวิจัยไทย 25 ทุน ต่อยอดชิป-การแพทย์",
+    "url": "https://thestandard.co/yodchanan-imperial-college-london-research-scholarships/"
+   },
+   {
+    "title": "The Reporters: 'ยศชนัน' หารืออธิการบดี Imperial College London ปั้นนักวิจัยไทย 25 ทุน",
+    "url": "https://www.thereporters.co/knowledge/0312261317-2/"
+   },
+   {
+    "title": "Mahanakorn University of Technology: MHESI and Imperial College London cooperation on IC Design PhDs",
+    "url": "https://mut.ac.th/mahanakorn-university-of-technology-witnesses-collaboration-between-the-ministry-of-higher-education-science-research-and-innovation-mhesi-and-imperial-college-london/"
+   },
+   {
+    "title": "THE STANDARD: ยศชนันผนึก Imperial เปิดตัวชิป Organoid 65 นาโนเมตร",
+    "url": "https://thestandard.co/thailand-imperial-organoid-chip-launch/"
+   }
+  ],
+  "review": true
+ },
+ {
+  "slug": "europa-clipper-earth-flyby-gravity-assist-december-2026",
+  "category": "stem",
+  "days": 0,
+  "publishedAt": "2026-12-04T16:00:00+07:00",
+  "photoQuery": "earth from space spacecraft",
+  "cover": [
+   "#061a33",
+   "#38bdf8",
+   "Europa Clipper · Earth flyby",
+   "🪐"
+  ],
+  "title": {
+   "en": "Europa Clipper Swings Past Earth: How a Gravity Assist Sends a Probe to Jupiter",
+   "th": "Europa Clipper โฉบผ่านโลก: แรงเหวี่ยงโน้มถ่วงพายานไปถึงดาวพฤหัสได้อย่างไร"
+  },
+  "summary": {
+   "en": "On 3 December 2026 NASA's Europa Clipper flew about 3,200 km above Earth to borrow speed for its trip to Jupiter, and used the pass to test its science instruments. The physics is straight out of M.5 mechanics.",
+   "th": "วันที่ 3 ธันวาคม 2569 ยาน Europa Clipper ของ NASA บินผ่านเหนือโลกราว 3,200 กม. เพื่อยืมความเร็วไปดาวพฤหัส และใช้โอกาสนี้ทดสอบเครื่องมือวิทยาศาสตร์ ฟิสิกส์เบื้องหลังคือกลศาสตร์ ม.5 ล้วน ๆ"
+  },
+  "body": {
+   "en": "NASA's **Europa Clipper** spacecraft, launched in 2024 to study Jupiter's icy moon Europa, made its final planetary flyby on **3 December 2026**. According to NASA, it passed Earth at about **3,228 km (2,006 miles)** altitude at 3:14 p.m. US Eastern time, and the mission team reported that the spacecraft is healthy and on track to reach the Jupiter system in **2030**.\n\n## What is a gravity assist?\n\nA gravity assist (or \"slingshot\") lets a spacecraft change its speed and direction by flying close to a planet, without burning much fuel.\n\n- In the **planet's frame of reference**, the spacecraft comes in and leaves at the same speed; only its direction changes.\n- But the planet itself is moving around the Sun at high speed. In the **Sun's frame**, the spacecraft can leave faster than it arrived, because it has \"borrowed\" a tiny amount of the planet's orbital momentum.\n- The planet slows down by an amount far too small to measure, because it is so much more massive.\n\nThis is a beautiful example of **conservation of momentum and energy** and of **changing reference frames**, topics Thai students meet in M.4–M.5 physics and again in first-year university mechanics.\n\n## A free test drive for the instruments\n\nNASA used the flyby to check the spacecraft's science payload. The team pointed instruments at Earth and compared some measurements with other spacecraft; for example, the ultraviolet spectrograph's readings were compared with an instrument on NASA's Lunar Reconnaissance Orbiter. Images of Earth taken during the approach were later released, including infrared and crescent views.\n\nIEEE Spectrum also ran an engineering feature on how the mission was designed, describing a probe more than 30 metres wide across its solar arrays, built to work in Jupiter's harsh radiation.\n\n## Why this matters for Thai students\n\n- **Careers:** orbital mechanics, aerospace engineering, electrical engineering (radiation-hardened electronics) and data science (calibrating instruments) all appear in this one mission.\n- **Study path:** physics and calculus are the core. If space interests you, look at aerospace, mechanical, electrical and computer engineering, physics and astronomy programmes in TCAS.\n- **Try it yourself:** simulate a 2D gravity assist in Python with a simple step-by-step (Euler) integration. Plot the speed before and after the flyby in two reference frames. It is a strong portfolio project because you can explain every line.\n\n## Look up\n\nWhile Europa Clipper heads outwards, December also offers good skywatching. NASA's monthly sky guide is a nice way to connect the news to what you can see from home.\n\nFor the official mission updates, please check [NASA Science](https://science.nasa.gov/mission/europa-clipper/).",
+   "th": "ยาน **Europa Clipper** ของ NASA ซึ่งปล่อยเมื่อปี 2024 เพื่อสำรวจยูโรปา ดวงจันทร์น้ำแข็งของดาวพฤหัสบดี ได้บินผ่านดาวเคราะห์เป็นครั้งสุดท้ายเมื่อวันที่ **3 ธันวาคม 2569** ตามข้อมูลของ NASA ยานผ่านโลกที่ความสูงราว **3,228 กิโลเมตร** เวลา 15.14 น. ตามเวลาฝั่งตะวันออกของสหรัฐฯ และทีมภารกิจรายงานว่ายานทำงานปกติ อยู่ในเส้นทางที่จะถึงระบบดาวพฤหัสในปี **2030**\n\n## แรงเหวี่ยงโน้มถ่วงคืออะไร\n\nGravity assist หรือการ \"เหวี่ยง\" ช่วยให้ยานอวกาศเปลี่ยนความเร็วและทิศทางได้โดยบินเฉียดดาวเคราะห์ โดยแทบไม่ต้องเผาเชื้อเพลิง\n\n- เมื่อมองจาก **กรอบอ้างอิงของดาวเคราะห์** ยานเข้ามาและออกไปด้วยอัตราเร็วเท่าเดิม เปลี่ยนแค่ทิศทาง\n- แต่ดาวเคราะห์เองกำลังโคจรรอบดวงอาทิตย์ด้วยความเร็วสูง เมื่อมองจาก **กรอบอ้างอิงของดวงอาทิตย์** ยานจึงออกไปเร็วกว่าตอนเข้ามา เพราะ \"ยืม\" โมเมนตัมการโคจรของดาวเคราะห์มาเล็กน้อย\n- ดาวเคราะห์ช้าลงน้อยมากจนวัดไม่ได้ เพราะมีมวลมากกว่ายานมหาศาล\n\nนี่คือตัวอย่างที่สวยงามของ **การอนุรักษ์โมเมนตัมและพลังงาน** และ **การเปลี่ยนกรอบอ้างอิง** ที่นักเรียนไทยเจอในฟิสิกส์ ม.4–ม.5 และเจออีกครั้งในกลศาสตร์ปี 1 มหาวิทยาลัย\n\n## ทดสอบเครื่องมือไปในตัว\n\nNASA ใช้การบินผ่านนี้ตรวจสอบเครื่องมือวิทยาศาสตร์บนยาน ทีมหันเครื่องมือมาที่โลกและเทียบผลกับยานลำอื่น เช่น เทียบค่าจากสเปกโตรกราฟรังสีอัลตราไวโอเลตกับเครื่องมือบนยาน Lunar Reconnaissance Orbiter และต่อมามีการเผยแพร่ภาพโลกที่ถ่ายระหว่างเข้าใกล้ รวมถึงภาพอินฟราเรดและภาพโลกเสี้ยว\n\nIEEE Spectrum ยังมีบทความเชิงวิศวกรรมเล่าการออกแบบภารกิจนี้ ซึ่งบรรยายว่ายานกว้างกว่า 30 เมตรเมื่อกางแผงโซลาร์ และถูกออกแบบให้ทนรังสีรุนแรงรอบดาวพฤหัสได้\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **อาชีพ:** กลศาสตร์วงโคจร วิศวกรรมการบินและอวกาศ วิศวกรรมไฟฟ้า (อิเล็กทรอนิกส์ทนรังสี) และวิทยาการข้อมูล (การปรับเทียบเครื่องมือ) อยู่ในภารกิจเดียวนี้ครบ\n- **เส้นทางเรียน:** ฟิสิกส์และแคลคูลัสคือแกนหลัก ถ้าสนใจอวกาศ ลองดูหลักสูตรวิศวกรรมการบินและอวกาศ เครื่องกล ไฟฟ้า คอมพิวเตอร์ ฟิสิกส์ และดาราศาสตร์ใน TCAS\n- **ลองทำเอง:** จำลอง gravity assist แบบ 2 มิติด้วย Python โดยคำนวณทีละขั้น (วิธีออยเลอร์) แล้วพล็อตความเร็วก่อนและหลังบินผ่านในสองกรอบอ้างอิง เป็นโครงงานพอร์ตที่ดีเพราะอธิบายได้ทุกบรรทัด\n\n## มองฟ้าด้วย\n\nขณะที่ Europa Clipper มุ่งหน้าออกไป เดือนธันวาคมก็เป็นช่วงดูดาวที่ดี คู่มือดูท้องฟ้ารายเดือนของ NASA ช่วยเชื่อมข่าวกับสิ่งที่เรามองเห็นได้จากบ้าน\n\nข้อมูลภารกิจอย่างเป็นทางการ โปรดตรวจสอบที่ [NASA Science](https://science.nasa.gov/mission/europa-clipper/)"
+  },
+  "tags": [
+   "Space",
+   "NASA",
+   "Europa Clipper",
+   "Physics",
+   "Gravity assist"
+  ],
+  "sources": [
+   {
+    "title": "NASA Science: NASA's Europa Clipper Successfully Completes Earth Gravity Assist (3 Dec 2026)",
+    "url": "https://science.nasa.gov/blogs/europa-clipper/2026/12/03/nasas-europa-clipper-successfully-completes-earth-gravity-assist/"
+   },
+   {
+    "title": "NASA Science: Europa Clipper Earth Flyby",
+    "url": "https://science.nasa.gov/mission/europa-clipper/earth-flyby/"
+   },
+   {
+    "title": "ScienceDaily: NASA's Jupiter-bound Europa Clipper spacecraft reveals a hidden side of Earth",
+    "url": "https://www.sciencedaily.com/releases/2026/12/261209235641.htm"
+   },
+   {
+    "title": "IEEE Spectrum: December 2026 issue",
+    "url": "https://spectrum.ieee.org/magazine/2026/december/"
+   }
+  ]
+ },
+ {
+  "slug": "top500-november-2026-lineshine-el-capitan-frontier",
+  "category": "stem",
+  "days": 0,
+  "publishedAt": "2026-12-05T10:00:00+07:00",
+  "photoQuery": "server room blue lights engineering",
+  "cover": [
+   "#111827",
+   "#22c55e",
+   "TOP500 · November 2026",
+   "EF"
+  ],
+  "title": {
+   "en": "World's Fastest Supercomputers, November 2026: LineShine Stays Top, El Capitan and Frontier Follow",
+   "th": "ซูเปอร์คอมพิวเตอร์เร็วที่สุดในโลก พฤศจิกายน 2569: LineShine ยังครองอันดับหนึ่ง ตามด้วย El Capitan และ Frontier"
+  },
+  "summary": {
+   "en": "The November 2026 TOP500 list keeps China's LineShine at number one with about 2.2 exaflops. What an exaflop is, how engineers build and cool machines like these, and which majors lead to this kind of work.",
+   "th": "รายชื่อ TOP500 รอบพฤศจิกายน 2569 ยังให้ LineShine ของจีนอยู่อันดับหนึ่งด้วยความเร็วราว 2.2 เอกซะฟล็อป เอกซะฟล็อปคืออะไร วิศวกรสร้างและระบายความร้อนเครื่องแบบนี้อย่างไร และสาขาไหนพาไปสู่งานแบบนี้"
+  },
+  "body": {
+   "en": "Twice a year, the **TOP500** project ranks the world's most powerful supercomputers using a benchmark called **HPL (High-Performance Linpack)**, which measures how fast a machine can solve a huge system of linear equations. The November 2026 list was released around the SC26 conference.\n\n## The top three\n\nAccording to the official TOP500 highlights for November 2026:\n\n1. **LineShine**, at the National Supercomputing Centre in Shenzhen, China: about **2.198 exaflops** on HPL, using more than 13.7 million cores.\n2. **El Capitan**, at Lawrence Livermore National Laboratory, USA: about **1.809 exaflops**.\n3. **Frontier**, at Oak Ridge National Laboratory, USA: about **1.353 exaflops**.\n\nLineShine first reached the top in the June 2026 list. Japan's **Fugaku** is ninth on the main list but still ranks third on the separate **HPCG** benchmark, which tests a different, more memory-heavy kind of workload. TOP500 also noted a record low number of new systems on this list.\n\n## What is an exaflop?\n\nA **flop** is one floating-point calculation, such as multiplying two decimal numbers. An **exaflop** is 10^18 of them per second: a billion billion. If every person on Earth did one calculation per second, it would take them several years to match one second of an exascale machine.\n\n## The engineering behind the numbers\n\nA supercomputer is not one giant chip. It is thousands of **nodes** connected by a very fast network, and the engineering challenges are as much about **power, heat and communication** as about raw speed.\n\n- **Electrical engineering:** delivering tens of megawatts of power safely and efficiently.\n- **Mechanical engineering:** liquid cooling systems that carry heat away from densely packed processors.\n- **Computer engineering:** fast interconnects so nodes are not left waiting for data.\n- **Software:** parallel programs that split one problem across millions of cores.\n\nLineShine was also the machine used by the team that won this year's ACM Gordon Bell Prize, which shows how hardware and clever algorithms go together.\n\n## Why this matters for Thai students\n\nThailand runs its own national supercomputer (LANTA at NSTDA's ThaiSC), and high-performance computing is used here for weather forecasting, drug research and AI. Students interested in this area can look at **computer engineering, electrical engineering, computer science** and **mechanical engineering** in TCAS.\n\nA good first step at school: learn the basics of **linear algebra** (matrices are exactly what HPL solves) and try simple **parallel programming** in Python, for example splitting a task across several processes and measuring the speed-up.\n\nRankings are updated every June and November; please check the official list at [top500.org](https://top500.org/lists/top500/2026/11/highs/) for exact figures.",
+   "th": "ปีละสองครั้ง โครงการ **TOP500** จัดอันดับซูเปอร์คอมพิวเตอร์ที่ทรงพลังที่สุดในโลกด้วยเกณฑ์วัด **HPL (High-Performance Linpack)** ซึ่งวัดว่าเครื่องแก้ระบบสมการเชิงเส้นขนาดมหึมาได้เร็วแค่ไหน รายชื่อรอบพฤศจิกายน 2569 ประกาศช่วงงานประชุม SC26\n\n## สามอันดับแรก\n\nตามสรุปอย่างเป็นทางการของ TOP500 รอบพฤศจิกายน 2569\n\n1. **LineShine** ที่ศูนย์ซูเปอร์คอมพิวเตอร์แห่งชาติในเซินเจิ้น ประเทศจีน ความเร็วราว **2.198 เอกซะฟล็อป** บน HPL ใช้มากกว่า 13.7 ล้านคอร์\n2. **El Capitan** ที่ Lawrence Livermore National Laboratory สหรัฐฯ ราว **1.809 เอกซะฟล็อป**\n3. **Frontier** ที่ Oak Ridge National Laboratory สหรัฐฯ ราว **1.353 เอกซะฟล็อป**\n\nLineShine ขึ้นอันดับหนึ่งครั้งแรกในรายชื่อเดือนมิถุนายน 2569 ส่วน **Fugaku** ของญี่ปุ่นอยู่อันดับ 9 ในรายชื่อหลัก แต่ยังอยู่อันดับ 3 ในเกณฑ์ **HPCG** ซึ่งวัดงานอีกแบบที่หนักด้านหน่วยความจำ TOP500 ยังระบุว่ารอบนี้มีระบบใหม่เข้ามาน้อยเป็นประวัติการณ์\n\n## เอกซะฟล็อปคืออะไร\n\n**ฟล็อป (flop)** คือการคำนวณทศนิยมหนึ่งครั้ง เช่น คูณเลขทศนิยมสองตัว **เอกซะฟล็อป** คือ 10^18 ครั้งต่อวินาที หรือพันล้านคูณพันล้าน ถ้าทุกคนบนโลกคำนวณคนละหนึ่งครั้งต่อวินาที ต้องใช้เวลาหลายปีกว่าจะเท่ากับงานหนึ่งวินาทีของเครื่องระดับเอกซะสเกล\n\n## วิศวกรรมเบื้องหลังตัวเลข\n\nซูเปอร์คอมพิวเตอร์ไม่ใช่ชิปยักษ์ชิ้นเดียว แต่คือ **โหนด** นับพันที่เชื่อมด้วยเครือข่ายความเร็วสูง ความท้าทายจึงอยู่ที่ **พลังงาน ความร้อน และการสื่อสาร** พอ ๆ กับความเร็ว\n\n- **วิศวกรรมไฟฟ้า:** จ่ายไฟหลายสิบเมกะวัตต์อย่างปลอดภัยและมีประสิทธิภาพ\n- **วิศวกรรมเครื่องกล:** ระบบระบายความร้อนด้วยของเหลวที่ดึงความร้อนออกจากโปรเซสเซอร์ที่อัดแน่น\n- **วิศวกรรมคอมพิวเตอร์:** เครือข่ายเชื่อมต่อที่เร็วพอให้โหนดไม่ต้องรอข้อมูล\n- **ซอฟต์แวร์:** โปรแกรมแบบขนานที่แบ่งโจทย์เดียวให้คอร์นับล้านช่วยกันคิด\n\nLineShine ยังเป็นเครื่องที่ทีมผู้ชนะรางวัล ACM Gordon Bell ปีนี้ใช้ แสดงให้เห็นว่าฮาร์ดแวร์กับอัลกอริทึมที่ฉลาดต้องไปด้วยกัน\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\nไทยมีซูเปอร์คอมพิวเตอร์ระดับชาติของเราเอง (LANTA ของ ThaiSC สวทช.) และการคำนวณสมรรถนะสูงถูกใช้ในไทยเพื่อพยากรณ์อากาศ วิจัยยา และ AI นักเรียนที่สนใจสายนี้ลองดูหลักสูตร **วิศวกรรมคอมพิวเตอร์ วิศวกรรมไฟฟ้า วิทยาการคอมพิวเตอร์** และ **วิศวกรรมเครื่องกล** ใน TCAS\n\nก้าวแรกที่ทำได้ตั้งแต่ตอนนี้: เรียนพื้นฐาน **พีชคณิตเชิงเส้น** (เมทริกซ์คือสิ่งที่ HPL แก้) และลองเขียน **โปรแกรมแบบขนาน** ง่าย ๆ ด้วย Python เช่น แบ่งงานให้หลายโปรเซสแล้ววัดว่าเร็วขึ้นกี่เท่า\n\nอันดับอัปเดตทุกเดือนมิถุนายนและพฤศจิกายน โปรดตรวจสอบตัวเลขที่แน่นอนจากรายชื่อทางการที่ [top500.org](https://top500.org/lists/top500/2026/11/highs/)"
+  },
+  "tags": [
+   "Engineering",
+   "Supercomputing",
+   "TOP500",
+   "Exascale",
+   "Computer engineering"
+  ],
+  "sources": [
+   {
+    "title": "TOP500: Highlights - November 2026",
+    "url": "https://top500.org/lists/top500/2026/11/highs/"
+   },
+   {
+    "title": "Techstrong IT: China Leads TOP500 Rankings as HPE Debuts Powerful AI Supercomputer",
+    "url": "https://techstrong.it/ai/china-leads-top500-rankings-as-hpe-debuts-powerful-ai-supercomputer/"
+   },
+   {
+    "title": "ACM: Gordon Bell Prizes Awarded at SC26 Conference",
+    "url": "https://www.acm.org/articles/bulletins/2026/november/gordon-bell-prizes-2026"
+   }
+  ]
+ },
+ {
+  "slug": "ai-models-find-cryptography-weaknesses-openai-anthropic-december-2026",
+  "category": "ai",
+  "days": 0,
+  "publishedAt": "2026-12-07T09:00:00+07:00",
+  "photoQuery": "padlock encryption code screen",
+  "cover": [
+   "#1a1033",
+   "#f43f5e",
+   "AI × cryptography",
+   "🔐"
+  ],
+  "title": {
+   "en": "AI Models Found Weaknesses in Internet Cryptography, OpenAI and Anthropic Say",
+   "th": "OpenAI และ Anthropic เผย โมเดล AI พบจุดอ่อนในการเข้ารหัสที่ใช้บนอินเทอร์เน็ต"
+  },
+  "summary": {
+   "en": "On 5 December 2026 two leading AI companies said their unreleased models had independently found mathematical weaknesses in some widely used cryptography. What was said, what was not, and why cryptography and AI safety are fields to watch.",
+   "th": "วันที่ 5 ธันวาคม 2569 บริษัท AI ชั้นนำสองแห่งระบุว่าโมเดลที่ยังไม่เปิดตัวของแต่ละบริษัทพบจุดอ่อนทางคณิตศาสตร์ในการเข้ารหัสบางแบบที่ใช้กันแพร่หลาย สรุปว่าพูดอะไร ไม่ได้พูดอะไร และทำไมวิทยาการเข้ารหัสกับความปลอดภัยของ AI เป็นสาขาที่ควรจับตา"
+  },
+  "body": {
+   "en": "Cryptography is the maths that keeps your banking app, your messages and every \"https\" website safe. On **5 December 2026**, **OpenAI** and **Anthropic** said that researchers at each company, working separately, had found **weaknesses in some internet cryptography** while testing AI models that have not been released to the public. The story was covered widely, including by Engadget, Help Net Security, SecurityWeek and the Associated Press.\n\n## What the companies said\n\n- The weaknesses are in the **underlying mathematics** of some cryptosystems, not in a bug in any particular product.\n- They said the findings **do not affect** the new **post-quantum** standards published by the US National Institute of Standards and Technology (NIST), and are **not an immediate threat** to the public.\n- They have **restricted access** to the findings, are not publishing their methods, and are adding safeguards so their models cannot help people build new attacks on widely used cryptography.\n- They also acknowledged that they cannot control models built by others, including open-weight models.\n\nThe companies did not officially name the affected algorithms. Security news reports focused on **elliptic-curve cryptography**, in particular the curve known as **P-256**, and SecurityWeek reported that browser and operating-system makers are moving away from it. Some reports, citing Reuters, also said AI labs had paused some cryptography research at the request of the US National Security Agency.\n\n## Why this is a big deal\n\nFor decades, breaking strong cryptography has needed either brilliant human mathematicians or, one day, quantum computers. This is one of the first public cases where AI labs say their models contributed to finding a real mathematical weakness. It raises hard questions: who should know first, how quickly systems can be upgraded, and how AI companies should handle dangerous discoveries.\n\n## Why this matters for Thai students\n\n- **Maths is not \"just theory\".** Elliptic curves, modular arithmetic and number theory protect the whole internet. If you enjoy POSN mathematics, cryptography is one place that talent is badly needed.\n- **New careers:** security engineering, cryptography research and **AI safety** are growing fields. Computer science, computer engineering and mathematics are the main university routes.\n- **Good habits now:** keep your phone and browser updated. Updates are how fixes for problems like this reach everyday users.\n\n## Try this\n\nImplement a toy **Diffie–Hellman key exchange** with small numbers in Python, then explain why it becomes hard to break only when the numbers are enormous. It is a short project that shows real understanding.\n\nThis is a developing story; please check the official statements from OpenAI and Anthropic and the original news reports for the latest details.",
+   "th": "วิทยาการเข้ารหัส (cryptography) คือคณิตศาสตร์ที่ปกป้องแอปธนาคาร ข้อความแชต และทุกเว็บไซต์ที่ขึ้นต้นด้วย \"https\" เมื่อวันที่ **5 ธันวาคม 2569** **OpenAI** และ **Anthropic** ระบุว่านักวิจัยของแต่ละบริษัททำงานแยกกัน และพบ **จุดอ่อนในการเข้ารหัสบางแบบที่ใช้บนอินเทอร์เน็ต** ระหว่างทดสอบโมเดล AI ที่ยังไม่เปิดให้สาธารณะใช้ ข่าวนี้ได้รับการรายงานอย่างกว้างขวาง ทั้ง Engadget, Help Net Security, SecurityWeek และ Associated Press\n\n## บริษัทพูดว่าอะไร\n\n- จุดอ่อนอยู่ใน **คณิตศาสตร์พื้นฐาน** ของระบบเข้ารหัสบางระบบ ไม่ใช่บั๊กของผลิตภัณฑ์ใดผลิตภัณฑ์หนึ่ง\n- ผลที่พบ **ไม่กระทบ** มาตรฐาน **post-quantum** ใหม่ของสถาบันมาตรฐานและเทคโนโลยีแห่งชาติสหรัฐฯ (NIST) และ **ไม่ใช่ภัยต่อประชาชนในทันที**\n- ทั้งสองบริษัท **จำกัดการเข้าถึง** ข้อค้นพบ ไม่เผยแพร่วิธีการ และเพิ่มมาตรการป้องกันไม่ให้โมเดลช่วยใครสร้างการโจมตีใหม่ต่อการเข้ารหัสที่ใช้กันแพร่หลาย\n- บริษัทยอมรับว่าควบคุมโมเดลที่ผู้อื่นสร้างไม่ได้ รวมถึงโมเดลแบบเปิดน้ำหนัก (open-weight)\n\nบริษัทไม่ได้ระบุชื่ออัลกอริทึมที่ได้รับผลกระทบอย่างเป็นทางการ แต่ข่าวด้านความปลอดภัยเน้นไปที่ **การเข้ารหัสแบบเส้นโค้งวงรี (elliptic curve)** โดยเฉพาะเส้นโค้งที่เรียกว่า **P-256** และ SecurityWeek รายงานว่าผู้ผลิตเบราว์เซอร์และระบบปฏิบัติการกำลังเลิกใช้ บางรายงานที่อ้าง Reuters ยังระบุว่าแล็บ AI ได้หยุดงานวิจัยด้านการเข้ารหัสบางส่วนตามคำขอของสำนักงานความมั่นคงแห่งชาติสหรัฐฯ (NSA)\n\n## ทำไมเรื่องนี้ใหญ่\n\nหลายสิบปีที่ผ่านมา การเจาะการเข้ารหัสที่แข็งแรงต้องอาศัยนักคณิตศาสตร์อัจฉริยะ หรือรอคอมพิวเตอร์ควอนตัมในอนาคต นี่เป็นหนึ่งในกรณีแรกที่เปิดเผยต่อสาธารณะว่าแล็บ AI ระบุว่าโมเดลมีส่วนช่วยค้นพบจุดอ่อนทางคณิตศาสตร์จริง ซึ่งนำไปสู่คำถามยาก ๆ เช่น ใครควรรู้ก่อน ระบบจะอัปเกรดได้เร็วแค่ไหน และบริษัท AI ควรจัดการข้อค้นพบที่อันตรายอย่างไร\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **คณิตศาสตร์ไม่ใช่ \"แค่ทฤษฎี\"** เส้นโค้งวงรี เลขคณิตมอดุลาร์ และทฤษฎีจำนวน ปกป้องอินเทอร์เน็ตทั้งระบบ ถ้าชอบคณิต สอวน. วิทยาการเข้ารหัสคือสายที่ต้องการคนเก่งแบบนี้มาก\n- **อาชีพใหม่:** วิศวกรความปลอดภัย นักวิจัยการเข้ารหัส และ **ความปลอดภัยของ AI (AI safety)** กำลังเติบโต เส้นทางหลักคือวิทยาการคอมพิวเตอร์ วิศวกรรมคอมพิวเตอร์ และคณิตศาสตร์\n- **นิสัยที่ดีตั้งแต่ตอนนี้:** อัปเดตโทรศัพท์และเบราว์เซอร์อยู่เสมอ การอัปเดตคือช่องทางที่การแก้ไขปัญหาแบบนี้ไปถึงผู้ใช้ทั่วไป\n\n## ลองทำดู\n\nเขียนโปรแกรม **แลกเปลี่ยนกุญแจแบบ Diffie–Hellman** ด้วยตัวเลขเล็ก ๆ ใน Python แล้วอธิบายว่าทำไมมันจะเจาะยากก็ต่อเมื่อใช้ตัวเลขขนาดมหาศาล เป็นโครงงานสั้นที่แสดงความเข้าใจจริง\n\nข่าวนี้ยังมีความคืบหน้าต่อเนื่อง โปรดตรวจสอบแถลงการณ์ทางการของ OpenAI และ Anthropic และรายงานข่าวต้นฉบับเพื่อดูรายละเอียดล่าสุด"
+  },
+  "tags": [
+   "AI",
+   "Cryptography",
+   "Cybersecurity",
+   "AI safety",
+   "OpenAI",
+   "Anthropic"
+  ],
+  "sources": [
+   {
+    "title": "Engadget: OpenAI and Anthropic confirm their models found weaknesses in the internet's encryption",
+    "url": "https://www.engadget.com/2337128/openai-and-anthropic-confirm-their-models-found-weaknesses-in-the-internets-encryption/"
+   },
+   {
+    "title": "Help Net Security: AI models found flaws in internet cryptography, OpenAI and Anthropic confirmed (7 Dec 2026)",
+    "url": "https://www.helpnetsecurity.com/2026/12/07/openai-anthropic-ai-models-cryptography-flaws/"
+   },
+   {
+    "title": "SecurityWeek: OpenAI, Anthropic Confirm Cryptographic Flaws as Browsers Move Away From P-256",
+    "url": "https://www.securityweek.com/openai-anthropic-confirm-cryptographic-flaws-as-browsers-move-away-from-p-256/"
+   },
+   {
+    "title": "ABC News (AP): AI models from Anthropic, OpenAI find weaknesses in some ways data is protected",
+    "url": "https://abcnews.com/Technology/wireStory/ai-models-anthropic-openai-found-weaknesses-ways-data-138694656"
+   }
+  ]
+ },
+ {
+  "slug": "tcas70-december-checkpoints-seat-card-mahidol-portfolio",
+  "category": "tcas",
+  "days": 0,
+  "publishedAt": "2026-12-08T10:00:00+07:00",
+  "photoQuery": "student checking exam schedule laptop",
+  "cover": [
+   "#0f3d2e",
+   "#16a34a",
+   "TCAS70 · December checkpoints",
+   "TCAS"
+  ],
+  "title": {
+   "en": "TCAS70 in December: Print Your TGAT/TPAT Seat Card, Watch Portfolio Openings, Plan for A-Level",
+   "th": "TCAS70 เดือนธันวาคม: พิมพ์บัตรที่นั่งสอบ TGAT/TPAT ตามรอบ Portfolio และวางแผน A-Level"
+  },
+  "summary": {
+   "en": "Seat cards for TGAT/TPAT2–5 are available to print from 7 December, Mahidol's Portfolio 1/2 round is listed to open on 15 December, and A-Level registration follows in January. A short checklist of what to do this month.",
+   "th": "บัตรที่นั่งสอบ TGAT/TPAT2–5 พิมพ์ได้ตั้งแต่ 7 ธันวาคม รอบ Portfolio 1/2 ของมหิดลมีกำหนดเปิด 15 ธันวาคม และสมัคร A-Level ตามมาในเดือนมกราคม เช็กลิสต์สั้น ๆ ว่าเดือนนี้ต้องทำอะไร"
+  },
+  "body": {
+   "en": "December is a busy month for M.6 students applying through **TCAS70** (entry in academic year 2570). The dates below come from published TCAS70 calendars and university announcements. Dates can change, so treat this as a reminder list and confirm each one on the official site.\n\n## 1. TGAT/TPAT2–5: print your seat card\n\n- Registration for TGAT and TPAT2–5 closed in November.\n- Published calendars list **seat-card printing from 7 December 2026 to 1 February 2027** through your account on [mytcas.com](https://www.mytcas.com/).\n- The exams are listed for **30 January – 1 February 2027**.\n- **Do it early:** print the card, check your exam centre on a map, and work out how long the journey takes on a weekend morning.\n\n## 2. Portfolio round: openings are staggered\n\nEach university and programme runs Round 1 (Portfolio) on its own dates. Some examples published for December:\n\n- **Praboromarajchanok Institute (PBRI)**, which trains nurses and public-health workers, listed its Portfolio application window as **1–10 December 2026**.\n- **Mahidol University's Portfolio 1/2** round is listed to open on **15 December 2026 at 08:00** and close on **15 January 2027 at 12:00**. Mahidol's Portfolio 1/1 round already closed in September.\n\nIf a programme on your list opens this month, check its exact requirements: minimum GPAX, required test scores, portfolio page limits and any interview date.\n\n## 3. Health-science applicants: TPAT1\n\nFor medicine, dentistry, pharmacy and veterinary programmes in the กสพท system, **TPAT1** is listed for **13 February 2027**. Revise ethics and reasoning question types, not only science.\n\n## 4. A-Level: registration in January\n\nPublished calendars list **A-Level registration for 14–20 January 2027** and the exams for **13–15 March 2027**. Before registering, check which A-Level subjects each programme on your list actually uses, so you do not pay for papers you do not need.\n\n## A simple December routine\n\n- **Sunday evenings:** 15 minutes to check mytcas and each university's admission page.\n- **One table** with programme, round, opening date, closing date, documents and interview date.\n- **One portfolio piece per week** polished: a clear title, what you did, what you learned, and evidence.\n- **Rest over the holidays.** A tired student loses marks.\n\n## How DeepDistrict helps\n\nWe help students map the requirements for each programme, plan TGAT/TPAT and A-Level revision, and turn STEM and AI projects into clear portfolio pages.\n\nDates in this article come from secondary calendars and university notices, so please always confirm them on [mytcas.com](https://www.mytcas.com/) and each university's official admissions site.",
+   "th": "ธันวาคมเป็นเดือนที่วุ่นสำหรับนักเรียน ม.6 ที่ยื่น **TCAS70** (เข้าศึกษาปีการศึกษา 2570) วันที่ด้านล่างมาจากปฏิทิน TCAS70 ที่เผยแพร่และประกาศของมหาวิทยาลัย วันที่อาจเปลี่ยนได้ ให้ใช้เป็นรายการเตือนความจำ และตรวจสอบแต่ละวันจากเว็บไซต์ทางการ\n\n## 1. TGAT/TPAT2–5: พิมพ์บัตรที่นั่งสอบ\n\n- การสมัครสอบ TGAT และ TPAT2–5 ปิดไปแล้วในเดือนพฤศจิกายน\n- ปฏิทินที่เผยแพร่ระบุว่า **พิมพ์บัตรที่นั่งสอบได้ตั้งแต่ 7 ธันวาคม 2569 ถึง 1 กุมภาพันธ์ 2570** ผ่านบัญชีของเราใน [mytcas.com](https://www.mytcas.com/)\n- วันสอบกำหนดไว้ **30 มกราคม – 1 กุมภาพันธ์ 2570**\n- **ทำแต่เนิ่น ๆ:** พิมพ์บัตร เช็กสนามสอบบนแผนที่ และลองคำนวณเวลาเดินทางในเช้าวันหยุด\n\n## 2. รอบ Portfolio: แต่ละที่เปิดไม่พร้อมกัน\n\nแต่ละมหาวิทยาลัยและหลักสูตรเปิดรอบ 1 (Portfolio) ในวันของตัวเอง ตัวอย่างที่ประกาศช่วงธันวาคม\n\n- **สถาบันพระบรมราชชนก (สบช.)** ซึ่งผลิตพยาบาลและบุคลากรสาธารณสุข ระบุช่วงรับสมัครรอบ Portfolio **1–10 ธันวาคม 2569**\n- **มหาวิทยาลัยมหิดล รอบ Portfolio 1/2** มีกำหนดเปิด **15 ธันวาคม 2569 เวลา 08.00 น.** และปิด **15 มกราคม 2570 เวลา 12.00 น.** ส่วนรอบ 1/1 ปิดไปแล้วตั้งแต่เดือนกันยายน\n\nถ้าหลักสูตรในรายชื่อของเราเปิดเดือนนี้ ให้เช็กเงื่อนไขให้ละเอียด ทั้ง GPAX ขั้นต่ำ คะแนนสอบที่ต้องใช้ จำนวนหน้าพอร์ต และวันสัมภาษณ์\n\n## 3. สายสุขภาพ: TPAT1\n\nสำหรับแพทย์ ทันตะ เภสัช และสัตวแพทย์ในระบบ กสพท ปฏิทินระบุสอบ **TPAT1** วันที่ **13 กุมภาพันธ์ 2570** ควรทบทวนข้อสอบเชาวน์และจริยธรรมด้วย ไม่ใช่แค่วิทยาศาสตร์\n\n## 4. A-Level: สมัครเดือนมกราคม\n\nปฏิทินที่เผยแพร่ระบุ **สมัคร A-Level วันที่ 14–20 มกราคม 2570** และสอบ **13–15 มีนาคม 2570** ก่อนสมัครให้เช็กว่าหลักสูตรที่จะยื่นใช้ A-Level วิชาอะไรบ้าง จะได้ไม่เสียค่าสมัครวิชาที่ไม่ได้ใช้\n\n## กิจวัตรง่าย ๆ สำหรับเดือนธันวาคม\n\n- **ทุกเย็นวันอาทิตย์:** ใช้ 15 นาทีเช็ก mytcas และหน้ารับสมัครของแต่ละมหาวิทยาลัย\n- **ตารางเดียว** มีหลักสูตร รอบ วันเปิด วันปิด เอกสาร และวันสัมภาษณ์\n- **ขัดเกลาผลงานในพอร์ตสัปดาห์ละชิ้น:** ชื่อชัด ทำอะไร ได้เรียนรู้อะไร และมีหลักฐาน\n- **พักผ่อนช่วงวันหยุด** นักเรียนที่ล้าเสียคะแนนง่าย\n\n## DeepDistrict ช่วยได้อย่างไร\n\nเราช่วยนักเรียนสรุปเงื่อนไขของแต่ละหลักสูตร วางแผนทบทวน TGAT/TPAT และ A-Level และเปลี่ยนโครงงาน STEM และ AI ให้เป็นหน้าพอร์ตที่ชัดเจน\n\nวันที่ในบทความนี้มาจากปฏิทินที่รวบรวมโดยสื่อการศึกษาและประกาศของมหาวิทยาลัย โปรดตรวจสอบทุกครั้งที่ [mytcas.com](https://www.mytcas.com/) และเว็บไซต์รับสมัครทางการของแต่ละมหาวิทยาลัย"
+  },
+  "tags": [
+   "TCAS70",
+   "TGAT",
+   "TPAT",
+   "A-Level",
+   "Portfolio",
+   "Mahidol"
+  ],
+  "sources": [
+   {
+    "title": "myTCAS: TCAS70 official site",
+    "url": "https://www.mytcas.com/"
+   },
+   {
+    "title": "Mahidol University: TCAS Portfolio announcement (PDF)",
+    "url": "https://tcas.mahidol.ac.th/announce/TCAS-Portfolio.pdf"
+   },
+   {
+    "title": "Eduzones: สรุปสมัครสถาบันพระบรมราชชนก TCAS70 รอบ 1 Portfolio เปิด 1–10 ธ.ค. 69",
+    "url": "https://www.eduzones.com/2026/12/01/pbri70/"
+   },
+   {
+    "title": "Dekport: TCAS70 calendar (TGAT, TPAT, A-Level)",
+    "url": "https://dekport.com/tcas70"
+   }
+  ],
+  "review": true
+ },
+ {
+  "slug": "biotec-hom-siam-suvarnabhumi-1-climate-resilient-rice",
+  "category": "research",
+  "days": 0,
+  "publishedAt": "2026-12-08T15:00:00+07:00",
+  "photoQuery": "rice paddy field thailand",
+  "cover": [
+   "#1f3d14",
+   "#a3c94a",
+   "BIOTEC · new rice varieties",
+   "ข้าว"
+  ],
+  "title": {
+   "en": "Drought-Tolerant and Flood-Tolerant: Two New Thai Rice Varieties from BIOTEC",
+   "th": "ทนแล้งและทนน้ำท่วม: ข้าวพันธุ์ใหม่ 2 สายพันธุ์จากไบโอเทค สวทช."
+  },
+  "summary": {
+   "en": "Thailand's Rice Department has certified 'Hom Siam' and 'Suvarnabhumi 1', soft fragrant rice varieties bred by BIOTEC at NSTDA to cope with drought and flash floods. A clear example of biotechnology that Thai students can see in the field.",
+   "th": "กรมการข้าวรับรองพันธุ์ข้าว 'หอมสยาม' และ 'สุวรรณภูมิ 1' ข้าวเจ้าหอมนุ่มที่ไบโอเทค สวทช. พัฒนาให้รับมือภัยแล้งและน้ำท่วมฉับพลัน ตัวอย่างเทคโนโลยีชีวภาพที่นักเรียนไทยมองเห็นได้จริงในท้องนา"
+  },
+  "body": {
+   "en": "Not all biotechnology happens in a hospital. Some of the most important work in Thailand happens in rice fields. The **National Center for Genetic Engineering and Biotechnology (BIOTEC)**, part of NSTDA under the Ministry of Higher Education, Science, Research and Innovation, has announced that Thailand's **Rice Department** has certified two new varieties it developed: **\"Hom Siam\"** and **\"Suvarnabhumi 1\"**.\n\n## The two varieties\n\nAccording to NSTDA:\n\n- **Hom Siam** is a soft, fragrant, premium rice bred to **tolerate drought**.\n- **Suvarnabhumi 1** is a soft, fragrant rice bred to **tolerate flash flooding**. It is photoperiod-sensitive (it flowers according to day length), and NSTDA reports an average yield of about **605 kg per rai**.\n- BIOTEC says the seed has so far been passed to specific partner networks and is **not yet on general sale**.\n\nBIOTEC also showcased the varieties, along with AI tools for farmers, at its NSTDA Rice Field Day 2026.\n\n## How do scientists breed a \"flood-tolerant\" rice?\n\nModern rice breeding often uses **marker-assisted selection**. Scientists know which stretches of DNA are linked to useful traits, such as surviving under water for days or coping with dry spells. Instead of waiting for a whole season to see which plants survive, they test young seedlings' DNA for those **genetic markers** and keep the ones that carry the right combination, while also selecting for grain quality and fragrance.\n\nThis is not the same as genetic modification: the traits come from rice itself, combined by careful crossing and selection. It is still slow, patient work that can take many years.\n\n## Why this matters for Thai students\n\nClimate change is making both droughts and floods more frequent, and rice is central to Thailand's economy and food security. That makes **agricultural biotechnology** a field with real national importance.\n\n- **University majors:** biotechnology, genetics, agriculture and plant science, molecular biology, and bioinformatics.\n- **What to study now:** M.4–M.6 biology (genetics and inheritance), chemistry, and some statistics. Bioinformatics also needs programming.\n- **Project idea:** grow seedlings of a common plant under different watering conditions, measure growth carefully over three weeks, and present the data with error bars. A simple, honest experiment with clear data is excellent portfolio evidence.\n- **Competitions:** school science project fairs and the Biology Olympiad (via POSN) are good places to practise.\n\nFor official details on the varieties and seed availability, please check NSTDA's announcement on [nstda.or.th](https://www.nstda.or.th/home/news_post/hom-siam-suvarnabhumi-20260924/) and the Rice Department.",
+   "th": "เทคโนโลยีชีวภาพไม่ได้อยู่แค่ในโรงพยาบาล งานสำคัญที่สุดบางชิ้นของไทยเกิดขึ้นในนาข้าว **ศูนย์พันธุวิศวกรรมและเทคโนโลยีชีวภาพแห่งชาติ (ไบโอเทค)** ภายใต้ สวทช. กระทรวง อว. ประกาศว่า **กรมการข้าว** ได้รับรองข้าวพันธุ์ใหม่ 2 พันธุ์ที่ไบโอเทคพัฒนา คือ **\"หอมสยาม\"** และ **\"สุวรรณภูมิ 1\"**\n\n## สองสายพันธุ์ใหม่\n\nตามข้อมูลของ สวทช.\n\n- **หอมสยาม** เป็นข้าวเจ้าหอมนุ่มพรีเมียมที่พัฒนาให้ **ทนแล้ง**\n- **สุวรรณภูมิ 1** เป็นข้าวเจ้าหอมพื้นนุ่มที่พัฒนาให้ **ทนน้ำท่วมฉับพลัน** เป็นข้าวไวต่อช่วงแสง (ออกดอกตามความยาววัน) และ สวทช. รายงานผลผลิตเฉลี่ยราว **605 กิโลกรัมต่อไร่**\n- ไบโอเทคระบุว่าเมล็ดพันธุ์ถ่ายทอดให้ภาคีเครือข่ายเฉพาะกลุ่ม และ **ยังไม่วางจำหน่ายทั่วไป**\n\nไบโอเทคยังนำข้าวทั้งสองพันธุ์ไปจัดแสดงพร้อมเครื่องมือ AI สำหรับเกษตรกรในงาน NSTDA Rice Field Day 2026\n\n## นักวิทยาศาสตร์ปรับปรุงพันธุ์ข้าวให้ \"ทนน้ำท่วม\" ได้อย่างไร\n\nการปรับปรุงพันธุ์ข้าวสมัยใหม่มักใช้ **การคัดเลือกด้วยเครื่องหมายโมเลกุล (marker-assisted selection)** นักวิทยาศาสตร์รู้ว่าดีเอ็นเอช่วงไหนสัมพันธ์กับลักษณะที่ต้องการ เช่น รอดได้เมื่อจมน้ำหลายวัน หรือทนช่วงแล้ง แทนที่จะรอทั้งฤดูดูว่าต้นไหนรอด ก็ตรวจดีเอ็นเอของต้นกล้าหา **เครื่องหมายพันธุกรรม** เหล่านั้น แล้วเก็บต้นที่มีชุดยีนเหมาะสม พร้อมคัดคุณภาพเมล็ดและความหอมไปด้วย\n\nวิธีนี้ไม่ใช่การดัดแปลงพันธุกรรม (GMO) เพราะลักษณะเด่นมาจากข้าวเอง แล้วนำมารวมกันด้วยการผสมและคัดเลือกอย่างพิถีพิถัน แต่ก็ยังเป็นงานที่ต้องใช้ความอดทนหลายปี\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\nการเปลี่ยนแปลงสภาพภูมิอากาศทำให้ทั้งภัยแล้งและน้ำท่วมเกิดบ่อยขึ้น และข้าวเป็นหัวใจของเศรษฐกิจและความมั่นคงทางอาหารของไทย **เทคโนโลยีชีวภาพการเกษตร** จึงเป็นสาขาที่สำคัญต่อประเทศจริง ๆ\n\n- **สาขาในมหาวิทยาลัย:** เทคโนโลยีชีวภาพ พันธุศาสตร์ เกษตรศาสตร์และพืชศาสตร์ ชีววิทยาโมเลกุล และชีวสารสนเทศ\n- **สิ่งที่ควรเรียนตอนนี้:** ชีววิทยา ม.4–ม.6 (พันธุศาสตร์และการถ่ายทอดลักษณะ) เคมี และสถิติเบื้องต้น ส่วนชีวสารสนเทศต้องเขียนโปรแกรมด้วย\n- **ไอเดียโครงงาน:** ปลูกต้นกล้าพืชทั่วไปภายใต้ปริมาณน้ำต่างกัน วัดการเติบโตอย่างละเอียดสามสัปดาห์ แล้วนำเสนอข้อมูลพร้อมแถบความคลาดเคลื่อน การทดลองง่าย ๆ ที่ซื่อตรงและมีข้อมูลชัดคือหลักฐานพอร์ตที่ดีมาก\n- **เวทีแข่งขัน:** งานประกวดโครงงานวิทยาศาสตร์ และโอลิมปิกวิชาการชีววิทยา (สอวน.) เป็นที่ฝึกที่ดี\n\nรายละเอียดทางการของสายพันธุ์และการเข้าถึงเมล็ดพันธุ์ โปรดตรวจสอบจากประกาศของ สวทช. ที่ [nstda.or.th](https://www.nstda.or.th/home/news_post/hom-siam-suvarnabhumi-20260924/) และกรมการข้าว"
+  },
+  "tags": [
+   "Biotechnology",
+   "BIOTEC",
+   "NSTDA",
+   "Rice",
+   "Climate",
+   "Genetics"
+  ],
+  "sources": [
+   {
+    "title": "NSTDA: 'หอมสยาม–สุวรรณภูมิ 1' ข้าวเจ้าหอมนุ่มพรีเมี่ยม ผ่านการรับรองพันธุ์จากกรมการข้าว",
+    "url": "https://www.nstda.or.th/home/news_post/hom-siam-suvarnabhumi-20260924/"
+   },
+   {
+    "title": "NSTDA: กรมการข้าวประกาศรับรองพันธุ์ 'หอมสยาม' และ 'สุวรรณภูมิ 1'",
+    "url": "https://www.nstda.or.th/home/news_post/certifies-hom-siam-and-suvarnabhumi-1-rice/"
+   },
+   {
+    "title": "Post Today: กรมการข้าวรับรอง 2 พันธุ์ข้าวใหม่ 'หอมสยาม–สุวรรณภูมิ 1'",
+    "url": "https://www.posttoday.com/general-news/752830"
+   }
+  ]
+ },
+ {
+  "slug": "who-world-malaria-report-2026-progress-stalls",
+  "category": "med",
+  "days": 0,
+  "publishedAt": "2026-12-10T10:00:00+07:00",
+  "photoQuery": "mosquito net public health africa",
+  "cover": [
+   "#3b1f0b",
+   "#f59e0b",
+   "World Malaria Report 2026",
+   "WHO"
+  ],
+  "title": {
+   "en": "WHO World Malaria Report 2026: 287 Million Cases and Missed Milestones",
+   "th": "รายงานมาลาเรียโลก 2026 ของ WHO: ผู้ป่วย 287 ล้านราย และเป้าหมายที่ยังไปไม่ถึง"
+  },
+  "summary": {
+   "en": "The World Health Organization's new report estimates 287 million malaria cases and 634,000 deaths in 2025, with global milestones missed. What the numbers mean and why public health and data skills matter.",
+   "th": "รายงานฉบับใหม่ขององค์การอนามัยโลกประเมินว่าปี 2568 มีผู้ป่วยมาลาเรีย 287 ล้านราย และเสียชีวิต 634,000 ราย โดยเป้าหมายระดับโลกยังไปไม่ถึง ตัวเลขเหล่านี้หมายถึงอะไร และทำไมทักษะสาธารณสุขกับข้อมูลจึงสำคัญ"
+  },
+  "body": {
+   "en": "Every December the **World Health Organization (WHO)** publishes its **World Malaria Report**, the main global check-up on one of the oldest diseases humans face. The 2026 edition, released on **9 December 2026**, looks back at ten years of the WHO's global malaria strategy.\n\n## The headline numbers\n\nAccording to the WHO's executive summary:\n\n- An estimated **287 million malaria cases** and **634,000 deaths** worldwide in **2025**, about 9 million more cases and 6,000 more deaths than in 2024.\n- The **2025 milestones** of the WHO's Global Technical Strategy for malaria (2016–2030) were **missed at the global level**, although some countries did meet their own milestones.\n- Since 2000, malaria control is estimated to have **averted about 2.5 billion cases and 15 million deaths**.\n- Malaria **vaccines** are now being rolled out in a growing number of countries.\n\nCoverage of the report also highlighted **funding gaps** and **drug resistance** as major concerns.\n\n## Why progress is hard\n\nMalaria is caused by a parasite spread by mosquitoes, so fighting it involves biology, medicine, environment and economics all at once. Bed nets, spraying, fast testing, effective medicines and vaccines all help, but each depends on money, health workers and good data. When one of these weakens, cases can rise again.\n\n## A link to Thailand\n\nThailand has worked for many years towards eliminating malaria, and cases are concentrated in some border and forest areas. Public-health officers, laboratory scientists and data analysts all play a part in tracking where cases happen and stopping spread.\n\n## Why this matters for Thai students\n\n- **Careers:** public health, medical technology, nursing, medicine, entomology (the study of insects) and epidemiology all connect to malaria work. Data science is increasingly important too: maps, forecasts and dashboards guide where resources go.\n- **What to study now:** biology (life cycles and the immune system), statistics, and reading graphs critically. Being able to explain the difference between *cases*, *deaths* and *rates per 1,000 people* is a valuable skill.\n- **Project idea:** take a public dataset on a disease, make one clear chart and write a short paragraph explaining what it shows and what it cannot show. That kind of careful reasoning is exactly what health-science interviews look for.\n\n## A note on health\n\nThis article is for learning only and is not medical advice. If you are planning to travel to an area where malaria is present, talk to a doctor or a travel clinic before you go.\n\nFor the full report and official figures, please check the [WHO World Malaria Report 2026](https://www.who.int/teams/global-malaria-programme/reports/world-malaria-report-2026).",
+   "th": "ทุกเดือนธันวาคม **องค์การอนามัยโลก (WHO)** เผยแพร่ **รายงานมาลาเรียโลก (World Malaria Report)** ซึ่งเปรียบเหมือนการตรวจสุขภาพประจำปีของโลกต่อโรคที่เก่าแก่ที่สุดโรคหนึ่ง ฉบับปี 2026 เผยแพร่เมื่อวันที่ **9 ธันวาคม 2569** และย้อนดูสิบปีของยุทธศาสตร์มาลาเรียระดับโลกของ WHO\n\n## ตัวเลขสำคัญ\n\nตามบทสรุปผู้บริหารของ WHO\n\n- ประมาณการผู้ป่วยมาลาเรีย **287 ล้านราย** และเสียชีวิต **634,000 ราย** ทั่วโลกใน **ปี 2568** มากกว่าปี 2567 ราว 9 ล้านรายและ 6,000 รายตามลำดับ\n- **เป้าหมายปี 2025** ของยุทธศาสตร์ทางเทคนิคระดับโลกด้านมาลาเรีย (2016–2030) **ไม่บรรลุในภาพรวมระดับโลก** แม้บางประเทศจะทำได้ตามเป้าของตัวเอง\n- ตั้งแต่ปี 2000 การควบคุมมาลาเรียคาดว่า **ป้องกันผู้ป่วยได้ราว 2,500 ล้านราย และป้องกันการเสียชีวิตได้ราว 15 ล้านราย**\n- **วัคซีน** มาลาเรียกำลังขยายการใช้ไปในหลายประเทศมากขึ้น\n\nข่าวที่รายงานเรื่องนี้ยังเน้นปัญหา **งบประมาณที่ไม่เพียงพอ** และ **การดื้อยา** เป็นข้อกังวลสำคัญ\n\n## ทำไมความคืบหน้าจึงยาก\n\nมาลาเรียเกิดจากปรสิตที่ยุงเป็นพาหะ การต่อสู้กับโรคจึงเกี่ยวทั้งชีววิทยา การแพทย์ สิ่งแวดล้อม และเศรษฐศาสตร์ไปพร้อมกัน มุ้ง การพ่นสารเคมี การตรวจที่รวดเร็ว ยาที่ได้ผล และวัคซีนล้วนช่วยได้ แต่ทุกอย่างต้องอาศัยงบประมาณ บุคลากร และข้อมูลที่ดี เมื่อส่วนใดอ่อนลง ผู้ป่วยก็กลับเพิ่มขึ้นได้\n\n## เชื่อมกับประเทศไทย\n\nประเทศไทยทำงานมาหลายปีเพื่อมุ่งสู่การกำจัดมาลาเรีย โดยผู้ป่วยกระจุกอยู่ในพื้นที่ชายแดนและป่าบางแห่ง นักวิชาการสาธารณสุข นักวิทยาศาสตร์ห้องปฏิบัติการ และนักวิเคราะห์ข้อมูล ล้วนมีบทบาทในการติดตามว่าผู้ป่วยอยู่ที่ไหนและหยุดการแพร่เชื้อ\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **อาชีพ:** สาธารณสุข เทคนิคการแพทย์ พยาบาล แพทย์ กีฏวิทยา (ศาสตร์ว่าด้วยแมลง) และระบาดวิทยา ล้วนเกี่ยวกับงานมาลาเรีย วิทยาการข้อมูลก็สำคัญขึ้นเรื่อย ๆ เพราะแผนที่ การพยากรณ์ และแดชบอร์ด ช่วยตัดสินว่าจะส่งทรัพยากรไปที่ไหน\n- **สิ่งที่ควรเรียนตอนนี้:** ชีววิทยา (วงจรชีวิตและระบบภูมิคุ้มกัน) สถิติ และการอ่านกราฟอย่างมีวิจารณญาณ การอธิบายความต่างระหว่าง *จำนวนผู้ป่วย* *จำนวนผู้เสียชีวิต* และ *อัตราต่อประชากร 1,000 คน* ได้ เป็นทักษะที่มีค่ามาก\n- **ไอเดียโครงงาน:** นำชุดข้อมูลสาธารณะเกี่ยวกับโรคมาทำกราฟที่ชัดเจนหนึ่งภาพ แล้วเขียนย่อหน้าสั้น ๆ อธิบายว่ากราฟบอกอะไรและบอกอะไรไม่ได้ การให้เหตุผลอย่างรอบคอบแบบนี้คือสิ่งที่การสัมภาษณ์สายสุขภาพมองหา\n\n## หมายเหตุด้านสุขภาพ\n\nบทความนี้เพื่อการเรียนรู้เท่านั้น ไม่ใช่คำแนะนำทางการแพทย์ หากจะเดินทางไปพื้นที่ที่มีมาลาเรีย ควรปรึกษาแพทย์หรือคลินิกเวชศาสตร์การเดินทางก่อนออกเดินทาง\n\nรายงานฉบับเต็มและตัวเลขทางการ โปรดตรวจสอบที่ [WHO World Malaria Report 2026](https://www.who.int/teams/global-malaria-programme/reports/world-malaria-report-2026)"
+  },
+  "tags": [
+   "Malaria",
+   "WHO",
+   "Public health",
+   "Epidemiology",
+   "Global health"
+  ],
+  "sources": [
+   {
+    "title": "WHO: World malaria report 2026",
+    "url": "https://www.who.int/teams/global-malaria-programme/reports/world-malaria-report-2026"
+   },
+   {
+    "title": "WHO: World malaria report 2026 (publication page)",
+    "url": "https://www.who.int/publications/i/item/9789240127111"
+   },
+   {
+    "title": "Premium Times / Gazette: 287 million malaria cases, 634,000 deaths recorded worldwide in 2025: WHO",
+    "url": "https://gazettengr.com/287-million-malaria-cases-634000-deaths-recorded-worldwide-in-2025-who/"
+   }
+  ]
+ },
+ {
+  "slug": "bepicolombo-mercury-orbit-mio-mpo-separate-december-2026",
+  "category": "stem",
+  "days": 0,
+  "publishedAt": "2026-12-11T10:00:00+07:00",
+  "photoQuery": "planet mercury space probe",
+  "cover": [
+   "#1c1917",
+   "#fb923c",
+   "BepiColombo · at Mercury",
+   "☿"
+  ],
+  "title": {
+   "en": "BepiColombo Reaches Mercury and Splits in Two: A Europe–Japan Mission Makes History",
+   "th": "BepiColombo ถึงดาวพุธและแยกเป็นสองยาน: ภารกิจยุโรป–ญี่ปุ่นสร้างประวัติศาสตร์"
+  },
+  "summary": {
+   "en": "After nearly eight years in space, the ESA–JAXA BepiColombo mission entered orbit around Mercury in November and separated into two orbiters on 9 December 2026. Here is what happened and why Mercury is so hard to reach.",
+   "th": "หลังเดินทางในอวกาศเกือบแปดปี ภารกิจ BepiColombo ของ ESA และ JAXA เข้าสู่วงโคจรดาวพุธในเดือนพฤศจิกายน และแยกเป็นยานโคจรสองลำเมื่อ 9 ธันวาคม 2569 เกิดอะไรขึ้น และทำไมดาวพุธจึงไปถึงยากนัก"
+  },
+  "body": {
+   "en": "Mercury is the closest planet to the Sun, yet it is one of the hardest to visit. The joint **European Space Agency (ESA)** and **Japan Aerospace Exploration Agency (JAXA)** mission **BepiColombo** has now done it, becoming only the second mission ever to orbit Mercury, after NASA's MESSENGER.\n\n## The timeline\n\n- **Launch:** 2018, followed by a long journey with flybys of Earth, Venus and Mercury itself to slow down.\n- **Delay:** in 2024, a power problem limited the thrust of the probe's electric propulsion, pushing arrival back to late 2026.\n- **Orbit insertion:** on **21 November 2026** (22 November in Japan time), BepiColombo entered orbit around Mercury. Space.com reported that the engine burn was cut short by a software glitch, but ESA confirmed the spacecraft was safely in orbit.\n- **Separation:** on **9 December 2026** at 23:47 CET, about 8,847 km above Mercury, ESA's **Mercury Planetary Orbiter (MPO)** and JAXA's **Mio** orbiter separated. After a tense wait for signals, both agencies confirmed both spacecraft were healthy.\n\nThat makes BepiColombo the **first mission to have two spacecraft orbiting Mercury at the same time**. MPO is expected to reach its final science orbit around March 2027, with science operations planned from around April 2027.\n\n## Why Mercury is so hard to reach\n\nIt sounds odd, but going **towards** the Sun is harder than going away from it. A spacecraft leaving Earth already carries Earth's orbital speed, and as it falls towards the Sun it speeds up even more. To be captured by small Mercury, it has to **lose** a huge amount of speed. That is why BepiColombo needed years of planetary flybys and electric propulsion. It also has to survive intense heat and sunlight.\n\n## Two orbiters, two jobs\n\n- **MPO (ESA)** will study Mercury's surface and interior.\n- **Mio (JAXA)** will study Mercury's magnetic field and the space environment around it.\n\nWorking together lets scientists compare what is happening on the planet with what is happening around it at the same time.\n\n## Why this matters for Thai students\n\n- **International teamwork:** large science missions are built by teams across countries. English, clear writing and teamwork matter as much as technical skill.\n- **Majors to explore:** aerospace engineering, mechanical engineering (thermal design), electrical engineering, physics and astronomy. Thailand's NARIT and GISTDA are local organisations working in astronomy and space.\n- **Physics you can try:** use energy conservation to estimate how much faster a falling object moves when it drops from Earth's orbit towards Mercury's. It is a challenging but very satisfying calculation for M.5–M.6 students.\n\nFor official updates and images, please check [ESA's BepiColombo pages](https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury) and JAXA.",
+   "th": "ดาวพุธอยู่ใกล้ดวงอาทิตย์ที่สุด แต่กลับเป็นหนึ่งในดาวเคราะห์ที่ไปเยือนยากที่สุด ภารกิจ **BepiColombo** ของ **องค์การอวกาศยุโรป (ESA)** ร่วมกับ **องค์การสำรวจอวกาศญี่ปุ่น (JAXA)** ทำสำเร็จแล้ว และเป็นภารกิจที่สองเท่านั้นที่โคจรรอบดาวพุธได้ ต่อจากยาน MESSENGER ของ NASA\n\n## ลำดับเหตุการณ์\n\n- **ปล่อยยาน:** ปี 2018 แล้วเดินทางยาวนาน บินผ่านโลก ดาวศุกร์ และดาวพุธเองหลายครั้งเพื่อลดความเร็ว\n- **ล่าช้า:** ปี 2024 ปัญหาด้านพลังงานทำให้แรงขับของระบบขับเคลื่อนไฟฟ้าลดลง การมาถึงจึงเลื่อนเป็นปลายปี 2026\n- **เข้าวงโคจร:** วันที่ **21 พฤศจิกายน 2569** (22 พฤศจิกายนตามเวลาญี่ปุ่น) BepiColombo เข้าสู่วงโคจรดาวพุธ Space.com รายงานว่าการจุดเครื่องยนต์ถูกตัดสั้นลงเพราะความผิดพลาดของซอฟต์แวร์ แต่ ESA ยืนยันว่ายานอยู่ในวงโคจรอย่างปลอดภัย\n- **แยกยาน:** วันที่ **9 ธันวาคม 2569** เวลา 23.47 น. ตามเวลายุโรปกลาง ที่ความสูงราว 8,847 กม. เหนือดาวพุธ ยาน **Mercury Planetary Orbiter (MPO)** ของ ESA และยาน **Mio** ของ JAXA แยกออกจากกัน หลังรอสัญญาณอย่างลุ้นระทึก ทั้งสองหน่วยงานยืนยันว่ายานทั้งสองลำทำงานปกติ\n\nBepiColombo จึงเป็น **ภารกิจแรกที่มียานสองลำโคจรรอบดาวพุธพร้อมกัน** คาดว่า MPO จะเข้าสู่วงโคจรวิทยาศาสตร์สุดท้ายราวเดือนมีนาคม 2570 และเริ่มงานวิทยาศาสตร์ราวเดือนเมษายน 2570\n\n## ทำไมไปดาวพุธจึงยาก\n\nฟังดูแปลก แต่การเดินทาง **เข้าหา** ดวงอาทิตย์ยากกว่าการออกห่าง ยานที่ออกจากโลกมีความเร็วการโคจรของโลกติดตัวไปด้วย และเมื่อ \"ตก\" เข้าหาดวงอาทิตย์ก็ยิ่งเร็วขึ้น เพื่อให้ดาวพุธที่เล็กจับยานไว้ได้ ยานต้อง **ลด** ความเร็วลงมหาศาล BepiColombo จึงต้องใช้การบินผ่านดาวเคราะห์หลายปีและระบบขับเคลื่อนไฟฟ้า แถมต้องทนความร้อนและแสงอาทิตย์ที่รุนแรง\n\n## สองยาน สองหน้าที่\n\n- **MPO (ESA)** ศึกษาพื้นผิวและโครงสร้างภายในของดาวพุธ\n- **Mio (JAXA)** ศึกษาสนามแม่เหล็กและสภาพแวดล้อมอวกาศรอบดาวพุธ\n\nการทำงานคู่กันทำให้นักวิทยาศาสตร์เทียบสิ่งที่เกิดบนดาวกับสิ่งที่เกิดรอบดาวในเวลาเดียวกันได้\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **การทำงานข้ามชาติ:** ภารกิจวิทยาศาสตร์ขนาดใหญ่สร้างโดยทีมจากหลายประเทศ ภาษาอังกฤษ การเขียนที่ชัดเจน และการทำงานเป็นทีม สำคัญพอ ๆ กับทักษะเทคนิค\n- **สาขาที่น่าสำรวจ:** วิศวกรรมการบินและอวกาศ วิศวกรรมเครื่องกล (การออกแบบด้านความร้อน) วิศวกรรมไฟฟ้า ฟิสิกส์ และดาราศาสตร์ ในไทยมี สดร. (NARIT) และ GISTDA ที่ทำงานด้านดาราศาสตร์และอวกาศ\n- **ฟิสิกส์ที่ลองได้:** ใช้กฎการอนุรักษ์พลังงานประมาณว่าวัตถุจะเร็วขึ้นเท่าไรเมื่อตกจากระดับวงโคจรโลกเข้าไปถึงระดับวงโคจรดาวพุธ เป็นโจทย์ท้าทายแต่สนุกมากสำหรับ ม.5–ม.6\n\nข้อมูลและภาพอย่างเป็นทางการ โปรดตรวจสอบที่ [หน้า BepiColombo ของ ESA](https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury) และ JAXA"
+  },
+  "tags": [
+   "Space",
+   "ESA",
+   "JAXA",
+   "Mercury",
+   "BepiColombo"
+  ],
+  "sources": [
+   {
+    "title": "ESA: Latest updates: BepiColombo's arrival at Mercury",
+    "url": "https://www.esa.int/Science_Exploration/Space_Science/BepiColombo/Latest_updates_BepiColombo_s_arrival_at_Mercury"
+   },
+   {
+    "title": "JAXA ISAS: The ESA-JAXA BepiColombo mission reaches Mercury",
+    "url": "https://www.isas.jaxa.jp/en/topics/004702.html"
+   },
+   {
+    "title": "Space.com: BepiColombo becomes 2nd ever mission to arrive in orbit around Mercury",
+    "url": "https://www.space.com/space-exploration/missions/esa-jaxa-bepicolomobo-mission-mercury-orbit-arrival"
+   },
+   {
+    "title": "ScienceDaily: After eight years in space, two spacecraft make history at Mercury",
+    "url": "https://www.sciencedaily.com/releases/2026/12/261210215136.htm"
+   }
+  ]
+ },
+ {
+  "slug": "google-gemini-transcribe-1-live-speech-to-text-december-2026",
+  "category": "ai",
+  "days": 0,
+  "publishedAt": "2026-12-11T15:00:00+07:00",
+  "photoQuery": "microphone sound waves recording",
+  "cover": [
+   "#0b2447",
+   "#60a5fa",
+   "Gemini Transcribe · speech AI",
+   "ASR"
+  ],
+  "title": {
+   "en": "Google Launches Gemini Transcribe Models: How Speech-to-Text AI Works",
+   "th": "Google เปิดตัวโมเดล Gemini Transcribe: AI แปลงเสียงเป็นข้อความทำงานอย่างไร"
+  },
+  "summary": {
+   "en": "On 10 December 2026 Google released two specialised speech-to-text models, Gemini Transcribe 1 for long recordings and Gemini Transcribe Live 1 for real-time voice. What they do, how accuracy is measured, and project ideas for students.",
+   "th": "วันที่ 10 ธันวาคม 2569 Google เปิดตัวโมเดลแปลงเสียงเป็นข้อความเฉพาะทางสองตัว คือ Gemini Transcribe 1 สำหรับไฟล์เสียงยาว และ Gemini Transcribe Live 1 สำหรับเสียงแบบเรียลไทม์ ทำอะไรได้ วัดความแม่นยำอย่างไร และไอเดียโครงงานสำหรับนักเรียน"
+  },
+  "body": {
+   "en": "On **10 December 2026**, Google announced two new AI models built only for turning speech into text. They are the first members of what Google calls its **Gemini Audio** family.\n\n## The two models\n\nAccording to Google's announcement and coverage by Dataconomy and others:\n\n- **Gemini Transcribe 1** is for **pre-recorded audio** such as meetings, lectures and podcasts. It can handle recordings of up to **8 hours**, supports **93 languages**, and Google says it runs about 30% faster than the previous model it replaces.\n- **Gemini Transcribe Live 1** is for **real-time** use, such as voice assistants and phone calls, and supports **88 languages**.\n- Both accept up to **1,000 custom terms** per request, so users can teach them names, product words or technical vocabulary. Transcribe 1 can also separate up to eight speakers in shorter recordings.\n- Developers can use them through the **Gemini API** and **Google AI Studio**, and Google says the technology will also power automatic captions in the Gemini app and on YouTube.\n\n## How is accuracy measured?\n\nSpeech recognition is usually scored with **word error rate (WER)**:\n\nWER = (substitutions + deletions + insertions) ÷ number of words actually spoken\n\nIf someone says 100 words and the system gets 3 wrong, misses 1 and adds 1 extra, the WER is 5 ÷ 100 = 5%. Google reported WER figures of a few per cent for the new models on its chosen benchmarks. Real results depend heavily on the language, accent, background noise and microphone.\n\n## Why specialised models?\n\nGeneral chatbots can transcribe audio, but a model trained for one job can be **faster, cheaper and more consistent**. This is a wider trend in AI: alongside giant general models, companies are building smaller tools tuned for specific tasks.\n\n## Why this matters for Thai students\n\n- **Accessibility:** good captions help people who are deaf or hard of hearing, and help everyone study from recorded lessons.\n- **Thai is a hard test case.** Thai has tones, no spaces between words, and lots of English mixed in. Building and testing speech systems for Thai is a real research area at Thai universities and NECTEC.\n- **Majors:** computer science, computer engineering, linguistics with computing, and data science.\n\n## Project idea\n\nRecord yourself reading the same 100-word Thai or English paragraph in a quiet room and in a noisy room. Use any transcription tool your school allows, calculate the WER for each by hand, and explain the difference. Be careful with privacy: only record yourself, or people who have agreed.\n\nFor accurate technical details, pricing and availability, please check Google's official announcement on [blog.google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/).",
+   "th": "วันที่ **10 ธันวาคม 2569** Google ประกาศเปิดตัวโมเดล AI ใหม่สองตัวที่สร้างมาเพื่อแปลงเสียงพูดเป็นข้อความโดยเฉพาะ และเป็นสมาชิกแรกของสิ่งที่ Google เรียกว่าตระกูล **Gemini Audio**\n\n## สองโมเดลใหม่\n\nตามประกาศของ Google และรายงานจาก Dataconomy และสื่ออื่น\n\n- **Gemini Transcribe 1** สำหรับ **ไฟล์เสียงที่บันทึกไว้แล้ว** เช่น การประชุม การบรรยาย และพอดแคสต์ รองรับไฟล์ยาวได้ถึง **8 ชั่วโมง** รองรับ **93 ภาษา** และ Google ระบุว่าเร็วกว่ารุ่นก่อนหน้าราว 30%\n- **Gemini Transcribe Live 1** สำหรับงาน **เรียลไทม์** เช่น ผู้ช่วยเสียงและการโทรศัพท์ รองรับ **88 ภาษา**\n- ทั้งสองรับ **คำเฉพาะได้ถึง 1,000 คำ** ต่อคำขอ ผู้ใช้จึงสอนชื่อคน ชื่อสินค้า หรือศัพท์เทคนิคได้ ส่วน Transcribe 1 ยังแยกผู้พูดได้สูงสุดแปดคนในไฟล์ที่สั้นกว่า\n- นักพัฒนาใช้งานได้ผ่าน **Gemini API** และ **Google AI Studio** และ Google ระบุว่าเทคโนโลยีนี้จะใช้ทำคำบรรยายอัตโนมัติในแอป Gemini และบน YouTube ด้วย\n\n## วัดความแม่นยำอย่างไร\n\nระบบรู้จำเสียงพูดมักวัดด้วย **อัตราความผิดพลาดระดับคำ (word error rate: WER)**\n\nWER = (คำที่ถูกแทนผิด + คำที่หายไป + คำที่เกินมา) ÷ จำนวนคำที่พูดจริง\n\nถ้าพูด 100 คำ ระบบถอดผิด 3 คำ ตกหล่น 1 คำ และเติมเกิน 1 คำ WER = 5 ÷ 100 = 5% Google รายงานค่า WER ของโมเดลใหม่ไว้ที่ไม่กี่เปอร์เซ็นต์บนชุดทดสอบที่เลือกใช้ แต่ผลจริงขึ้นอยู่กับภาษา สำเนียง เสียงรบกวน และไมโครโฟนเป็นอย่างมาก\n\n## ทำไมต้องมีโมเดลเฉพาะทาง\n\nแชตบอตทั่วไปก็ถอดเสียงได้ แต่โมเดลที่ฝึกมาเพื่องานเดียวมักจะ **เร็วกว่า ถูกกว่า และสม่ำเสมอกว่า** นี่คือแนวโน้มใหญ่ของวงการ AI คือนอกจากโมเดลทั่วไปขนาดยักษ์ บริษัทต่าง ๆ ยังสร้างเครื่องมือเล็กกว่าที่ปรับมาเพื่องานเฉพาะ\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **การเข้าถึง:** คำบรรยายที่ดีช่วยผู้ที่มีปัญหาการได้ยิน และช่วยทุกคนเรียนจากบทเรียนที่บันทึกไว้\n- **ภาษาไทยเป็นโจทย์ยาก** ภาษาไทยมีวรรณยุกต์ ไม่เว้นวรรคระหว่างคำ และมีภาษาอังกฤษปนเยอะ การสร้างและทดสอบระบบเสียงสำหรับภาษาไทยจึงเป็นงานวิจัยจริงในมหาวิทยาลัยไทยและ NECTEC\n- **สาขา:** วิทยาการคอมพิวเตอร์ วิศวกรรมคอมพิวเตอร์ ภาษาศาสตร์เชิงคำนวณ และวิทยาการข้อมูล\n\n## ไอเดียโครงงาน\n\nอัดเสียงตัวเองอ่านย่อหน้าภาษาไทยหรืออังกฤษ 100 คำเดียวกัน ในห้องเงียบและในห้องที่มีเสียงรบกวน ใช้เครื่องมือถอดเสียงที่โรงเรียนอนุญาต คำนวณ WER ด้วยมือทั้งสองกรณี แล้วอธิบายว่าทำไมต่างกัน ระวังเรื่องความเป็นส่วนตัวด้วย ให้อัดเสียงตัวเอง หรือคนที่ยินยอมแล้วเท่านั้น\n\nรายละเอียดทางเทคนิค ราคา และการเปิดให้ใช้งานที่ถูกต้อง โปรดตรวจสอบจากประกาศทางการของ Google ที่ [blog.google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/)"
+  },
+  "tags": [
+   "AI",
+   "Speech recognition",
+   "Google",
+   "Gemini",
+   "Accessibility"
+  ],
+  "sources": [
+   {
+    "title": "Google: Gemini Transcribe 1: Higher-accuracy AI speech-to-text",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/"
+   },
+   {
+    "title": "Dataconomy: Google Launches Gemini Transcription Models For Live And Long Audio (11 Dec 2026)",
+    "url": "https://dataconomy.com/2026/12/11/google-launches-gemini-transcription-models-for-live-and/"
+   },
+   {
+    "title": "Android Headlines: Google Launches Gemini Transcribe 1 and Live 1",
+    "url": "https://www.androidheadlines.com/2026/12/google-gemini-transcribe-1-live-ai-models.html"
+   }
+  ]
+ },
+ {
+  "slug": "ieee-spectrum-superconducting-magnet-in-orbit-zenno-heki",
+  "category": "research",
+  "days": 0,
+  "publishedAt": "2026-12-12T15:00:00+07:00",
+  "photoQuery": "satellite orbit earth technology",
+  "cover": [
+   "#0c1445",
+   "#a78bfa",
+   "IEEE Spectrum · space magnets",
+   "IEEE"
+  ],
+  "title": {
+   "en": "Superconducting Magnets Go to Space: What IEEE Spectrum Reports About a New Way to Steer Satellites",
+   "th": "แม่เหล็กตัวนำยิ่งยวดขึ้นสู่อวกาศ: IEEE Spectrum รายงานวิธีใหม่ในการบังคับทิศทางดาวเทียม"
+  },
+  "summary": {
+   "en": "IEEE Spectrum reports on a shoebox-sized superconducting magnet tested in orbit by Zenno Astronautics to control a satellite's orientation, with ideas for future radiation shielding. A look at the physics and the engineering careers behind it.",
+   "th": "IEEE Spectrum รายงานเรื่องแม่เหล็กตัวนำยิ่งยวดขนาดเท่ากล่องรองเท้าที่บริษัท Zenno Astronautics ทดสอบในวงโคจรเพื่อควบคุมทิศทางดาวเทียม พร้อมแนวคิดใช้ป้องกันรังสีในอนาคต มาดูฟิสิกส์และอาชีพวิศวกรรมเบื้องหลัง"
+  },
+  "body": {
+   "en": "**IEEE Spectrum**, the magazine of the Institute of Electrical and Electronics Engineers (IEEE), recently reported on an unusual space experiment: a **superconducting magnet**, roughly the size of a shoebox, operating on a satellite in orbit.\n\n## What was tested\n\nAccording to IEEE Spectrum and earlier coverage by Space.com:\n\n- The company **Zenno Astronautics** flew a compact superconducting magnet system as a **\"torquer\"**, a device that pushes against Earth's magnetic field to turn a satellite and hold it pointing in the right direction, without using propellant.\n- Superconducting coils can carry very large currents with almost no electrical resistance, so they can create much stronger magnetic fields than ordinary copper coils of the same size.\n- The company's leadership has suggested that, in future, strong magnetic fields might also help **shield spacecraft from charged-particle radiation**. IEEE Spectrum presents this as a future idea, not something already demonstrated.\n\nA separate experiment called **Hēki**, described in a 2026 research paper, operated a high-temperature superconducting magnet and the \"flux pump\" that powers it on the **International Space Station**, with long-term goals that include heat-shield and radiation-shielding applications.\n\n## The physics in one paragraph\n\nA current loop in a magnetic field feels a **torque**, the same effect that makes a compass needle turn. Satellites have used small electromagnets called magnetorquers for decades. The difference here is strength: a superconducting coil can produce a much larger magnetic moment, which means more turning force. The challenge is that superconductors only work when very cold, so engineers must keep them cold in space reliably and with limited power.\n\n## Why this matters for Thai students\n\n- **Topics you already study:** magnetic force on a current-carrying wire and electromagnetic induction appear in M.6 physics. This is the same physics, pushed to the extreme.\n- **Majors:** electrical engineering, aerospace engineering, materials science (superconductors), physics and mechanical engineering (cryogenics).\n- **Thailand's space sector** is growing, with GISTDA and Thai university teams building small satellites. Attitude control, power and thermal design are the kind of problems they work on.\n- **IEEE for students:** IEEE has student branches at many Thai universities, and IEEE Spectrum is free to read online. Reading one engineering article a week is a great habit before university interviews.\n\n## Try this\n\nBuild a simple coil from enamelled wire, a battery and a compass. Measure how far the needle turns as you change the number of turns and the current. Plot the results and compare them with the formula for a coil's magnetic field.\n\nSome details of this story come from secondary summaries, so we have marked it for staff review. Please check the original articles in [IEEE Spectrum](https://spectrum.ieee.org/zenno-astronautics-magnet-radiation-shielding) and the other sources below.",
+   "th": "**IEEE Spectrum** นิตยสารของสถาบันวิศวกรไฟฟ้าและอิเล็กทรอนิกส์ (IEEE) เพิ่งรายงานการทดลองในอวกาศที่น่าสนใจ คือ **แม่เหล็กตัวนำยิ่งยวด** ขนาดประมาณกล่องรองเท้า ที่ทำงานบนดาวเทียมในวงโคจร\n\n## ทดสอบอะไร\n\nตามรายงานของ IEEE Spectrum และข่าวก่อนหน้านี้จาก Space.com\n\n- บริษัท **Zenno Astronautics** ส่งระบบแม่เหล็กตัวนำยิ่งยวดขนาดกะทัดรัดขึ้นไปทำหน้าที่ **\"ทอร์กเกอร์ (torquer)\"** อุปกรณ์ที่ใช้แรงกระทำกับสนามแม่เหล็กโลกเพื่อหมุนดาวเทียมและรักษาทิศทางให้ถูกต้อง โดยไม่ต้องใช้เชื้อเพลิง\n- ขดลวดตัวนำยิ่งยวดนำกระแสได้สูงมากโดยแทบไม่มีความต้านทาน จึงสร้างสนามแม่เหล็กแรงกว่าขดลวดทองแดงธรรมดาขนาดเท่ากันมาก\n- ผู้บริหารบริษัทเสนอว่าในอนาคต สนามแม่เหล็กแรงสูงอาจช่วย **ป้องกันยานอวกาศจากรังสีอนุภาคมีประจุ** ได้ด้วย แต่ IEEE Spectrum นำเสนอว่าเป็นแนวคิดในอนาคต ยังไม่ได้พิสูจน์\n\nอีกการทดลองหนึ่งชื่อ **Hēki** ซึ่งมีรายงานในบทความวิจัยปี 2026 ได้ทดสอบแม่เหล็กตัวนำยิ่งยวดอุณหภูมิสูงและ \"flux pump\" ที่จ่ายพลังงานให้มันบน **สถานีอวกาศนานาชาติ** โดยมีเป้าหมายระยะยาวรวมถึงการป้องกันความร้อนและรังสี\n\n## ฟิสิกส์ในย่อหน้าเดียว\n\nขดลวดที่มีกระแสไหลในสนามแม่เหล็กจะได้รับ **ทอร์ก** แบบเดียวกับที่ทำให้เข็มทิศหมุน ดาวเทียมใช้แม่เหล็กไฟฟ้าขนาดเล็กที่เรียกว่า magnetorquer มาหลายสิบปีแล้ว สิ่งที่ต่างคือความแรง ขดลวดตัวนำยิ่งยวดสร้างโมเมนต์แม่เหล็กได้สูงกว่ามาก จึงได้แรงหมุนมากกว่า ความท้าทายคือตัวนำยิ่งยวดทำงานได้เฉพาะเมื่อเย็นจัด วิศวกรจึงต้องรักษาความเย็นในอวกาศให้เชื่อถือได้ด้วยพลังงานที่จำกัด\n\n## เรื่องนี้สำคัญกับนักเรียนไทยอย่างไร\n\n- **เรื่องที่เรียนอยู่แล้ว:** แรงแม่เหล็กบนลวดที่มีกระแสไหล และการเหนี่ยวนำแม่เหล็กไฟฟ้า อยู่ในฟิสิกส์ ม.6 นี่คือฟิสิกส์เดียวกันที่ผลักไปถึงขีดสุด\n- **สาขา:** วิศวกรรมไฟฟ้า วิศวกรรมการบินและอวกาศ วัสดุศาสตร์ (ตัวนำยิ่งยวด) ฟิสิกส์ และวิศวกรรมเครื่องกล (ไครโอเจนิกส์)\n- **อุตสาหกรรมอวกาศไทย** กำลังเติบโต มี GISTDA และทีมจากมหาวิทยาลัยไทยที่สร้างดาวเทียมขนาดเล็ก การควบคุมทิศทาง ระบบพลังงาน และการออกแบบด้านความร้อน คือโจทย์ที่พวกเขาทำจริง\n- **IEEE สำหรับนักเรียน:** IEEE มีสาขานักศึกษาในหลายมหาวิทยาลัยไทย และอ่าน IEEE Spectrum ออนไลน์ได้ฟรี การอ่านบทความวิศวกรรมสัปดาห์ละเรื่องเป็นนิสัยที่ดีก่อนสัมภาษณ์เข้ามหาวิทยาลัย\n\n## ลองทำดู\n\nพันขดลวดจากลวดอาบน้ำยา ต่อกับแบตเตอรี่ แล้ววางเข็มทิศใกล้ ๆ วัดว่าเข็มเบนไปเท่าไรเมื่อเปลี่ยนจำนวนรอบและกระแส พล็อตผลแล้วเทียบกับสูตรสนามแม่เหล็กของขดลวด\n\nรายละเอียดบางส่วนของข่าวนี้มาจากบทสรุปทุติยภูมิ เราจึงทำเครื่องหมายให้ทีมงานตรวจสอบ โปรดตรวจสอบบทความต้นฉบับใน [IEEE Spectrum](https://spectrum.ieee.org/zenno-astronautics-magnet-radiation-shielding) และแหล่งอื่นด้านล่าง"
+  },
+  "tags": [
+   "IEEE",
+   "IEEE Spectrum",
+   "Superconductors",
+   "Satellites",
+   "Electrical engineering"
+  ],
+  "sources": [
+   {
+    "title": "IEEE Spectrum: Zenno Astronautics Tests Magnet for Radiation Shielding",
+    "url": "https://spectrum.ieee.org/zenno-astronautics-magnet-radiation-shielding"
+   },
+   {
+    "title": "Space.com: Superconducting thruster harnesses Earth's magnetic field in 1st orbital test",
+    "url": "https://www.space.com/technology/acceleration-without-fuel-revolutionary-superconducting-thruster-harnesses-earths-magnetic-field-in-1st-orbital-test"
+   },
+   {
+    "title": "ScienceDirect: Hēki: Demonstration of a high-temperature superconducting magnet and flux pump on the ISS",
+    "url": "https://www.sciencedirect.com/science/article/pii/S2772830726000530"
+   }
+  ],
+  "review": true
+ }
+]
