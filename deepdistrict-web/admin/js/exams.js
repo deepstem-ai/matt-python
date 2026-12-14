@@ -8,10 +8,30 @@
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
   var home = null, bank = null;
 
-  var KIND = { sat: ["SAT Reading & Writing", "SAT Reading & Writing"], "ielts-r": ["IELTS Academic Reading", "IELTS Academic Reading"], "ielts-w": ["IELTS Academic Writing", "IELTS Academic Writing"], m1: ["M.1 / M.4 / A-Level English", "อังกฤษ ม.1 / ม.4 / A-Level"] };
-  var EXAM = { sat: ["SAT Reading & Writing", "SAT Reading & Writing"], ielts: ["IELTS Academic", "IELTS Academic"], sk1: ["M.1 English · Suankularb (GATE / EPLUS+)", "อังกฤษ ม.1 · สวนกุหลาบ (GATE / EPLUS+)"], sp1: ["M.1 English · Satit Prasarnmit", "อังกฤษ ม.1 · สาธิตประสานมิตร"],
+  var KIND = { sat: ["SAT Reading & Writing", "SAT Reading & Writing"], "ielts-r": ["IELTS Academic Reading", "IELTS Academic Reading"], "ielts-w": ["IELTS Academic Writing", "IELTS Academic Writing"], m1: ["M.1 / M.4 / A-Level English", "อังกฤษ ม.1 / ม.4 / A-Level"],
+    "sat-m": ["SAT Math", "SAT Math"], "toefl-r": ["TOEFL iBT Reading", "TOEFL iBT Reading"] };
+  var EXAM = { sat: ["SAT Reading & Writing", "SAT Reading & Writing"], "sat-m": ["SAT Math", "SAT Math"], ielts: ["IELTS Academic", "IELTS Academic"], "toefl-r": ["TOEFL iBT Reading", "TOEFL iBT Reading"],
+    "ep-m1": ["EP / English Programme · M.1 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.1"], "ep-m2": ["EP / English Programme · M.2 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.2"],
+    "ep-m4": ["EP / English Programme · M.4 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.4"], tgat: ["TGAT English (TCAS)", "TGAT ภาษาอังกฤษ (TCAS)"], custom: ["Entrance practice (custom)", "ข้อสอบฝึก (กำหนดเอง)"], sk1: ["M.1 English · Suankularb (GATE / EPLUS+)", "อังกฤษ ม.1 · สวนกุหลาบ (GATE / EPLUS+)"], sp1: ["M.1 English · Satit Prasarnmit", "อังกฤษ ม.1 · สาธิตประสานมิตร"],
     sk4: ["M.4 English · Suankularb (GATE / EPLUS+)", "อังกฤษ ม.4 · สวนกุหลาบ (GATE / EPLUS+)"], sp4: ["M.4 English · Satit Prasarnmit", "อังกฤษ ม.4 · สาธิตประสานมิตร"],
     tu4: ["M.4 English · Triam Udom Suksa", "อังกฤษ ม.4 · เตรียมอุดมศึกษา"], alevel: ["A-Level English (TCAS)", "A-Level ภาษาอังกฤษ (TCAS)"], ep: ["Suankularb M.1 · English Program (older sets)", "สวนกุหลาบ ม.1 · English Program (ชุดเดิม)"], other: ["Teacher sets", "ชุดข้อสอบจากครู"] };
+  var MDOM = { alg: ["Algebra", "พีชคณิต"], adv: ["Advanced Math", "คณิตศาสตร์ขั้นสูง"], psda: ["Problem-Solving and Data Analysis", "การแก้ปัญหาและการวิเคราะห์ข้อมูล"], geo: ["Geometry and Trigonometry", "เรขาคณิตและตรีโกณมิติ"] };
+  var TTASK = { ctw: ["Complete the Words", "เติมคำให้สมบูรณ์"], daily: ["Read in Daily Life", "อ่านในชีวิตประจำวัน"], academic: ["Read an Academic Passage", "อ่านบทความวิชาการ"] };
+  /* TOEFL questions as plain text: "? question", "= correct choice", "- other choice", "en: explanation", "th: คำอธิบาย" */
+  function tqToText(qs) {
+    return (qs || []).map(function (q) { return "? " + q.text + "\n" + q.choices.map(function (c, i) { return (i === q.answer ? "= " : "- ") + c; }).join("\n") + ((q.explanation || {}).en ? "\nen: " + q.explanation.en : "") + ((q.explanation || {}).th ? "\nth: " + q.explanation.th : ""); }).join("\n\n");
+  }
+  function textToTq(t) {
+    var out = [], q = null;
+    String(t || "").split(/\r?\n/).forEach(function (l) {
+      var m = /^\s*(\?|=|-|en:|th:)\s?(.*)$/.exec(l); if (!m) return;
+      if (m[1] === "?") { q = { text: m[2].trim(), choices: [], answer: -1, explanation: { en: "", th: "" } }; out.push(q); return; }
+      if (!q) return;
+      if (m[1] === "=" || m[1] === "-") { if (m[1] === "=") q.answer = q.choices.length; q.choices.push(m[2].trim()); }
+      else q.explanation[m[1].slice(0, 2)] = m[2].trim();
+    });
+    return out;
+  }
   var SUBJ = { math: ["Mathematics", "คณิตศาสตร์"], sci: ["Science", "วิทยาศาสตร์"], eng: ["English", "ภาษาอังกฤษ"], thai: ["Thai", "ภาษาไทย"] };
   function setTitle(x) { return A.lang === "th" && x.titleTh ? x.titleTh : x.title; }
   function modeName(a) { return a.mode === "set" ? (a.setTitle || L("Test set", "ชุดข้อสอบ")) : a.mode === "mock" ? L("Full test", "ข้อสอบเต็ม") : L("Practice", "ฝึกทำ"); }
@@ -31,6 +51,8 @@
     if (a.status === "active") return '<span class="muted">' + L("in progress", "กำลังทำ") + "</span>";
     if (a.kind === "m1") return "<b>" + a.percent + "%</b> <small class=muted>(" + a.correct + "/" + a.total + ")</small>";
     if (a.kind === "sat") return a.estimate ? "<b>" + a.estimate + "</b> <small class=muted>(" + a.correct + "/" + a.total + ")</small>" : a.correct + "/" + a.total;
+    if (a.kind === "sat-m") return a.estimate ? "<b>" + a.estimate + "</b> <small class=muted>(" + a.correct + "/" + a.total + ")</small>" : a.correct + "/" + a.total;
+    if (a.kind === "toefl-r") return "Band <b>" + a.band + "</b> <small class=muted>(" + (a.cefr ? a.cefr + " · " : "") + a.correct + "/" + a.total + ")</small>";
     if (a.kind === "ielts-r") return "Band <b>" + a.band + "</b> <small class=muted>(" + a.correct + "/" + a.total + ")</small>";
     return a.marked ? "Band <b>" + a.band + "</b>" : (a.aiBand != null ? "AI ≈ " + a.aiBand + " · " : "") + '<span class="muted">' + L("waiting for teacher", "รอครูตรวจ") + "</span>";
   }
@@ -145,6 +167,8 @@
   function summary(it) {
     if (it.kind === "sat") return esc((bank.domains[it.domain] || {}).en || it.domain) + " · " + esc(it.skill) + " · " + L(DIFF[it.difficulty][0], DIFF[it.difficulty][1]) + (it.pretest ? " · <i>pretest</i>" : "") + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
     if (it.kind === "m1") return esc(it.program.toUpperCase()) + (it.part ? " · " + esc(it.part) : "") + " · " + L(SUBJ[it.subject][0], SUBJ[it.subject][1]) + " · " + L(DIFF[it.difficulty][0], DIFF[it.difficulty][1]) + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
+    if (it.kind === "sat-m") return esc((MDOM[it.domain] || [it.domain])[0]) + " · " + (it.format === "spr" ? L("typed answer", "เติมคำตอบ") : L("4 choices", "4 ตัวเลือก")) + " · " + L((DIFF[it.difficulty] || DIFF.m)[0], (DIFF[it.difficulty] || DIFF.m)[1]) + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
+    if (it.kind === "toefl-r") return "<b>" + esc(it.title || "") + "</b> · " + esc((TTASK[it.task] || [it.task])[0]) + '<br><small class="muted">' + esc((it.text || "").slice(0, 110)) + "</small>";
     if (it.kind === "ielts-r") return "<b>" + esc(it.title) + "</b> · " + it.words + L(" words", " คำ") + '<br><small class="muted">' + it.groups.map(function (g) { return esc(g.type) + " ×" + g.n; }).join(" · ") + "</small>";
     return "Task " + it.task + (it.essayType ? " · " + esc(it.essayType) : "") + '<br><small class="muted">' + esc((it.prompt || "").slice(0, 110)) + "</small>";
   }
@@ -252,6 +276,27 @@
           { name: "answer", label: L("Correct answer", "คำตอบที่ถูก"), type: "select", value: it.answer, options: [[0, "A"], [1, "B"], [2, "C"], [3, "D"]] },
           { name: "expEn", label: L("Explanation (English)", "คำอธิบาย (อังกฤษ)"), type: "textarea", value: (it.explanation || {}).en, full: true },
           { name: "expTh", label: L("Explanation (Thai)", "คำอธิบาย (ไทย)"), type: "textarea", value: (it.explanation || {}).th, full: true }];
+      } else if (it.kind === "sat-m") {
+        f = [{ name: "domain", label: L("Content domain", "หมวดเนื้อหา"), type: "select", value: it.domain || "alg", options: Object.keys(MDOM).map(function (k) { return [k, L(MDOM[k][0], MDOM[k][1])]; }) },
+          { name: "skill", label: L("Skill", "ทักษะ"), value: it.skill },
+          { name: "difficulty", label: L("Difficulty", "ความยาก"), type: "select", value: it.difficulty || "m", options: [["e", L("Easy", "ง่าย")], ["m", L("Medium", "กลาง")], ["h", L("Hard", "ยาก")]] },
+          { name: "format", label: L("Answer type", "รูปแบบคำตอบ"), type: "select", value: it.format || "mcq", options: [["mcq", L("4 choices", "ปรนัย 4 ตัวเลือก")], ["spr", L("Typed answer (student-produced response)", "เติมคำตอบเอง (SPR)")]] },
+          { name: "accept", label: L("Typed answer: accepted answers, separated by | (number, decimal or fraction; max 5 characters, 6 with a minus sign)", "เติมคำตอบ: คำตอบที่รับ คั่นด้วย | (จำนวน ทศนิยม หรือเศษส่วน ไม่เกิน 5 ตัว หรือ 6 ถ้ามีลบ)"), value: (it.accept || []).join(" | "), full: true },
+          { name: "passage", label: L("Text / situation (optional)", "ข้อความ / สถานการณ์ (ถ้ามี)"), type: "textarea", value: it.passage, full: true },
+          { name: "table", label: L("Data table (optional; one row per line, cells separated by |)", "ตารางข้อมูล (ถ้ามี; บรรทัดละแถว คั่นช่องด้วย |)"), type: "textarea", value: tableToText(it.table), full: true },
+          { name: "image", label: L("Figure (optional)", "รูป (ถ้ามี)"), type: "image", value: it.image },
+          { name: "stem", label: L("Question (powers as x^2, roots as sqrt(x))", "คำถาม (ยกกำลังเขียน x^2 รากที่สองเขียน sqrt(x))"), type: "textarea", value: it.stem, full: true },
+          { name: "c0", label: "A", value: (it.choices || [])[0] }, { name: "c1", label: "B", value: (it.choices || [])[1] }, { name: "c2", label: "C", value: (it.choices || [])[2] }, { name: "c3", label: "D", value: (it.choices || [])[3] },
+          { name: "answer", label: L("Correct answer (4 choices)", "คำตอบที่ถูก (ปรนัย)"), type: "select", value: it.answer, options: [[0, "A"], [1, "B"], [2, "C"], [3, "D"]] },
+          { name: "expEn", label: L("Explanation (English)", "คำอธิบาย (อังกฤษ)"), type: "textarea", value: (it.explanation || {}).en, full: true },
+          { name: "expTh", label: L("Explanation (Thai)", "คำอธิบาย (ไทย)"), type: "textarea", value: (it.explanation || {}).th, full: true }];
+      } else if (it.kind === "toefl-r") {
+        f = [{ name: "task", label: "Task", type: "select", value: it.task || "ctw", options: Object.keys(TTASK).map(function (k) { return [k, L(TTASK[k][0], TTASK[k][1])]; }) },
+          { name: "difficulty", label: L("Difficulty", "ความยาก"), type: "select", value: it.difficulty || "m", options: [["e", L("Easy", "ง่าย")], ["m", L("Medium", "กลาง")], ["h", L("Hard", "ยาก")]] },
+          { name: "title", label: L("Title", "ชื่อเรื่อง"), value: it.title, full: true },
+          { name: "text", label: L("Text — Complete the Words: write the missing letters in braces, e.g. wa{ter}", "เนื้อเรื่อง — Complete the Words: ใส่ตัวอักษรที่หายไปในวงเล็บปีกกา เช่น wa{ter}"), type: "textarea", value: it.text, full: true },
+          { name: "questions", label: L("Questions (daily / academic)", "คำถาม (daily / academic)"), type: "textarea", value: tqToText(it.questions), full: true,
+            hint: "? question  ·  = correct choice  ·  - other choice  ·  en: explanation  ·  th: คำอธิบาย" }];
       } else if (it.kind === "ielts-r") {
         f = [{ name: "title", label: L("Passage title", "ชื่อบทอ่าน"), value: it.title, full: true },
           { name: "difficulty", label: L("Level (order in a full test)", "ระดับ (ลำดับในข้อสอบเต็ม)"), type: "select", value: it.difficulty || 2, options: [[1, L("1 — easier", "1 — ง่ายกว่า")], [2, L("2 — medium", "2 — กลาง")], [3, L("3 — harder", "3 — ยากกว่า")]] },
@@ -280,6 +325,10 @@
             part: v.part, format: v.format, accept: String(v.accept || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean), unit: v.unit, lang: it.lang,
             skill: { en: v.skillEn, th: v.skillTh }, topic: { en: v.topicEn, th: v.topicTh },
             choices: [v.c0, v.c1, v.c2, v.c3], answer: +v.answer, explanation: { en: v.expEn, th: v.expTh } });
+          else if (it.kind === "sat-m") Object.assign(out, { domain: v.domain, skill: v.skill, difficulty: v.difficulty, format: v.format, passage: v.passage, table: textToTable(v.table), image: v.image, stem: v.stem,
+            accept: String(v.accept || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean),
+            choices: v.format === "spr" ? [] : [v.c0, v.c1, v.c2, v.c3], answer: v.format === "spr" ? null : +v.answer, explanation: { en: v.expEn, th: v.expTh }, topic: it.topic, pretest: it.pretest });
+          else if (it.kind === "toefl-r") Object.assign(out, { task: v.task, difficulty: v.difficulty, title: v.title, text: v.text, questions: v.task === "ctw" ? [] : textToTq(v.questions), explanation: it.explanation });
           else if (it.kind === "ielts-r") Object.assign(out, { title: v.title, difficulty: +v.difficulty, labelled: true, paragraphs: v.paragraphs.split(/\n\s*\n/).map(function (p) { return p.replace(/\s*\n\s*/g, " ").trim(); }).filter(Boolean),
             groups: textToGroups(v.groups).map(function (g, i) { var old = (it.groups || [])[i]; if (old && old.image && old.type === g.type) g.image = old.image; return g; }) });
           else Object.assign(out, { task: +v.task, prompt: v.prompt, image: v.image, table: textToTable(v.table, v.tableTitle), visual: it.visual, essayType: it.essayType });
@@ -303,7 +352,7 @@
     A.form({
       title: L("Draft items with AI", "ให้ AI ร่างข้อสอบ"),
       intro: esc(L("The AI writes ORIGINAL items in the official format. They arrive as drafts: a teacher checks every answer, confirms originality and approves before students see them.", "AI จะเขียนข้อสอบใหม่ตามรูปแบบทางการ ข้อสอบจะอยู่ในสถานะฉบับร่าง ครูต้องตรวจคำตอบทุกข้อ ยืนยันความเป็นต้นฉบับ และอนุมัติก่อนนักเรียนจะเห็น")),
-      fields: [{ name: "kind", label: L("Type", "ประเภท"), type: "select", options: Object.keys(KIND).filter(function (k) { return k !== "m1"; }).map(function (k) { return [k, kname(k)]; }), value: "sat" },
+      fields: [{ name: "kind", label: L("Type", "ประเภท"), type: "select", options: Object.keys(KIND).filter(function (k) { return k !== "m1" && k !== "sat-m" && k !== "toefl-r"; }).map(function (k) { return [k, kname(k)]; }), value: "sat" },
         { name: "domain", label: "SAT · " + L("domain", "หมวด"), type: "select", options: Object.keys(bank.domains).map(function (k) { return [k, bank.domains[k].en]; }) },
         { name: "difficulty", label: L("SAT difficulty / IELTS passage level", "ความยาก SAT / ระดับบทอ่าน IELTS"), type: "select", options: [["", L("Mixed", "คละ")], ["e", L("Easy / level 1", "ง่าย / ระดับ 1")], ["m", L("Medium / level 2", "กลาง / ระดับ 2")], ["h", L("Hard / level 3", "ยาก / ระดับ 3")]] },
         { name: "count", label: L("SAT: how many (1–10)", "SAT: จำนวนข้อ (1–10)"), type: "number", min: 1, value: 5 },

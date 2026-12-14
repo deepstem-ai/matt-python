@@ -85,6 +85,10 @@ def create(con, me, body):
         raise ValueError("question set not found")
     if qset and qset["kind"] == "ielts-w":
         raise ValueError("live classes run multiple-choice and reading sets — Writing sets are taken as timed tests")
+    if qset and qset["kind"] == "toefl-r":
+        raise ValueError("TOEFL Reading sets are taken as timed tests (share link or Online tests), not as live classes")
+    if qset and any(i.get("format") == "spr" for i in qsets.items_of(con, qset)):
+        raise ValueError("this set has typed-answer (SPR) maths questions — run it as a timed test, not a live class")
     if qset:
         kind, items = qset["kind"], qsets.items_of(con, qset)
         title = str(body.get("title") or "").strip()[:120] or qset["title"]

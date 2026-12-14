@@ -7,11 +7,13 @@ records each item's version. Editing an item in the bank later does not change a
 
 import json
 import random
+import re
 import secrets
+from datetime import datetime
 
 import exams
 
-KINDS = ("sat", "ielts-r", "ielts-w", "m1")
+KINDS = ("sat", "ielts-r", "ielts-w", "m1", "sat-m", "toefl-r")
 
 
 def init(con):
@@ -108,14 +110,140 @@ def create(con, me, body, old=None):
         if not chosen:
             raise ValueError("choose at least one approved item")
         s["items"] = [[i["id"], i["version"]] for i in chosen]
+        s.pop("sections", None)                       # hand-picked questions: one timed part again
     put(con, s)
     return s
 
 
-def summary(con, s):
+def questions(its, kind):
+    if kind == "ielts-r":
+        return sum(exams.total_marks(it) for it in its)
+    if kind == "toefl-r":
+        return sum(len(exams.toefl_rows(it, {})) for it in its)
+    return len(its)
+
+
+def summary(con, s, staff=True):
     its = items_of(con, s)
-    n = sum(exams.total_marks(it) for it in its) if s["kind"] == "ielts-r" else len(its)
-    out = {k: s.get(k) for k in ("id", "title", "titleTh", "kind", "note", "ownerName", "createdAt", "updatedAt", "variant", "published", "minutes", "exam", "source")}
+    if s.get("sections"):                             # adaptive modules: count what one learner answers (one version of module 2)
+        seen, cnt = set(), []
+        for x in s["sections"]:
+            if x.get("route") == "easier" and any(y.get("route") == "harder" for y in s["sections"]):
+                continue
+            seen |= set(x.get("ids") or [])
+        n = questions([i for i in its if i["id"] in seen], s["kind"])
+    else:
+        n = questions(its, s["kind"])
+    out = {k: s.get(k) for k in ("id", "title", "titleTh", "kind", "note", "ownerName", "createdAt", "updatedAt", "variant", "published", "minutes", "exam", "source",
+                                 "opensAt", "closesAt", "maxAttempts", "forward")}
+    out["enabled"] = s.get("enabled", True) is not False
+    out["hasNotes"] = bool(s.get("notes"))
+    if s.get("sections"):
+        out["sections"] = [{"title": x.get("title"), "titleTh": x.get("titleTh"), "minutes": x.get("minutes"), "route": x.get("route"), "count": len(x.get("ids") or [])} for x in s["sections"]]
+        if not s.get("minutes"):
+            out["minutes"] = sum(int(x.get("minutes") or 0) for x in s["sections"] if x.get("route") != "easier") or None
+    out["unapproved"] = sum(1 for i in its if i.get("status") != "approved")
+    if staff:
+        out["share"] = (s.get("share") or {}).get("token")
     out.update({"questions": n, "items": [{"id": i["id"], "version": i["version"], "label": (i.get("stem") or i.get("title") or i.get("prompt") or "")[:90],
                                           "domain": i.get("domain") or i.get("subject"), "difficulty": i.get("difficulty")} for i in its]})
     return out
+
+
+# ---------------------------------------------------------------- on/off, dates, attempt limit and share links
+def by_token(con, token):
+    """The set a share link points to (None when the link was replaced or turned off)."""
+    token = str(token or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+        return None
+    for r in con.execute("SELECT data FROM question_sets WHERE data LIKE ?", ("%" + token + "%",)):
+        x = json.loads(r["data"])
+        if (x.get("share") or {}).get("token") == token and not x.get("archived"):
+            return x
+    return None
+
+
+def attempts_used(con, s, uid):
+    n, active = 0, None
+    for r in con.execute("SELECT id, status, data FROM exam_attempts WHERE user_id=? AND mode='set' ORDER BY started_at DESC", (uid,)):
+        a = json.loads(r["data"])
+        if a.get("setId") == s["id"] and not a.get("preview"):
+            n += 1
+            if r["status"] == "active" and not active:
+                active = r["id"]
+    return n, active
+
+
+MSG = {
+    "off": ("This test is switched off at the moment. Ask your teacher.", "ขณะนี้ปิดข้อสอบชุดนี้อยู่ สอบถามครูผู้สอน"),
+    "early": ("This test opens on {at}.", "ข้อสอบชุดนี้เปิดให้ทำวันที่ {at}"),
+    "closed": ("This test closed on {at}.", "ข้อสอบชุดนี้ปิดไปแล้วเมื่อ {at}"),
+    "limit": ("You have used all {n} attempt(s) for this test.", "คุณทำข้อสอบชุดนี้ครบ {n} ครั้งแล้ว"),
+    "review": ("Your teacher has not finished checking these questions yet.", "ครูยังตรวจข้อสอบชุดนี้ไม่เสร็จ"),
+    "parent": ("Tests are taken from the student's own account.", "ข้อสอบต้องทำจากบัญชีของนักเรียนเอง"),
+    "ok": ("", ""),
+}
+
+
+def _when(iso):
+    from datetime import timedelta, timezone
+    try:
+        return datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=7))).strftime("%Y-%m-%d %H:%M") + " (UTC+7)"
+    except (TypeError, ValueError):
+        return str(iso)
+
+
+def availability(con, s, me):
+    """May this learner start the set now? {ok, code, message{en,th}, used, max, active}."""
+    used, active = attempts_used(con, s, me["id"])
+    mx = int(s.get("maxAttempts") or 0)
+    code, at = "ok", ""
+    t = exams.now().timestamp()
+    if me["role"] == "parent":
+        code = "parent"
+    elif s.get("enabled", True) is False:
+        code = "off"
+    elif s.get("opensAt") and t < exams.ts(s["opensAt"]):
+        code, at = "early", _when(s["opensAt"])
+    elif s.get("closesAt") and t > exams.ts(s["closesAt"]):
+        code, at = "closed", _when(s["closesAt"])
+    elif s.get("source") == "import" and any(i.get("status") != "approved" for i in items_of(con, s)):
+        code = "review"
+    elif mx and used >= mx:
+        code = "limit"
+    en, th = MSG[code]
+    return {"ok": code == "ok", "code": code, "message": {"en": en.format(at=at, n=mx), "th": th.format(at=at, n=mx)}, "used": used, "max": mx or None, "active": active}
+
+
+def _iso_in(v):
+    v = str(v or "").strip()
+    if not v:
+        return None
+    try:
+        d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("dates must look like 2026-12-31T18:00")
+    if d.tzinfo is None:                               # a time typed in the back office is Bangkok time
+        from datetime import timedelta, timezone
+        d = d.replace(tzinfo=timezone(timedelta(hours=7)))
+    return exams.iso(d)
+
+
+def set_access(con, s, body):
+    """Staff: switch a set on/off, set its window and attempt limit, make a new share link or turn the link off."""
+    if "enabled" in body:
+        s["enabled"] = bool(body["enabled"])
+    if "opensAt" in body:
+        s["opensAt"] = _iso_in(body["opensAt"])
+    if "closesAt" in body:
+        s["closesAt"] = _iso_in(body["closesAt"])
+    if s.get("opensAt") and s.get("closesAt") and exams.ts(s["closesAt"]) <= exams.ts(s["opensAt"]):
+        raise ValueError("the closing time must be after the opening time")
+    if "maxAttempts" in body:
+        s["maxAttempts"] = max(0, min(50, int(body.get("maxAttempts") or 0))) or None
+    if body.get("newLink"):
+        s["share"] = {"token": secrets.token_urlsafe(18), "createdAt": exams.iso()}      # the old link stops working
+    if body.get("linkOff"):
+        s.pop("share", None)
+    put(con, s)
+    return s

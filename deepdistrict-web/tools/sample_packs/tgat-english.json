@@ -1,0 +1,26 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "TGAT1 English Communication mini set (sample pack)", "th": "TGAT1 การสื่อสารภาษาอังกฤษ ชุดย่อ (ตัวอย่าง)"},
+  "exam": "tgat",
+  "sections": [
+    {"id": "sc", "title": {"en": "Speaking and conversation", "th": "การพูดและบทสนทนา"}, "minutes": 3},
+    {"id": "rd", "title": {"en": "Reading", "th": "การอ่าน"}, "minutes": 4}
+  ],
+  "items": [
+    {"section": "sc", "part": "conversation-short", "difficulty": "m", "stem": "A: Could you turn the music down a little? I'm trying to study.\nB: ______",
+     "choices": ["Sorry, I'll do it right away.", "Yes, it's very loud music.", "I'm studying too hard.", "No problem, turn it up."], "answer": 0,
+     "skill": {"en": "Responding to a request", "th": "การตอบรับคำขอ"}, "topic": {"en": "Home life", "th": "ชีวิตในบ้าน"},
+     "explanation": {"en": "B agrees politely to lower the volume.", "th": "B ตอบรับคำขออย่างสุภาพ"}},
+    {"section": "rd", "part": "cloze", "difficulty": "m",
+     "passage": "Our school recycling project started small. At first, only one class collected plastic bottles, (1) ______ within a month every class had joined.",
+     "stem": "Which word best fills blank (1)?", "choices": ["but", "because", "so that", "unless"], "answer": 0,
+     "skill": {"en": "Connectors of contrast", "th": "คำเชื่อมแสดงความขัดแย้ง"}, "topic": {"en": "Environment", "th": "สิ่งแวดล้อม"},
+     "explanation": {"en": "\"Only one class\" contrasts with \"every class had joined\", so \"but\" fits.", "th": "มีความขัดแย้งระหว่างห้องเดียวกับทุกห้อง จึงใช้ but"}},
+    {"section": "rd", "part": "reading", "difficulty": "m",
+     "passage": "The town swimming pool will open one hour earlier, at 6 a.m., from 1 June. Swimmers under 12 must still come with an adult.",
+     "stem": "What will change from 1 June?", "choices": ["The pool's opening time", "The age limit for children", "The price of a ticket", "The pool's closing time"], "answer": 0,
+     "skill": {"en": "Reading notices for detail", "th": "อ่านประกาศหารายละเอียด"}, "topic": {"en": "Public notices", "th": "ประกาศสาธารณะ"},
+     "explanation": {"en": "The notice says the pool will open an hour earlier.", "th": "ประกาศบอกว่าสระจะเปิดเร็วขึ้นหนึ่งชั่วโมง"}}
+  ]
+}

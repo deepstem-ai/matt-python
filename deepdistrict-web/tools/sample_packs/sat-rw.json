@@ -1,0 +1,24 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "SAT Reading and Writing mini set (sample pack)", "th": "SAT Reading and Writing ชุดย่อ (ตัวอย่าง)"},
+  "exam": "sat-rw",
+  "minutes": 6,
+  "items": [
+    {"domain": "cs", "skill": "words-in-context", "difficulty": "m",
+     "passage": "The village bakery opened before sunrise every day. Its owner, a careful planner, kept a notebook of how much bread sold on rainy mornings and on sunny ones, and she adjusted each batch so that very little was wasted by closing time.",
+     "stem": "As used in the text, what does the word \"adjusted\" most nearly mean?",
+     "choices": ["changed", "repaired", "ignored", "measured"], "answer": 0,
+     "explanation": {"en": "She altered the size of each batch to match demand, so \"changed\" fits best.", "th": "เธอเปลี่ยนปริมาณขนมปังแต่ละรอบให้เหมาะกับยอดขาย จึงตรงกับคำว่า changed"}},
+    {"domain": "sec", "skill": "boundaries", "difficulty": "e",
+     "passage": "Students in the robotics club built a small rover from recycled parts ______ the rover crossed the gym floor in under a minute, impressing the visiting judges from three nearby schools.",
+     "stem": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+     "choices": [". The", ", the", " the", ", and, the"], "answer": 0,
+     "explanation": {"en": "Two complete sentences need a full stop between them; the comma and no punctuation create a run-on.", "th": "มีประโยคสมบูรณ์สองประโยค จึงต้องคั่นด้วยจุด การใช้จุลภาคหรือไม่ใส่เครื่องหมายทำให้เป็นประโยคชนกัน"}},
+    {"domain": "eoi", "skill": "transitions", "difficulty": "m",
+     "passage": "Many city parks close at sunset to protect wildlife. ______ some parks now stay open late on summer weekends so that families can watch the stars, with lights kept low to disturb animals as little as possible.",
+     "stem": "Which choice completes the text with the most logical transition?",
+     "choices": ["However,", "For example,", "Therefore,", "Similarly,"], "answer": 0,
+     "explanation": {"en": "The second sentence contrasts with the first (closing versus staying open), so \"However\" is logical.", "th": "ประโยคที่สองขัดแย้งกับประโยคแรก (ปิดกับเปิดต่อ) จึงใช้ However"}}
+  ]
+}

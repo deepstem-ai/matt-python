@@ -10,7 +10,9 @@
   var M1NAME = { sk1: ["Suankularb M.1 · GATE / EPLUS+", "สวนกุหลาบ ม.1 · GATE / EPLUS+"], sp1: ["Satit Prasarnmit M.1", "สาธิตประสานมิตร ม.1"],
     sk4: ["Suankularb M.4 · GATE / EPLUS+", "สวนกุหลาบ ม.4 · GATE / EPLUS+"], sp4: ["Satit Prasarnmit M.4", "สาธิตประสานมิตร ม.4"],
     tu4: ["Triam Udom Suksa M.4", "เตรียมอุดมศึกษา ม.4"], alevel: ["A-Level English (TCAS)", "A-Level ภาษาอังกฤษ (TCAS)"],
-    gate: ["Suankularb M.1 · GATE", "สวนกุหลาบ ม.1 · GATE"], ep: ["Suankularb M.1 · EP", "สวนกุหลาบ ม.1 · EP"] };
+    gate: ["Suankularb M.1 · GATE", "สวนกุหลาบ ม.1 · GATE"], ep: ["Suankularb M.1 · EP", "สวนกุหลาบ ม.1 · EP"],
+    "ep-m1": ["EP / English Programme · M.1 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.1"], "ep-m2": ["EP / English Programme · M.2 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.2"],
+    "ep-m4": ["EP / English Programme · M.4 entrance", "EP ภาษาอังกฤษ · สอบเข้า ม.4"], tgat: ["TGAT English (TCAS)", "TGAT ภาษาอังกฤษ (TCAS)"], custom: ["Entrance practice (custom)", "ข้อสอบฝึก (กำหนดเอง)"] };
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
   var PH = { lobby: ["Waiting", "รอเริ่ม"], open: ["Answering", "กำลังตอบ"], locked: ["Closed", "ปิดรับคำตอบ"], reveal: ["Answer shown", "เฉลยแล้ว"], ended: ["Ended", "จบแล้ว"] };
   function when(iso) { return iso ? new Date(iso).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "–"; }
@@ -58,7 +60,7 @@
   /* ================================================================ question sets */
   A.pages.sets = function () {
     if (!A.isStaff()) return A.pages.home(new URLSearchParams());
-    return { title: L("Question sets", "ชุดข้อสอบ"), actions: '<button class="btn btn--primary" data-act="set-new">+ ' + L("New question set", "สร้างชุดข้อสอบ") + "</button>",
+    return { title: L("Question sets", "ชุดข้อสอบ"), actions: '<button class="btn" data-act="set-import">⤓ ' + L("Import from AI", "นำเข้าจาก AI") + '</button><button class="btn btn--primary" data-act="set-new">+ ' + L("New question set", "สร้างชุดข้อสอบ") + "</button>",
       html: '<p class="note">' + L("One set, used everywhere: print the student copy (with a notes column) before class, keep the teacher copy with the key, and run the live class with the very same questions in the same order.",
         "ชุดเดียวใช้ได้ทุกที่: พิมพ์ฉบับนักเรียน (มีช่องจดโน้ต) แจกก่อนเรียน เก็บฉบับครูที่มีเฉลย และเปิดห้องเรียนสดด้วยข้อสอบชุดเดียวกัน ลำดับเดียวกัน") + '</p><div data-sets><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: drawSets };
@@ -69,14 +71,15 @@
       setsCache = d.items;
       var el = $("[data-sets]"); if (!el) return;
       el.innerHTML = d.items.length ? d.items.map(function (x) {
-        return '<section class="box qset"><div class="qset__head"><div><h2>' + esc(x.title) + "</h2><p class=\"muted\">" + ({ sat: "SAT Reading & Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", m1: M1NAME[x.exam] ? L(M1NAME[x.exam][0], M1NAME[x.exam][1]) : L("Entrance practice (English)", "ข้อสอบฝึกสอบเข้า (อังกฤษ)") }[x.kind] || x.kind) + " · " + x.questions + (x.kind === "ielts-w" ? L(" tasks", " งาน") : L(" questions", " ข้อ")) + (x.minutes ? " · " + x.minutes + L(" min", " นาที") : "") +
+        return '<section class="box qset"><div class="qset__head"><div><h2>' + esc(x.title) + "</h2><p class=\"muted\">" + ({ sat: "SAT Reading & Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", "sat-m": "SAT Math", "toefl-r": "TOEFL Reading", m1: M1NAME[x.exam] ? L(M1NAME[x.exam][0], M1NAME[x.exam][1]) : L("Entrance practice (English)", "ข้อสอบฝึกสอบเข้า (อังกฤษ)") }[x.kind] || x.kind) + " · " + x.questions + (x.kind === "ielts-w" ? L(" tasks", " งาน") : L(" questions", " ข้อ")) + (x.minutes ? " · " + x.minutes + L(" min", " นาที") : "") +
           (x.source === "ready-made" ? " · " + L("ready-made", "ชุดสำเร็จรูป") : "") + (x.published ? " · ✅ " + L("open to learners", "เปิดให้นักเรียนทำ") : "") + " · " + L("answer order v", "ลำดับตัวเลือก v") + (x.variant || 1) + (x.note ? " · " + esc(x.note) : "") +
           " · " + L("updated ", "แก้ไข ") + esc(when(x.updatedAt)) + (A.isAdmin() && x.ownerName ? " · " + esc(x.ownerName) : "") + "</p></div>" +
-          '<div class="btnrow">' + (x.kind === "ielts-w" ? "" : '<button class="btn btn--primary" data-live-set="' + esc(x.id) + '">▶ ' + L("Start live class", "เปิดห้องเรียนสด") + "</button>") + '<button class="btn" data-pdf-set="' + esc(x.id) + '" data-key="0">' + L("Student PDF (notes)", "PDF นักเรียน (ช่องโน้ต)") + '</button>' +
+          '<div class="btnrow">' + (x.kind === "ielts-w" || x.kind === "toefl-r" ? "" : '<button class="btn btn--primary" data-live-set="' + esc(x.id) + '">▶ ' + L("Start live class", "เปิดห้องเรียนสด") + "</button>") + '<button class="btn" data-pdf-set="' + esc(x.id) + '" data-key="0">' + L("Student PDF (notes)", "PDF นักเรียน (ช่องโน้ต)") + '</button>' +
           '<button class="btn" data-pdf-set="' + esc(x.id) + '" data-key="1">' + L("Teacher PDF (key)", "PDF ครู (เฉลย)") + '</button><button class="btn" data-reorder-set="' + esc(x.id) + '" title="' + esc(L("Same questions, answer options in a new order", "ข้อเดิม แต่สลับลำดับตัวเลือกใหม่")) + '">⇄ ' + L("New answer order", "สลับตัวเลือกใหม่") + '</button>' + (x.source === "ready-made" && !A.isAdmin() ? "" : '<button class="btn" data-pub-set="' + esc(x.id) + '" data-pub="' + (x.published ? 0 : 1) + '">' + (x.published ? L("Close to learners", "ปิดไม่ให้นักเรียนทำ") : L("Open to learners", "เปิดให้นักเรียนทำ")) + "</button>") +
           (x.kind === "sat" || x.kind === "ielts-r" ? '<button class="btn" data-edit-set="' + esc(x.id) + '">' + L("Edit", "แก้ไข") + "</button>" : "") + "</div></div>" +
           '<details><summary>' + L("Questions in order", "รายการข้อตามลำดับ") + "</summary><ol class=\"qset__list\">" + x.items.map(function (i) { return "<li>" + esc(i.label) + (i.difficulty ? ' <small class="muted">' + esc(i.domain || "") + " · " + esc(i.difficulty) + "</small>" : "") + "</li>"; }).join("") + "</ol></details></section>";
       }).join("") : A.empty("No question sets yet.", "ยังไม่มีชุดข้อสอบ", '<button class="btn btn--primary" data-act="set-new">+ ' + L("New question set", "สร้างชุดข้อสอบ") + "</button>");
+      if (A.afterSets) A.afterSets(el, setsCache, drawSets);
       $$("[data-live-set]", el).forEach(function (b) { b.addEventListener("click", function () { A.startLive(b.getAttribute("data-live-set")); }); });
       $$("[data-pub-set]", el).forEach(function (b) {
         b.addEventListener("click", function () {
