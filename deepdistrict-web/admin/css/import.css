@@ -327,3 +327,5 @@
 .ai-bar { display: block; width: 90px; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .ai-bar i { display: block; height: 100%; background: var(--accent); }
 @media (max-width: 640px) { .ai-pcts { grid-template-columns: repeat(3, 1fr); } .ai-pcts > .ai-sum100 { grid-column: 1 / -1; justify-self: start; } .ai-bar { width: 50px; } }
+.ai-pct__in input, .ai-totalbox input { -moz-appearance: textfield; appearance: textfield; padding-left: 4px; padding-right: 4px; }
+.ai-pct__in input::-webkit-outer-spin-button, .ai-pct__in input::-webkit-inner-spin-button, .ai-totalbox input::-webkit-outer-spin-button, .ai-totalbox input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
