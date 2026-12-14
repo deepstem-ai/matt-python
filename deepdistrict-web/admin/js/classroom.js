@@ -58,16 +58,9 @@
   };
 
   /* ================================================================ question sets */
-  /* "Make a test with AI" menu item: the Question sets page with the prompt builder opened straight away. */
-  A.pages.aitest = function (q) {
-    var out = A.pages.sets(q), after = out.after;
-    if (!A.isStaff()) return out;
-    out.after = function () { if (after) after.apply(this, arguments); if (A.importPack) A.importPack(); };
-    return out;
-  };
   A.pages.sets = function () {
     if (!A.isStaff()) return A.pages.home(new URLSearchParams());
-    return { title: L("Question sets", "ชุดข้อสอบ"), actions: '<button class="btn" data-act="set-import">🤖 ' + L("Make a test with AI (prompt → import)", "สร้างข้อสอบด้วย AI (คำสั่ง → นำเข้า)") + '</button><button class="btn btn--primary" data-act="set-new">+ ' + L("New question set", "สร้างชุดข้อสอบ") + "</button>",
+    return { title: L("Question sets", "ชุดข้อสอบ"), actions: '<button class="btn btn--primary" data-act="set-import">🤖 ' + L("Make a test with AI", "สร้างข้อสอบด้วย AI") + '</button><button class="btn btn--primary" data-act="set-new">+ ' + L("New question set", "สร้างชุดข้อสอบ") + "</button>",
       html: '<p class="note">' + L("One set, used everywhere: print the student copy (with a notes column) before class, keep the teacher copy with the key, and run the live class with the very same questions in the same order.",
         "ชุดเดียวใช้ได้ทุกที่: พิมพ์ฉบับนักเรียน (มีช่องจดโน้ต) แจกก่อนเรียน เก็บฉบับครูที่มีเฉลย และเปิดห้องเรียนสดด้วยข้อสอบชุดเดียวกัน ลำดับเดียวกัน") + '</p><div data-sets><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: drawSets };

@@ -998,8 +998,8 @@
   }
 
   // everyday pages shown first for each role; everything else sits under "More menus"
-  var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "payments", "requests", "history"],   // the everyday jobs only; the rest is under "More menus"
-    teacher: ["dashboard", "calendar", "people", "sessions", "history", "requests", "tests", "live", "marking", "settings"],
+  var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "payments", "requests", "history", "aitest"],   // the everyday jobs only; the rest is under "More menus"
+    teacher: ["dashboard", "calendar", "people", "sessions", "history", "requests", "tests", "aitest", "live", "marking", "settings"],
     student: ["home", "calendar", "tests", "requests", "inbox", "reports", "settings"], parent: ["home", "calendar", "requests", "inbox", "reports", "settings"] };
   function navLink(n) {
           if (!A.canOpen(n[0])) {

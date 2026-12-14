@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r48 — 14 Dec 2026
+
+- **Make a test with AI** is now its own page with three clear steps (Everyday menu, and the 🤖 button on Question sets):
+  1. **Choose** from separate menus — subject (English, Maths, Science, Physics, Chemistry, Biology, Earth & space, Thai,
+     Social studies, Computing, Aptitude), level (P.4 – M.6, university), content points for that subject and level,
+     what to measure, question style, answer formats with how many of each, difficulty, purpose / exam (school, O-NET,
+     school entrance, TCAS TGAT/TPAT/A-Level, olympiads, English tests, SAT/IGCSE …), target school, track, time,
+     languages and extras. Every menu also takes the teacher's own words; a live summary sits beside the menus.
+  2. **Summary & copy** — a plain summary of the choices and one button that copies the prompt and opens Claude.ai
+     (or copy only / save as .txt). The prompt asks Claude for a deepdistrict-test.json file.
+  3. **Import** — choose or drag the file in; it is checked first, then imported as "review".
+  The detailed exam-guide builder is still there under "Advanced". New question subjects: Social studies, Computing,
+  Aptitude (teacher's own tests).
+
 ## 6.5 r47 — 14 Dec 2026
 
 - New menu item **Make a test with AI** (More menus › Tests & classes): opens the exam builder straight away —

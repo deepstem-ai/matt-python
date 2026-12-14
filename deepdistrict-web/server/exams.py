@@ -57,7 +57,7 @@ M1_PROGRAMS = {
     "ep-m2": {"en": "M.2 EP transfer", "th": "สอบย้ายเข้า ม.2 EP", "subjects": ["eng", "math", "sci"], "grade": 2},
     "ep-m4": {"en": "M.4 entrance (EP / IEP / general)", "th": "สอบเข้า ม.4 (EP / IEP / ทั่วไป)", "subjects": ["eng", "math", "sci", "thai"], "grade": 4},
     "tgat": {"en": "TGAT1 English Communication (TCAS)", "th": "TGAT1 การสื่อสารภาษาอังกฤษ (TCAS)", "subjects": ["eng"], "grade": 6},
-    "custom": {"en": "Teacher's own test", "th": "ชุดข้อสอบของครู", "subjects": ["eng", "math", "sci", "thai"], "grade": 0},
+    "custom": {"en": "Teacher's own test", "th": "ชุดข้อสอบของครู", "subjects": ["eng", "math", "sci", "thai", "social", "comp", "apt"], "grade": 0},
     # earlier ready-made programmes (kept so old results still display)
     "gate": {"en": "Suankularb M.1 (earlier sets)", "th": "สวนกุหลาบ ม.1 (ชุดเดิม)", "subjects": ["eng", "math", "sci", "thai"], "grade": 1, "legacy": True},
     "satit": {"en": "Satit Prasarnmit M.1 (earlier sets)", "th": "สาธิตประสานมิตร ม.1 (ชุดเดิม)", "subjects": ["eng", "math", "sci", "thai"], "grade": 1, "legacy": True},
@@ -96,7 +96,9 @@ M1_TARGETS = {"sk1": [{"key": "gate", "en": "GATE Program", "th": "GATE Program"
 M1_FORMATS = ("mcq", "fill", "written")   # 3–5 choices (4 in the school papers), a short typed answer (number / word) — อัตนัยแบบเติมคำตอบ,
                                           # or a written answer (short answer / calculation / proof / essay) marked by a teacher: scores 0 until marked
 M1_SUBJECTS = {"math": {"en": "Mathematics", "th": "คณิตศาสตร์"}, "sci": {"en": "Science", "th": "วิทยาศาสตร์"},
-               "eng": {"en": "English", "th": "ภาษาอังกฤษ"}, "thai": {"en": "Thai", "th": "ภาษาไทย"}}
+               "eng": {"en": "English", "th": "ภาษาอังกฤษ"}, "thai": {"en": "Thai", "th": "ภาษาไทย"},
+               "social": {"en": "Social studies", "th": "สังคมศึกษา"}, "comp": {"en": "Computing", "th": "คอมพิวเตอร์"},
+               "apt": {"en": "Aptitude & reasoning", "th": "ความถนัดและการคิด"}}
 STATUSES = ("draft", "review", "approved", "retired")
 GRACE = 20                      # seconds of network grace after a section's time is up
 

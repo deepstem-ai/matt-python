@@ -173,67 +173,46 @@
   }
 
   /* ------------------------------------------------------------ the import window */
-  A.importPack = function () {
-    var dlg = document.createElement("dialog");
-    dlg.className = "modal imp";
-    dlg.setAttribute("aria-labelledby", "imp-h");
-    dlg.innerHTML = '<div class="modal__box imp__box"><header><h2 id="imp-h">' + L("Make a test with AI", "สร้างข้อสอบด้วย AI") + '</h2><button type="button" class="ibtn" data-x aria-label="' + esc(L("Close", "ปิด")) + '">✕</button></header>' +
-      '<section class="imp-step"><h3>1 · ' + L("Build the exam and ask the AI", "ออกแบบข้อสอบแล้วสั่ง AI") + "</h3>" +
-      '<p class="muted">' + L("Choose the subject, exam, level and parts — everything can be changed; suggestions come from DeepDistrict's exam guide and show why. Copy the prompt into Claude or another AI. Read what it writes: you are responsible for the content.", "เลือกวิชา ข้อสอบ ระดับ และตอนต่าง ๆ — แก้ได้ทุกช่อง ข้อแนะนำมาจากคู่มือข้อสอบของ DeepDistrict พร้อมเหตุผล คัดลอกคำสั่งไปวางใน Claude หรือ AI อื่น อ่านสิ่งที่ AI เขียนก่อนใช้ ครูเป็นผู้รับผิดชอบเนื้อหา") + "</p>" +
-      '<div data-bp></div>' +
-      '<label class="imp-lbl" for="imp-prompt">' + L("Prompt", "คำสั่ง") + '</label><textarea id="imp-prompt" class="imp-prompt" rows="9" readonly></textarea>' +
-      '<p class="btnrow"><button type="button" class="btn btn--primary" data-copy>📋 ' + L("Copy prompt", "คัดลอกคำสั่ง") + '</button>' +
-        '<button type="button" class="btn" data-claude>' + L("Copy & open Claude.ai ↗", "คัดลอกแล้วเปิด Claude.ai ↗") + '</button><small class="muted" data-plen></small></p>' +
-      '<ol class="imp-how"><li>' + L("Copy the prompt and paste it into a new chat at claude.ai (or another AI).", "คัดลอกคำสั่ง แล้ววางในแชตใหม่ที่ claude.ai (หรือ AI อื่น)") + "</li><li>" +
-        L("Claude writes the test as JSON — ask it for a downloadable .json file if it is long.", "Claude จะเขียนข้อสอบเป็น JSON — ถ้ายาว ให้ขอเป็นไฟล์ .json ให้ดาวน์โหลด") + "</li><li>" +
-        L("Come back here: paste it, or open the file, in step 2, then Check and Import.", "กลับมาที่นี่: วาง หรือเปิดไฟล์ในขั้นที่ 2 แล้วกด ตรวจ และ นำเข้า") + "</li></ol></section>" +
-      '<section class="imp-step"><h3>2 · ' + L("Paste what the AI wrote", "วางสิ่งที่ AI เขียน") + "</h3>" +
-      '<label class="imp-lbl" for="imp-json">' + L("Pack (JSON)", "ชุดข้อมูล (JSON)") + '</label><textarea id="imp-json" class="imp-json" rows="8" spellcheck="false" placeholder="{&quot;format&quot;: &quot;deepdistrict-pack&quot;, …}"></textarea>' +
-      '<p class="btnrow"><label class="btn imp-file">' + L("…or open a .json or .zip file", "…หรือเปิดไฟล์ .json หรือ .zip") + '<input type="file" accept=".json,.zip,application/json,application/zip" data-file></label>' +
-      '<button type="button" class="btn btn--primary" data-check>' + L("Check (nothing is saved)", "ตรวจ (ยังไม่บันทึก)") + '</button><small class="muted" data-zipinfo></small></p></section>' +
-      '<section class="imp-step" data-out hidden aria-live="polite"><h3>3 · ' + L("Check and import", "ตรวจและนำเข้า") + '</h3><div data-report></div>' +
-      '<label class="mf-check imp-rights"><input type="checkbox" data-rights> <span>' + L("I have read these items. They are original DeepDistrict content (not copied from real exam papers or books) and we may use them.", "ครูอ่านข้อสอบเหล่านี้แล้ว เป็นเนื้อหาของ DeepDistrict เอง (ไม่ได้คัดลอกจากข้อสอบจริงหรือหนังสือ) และใช้ได้") + "</span></label>" +
-      '<p class="muted">' + L("Items are saved as \"review\" and the set stays closed to learners until every item is approved (Question sets → Approve all, or one by one in the item bank).", "ข้อสอบจะถูกบันทึกเป็น \"รอตรวจ\" และนักเรียนยังทำชุดนี้ไม่ได้จนกว่าจะอนุมัติครบทุกข้อ (ชุดข้อสอบ → อนุมัติทั้งหมด หรือทีละข้อในคลังข้อสอบ)") + "</p>" +
-      '<p class="btnrow"><button type="button" class="btn btn--primary" data-import disabled>' + L("Import", "นำเข้า") + "</button></p></section>" +
-      '<footer><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Close", "ปิด") + "</button></footer></div>";
-    document.body.appendChild(dlg);
-    var ta = dlg.querySelector(".imp-json"), out = dlg.querySelector("[data-out]"), btn = dlg.querySelector("[data-import]"), pr = dlg.querySelector(".imp-prompt");
-    var last = null, files = {}, skip = {}, ctl = null, seenNear = {};
-    function close() { dlg.close(); dlg.remove(); }
-    function drawPrompt() { if (!ctl) return; pr.value = ctl.prompt(); dlg.querySelector("[data-plen]").textContent = pr.value.length.toLocaleString() + L(" characters", " ตัวอักษร"); }
-    if (A.Blueprint) ctl = A.Blueprint.mount(dlg.querySelector("[data-bp]"), function () { drawPrompt(); });
-    else pr.value = packPrompt({ exam: "sat-m", count: 10, minutes: 20 });
-    $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
-    dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
-    dlg.querySelector("[data-copy]").addEventListener("click", function () {
-      drawPrompt();
-      (navigator.clipboard ? navigator.clipboard.writeText(pr.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied", "คัดลอกคำสั่งแล้ว")); })
-        .catch(function () { pr.focus(); pr.select(); A.toast(L("Press Ctrl+C to copy", "กด Ctrl+C เพื่อคัดลอก")); });
-    });
-    dlg.querySelector("[data-claude]").addEventListener("click", function () {
-      drawPrompt();
-      function go() { window.open("https://claude.ai/new", "_blank", "noopener"); }
-      (navigator.clipboard ? navigator.clipboard.writeText(pr.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied — paste it in Claude (Ctrl+V)", "คัดลอกคำสั่งแล้ว — วางใน Claude ได้เลย (Ctrl+V)")); go(); })
-        .catch(function () { pr.focus(); pr.select(); A.toast(L("Press Ctrl+C to copy, then paste it in Claude", "กด Ctrl+C เพื่อคัดลอก แล้ววางใน Claude")); go(); });
-    });
+  /* Step 3 of "Make a test with AI": open / paste what the AI wrote → check on the server (nothing saved) → import.
+     root: an empty element; opts.bp(): the blueprint controller (or null) for the coverage check; opts.done(r) after import. */
+  A.mountImport = function (root, opts) {
+    opts = opts || {};
+    root.innerHTML =
+      '<label class="ai-drop" data-drop><input type="file" accept=".json,.zip,.txt,application/json,application/zip" data-file>' +
+        '<span class="ai-drop__ico" aria-hidden="true">⬆</span><b>' + L("Choose the file Claude made (.json or .zip)", "เลือกไฟล์ที่ Claude สร้าง (.json หรือ .zip)") + "</b>" +
+        '<small class="muted">' + L("…or drag it here. A .zip may carry pictures.", "…หรือลากไฟล์มาวางที่นี่ ไฟล์ .zip ใส่รูปมาได้") + '</small><small class="muted" data-zipinfo></small></label>' +
+      '<details class="ai-paste"><summary>' + L("No file? Paste the text Claude wrote instead", "ไม่มีไฟล์? วางข้อความที่ Claude เขียนแทน") + "</summary>" +
+        '<textarea class="imp-json" rows="8" spellcheck="false" placeholder="{&quot;format&quot;: &quot;deepdistrict-pack&quot;, …}" aria-label="' + esc(L("Pack (JSON)", "ข้อความ JSON")) + '"></textarea>' +
+        '<p class="btnrow"><button type="button" class="btn btn--primary" data-check>' + L("Check (nothing is saved yet)", "ตรวจ (ยังไม่บันทึก)") + "</button></p></details>" +
+      '<div data-out hidden aria-live="polite"><h3 class="ai-h3">' + L("Check the result", "ตรวจผล") + '</h3><div data-report></div>' +
+        '<label class="mf-check imp-rights"><input type="checkbox" data-rights> <span>' + L("I have read these items. They are original DeepDistrict content (not copied from real exam papers or books) and we may use them.", "ครูอ่านข้อสอบเหล่านี้แล้ว เป็นเนื้อหาของ DeepDistrict เอง (ไม่ได้คัดลอกจากข้อสอบจริงหรือหนังสือ) และใช้ได้") + "</span></label>" +
+        '<p class="muted">' + L("Items are saved as \"review\": learners can start the set once every item is approved (Question sets → Approve all).", "ข้อสอบจะเข้าสถานะ \"รอตรวจ\" นักเรียนทำได้เมื่ออนุมัติครบทุกข้อ (ชุดข้อสอบ → อนุมัติทั้งหมด)") + "</p>" +
+        '<p class="btnrow"><button type="button" class="btn btn--primary btn--lg" data-import disabled>✓ ' + L("Import into DeepDistrict", "นำเข้าระบบ DeepDistrict") + "</button></p></div>";
+    var ta = root.querySelector(".imp-json"), out = root.querySelector("[data-out]"), btn = root.querySelector("[data-import]");
+    var last = null, files = {}, skip = {}, seenNear = {};
+    function bp() { return opts.bp ? opts.bp() : null; }
     function reset() { last = null; btn.disabled = true; }
-    dlg.querySelector("[data-file]").addEventListener("change", function (e) {
-      var f = e.target.files[0], info = dlg.querySelector("[data-zipinfo]"); if (!f) return;
+    function readFile(f) {
+      var info = root.querySelector("[data-zipinfo]"); if (!f) return;
       if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
         info.textContent = L("Reading the zip…", "กำลังอ่าน zip…");
         uploadZip(f).then(function (r) {
           ta.value = JSON.stringify(r.pack, null, 1); files = Object.assign(files, r.files || {}); reset();
-          info.textContent = L(Object.keys(r.files || {}).length + " picture(s) from the zip", "รูปจาก zip " + Object.keys(r.files || {}).length + " ไฟล์") + ((r.skipped || []).length ? " · " + L("skipped: ", "ข้าม: ") + r.skipped.join(", ") : "");
-          return send(true);
+          info.textContent = f.name + " · " + L(Object.keys(r.files || {}).length + " picture(s)", "รูป " + Object.keys(r.files || {}).length + " ไฟล์") + ((r.skipped || []).length ? " · " + L("skipped: ", "ข้าม: ") + r.skipped.join(", ") : "");
+          return check();
         }).catch(function (err) { info.textContent = ""; A.toast(err.message, "err"); });
-        e.target.value = "";
         return;
       }
       if (f.size > 3 * 1024 * 1024) { A.toast(L("The file is too large (max 3 MB).", "ไฟล์ใหญ่เกินไป (สูงสุด 3 MB)"), "err"); return; }
       var rd = new FileReader();
-      rd.onload = function () { ta.value = String(rd.result || ""); reset(); };
+      rd.onload = function () { ta.value = String(rd.result || ""); reset(); info.textContent = f.name; check(); };
       rd.readAsText(f, "utf-8");
-    });
+    }
+    root.querySelector("[data-file]").addEventListener("change", function (e) { readFile(e.target.files[0]); e.target.value = ""; });
+    var drop = root.querySelector("[data-drop]");
+    ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
+    ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("is-over"); }); });
+    drop.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
     ta.addEventListener("input", reset);
     function parse() {
       var txt = ta.value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");   // AIs often wrap JSON in a code fence
@@ -242,7 +221,7 @@
       try { return JSON.parse(txt); } catch (e) { return { __err: e.message }; }
     }
     function bindReport() {
-      var rep = dlg.querySelector("[data-report]");
+      var rep = root.querySelector("[data-report]");
       if (M) M.hydrate(rep, M.fetcher(A.api));
       $$("[data-skip]", rep).forEach(function (cb) { cb.addEventListener("change", function () { if (cb.checked) skip[cb.getAttribute("data-skip")] = 1; else delete skip[cb.getAttribute("data-skip")]; }); });
       var at = rep.querySelector("[data-attach]");
@@ -253,34 +232,35 @@
       });
     }
     function send(dry) {
-      var pack = parse();
+      var pack = parse(), c = bp();
       out.hidden = false;
-      if (pack.__err) { dlg.querySelector("[data-report]").innerHTML = '<div class="imp-bad" role="alert"><b>' + L("This is not valid JSON:", "นี่ไม่ใช่ JSON ที่ถูกต้อง:") + "</b> " + esc(pack.__err) + "<br>" + L("Ask the AI to \"reply with the JSON object only\" and paste again.", "บอก AI ว่า \"ตอบเป็น JSON อย่างเดียว\" แล้ววางใหม่") + "</div>"; btn.disabled = true; return Promise.resolve(); }
-      return A.api("POST", "exam/import", { pack: pack, dryRun: dry, rightsOk: dlg.querySelector("[data-rights]").checked, files: files, skip: Object.keys(skip) }).then(function (r) {
+      if (!ta.value.trim()) { out.hidden = true; return Promise.resolve(); }
+      if (pack.__err) { root.querySelector("[data-report]").innerHTML = '<div class="imp-bad" role="alert"><b>' + L("This is not valid JSON:", "นี่ไม่ใช่ JSON ที่ถูกต้อง:") + "</b> " + esc(pack.__err) + "<br>" + L("Ask Claude to \"reply with the JSON object only, as a .json file\" and try again.", "บอก Claude ว่า \"ขอเป็นไฟล์ .json อย่างเดียว\" แล้วลองใหม่") + "</div>"; btn.disabled = true; return Promise.resolve(); }
+      return A.api("POST", "exam/import", { pack: pack, dryRun: dry, rightsOk: root.querySelector("[data-rights]").checked, files: files, skip: Object.keys(skip) }).then(function (r) {
         last = r;
         (r.rows || []).forEach(function (x) { if (x.dup && x.dup.match === "near" && !seenNear[x.id]) { seenNear[x.id] = 1; skip[x.id] = 1; } });   // near copies: "skip" ticked by default
-        dlg.querySelector("[data-report]").innerHTML = report(r, ctl && ctl.get(), ctl && ctl.guide(), skip);
+        root.querySelector("[data-report]").innerHTML = report(r, c && c.get(), c && c.guide(), skip);
         bindReport();
         btn.disabled = !r.ok || r.already;
         return r;
       });
     }
-    dlg.querySelector("[data-check]").addEventListener("click", function (e) {
-      var b = e.currentTarget; b.disabled = true;
-      send(true).then(function () { b.disabled = false; out.scrollIntoView({ block: "start", behavior: "smooth" }); }).catch(function (err) { b.disabled = false; A.toast(err.message, "err"); });
-    });
+    function check() {
+      var b = root.querySelector("[data-check]"); b.disabled = true;
+      return send(true).then(function () { b.disabled = false; if (!out.hidden) out.scrollIntoView({ block: "start", behavior: "smooth" }); }).catch(function (err) { b.disabled = false; A.toast(err.message, "err"); });
+    }
+    root.querySelector("[data-check]").addEventListener("click", check);
     btn.addEventListener("click", function () {
       if (!last || !last.ok) return;
       btn.disabled = true;
       send(false).then(function (r) {
         if (!r) return;
-        A.toast(r.already ? L("Already imported — nothing added", "เคยนำเข้าแล้ว — ไม่ได้เพิ่มอะไร") : L(r.added + " item(s) imported as \"review\"", "นำเข้า " + r.added + " รายการ (รอตรวจ)"));
-        close();
-        if (location.hash !== "#/sets") location.hash = "#/sets"; else if (A.route) A.route();
+        A.toast(r.already ? L("Already imported — nothing added", "เคยนำเข้าแล้ว — ไม่ได้เพิ่มอะไร") : L(r.added + " item(s) imported as \"review\"", "นำเข้า " + r.added + " ข้อ (รอตรวจ)"));
+        if (opts.done) opts.done(r); else location.hash = "#/sets";
       }).catch(function (err) { btn.disabled = false; A.toast(err.message, "err"); });
     });
-    dlg.showModal();
   };
+  A.importPack = function () { location.hash = "#/aitest"; };   // the old dialog is now a page with three steps
 
   /* ------------------------------------------------------------ access panel on each question set */
   function localInput(iso) {            // stored ISO → "YYYY-MM-DDTHH:MM" in Bangkok time for <input type=datetime-local>
