@@ -10,7 +10,7 @@ import json
 
 import images
 
-V = 8        # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
+V = 9        # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
 
 
 def _cover(c1, c2, label, glyph):
@@ -250,6 +250,44 @@ def seed(con):
     done["v"] = V
     con.execute("INSERT INTO kv (key, value) VALUES ('blogSeed', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(done),))
     return n
+
+
+def import_posts(con, items, by):
+    """Add articles from a DeepDistrict news file (same shape as server/blog_posts/*.json), uploaded by an admin
+    in News blog → Add articles from a file. Only ADDS: an article whose slug is already on the site (or that
+    has an unknown category or no title) is skipped, never changed. Returns {"added": [...], "skipped": [...]}."""
+    import blog
+    from datetime import datetime, timezone
+    cfg = blog.settings(con)
+    cats = {c["id"] for c in cfg["categories"]}
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    added, skipped = [], []
+    for x in (items or [])[:100]:
+        if not isinstance(x, dict) or not x.get("slug") or not isinstance(x.get("title"), dict):
+            skipped.append({"slug": str((x or {}).get("slug") or "?")[:80] if isinstance(x, dict) else "?", "why": "not an article"}); continue
+        slug = str(x["slug"])[:80]
+        if x.get("category") not in cats:
+            skipped.append({"slug": slug, "why": "unknown category " + str(x.get("category"))[:20]}); continue
+        if con.execute("SELECT 1 FROM blog_posts WHERE slug=?", (slug,)).fetchone():
+            skipped.append({"slug": slug, "why": "already on the site"}); continue
+        p = blog.new_post(con, cfg, x["category"], by)
+        p["slug"] = blog.unique_slug(con, slug, p["id"])
+        p["publishedAt"] = _published_at(x, now)
+        blog.clean_edit(p, {k: x[k] for k in ("title", "summary", "body", "tags", "sources") if k in x}, cfg, images.check_cover)
+        if isinstance(x.get("cover"), list) and len(x["cover"]) == 4:
+            try:
+                p["cover"], p["coverKind"] = _cover(*[str(v)[:60] for v in x["cover"]]), "drawing"
+            except Exception:  # noqa: BLE001 — a missing cover never blocks the article
+                p["cover"], p["coverKind"] = "", ""
+        p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
+        try:
+            blog.set_status(p, "review" if x.get("review") else "published", cfg, by)
+        except ValueError:                           # a check did not pass (e.g. a banned word): staff look first
+            blog.set_status(p, "review", cfg, by)
+        blog.log(p, by, "Added from a news file")
+        blog.put(con, p)
+        added.append({"slug": p["slug"], "status": p["status"], "title": (p["title"].get("th") or p["title"].get("en") or "")[:120]})
+    return {"added": added, "skipped": skipped}
 
 
 def photo_jobs(con):

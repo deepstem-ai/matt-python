@@ -63,7 +63,7 @@ DEFAULT_SETTINGS = {
     "words": 600,
     "image": "photo-then-draw",
     "label": {"en": "Written with AI · checked by the DeepDistrict team", "th": "เรียบเรียงด้วย AI · ตรวจทานโดยทีม DeepDistrict"},
-    "auto": {"enabled": True, "days": [1, 2, 3, 4, 5], "hour": 9, "perRun": 1, "categories": [], "publish": [], "fromSources": True},
+    "auto": {"enabled": False, "days": [1, 2, 3, 4, 5], "hour": 9, "perRun": 1, "categories": [], "publish": [], "fromSources": True},
 }
 
 

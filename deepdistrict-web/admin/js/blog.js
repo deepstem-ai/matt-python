@@ -41,7 +41,7 @@
     var filter = q.get("s") || "";
     return {
       title: L("News blog", "บล็อกข่าวสาร"),
-      actions: '<button class="btn" data-act="blog-new">+ ' + L("Write myself", "เขียนเอง") + '</button><button class="btn btn--primary" data-act="blog-ai">✦ ' + L("Write with AI", "ให้ AI เขียน") + "</button>",
+      actions: '<label class="btn">⬆ ' + L("Add articles from a file", "เพิ่มบทความจากไฟล์") + '<input type="file" accept=".json,application/json" data-blog-import hidden></label><button class="btn" data-act="blog-new">+ ' + L("Write myself", "เขียนเอง") + '</button><button class="btn btn--primary" data-act="blog-ai">✦ ' + L("Write with AI", "ให้ AI เขียน") + "</button>",
       html: '<div data-blog-list data-filter="' + esc(filter) + '"><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: function () { load().then(drawList).then(function () { watch(drawList); }).catch(function (e) { A.toast(e.message, "err"); }); }
     };
@@ -381,6 +381,27 @@
       });
     }).catch(function (e) { A.toast(e.message, "err"); });
   }
+
+  /* Add articles from a DeepDistrict news file (.json written outside the app, e.g. by the team with Claude):
+     only new articles are added; ones already on the site are skipped and never changed. */
+  document.addEventListener("change", function (e) {
+    var inp = e.target.closest && e.target.closest("[data-blog-import]");
+    if (!inp || !inp.files[0]) return;
+    var f = inp.files[0]; inp.value = "";
+    if (f.size > 5 * 1024 * 1024) return A.toast(L("This file is too big (max 5 MB).", "ไฟล์ใหญ่เกินไป (สูงสุด 5 MB)"), "err");
+    f.text().then(function (t) {
+      var items;
+      try { items = JSON.parse(t); } catch (x) { throw new Error(L("This is not a DeepDistrict news file.", "ไฟล์นี้ไม่ใช่ไฟล์ข่าวของ DeepDistrict")); }
+      if (items && !Array.isArray(items) && Array.isArray(items.posts)) items = items.posts;
+      if (!Array.isArray(items) || !items.length) throw new Error(L("No articles found in this file.", "ไม่พบบทความในไฟล์นี้"));
+      if (!confirm(L("Add " + items.length + " article(s) from " + f.name + "? Articles already on the site are skipped.", "เพิ่มบทความ " + items.length + " เรื่องจากไฟล์ " + f.name + " ใช่ไหม? บทความที่มีอยู่แล้วจะถูกข้าม"))) return;
+      return act({ importPosts: items }).then(function (r) {
+        var rev = r.added.filter(function (x) { return x.status === "review"; }).length;
+        A.toast(L("Added " + r.added.length + " article(s)", "เพิ่มแล้ว " + r.added.length + " บทความ") + (rev ? L(" — " + rev + " wait for review", " — รอตรวจ " + rev + " เรื่อง") : "") + (r.skipped.length ? L(" · skipped " + r.skipped.length, " · ข้าม " + r.skipped.length) : ""));
+        return load().then(drawList);
+      });
+    }).catch(function (x) { A.toast(x.message, "err"); });
+  });
 
   function current() { var m = /#\/blog\/([^?]+)/.exec(location.hash); return m && state && state.posts.filter(function (p) { return p.id === m[1]; })[0]; }
   var prev = A.onAct;

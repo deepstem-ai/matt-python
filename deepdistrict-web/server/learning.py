@@ -903,6 +903,10 @@ def routes(con, me, path, method, body, environ):
                 p = generate(con, me["id"], cats[0] if cats else g.get("category"), str(g.get("topic") or "").strip(), str(g.get("scope") or "").strip(),
                              pid=g.get("id"), lead=str(g.get("lead") or "")[:500] if g.get("lead") is not True else "auto")
                 return "200 OK", {"ok": True, "id": p["id"]}
+            if isinstance(body.get("importPosts"), list):
+                r = blog_seed.import_posts(con, body["importPosts"], me["id"])
+                H["audit"](con, me, f"Blog: added {len(r['added'])} article(s) from a news file ({len(r['skipped'])} skipped)")
+                return "200 OK", r
             if body.get("draw"):
                 draw_cover(con, me["id"], body["draw"])
                 return "200 OK", {"ok": True}
