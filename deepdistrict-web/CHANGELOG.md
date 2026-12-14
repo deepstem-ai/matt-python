@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.5 r53 — 14 Dec 2026
+
+- **Many sign-ins at once no longer slow the site:** the password check now runs outside the site's shared lock
+  (at most 4 at a time). Test: 60 sign-ins at once — other pages answered in 6 ms (before: up to 4.6 s).
+- **Change / skip lessons — simpler screen that saves:**
+  - **Tap a lesson** in "New timetable" to skip that day (no class); the lessons after it move on by one. Tap again
+    to put it back. Skipped days show as a red dashed "no class" box.
+  - The left side is short: 1 No class on · 2 Reason · ⚙ Change days & times, start date (folded away).
+  - Reasons are one dropdown (grouped: teacher, learner, parent, technical, centre) plus a details box —
+    the same in every lesson form.
+  - "What changes" lists only the lessons that change. On phones the timetable comes first.
+  - Save is never silently greyed out: it says what is missing (nothing changed yet / choose a reason / days),
+    and shows an error if saving fails.
+- Existing records are not changed.
+
 ## 6.5 r52 — 14 Dec 2026
 
 - **Create a new account (self sign-up), approved by an admin:** More menus → **Sign-up requests** has a switch that

@@ -73,6 +73,7 @@ DEFAULT_ORG = {"name": "DeepDistrict.si", "address": "Bangkok, Thailand", "email
                "taxId": "", "currency": "THB", "rate": 800, "lowHours": 2, "noShowCounts": True, "teachersApprove": False}
 
 _lock = threading.Lock()
+_hash_slots = threading.BoundedSemaphore(4)   # password checks run OUTSIDE _lock, at most 4 at once: many sign-ins never slow the site
 _login_fail = {}   # key -> [count, first_ts]
 
 
@@ -472,6 +473,40 @@ def check_password(con, uid, password):
     if (r["rounds"] or 0) < PBKDF2_ROUNDS:                 # stored with fewer rounds: upgrade silently
         set_password(con, uid, password, sign_out=False)
     return True
+
+
+def login_request(environ, start, body):
+    """Sign in without holding the site lock during the slow password check (PBKDF2, ~0.1 s).
+    1) look the account up (short lock)  2) check the password (no lock, max 4 at once)  3) open the session (short lock)."""
+    email = str(body.get("email") or "").strip().lower()[:254]
+    pw = str(body.get("password") or "")[:200]
+    key, ipkey = ("login", email), ("login-ip", client_ip(environ))   # per account, and per visitor address (no spraying)
+    if too_many_attempts(key) or too_many_attempts(ipkey, 40):
+        return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
+    with _lock, db() as con:
+        u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email and x.get("active", True) is not False), None)
+        cred = con.execute("SELECT salt, hash, rounds FROM credentials WHERE user_id=?", (u["id"],)).fetchone() if u else None
+        cred = dict(cred) if cred else None
+    with _hash_slots:
+        if cred:
+            ok = hmac.compare_digest(hash_pw(pw, cred["salt"], cred["rounds"] or 200_000)[1], cred["hash"])
+        else:
+            hash_pw(pw, _DUMMY_SALT)          # same time as a real check: does not tell who has an account
+            ok = False
+    if not ok:
+        note_failure(key); note_failure(ipkey)
+        return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
+    _login_fail.pop(key, None)
+    upgrade = (cred["rounds"] or 0) < PBKDF2_ROUNDS
+    if upgrade:                               # stored with fewer rounds: re-hash now, outside the lock
+        with _hash_slots:
+            salt, h = hash_pw(pw)
+    with _lock, db() as con:
+        if upgrade:
+            con.execute("UPDATE credentials SET salt=?, hash=?, rounds=? WHERE user_id=? AND hash=?", (salt, h, PBKDF2_ROUNDS, u["id"], cred["hash"]))
+        audit(con, u, "Signed in")
+        tok = new_session(con, u["id"])
+    return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, tok, staff=u.get("role") in ("admin", "teacher"))])
 
 
 def token_hash(t):
@@ -1544,6 +1579,8 @@ def api(environ, start, path):
         body = read_json(environ, limit) if method == "POST" else {}
     except (ValueError, json.JSONDecodeError):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
+    if path == "login" and method == "POST":
+        return login_request(environ, start, body)
     with _lock, db() as con:
         me = session_user(con, environ)
         has_admin = any(u.get("role") == "admin" for u in load_col(con, "users"))
@@ -1590,22 +1627,6 @@ def api(environ, start, path):
             set_kv(con, "org", DEFAULT_ORG)
             audit(con, u, "Back office set up")
             return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=True)])
-
-        if path == "login" and method == "POST":
-            email = str(body.get("email") or "").strip().lower()[:254]
-            key = ("login", email)                     # per account
-            ipkey = ("login-ip", client_ip(environ))  # and per visitor address: no spraying one password over every account
-            if too_many_attempts(key) or too_many_attempts(ipkey, 40):
-                return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
-            u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email and x.get("active", True) is not False), None)
-            if not u:
-                hash_pw(str(body.get("password") or "")[:200], _DUMMY_SALT)   # same time as a real check: does not tell who has an account
-            if not u or not check_password(con, u["id"], str(body.get("password") or "")[:200]):
-                note_failure(key); note_failure(ipkey)
-                return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
-            _login_fail.pop(key, None)
-            audit(con, u, "Signed in")
-            return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, u["id"]), staff=u.get("role") in ("admin", "teacher"))])
 
         if path == "forgot" and method == "POST":
             email = str(body.get("email") or "").strip().lower()[:254]

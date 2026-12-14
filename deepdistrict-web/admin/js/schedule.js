@@ -104,24 +104,22 @@
   };
   A.reasonChips = function (form, name) {
     var inp = form.elements[name]; if (!inp) return;
-    inp.setAttribute("placeholder", A.L("Pick a reason below, then add details — or type your own", "เลือกเหตุผลด้านล่าง แล้วพิมพ์รายละเอียดเพิ่มได้ หรือพิมพ์เอง"));
-    var row = document.createElement("div"); row.className = "rs-chips";
-    row.innerHTML = A.REASON_GROUPS().map(function (g) {
-      return '<div class="rs-group"><span class="rs-group__name">' + A.esc(g[0]) + "</span>" +
-        g[1].map(function (r) { return '<button type="button" data-rs="' + A.esc(r[2]) + '">' + r[1] + " " + A.esc(r[2]) + "</button>"; }).join("") + "</div>";
-    }).join("") + '<div class="rs-group"><button type="button" data-rs="" class="rs-own">✏️ ' + A.esc(A.L("Other — type it", "อื่น ๆ — พิมพ์เอง")) + "</button></div>";
-    inp.parentNode.appendChild(row);
+    inp.setAttribute("placeholder", A.L("Details (optional) — or type your own reason", "รายละเอียด (ไม่บังคับ) — หรือพิมพ์เหตุผลเอง"));
+    var sel = document.createElement("select"); sel.className = "rs-select"; sel.setAttribute("aria-label", A.L("Reason", "เหตุผล"));
+    sel.innerHTML = '<option value="">' + A.esc(A.L("— Choose a reason —", "— เลือกเหตุผล —")) + "</option>" + A.REASON_GROUPS().map(function (g) {
+      return '<optgroup label="' + A.esc(g[0]) + '">' + g[1].map(function (r) { return '<option value="' + A.esc(r[2]) + '">' + r[1] + " " + A.esc(r[2]) + "</option>"; }).join("") + "</optgroup>";
+    }).join("") + '<option value="__own">✏️ ' + A.esc(A.L("Other — type it", "อื่น ๆ — พิมพ์เอง")) + "</option>";
+    inp.parentNode.insertBefore(sel, inp);
     function head() { return inp.value.split(" — ")[0].trim(); }
-    function mark() { A.$$("[data-rs]", row).forEach(function (b) { b.setAttribute("aria-pressed", String(!!b.getAttribute("data-rs") && b.getAttribute("data-rs") === head())); }); }
-    row.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-rs]"); if (!b) return;
-      var pick = b.getAttribute("data-rs"), rest = inp.value.indexOf(" — ") >= 0 ? inp.value.slice(inp.value.indexOf(" — ") + 3) : "";
-      inp.value = pick ? pick + " — " + rest : rest;
+    function rest() { return inp.value.indexOf(" — ") >= 0 ? inp.value.slice(inp.value.indexOf(" — ") + 3) : (A.REASONS().some(function (r) { return r[2] === inp.value.trim(); }) ? "" : inp.value); }
+    function mark() { var h = head(); sel.value = A.REASONS().some(function (r) { return r[2] === h; }) ? h : (inp.value.trim() ? "__own" : ""); }
+    sel.addEventListener("change", function () {
+      var r = rest();
+      if (sel.value === "__own" || !sel.value) inp.value = r;
+      else inp.value = r ? sel.value + " — " + r : sel.value;
       inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {}
-      mark();
+      if (sel.value === "__own") inp.focus();
     });
-    inp.addEventListener("blur", function () { inp.value = inp.value.replace(/\s*—\s*$/, "").trim(); });   // nothing typed after the dash
     inp.addEventListener("input", mark); mark();
   };
   /* colour class for a lesson with a change (calendar, tables) */
