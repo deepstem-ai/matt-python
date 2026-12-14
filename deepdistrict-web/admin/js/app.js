@@ -176,7 +176,7 @@
         { name: "parentPhone", label: L("New parent's phone / LINE", "โทรศัพท์ / LINE ผู้ปกครอง"), value: "" },
         { name: "consentDate", label: L("PDPA consent received on", "วันที่ได้รับความยินยอม PDPA"), type: "date", value: u.consentDate, more: true, hint: L("Record when the learner (or guardian for under-20s) agreed to data use.", "บันทึกวันที่ผู้เรียน (หรือผู้ปกครองกรณีอายุต่ำกว่า 20 ปี) ให้ความยินยอม") },
       ].concat(A.isAdmin() ? [
-        { name: "password", label: L("Sign-in password", "รหัสผ่านเข้าระบบ"), type: "password", autocomplete: "new-password", more: !staff(u.role), hint: u.hasLogin ? L("This person can sign in. Leave empty to keep the password.", "บุคคลนี้เข้าระบบได้แล้ว เว้นว่างเพื่อใช้รหัสผ่านเดิม") : L("Optional for students and parents: set one (8+ characters, needs an email) so they can sign in and follow progress.", "ไม่บังคับสำหรับนักเรียนและผู้ปกครอง: ตั้งรหัสผ่าน (8 ตัวขึ้นไป และต้องมีอีเมล) เพื่อให้เข้ามาดูความก้าวหน้าได้") }
+        { name: "password", label: L("Sign-in password", "รหัสผ่านเข้าระบบ"), type: "password", autocomplete: "new-password", more: !staff(u.role), hint: u.hasLogin ? L("This person can sign in. Leave empty to keep the password.", "บุคคลนี้เข้าระบบได้แล้ว เว้นว่างเพื่อใช้รหัสผ่านเดิม") : L("Staff only. Students and parents create their own password with a sign-up link (their page → ✉️ Sign-up link).", "เฉพาะเจ้าหน้าที่ นักเรียนและผู้ปกครองตั้งรหัสผ่านเองผ่านลิงก์สมัคร (หน้าของบุคคลนั้น → ✉️ ลิงก์สมัคร)") }
       ] : []).concat([
         { name: "active", label: L("Active", "ใช้งานอยู่"), type: "checkbox", value: u.active !== false, more: true },
         { name: "notes", label: L("Notes", "บันทึก"), type: "textarea", value: u.notes, full: true, more: true }
@@ -196,6 +196,7 @@
           var stu = form.elements.role.value === "student", nw = form.elements.guardianId.value === "__new";
           form.elements.guardianId.closest(".mf").hidden = !stu;
           ["parentName", "parentPhone"].forEach(function (k) { form.elements[k].closest(".mf").hidden = !(stu && nw); });
+          if (form.elements.password) { var lr = !staff(form.elements.role.value); form.elements.password.closest(".mf").hidden = lr; if (lr) form.elements.password.value = ""; }
         }
         form.elements.role.addEventListener("change", upd); form.elements.guardianId.addEventListener("change", upd); upd();
       },
@@ -594,6 +595,8 @@
       (all.length ? "<p><b>" + L("All lessons: ", "คาบเรียนทั้งหมด: ") + "</b>" + all.length + L(" · first ", " · คาบแรก ") + esc(A.fmtDate(all[0].date)) + L(" · last ", " · คาบสุดท้าย ") + esc(A.fmtDate(all[all.length - 1].date)) + "</p>" : "") +
       '</div><div class="enr-card__act">' + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment" data-student="' + u.id + '">+ ' + L("Enrol in a course", "ลงทะเบียนเรียนเพิ่ม") + "</button>" : "") +
       (A.isAdmin() && !u.example ? '<button class="btn" data-act="cal-links" data-scope="student:' + u.id + '">🔗 ' + L("Calendar link for parents", "ลิงก์ปฏิทินให้ผู้ปกครอง") + "</button>" : "") +
+      (A.isStaff() && !u.example ? '<button class="btn" data-act="invite" data-id="' + u.id + '">✉️ ' + (u.hasLogin ? L("New password link", "ลิงก์ตั้งรหัสผ่านใหม่") : L("Sign-up link", "ลิงก์สมัครเข้าใช้งาน")) + "</button>" +
+        (g && !g.example ? '<button class="btn" data-act="invite" data-id="' + g.id + '">✉️ ' + (g.hasLogin ? L("New password link for the parent", "ลิงก์ตั้งรหัสใหม่ให้ผู้ปกครอง") : L("Sign-up link for the parent", "ลิงก์สมัครให้ผู้ปกครอง")) + "</button>" : "") : "") +
       '<button class="btn" data-act="edit-person" data-id="' + u.id + '">' + L("Edit details", "แก้ไขข้อมูล") + "</button></div></section>" +
       (done.length ? '<p class="hist-note">🎓 ' + L(done.length + " finished course(s): ", "คอร์สที่จบแล้ว " + done.length + " คอร์ส: ") + done.map(function (e) { return '<a href="#/enrolment/' + e.id + '">' + esc(A.courseName(e.courseCode)) + "</a>"; }).join(" · ") + ' — <a href="#/history?q=' + encodeURIComponent(u.name || "") + '">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
       (enrs.length ? enrs.map(function (e) {
@@ -1003,7 +1006,7 @@
     student: ["home", "calendar", "tests", "requests", "inbox", "reports", "settings"], parent: ["home", "calendar", "requests", "inbox", "reports", "settings"] };
   function navLink(n) {
           if (!A.canOpen(n[0])) {
-            if (!A.showLocked()) return "";
+            if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
           var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
@@ -1214,6 +1217,7 @@
           A.toast(L(d.count + " consent records", "บันทึกความยินยอม " + d.count + " รายการ"));
         }).catch(function (e) { A.toast(e.message, "err"); });
       }
+      else if (act === "invite") inviteLink(b.getAttribute("data-id"));
       else if (act === "export-sessions") exportSessions();
       else if (act === "export-payments") exportPayments();
       else if (A.onAct) A.onAct(act, b, ev);
@@ -1341,15 +1345,41 @@
     f.elements[setup ? "name" : "email"].focus();
   }
 
+  /* ------------------------------------------------------------ sign-up link: the student / parent sets their OWN password */
+  function inviteLink(id) {
+    var u = A.db.users.filter(function (x) { return x.id === id; })[0];
+    if (!u) return;
+    if (!u.email) { A.toast(L("Add " + u.name + "'s email first (Edit details).", "ใส่อีเมลของ " + u.name + " ก่อน (แก้ไขข้อมูล)"), "err"); return; }
+    if (!confirm(L("Make a sign-up link for " + u.name + " (" + u.email + ")? They create their own password with it. Any older link stops working.",
+      "สร้างลิงก์สมัครให้ " + u.name + " (" + u.email + ") ไหม? เจ้าของบัญชีจะตั้งรหัสผ่านเองผ่านลิงก์นี้ ลิงก์เก่าจะใช้ไม่ได้"))) return;
+    A.api("POST", "invite", { id: id }).then(function (r) {
+      var dlg = document.createElement("dialog"); dlg.className = "dlg";
+      dlg.innerHTML = '<div class="dlg__body"><h2>✉️ ' + esc(L("Sign-up link", "ลิงก์สมัครเข้าใช้งาน")) + " · " + esc(u.name) + "</h2>" +
+        (r.mailed ? "<p>" + esc(L("Sent to " + r.email + ". The link works once, for " + r.days + " days. Nobody at the centre sees the password they choose.", "ส่งไปที่ " + r.email + " แล้ว ลิงก์ใช้ได้ครั้งเดียว ภายใน " + r.days + " วัน เจ้าหน้าที่จะไม่เห็นรหัสผ่านที่เขาตั้ง")) + "</p>"
+          : "<p>" + esc(L("Email is not set up, so send this link to " + u.name + " yourself — by LINE or SMS to them only. It works once, for " + r.days + " days; they sign in with " + r.email + " and the password they choose.",
+              "ระบบยังไม่ได้ตั้งค่าอีเมล ให้ส่งลิงก์นี้ถึง " + u.name + " เอง ทาง LINE หรือ SMS ส่วนตัวเท่านั้น ลิงก์ใช้ได้ครั้งเดียว ภายใน " + r.days + " วัน แล้วเข้าระบบด้วย " + r.email + " และรหัสผ่านที่ตั้งเอง")) + "</p>" +
+            '<p><input class="qacc__url" readonly value="' + esc(r.link) + '" style="width:100%"></p><p><button class="btn btn--primary" data-copy>📋 ' + esc(L("Copy the link", "คัดลอกลิงก์")) + "</button></p>" +
+            '<p class="muted">' + esc(L("Do not open the link yourself — that would use it up.", "อย่าเปิดลิงก์นี้เอง เพราะลิงก์จะถูกใช้ไปแล้ว")) + "</p>") +
+        '<p class="btnrow"><button class="btn" data-close>' + esc(L("Close", "ปิด")) + "</button></p></div>";
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", function (e) {
+        if (e.target.closest("[data-close]")) { dlg.close(); dlg.remove(); }
+        if (e.target.closest("[data-copy]")) { var i = dlg.querySelector("input"); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { A.toast(L("Link copied", "คัดลอกลิงก์แล้ว")); }, function () { document.execCommand("copy"); A.toast(L("Link copied", "คัดลอกลิงก์แล้ว")); }); }
+      });
+      dlg.addEventListener("cancel", function () { dlg.remove(); });
+      dlg.showModal();
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+
   /* ------------------------------------------------------------ forgot password: ask for a link, then set a new password */
   function resetScreen(step, email, token) {
     var ask = step === "ask";
     root.innerHTML = '<div class="auth"><form class="auth__box" data-reset>' +
       '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
-      "<h1>" + (ask ? L("Forgot password", "ลืมรหัสผ่าน") : L("Set a new password", "ตั้งรหัสผ่านใหม่")) + "</h1>" +
+      "<h1>" + (ask ? L("Forgot password", "ลืมรหัสผ่าน") : step === "new" ? L("Welcome — create your password", "ยินดีต้อนรับ — ตั้งรหัสผ่านของคุณ") : L("Set a new password", "ตั้งรหัสผ่านใหม่")) + "</h1>" +
       (ask ? '<p class="muted">' + L("Type the email you sign in with. We'll send a link to set a new password.", "ใส่อีเมลที่ใช้เข้าสู่ระบบ เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้") + "</p>" +
         "<label>" + L("Email", "อีเมล") + '<input name="email" type="email" required autocomplete="username" value="' + esc(email || "") + '"></label>'
-      : '<p class="muted">' + L("At least 8 characters. You'll be signed out on other devices.", "อย่างน้อย 8 ตัวอักษร ระบบจะออกจากระบบในเครื่องอื่นให้") + "</p>" +
+      : '<p class="muted">' + (step === "new" ? L("Choose a password only you know — at least 8 characters. Nobody at the centre will see it.", "ตั้งรหัสผ่านที่รู้คนเดียว อย่างน้อย 8 ตัวอักษร เจ้าหน้าที่ของศูนย์จะไม่เห็นรหัสนี้") : L("At least 8 characters. You'll be signed out on other devices.", "อย่างน้อย 8 ตัวอักษร ระบบจะออกจากระบบในเครื่องอื่นให้")) + "</p>" +
         "<label>" + L("New password", "รหัสผ่านใหม่") + '<input name="pw1" type="password" required minlength="8" autocomplete="new-password"></label>' +
         "<label>" + L("Type it again", "พิมพ์อีกครั้ง") + '<input name="pw2" type="password" required minlength="8" autocomplete="new-password"></label>') +
       '<p class="mf-error" role="alert"></p><div class="note" data-done hidden></div>' +
@@ -1394,8 +1424,8 @@
   A.boot = function () {
     document.body.classList.remove("nav-open");
     if (location.protocol === "file:") return authScreen("offline");
-    var rt = /^#\/reset\?t=([A-Za-z0-9_-]{20,200})$/.exec(location.hash);
-    if (rt) return resetScreen("set", "", rt[1]);
+    var rt = /^#\/reset\?t=([A-Za-z0-9_-]{20,200})(&new=1)?$/.exec(location.hash);
+    if (rt) return resetScreen(rt[2] ? "new" : "set", "", rt[1]);
     A.api("GET", "status").then(function (st) {
       if (st.setup) return authScreen("setup");
       if (!st.signedIn) return authScreen("login");

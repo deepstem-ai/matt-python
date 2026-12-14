@@ -133,10 +133,19 @@ def main():
         print("1. accounts")
         st, r = admin.post("setup", {"name": "Test Admin", "email": "admin@example.test", "password": "test-password-1"})
         ok(st == 200, "admin created through /api/setup")
-        users = [{"id": "utest01learner", "role": "student", "name": "Learner One", "email": "learner1@example.test", "password": "learner-pass-1", "active": True},
-                 {"id": "utest02learner", "role": "student", "name": "Learner Two", "email": "learner2@example.test", "password": "learner-pass-2", "active": True}]
+        users = [{"id": "utest01learner", "role": "student", "name": "Learner One", "email": "learner1@example.test", "active": True},
+                 {"id": "utest02learner", "role": "student", "name": "Learner Two", "email": "learner2@example.test", "active": True}]
+        st, r = admin.post("sync", {"upserts": {"users": [dict(users[0], password="staff-set-1")]}})
+        ok(st == 403, "staff cannot set a learner's password")
         st, r = admin.post("sync", {"upserts": {"users": users}})
         ok(st == 200, "two test learners added " + (r.get("error") or ""))
+        for u, pw in ((users[0], "learner-pass-1"), (users[1], "learner-pass-2")):
+            st, r = admin.post("invite", {"id": u["id"]})
+            link = r.get("link") or ""
+            ok(st == 200 and "t=" in link and "new=1" in link, "sign-up link made for " + u["id"])
+            tok = link.split("t=", 1)[1].split("&", 1)[0]
+            ok(Client(base).post("reset", {"token": tok, "password": pw})[0] == 200, "learner sets their own password")
+            ok(Client(base).post("reset", {"token": tok, "password": pw})[0] != 200, "the link works only once")
         ok(learner.post("login", {"email": "learner1@example.test", "password": "learner-pass-1"})[0] == 200, "learner 1 signs in")
         ok(learner2.post("login", {"email": "learner2@example.test", "password": "learner-pass-2"})[0] == 200, "learner 2 signs in")
         ok(learner.post("exam/import", {"pack": {}, "dryRun": True})[0] == 403, "learners cannot use exam/import (staff only)")

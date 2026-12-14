@@ -554,6 +554,46 @@ def _send_reset(cfg, to, name, link):
         print("reset email not sent:", err, file=sys.stderr)
 
 
+INVITE_DAYS = 7
+
+
+def make_invite(con, environ, me, uid):
+    """A one-time sign-up link: the person sets their OWN password (staff never know it). Emailed when email is set up;
+    otherwise the link is given to the staff member to send by LINE. Any older link for that person stops working."""
+    u = get_rec(con, "users", uid)
+    if not u or u.get("example") or u.get("active", True) is False:
+        raise ValueError("person not found")
+    if u.get("role") == "admin":
+        raise ValueError("admins set their own password with Forgot password")
+    if me["role"] != "admin" and not (u.get("role") in ("student", "parent") and teacher_owns(con, me, uid)):
+        raise Denied("only your own learners and their parents")
+    email = (u.get("email") or "").strip()
+    if "@" not in email:
+        raise ValueError("add the person's email first (Edit details)")
+    t = secrets.token_urlsafe(32)
+    con.execute("DELETE FROM pw_resets WHERE user_id=? OR expires < ?", (u["id"], time.time()))
+    con.execute("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?,?,?)", (token_hash(t), u["id"], time.time() + INVITE_DAYS * 86400))
+    link = public_origin(environ) + "/admin/#/reset?t=" + t + "&new=1"
+    cfg = get_kv(con, "smtp", {})
+    audit(con, me, "Made a sign-up link for " + (u.get("name") or u["id"]) + (" (emailed)" if cfg.get("host") else " (to send by hand)"))
+    if cfg.get("host"):
+        name = u.get("nick") or u.get("name") or ""
+        threading.Thread(target=_send_invite, daemon=True, args=(dict(cfg), email, name, link)).start()
+        return {"mailed": True, "email": email, "days": INVITE_DAYS}           # the link goes only to the person's own inbox
+    return {"mailed": False, "email": email, "days": INVITE_DAYS, "link": link}
+
+
+def _send_invite(cfg, to, name, link):
+    err = text_mail(cfg, to, "DeepDistrict: create your password / ตั้งรหัสผ่านของคุณ",
+                    f"สวัสดี {name}\n\nศูนย์ DeepDistrict เปิดบัญชีให้คุณแล้ว กดลิงก์นี้เพื่อตั้งรหัสผ่านของคุณเอง (ใช้ได้ครั้งเดียว ภายใน {INVITE_DAYS} วัน):\n{link}\n"
+                    f"จากนั้นเข้าสู่ระบบด้วยอีเมลนี้ ({to}) ที่ https://deepdistrict.si/admin\n\n"
+                    f"Hello {name},\n\nDeepDistrict has opened an account for you. Open this link to create your own password (works once, within {INVITE_DAYS} days):\n{link}\n"
+                    f"Then sign in with this email ({to}) at https://deepdistrict.si/admin\n\n"
+                    "ถ้าคุณไม่รู้จักศูนย์นี้ ไม่ต้องทำอะไร / If you don't know us, just ignore this email.")
+    if err:
+        print("invite email not sent:", err, file=sys.stderr)
+
+
 def use_reset_link(con, token, password):
     r = con.execute("SELECT user_id, expires FROM pw_resets WHERE token_hash=?", (token_hash(token or ""),)).fetchone()
     if not r or r["expires"] < time.time():
@@ -768,6 +808,8 @@ def apply_sync(con, me, body):
             if col == "users" and pw:
                 if me["role"] != "admin":
                     raise Denied("only admins set passwords")
+                if (rec.get("role") or (old or {}).get("role")) in ("student", "parent"):
+                    raise Denied("students and parents create their own password — send them a sign-up link from their page")
                 if len(pw) < 8:
                     raise Denied("password too short")
                 if not rec.get("email"):
@@ -1599,6 +1641,16 @@ def api(environ, start, path):
             if n and any(body.get("upserts", {}).get(c) or body.get("deletes", {}).get(c) for c in ("sessions", "enrolments", "users", "customCourses")):
                 gcal_soon(get_kv(con, "gcal", {}) or {})
             return respond(start, "200 OK", {"ok": True, "changed": n})
+
+        if path == "invite" and method == "POST":
+            if me["role"] not in STAFF:
+                return respond(start, "403 Forbidden", {"error": "staff only"})
+            try:
+                return respond(start, "200 OK", make_invite(con, environ, me, str(body.get("id") or "")[:40]))
+            except ValueError as e:
+                return respond(start, "400 Bad Request", {"error": str(e)})
+            except Denied as e:
+                return respond(start, "403 Forbidden", {"error": str(e)})
 
         if path == "password" and method == "POST":
             if not check_password(con, me["id"], body.get("old") or ""):

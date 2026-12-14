@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r51 — 14 Dec 2026
+
+- **Sign-up links (secure accounts):** staff no longer type passwords for learners or parents. On the person's page,
+  **✉️ Sign-up link** makes a one-time link (valid 7 days) where the learner / parent creates their own password.
+  If email is set up, the link is emailed and never shown to staff; otherwise it is shown once to copy and send privately.
+  **New password link** does the same for an existing account. The server refuses staff-set learner / parent passwords.
+- **Learners and parents see only their own things:** the menu no longer lists staff pages; the calendar has no
+  student filter for learners, and "All my children" for parents. All data was already filtered on the server
+  to the learner's own courses (parents: their children's) — checked again.
+- Existing records are not changed.
+
 ## 6.5 r50 — 14 Dec 2026
 
 - **Kit menu:** press a number directly (no Enter; 1 then 0 = 10), or move with ↑ ↓ and press Enter. Typing still works.
