@@ -1,5 +1,30 @@
 # Changelog
 
+## 6.5 r44 — December 2026
+- **Exam blueprint builder** (Question sets → Import from AI → Blueprint): pick subject (English, Maths, Physics), exam and
+  level — school classes P.4–M.6, M.1 / M.4 entrance, TGAT/TPAT/A-Level, MUIC, CU-TEP, TU-GET, SAT, IELTS, TOEFL,
+  Duolingo, SSAT/ISEE, IGCSE/AP, olympiad — with parts, item counts, answer formats, number of choices, item styles and
+  scoring. Grammar is broken into 383 sub-patterns with CEFR levels (e.g. 25 kinds of subject–verb agreement), plus
+  vocabulary, topics, text types and maths/physics skill trees. **School style profiles** (Triam Udom, Suankularb
+  EP / gifted / regular, Samsen, Prasarnmit, Satriwit, Horwang, MWIT and more) show how the same content is asked there,
+  with a confidence badge (official / reported / inferred) and a note that formats change every year. Save your own
+  blueprints; the prompt you copy into Claude / ChatGPT carries all of it.
+- **Pictures in AI packs**: tables, charts, SVG diagrams (cleaned) and pictures (from a .zip). **Duplicate check** flags
+  questions already in the bank (exact or near copies) and skips them.
+- **Present mode for Zoom**: share a page with questions only; the answers, reasons, theory and translation open in a
+  separate window that follows along.
+- **PDFs for every set**: student copy (answer sheet, writing lines, figures, no answers), teacher copy (key, why each
+  wrong choice is wrong, theory, translation) and the notes handout.
+- **Google Calendar — Update now** (Calendar → Update Google Calendar): connects with a Google service-account key and
+  updates the real calendar directly — one event per lesson (no duplicates), course colour, teacher, class name and
+  lesson number (ครั้งที่ n/N); cancelled or moved lessons are removed; optional automatic update after changes.
+- **Back-office menu**: sections are grouped and the current section is highlighted, with a "where am I" line above
+  the page title.
+- **News**: 20 more suggested sources (IEEE, ACM, CNN, BBC, WHO, NIH, engineering, medicine, bioengineering, TCAS, อว.,
+  innovation) added with one click in News sources; five layouts on the news page (cards, magazine, list, headlines,
+  timeline). **Add articles from a file** (with pictures and charts) in News blog. 18 new articles (world tech, medicine,
+  TCAS70, อว., IEEE, ACM, AI with charts); 4 wait for review. The AI writer can take several topic areas and start from a
+  headline; it stays off until switched on.
 ## 6.5 r43 — December 2026
 - **Import from AI** (Question sets): copy a ready prompt into Claude or ChatGPT, paste back the JSON pack, check the
   preview, tick the rights box and import (items go to review; the same pack twice adds nothing). Template:
