@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r46 — 14 Dec 2026
+
+- Back-office calendar: every course now has its own colour and mark (🔵 🟢 🟠 🟣 🔴 🟡 …) in the month and week views,
+  the same as in the calendar links — before, lessons were coloured by teacher, so with one teacher they all looked the same.
+  The legend above the calendar lists the courses. Teachers are still shown by name.
+
 ## 6.5 r45 — December 2026
 - **Sign-in**: after every website update, admins and teachers sign in again; the back office stays signed in while you
   work and signs out after 3 hours without use (learners and parents unchanged).

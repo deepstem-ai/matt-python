@@ -6,6 +6,27 @@
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc;
 
+  /* Each course has its own colour and mark, in the order courses first started — the same as in the calendar
+     links and Google Calendar (🔵 royal blue, 🟢 green, 🟠 orange …). Teacher names are shown as text. */
+  var MARKS = [["🔵", "#4169e1"], ["🟢", "#2e8b57"], ["🟠", "#ff8c00"], ["🟣", "#9370db"], ["🔴", "#dc143c"], ["🟡", "#daa520"],
+    ["🟦", "#00ced1"], ["🟩", "#8fbc8f"], ["🌸", "#f08080"], ["🟪", "#dda0dd"], ["⚫", "#696969"]];
+  var markCache = null, markKey = "";
+  A.courseMark = function (code) {
+    var es = A.db.enrolments || [], key = es.length + ":" + (es[es.length - 1] || {}).id;
+    if (!markCache || key !== markKey) {
+      var first = {};
+      es.forEach(function (e) {
+        var c = e.courseCode || "", k = String(e.startDate || e.start || e.createdAt || "9999");
+        if (c && (!(c in first) || k < first[c])) first[c] = k;
+      });
+      var order = Object.keys(first).sort(function (a, b) { return first[a] < first[b] ? -1 : first[a] > first[b] ? 1 : a < b ? -1 : a > b ? 1 : 0; });
+      markCache = {}; markKey = key;
+      order.forEach(function (c, i) { markCache[c] = MARKS[i % MARKS.length]; });
+    }
+    return markCache[code] || ["•", "#64748b"];
+  };
+  function courseOf(s) { var e = A.byId("enrolments", s.enrolmentId) || {}; return s.courseCode || e.courseCode || ""; }
+
   function visibleSessions(q) {
     var ids = A.visibleEnrolments().map(function (e) { return e.id; });
     var teacher = q.get("teacher") || "", student = q.get("student") || "";
@@ -30,8 +51,8 @@
   }
   function chip(s, bad) {
     var e = A.byId("enrolments", s.enrolmentId), u = A.byId("users", e.studentId) || {};
-    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + A.teacherColor(teacherOf(s)) + '" data-session="' + s.id + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
-      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + "<b>" + esc(A.span(s)) + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
+    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + A.courseMark(courseOf(s))[1] + '" data-session="' + s.id + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
+      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + A.courseMark(courseOf(s))[0] + " <b>" + esc(A.span(s)) + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
   }
 
   A.pages.calendar = function (q) {
@@ -98,7 +119,7 @@
         html += '<div class="tgrid__col' + (dk === today ? " is-today" : "") + '" data-day="' + dk + '"><h3>' + esc(A.parse(dk).toLocaleDateString(loc, { weekday: "short", day: "numeric" })) + '</h3><div class="tgrid__body">';
         items.forEach(function (x) {
           var top = Math.round((A.toMin(x.start) - lo) * PX), h = Math.max(22, Math.round(x.hours * 60 * PX) - 2);
-          var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + A.teacherColor(teacherOf(x));
+          var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + (x.busy ? A.teacherColor(teacherOf(x)) : A.courseMark(courseOf(x))[1]);
           var e = x.enrolmentId && A.byId("enrolments", x.enrolmentId), stu = e && A.byId("users", e.studentId);
           var where = A.modeName(x.mode) + (x.location ? " · " + x.location : "");
           html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '"') + ' title="' + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
@@ -130,7 +151,7 @@
       '<form class="filters" data-filters><input type="hidden" name="view" value="' + view + '">' + (q.get("d") ? '<input type="hidden" name="d" value="' + esc(q.get("d")) + '">' : "") +
       (A.isAdmin() ? '<select name="teacher" aria-label="Teacher">' + A.opts(A.peopleOpts("staff"), q.get("teacher"), L("All teachers", "ครูทุกคน")) + "</select>" : "") +
       '<select name="student" aria-label="Student">' + A.opts(A.peopleOpts("student"), q.get("student"), L("All students", "นักเรียนทุกคน")) + "</select></form></div>" +
-      '<div class="legend">' + A.people("staff").filter(function (t) { return all.concat(busy).some(function (x) { return teacherOf(x) === t.id; }); }).map(function (t) { return '<span class="lg-t" style="--tc:' + A.teacherColor(t.id) + '"><i></i>' + esc(t.nick || t.name) + "</span>"; }).join("") +
+      '<div class="legend">' + Object.keys(all.reduce(function (m, x) { var c = courseOf(x); if (c) m[c] = 1; return m; }, {})).sort(function (a, b) { return A.db.enrolments.length && MARKS.indexOf(A.courseMark(a)) - MARKS.indexOf(A.courseMark(b)); }).map(function (c) { var mk = A.courseMark(c); return '<span class="lg-t" style="--tc:' + mk[1] + '" title="' + esc(A.courseName(c)) + '"><i></i>' + mk[0] + " " + esc(c) + "</span>"; }).join("") +
       '<span class="lg-s">✓ ' + A.statusName("done") + '</span><span class="lg-mk mk--cancelled">✕ ' + L("cancelled", "ยกเลิก") + '</span><span class="lg-mk mk--moved">↪ ' + L("moved away", "ย้ายออก") + '</span><span class="lg-mk mk--makeup">↺ ' + L("make-up / moved in", "คาบทดแทน") + '</span><span class="lg-mk mk--changed">✎ ' + L("time changed", "เปลี่ยนเวลา") + '</span><span class="lg-s is-clash-lg">⚠ ' + L("same teacher, same time", "ครูคนเดียวกันเวลาชน") + "</span>" + (A.db.sessions.some(function (x) { return x.example; }) ? '<span class="lg-s"><span class="tag-ex">' + L("Example", "ตัวอย่าง") + "</span> " + L("example data", "ข้อมูลตัวอย่าง") + "</span>" : "") + (A.isAdmin() ? '<span class="lg-pay"><i></i>' + L("Payment received", "รับชำระเงิน") + "</span>" : "") + '<span class="muted">' + (A.isStaff() ? L("Click a day to add a lesson, or a lesson to update or move it.", "คลิกวันที่เพื่อเพิ่มคาบ หรือคลิกคาบเพื่ออัปเดตหรือเลื่อน") : L("Click a lesson for details or to request a change.", "คลิกคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง")) + "</span></div>";
     A._calSessions = all;
     return {
