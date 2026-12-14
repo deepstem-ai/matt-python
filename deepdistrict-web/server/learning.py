@@ -8,6 +8,7 @@ AI work runs in a background thread: the request returns at once and the page po
 import json
 import os
 import threading
+import time
 import traceback
 import sys
 from datetime import datetime, timedelta, timezone
@@ -33,6 +34,8 @@ import ready_sets
 STALE = timedelta(minutes=15)
 H = {}          # filled by app.py: db, lock, audit, load_col, get_rec, now_iso
 
+
+_join_fails = {}          # user id -> times of recent wrong live-class codes (memory only)
 
 def setup(**helpers):
     H.update(helpers)
@@ -615,8 +618,12 @@ def routes(con, me, path, method, body, environ):
         if path == "live/join" and method == "POST":
             if role == "parent":
                 return "403 Forbidden", {"error": "learners join from their own account"}
+            tries = [t for t in _join_fails.get(me["id"], []) if time.time() - t < 600]
+            if len(tries) >= 10:                       # stop anyone guessing codes: 10 wrong codes = wait 10 minutes
+                return "429 Too Many Requests", {"error": "too many wrong codes — wait 10 minutes and ask your teacher for the code"}
             s = live.by_code(con, body.get("code"))
             if not s:
+                _join_fails[me["id"]] = tries + [time.time()]
                 return "404 Not Found", {"error": "no live class with this code is running"}
             live.join(con, s, me)
             return "200 OK", {"id": s["id"]}

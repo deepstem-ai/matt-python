@@ -272,10 +272,13 @@
   function panel(x) {
     var imp = x.source === "import";
     return '<details class="qacc"' + (imp && x.unapproved ? " open" : "") + "><summary>" + L("Access and sharing", "การเปิดให้ทำและลิงก์") + " · " +
-      (x.enabled ? "<b>" + L("on", "เปิด") + "</b>" : "<b>" + L("off", "ปิด") + "</b>") + (x.share ? " · 🔗" : "") + (x.maxAttempts ? " · " + L("max ", "สูงสุด ") + x.maxAttempts + "×" : "") +
+      (x.enabled ? "<b>" + L("on", "เปิด") + "</b>" : "<b>" + L("off", "ปิด") + "</b>") + (x.liveOnly ? " · 🔴 " + L("live class only", "เฉพาะห้องเรียนสด") : "") + (x.share ? " · 🔗" : "") + (x.maxAttempts ? " · " + L("max ", "สูงสุด ") + x.maxAttempts + "×" : "") +
       (imp && x.unapproved ? ' · <span class="qacc__warn">' + L(x.unapproved + " not approved yet", "ยังไม่อนุมัติ " + x.unapproved + " ข้อ") + "</span>" : "") + "</summary>" +
       '<div class="qacc__grid">' +
       '<label class="qacc__on"><input type="checkbox" data-acc="enabled"' + (x.enabled ? " checked" : "") + "> " + L("Learners may take this set", "ให้นักเรียนทำชุดนี้ได้") + "</label>" +
+      (/^(ielts-w|toefl-r)$/.test(x.kind || "") ? "" : '<fieldset class="qacc__how"><legend>' + L("How learners take it", "วิธีให้นักเรียนทำ") + "</legend>" +
+        '<label><input type="radio" name="how-' + esc(x.id) + '" value="own"' + (x.liveOnly ? "" : " checked") + "> 🏠 " + L("Live class with the teacher AND students may try on their own (Online tests, share link)", "ทำในห้องเรียนสดกับครู และให้นักเรียนลองทำเองได้ด้วย (ข้อสอบออนไลน์ / ลิงก์แชร์)") + "</label>" +
+        '<label><input type="radio" name="how-' + esc(x.id) + '" value="live" data-acc="liveOnly"' + (x.liveOnly ? " checked" : "") + "> 🔴 " + L("Only in a live class with the teacher (join with the class code)", "เฉพาะในห้องเรียนสดกับครู (เข้าด้วยรหัสห้อง)") + "</label></fieldset>") +
       "<label>" + L("Opens (Bangkok time)", "เปิด (เวลาไทย)") + '<input type="datetime-local" data-acc="opensAt" value="' + esc(localInput(x.opensAt)) + '"></label>' +
       "<label>" + L("Closes (Bangkok time)", "ปิด (เวลาไทย)") + '<input type="datetime-local" data-acc="closesAt" value="' + esc(localInput(x.closesAt)) + '"></label>' +
       "<label>" + L("Attempts per learner (0 = no limit)", "จำนวนครั้งต่อคน (0 = ไม่จำกัด)") + '<input type="number" min="0" max="50" data-acc="maxAttempts" value="' + (x.maxAttempts || 0) + '"></label>' +
@@ -304,7 +307,7 @@
       }
       d.querySelector("[data-acc-save]").addEventListener("click", function () {
         var v = function (k) { return d.querySelector('[data-acc="' + k + '"]'); };
-        post({ enabled: v("enabled").checked, opensAt: v("opensAt").value, closesAt: v("closesAt").value, maxAttempts: +v("maxAttempts").value || 0 }, L("Saved", "บันทึกแล้ว"));
+        post(Object.assign(v("liveOnly") ? { liveOnly: v("liveOnly").checked } : {}, { enabled: v("enabled").checked, opensAt: v("opensAt").value, closesAt: v("closesAt").value, maxAttempts: +v("maxAttempts").value || 0 }), L("Saved", "บันทึกแล้ว"));
       });
       d.querySelector("[data-acc-new]").addEventListener("click", function () {
         if (x.share && !confirm(L("Make a new link? The old link will stop working.", "สร้างลิงก์ใหม่? ลิงก์เดิมจะใช้ไม่ได้"))) return;

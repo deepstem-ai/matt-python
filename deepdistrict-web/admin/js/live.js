@@ -48,9 +48,15 @@
       (big ? '<span class="lv-joinbox__l">' + L("or scan the QR code with your phone camera", "หรือสแกน QR ด้วยกล้องมือถือ") + "</span>" : "") + "</div></div>";
   }
   function copyBtns() {
-    return '<span class="lv-copy"><button type="button" class="btn btn--sm btn--primary" data-copy="link">📋 ' + L("Copy join link", "คัดลอกลิงก์เข้าห้อง") + '</button><button type="button" class="btn btn--sm" data-copy="invite">💬 ' + L("Copy invite message", "คัดลอกข้อความเชิญ") + "</button></span>";
+    return '<span class="lv-copy"><button type="button" class="btn btn--sm btn--primary" data-copy="link">📋 ' + L("Copy join link", "คัดลอกลิงก์เข้าห้อง") + '</button><button type="button" class="btn btn--sm" data-copy="invite">💬 ' + L("Copy invite message", "คัดลอกข้อความเชิญ") + '</button><button type="button" class="btn btn--sm" data-newcode title="' + esc(L("Give this class a fresh code — the old code stops working", "เปลี่ยนเป็นรหัสใหม่ — รหัสเดิมใช้ไม่ได้อีก")) + '">🔄 ' + L("New code", "เปลี่ยนรหัส") + "</button></span>";
   }
   document.addEventListener("click", function (e) {
+    var nc = e.target.closest && e.target.closest("[data-newcode]");
+    if (nc && S) {
+      if (!window.confirm(L("Make a new code? The old code stops working; learners already in the class stay in.", "เปลี่ยนเป็นรหัสใหม่ไหม? รหัสเดิมจะใช้ไม่ได้อีก นักเรียนที่เข้าห้องแล้วยังอยู่ในห้องตามเดิม"))) return;
+      api("POST", "live/control", { id: id, action: "newcode" }).then(function (d) { S = d; draw(); flash(L("New code: ", "รหัสใหม่: ") + S.code); }).catch(function (er) { flash(er.message); });
+      return;
+    }
     var b = e.target.closest && e.target.closest("[data-copy]"); if (!b || !S) return;
     if (b.getAttribute("data-copy") === "link") copyText(joinLink(), L("Link copied — paste it in the Zoom / LINE chat", "คัดลอกลิงก์แล้ว — วางในแชต Zoom / LINE ได้เลย"));
     else copyText(inviteText(), L("Invite copied — paste it in the chat", "คัดลอกข้อความเชิญแล้ว — วางในแชตได้เลย"));

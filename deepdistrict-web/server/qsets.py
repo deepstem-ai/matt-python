@@ -137,6 +137,7 @@ def summary(con, s, staff=True):
     out = {k: s.get(k) for k in ("id", "title", "titleTh", "kind", "note", "ownerName", "createdAt", "updatedAt", "variant", "published", "minutes", "exam", "source",
                                  "opensAt", "closesAt", "maxAttempts", "forward")}
     out["enabled"] = s.get("enabled", True) is not False
+    out["liveOnly"] = bool(s.get("liveOnly"))
     out["hasNotes"] = bool(s.get("notes"))
     if s.get("sections"):
         out["sections"] = [{"title": x.get("title"), "titleTh": x.get("titleTh"), "minutes": x.get("minutes"), "route": x.get("route"), "count": len(x.get("ids") or [])} for x in s["sections"]]
@@ -180,6 +181,7 @@ MSG = {
     "closed": ("This test closed on {at}.", "ข้อสอบชุดนี้ปิดไปแล้วเมื่อ {at}"),
     "limit": ("You have used all {n} attempt(s) for this test.", "คุณทำข้อสอบชุดนี้ครบ {n} ครั้งแล้ว"),
     "review": ("Your teacher has not finished checking these questions yet.", "ครูยังตรวจข้อสอบชุดนี้ไม่เสร็จ"),
+    "live": ("This test runs only in a live class with your teacher — join with the code your teacher shows.", "ข้อสอบชุดนี้ทำได้เฉพาะในห้องเรียนสดกับครู — เข้าด้วยรหัสที่ครูแสดงบนจอ"),
     "parent": ("Tests are taken from the student's own account.", "ข้อสอบต้องทำจากบัญชีของนักเรียนเอง"),
     "ok": ("", ""),
 }
@@ -203,6 +205,8 @@ def availability(con, s, me):
         code = "parent"
     elif s.get("enabled", True) is False:
         code = "off"
+    elif s.get("liveOnly"):                            # only through a live class the teacher runs (live/join with a code)
+        code = "live"
     elif s.get("opensAt") and t < exams.ts(s["opensAt"]):
         code, at = "early", _when(s["opensAt"])
     elif s.get("closesAt") and t > exams.ts(s["closesAt"]):
@@ -239,6 +243,10 @@ def set_access(con, s, body):
         s["closesAt"] = _iso_in(body["closesAt"])
     if s.get("opensAt") and s.get("closesAt") and exams.ts(s["closesAt"]) <= exams.ts(s["opensAt"]):
         raise ValueError("the closing time must be after the opening time")
+    if "liveOnly" in body:
+        if body["liveOnly"] and s.get("kind") in ("ielts-w", "toefl-r"):
+            raise ValueError("Writing and TOEFL Reading sets cannot run as a live class, so they cannot be live-only")
+        s["liveOnly"] = bool(body["liveOnly"])
     if "maxAttempts" in body:
         s["maxAttempts"] = max(0, min(50, int(body.get("maxAttempts") or 0))) or None
     if body.get("newLink"):

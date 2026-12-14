@@ -94,7 +94,14 @@
   }
 
   /* ------------------------------------------------------------ ✨ automatic choices (the teacher adds or removes after) */
-  function autoTopics(b) { var out = []; b.subjects.forEach(function (s) { out = out.concat(subjLeaves(s, b.levels)); }); return uniq(out); }
+  /* ✨ Auto ticks the ordinary syllabus for the levels; special branches (competitions, other countries' syllabuses,
+     aptitude, exam question types) are left for the teacher or a ready-made test to tick. */
+  var SPECIAL = /competition|olympiad|international|igcse|a level|ib |sat\b|ssat|isee|aptitude|exam question|exam task|problem solving process/i;
+  function autoTopics(b) {
+    var out = [];
+    b.subjects.forEach(function (sid) { var s = CAT.sub[sid]; (s ? s.topics || [] : []).forEach(function (n) { if (!SPECIAL.test(n.en || "")) out = out.concat(leavesOf(n, b.levels)); }); });
+    return uniq(out);
+  }
   function autoParts(b) {
     var n = b.subjects.length || 1, each = Math.max(5, Math.round(30 / n)), out = [];
     b.subjects.forEach(function (s) {
@@ -398,7 +405,7 @@
         var lv = leavesOf(n, b.levels), on = lv.filter(function (id) { return sel[id]; }).length;
         if (!lv.length) return "";
         var isOpen = open[n.id] || !!q, kids = n.sub.filter(function (c) { return isLeaf(c); }), deeper = n.sub.filter(function (c) { return !isLeaf(c); });
-        return '<details class="ai-tn ai-tn--' + depth + '" data-node="' + esc(n.id) + '"' + (isOpen ? " open" : "") + '><summary><label class="ai-tn__c" onclick="event.stopPropagation()"><input type="checkbox" data-tnode="' + esc(n.id) + '"' +
+        return '<details class="ai-tn ai-tn--' + depth + '" data-node="' + esc(n.id) + '"' + (isOpen ? " open" : "") + '><summary><label class="ai-tn__c"><input type="checkbox" data-tnode="' + esc(n.id) + '"' +
           (on && on === lv.length ? " checked" : "") + (on && on < lv.length ? ' data-mixed="1"' : "") + "></label><span class=\"ai-tn__t\">" + esc(T(n)) + '</span><small class="ai-tn__n' + (on ? " is-on" : "") + '">' + on + "/" + lv.length + "</small></summary>" +
           (kids.length ? '<div class="ai-chips">' + kids.map(function (c) { return node(c, depth + 1); }).join("") + "</div>" : "") + deeper.map(function (c) { return node(c, depth + 1); }).join("") + "</details>";
       }
@@ -474,7 +481,17 @@
     function changed(keys) { save(b); (keys || []).forEach(drawSec); drawLive(); }
 
     function bindChoose(body) {
+      bindOnce(body);
+      body.querySelector("[data-next]").addEventListener("click", function () { go(2); });
+      var adv = body.querySelector(".ai-adv");
+      adv.addEventListener("toggle", function () { if (adv.open) mountBp(body); });
+      if (b.advanced || adv.open) mountBp(body);
+    }
+    function bindOnce(body) {
+      if (body._aiBound) return;              // the page body stays; its contents are redrawn — listen once
+      body._aiBound = true;
       body.addEventListener("click", function (e) {
+        if (step !== 1) return;
         var x = e.target.closest("button"); if (!x) return;
         if (x.hasAttribute("data-preset")) {
           var p = CAT.preset[x.getAttribute("data-preset")];
@@ -524,12 +541,13 @@
       });
       body.addEventListener("toggle", function (e) { var d = e.target; if (d.matches && d.matches("details[data-node]")) { if (d.open) open[d.getAttribute("data-node")] = 1; else delete open[d.getAttribute("data-node")]; } }, true);
       body.addEventListener("change", function (e) {
+        if (step !== 1) return;
         var x = e.target, n = x.name;
         if (n === "subjects") {
           b.subjects = Array.prototype.map.call(body.querySelectorAll('input[name="subjects"]:checked'), function (i) { return i.value; });
           var keep = {}; b.subjects.forEach(function (s) { keep[s] = 1; });
           b.topics = b.topics.filter(function (id) { return CAT.node[id] && keep[CAT.node[id]._s]; });
-          if (x.checked) b.topics = uniq(b.topics.concat(subjLeaves(x.value, b.levels)));
+          if (x.checked) b.topics = uniq(b.topics.concat(autoTopics({ subjects: [x.value], levels: b.levels })));
           b.parts = b.parts.filter(function (p) { return keep[p.subject]; });
           if (x.checked && !b.parts.some(function (p) { return p.subject === x.value; })) { var one = { subjects: [x.value], levels: b.levels }; b.parts = b.parts.concat(autoParts(Object.assign({}, b, one))); }
           if (!b.measure.length) b.measure = autoMeasure(b);
@@ -539,7 +557,7 @@
         }
         if (n === "levels") {
           b.levels = Array.prototype.map.call(body.querySelectorAll('input[name="levels"]:checked'), function (i) { return i.value; }); sortLv();
-          if (x.checked) b.subjects.forEach(function (s) { var add = subjLeaves(s, [x.value]); b.topics = uniq(b.topics.concat(add)); });
+          if (x.checked) b.topics = uniq(b.topics.concat(autoTopics({ subjects: b.subjects, levels: [x.value] })));
           changed(["topics", "schools"]); return;
         }
         if (n === "tleaf") { if (x.checked) b.topics = uniq(b.topics.concat([x.value])); else b.topics = b.topics.filter(function (id) { return id !== x.value; }); changed(["topics"]); return; }
@@ -564,6 +582,7 @@
         if (x.tagName === "SELECT" && x.getAttribute("data-f")) { b[x.getAttribute("data-f")] = x.value; changed(); }
       });
       body.addEventListener("input", function (e) {
+        if (step !== 1) return;
         var x = e.target, f = x.getAttribute("data-f"), pk = x.getAttribute("data-pk"), pe = x.closest("[data-pi]");
         if (x.hasAttribute("data-tfind")) { find = x.value; var pos = x.selectionStart; drawSec("topics"); var nx = sec("topics").querySelector("[data-tfind]"); nx.focus(); try { nx.setSelectionRange(pos, pos); } catch (er) { /* ignore */ } return; }
         if (x.hasAttribute("data-pfind")) { pfind = x.value; var ps = x.selectionStart; drawSec("presets"); var px = sec("presets").querySelector("[data-pfind]"); px.focus(); try { px.setSelectionRange(ps, ps); } catch (er) { /* ignore */ } return; }
@@ -576,10 +595,6 @@
         }
         if (f && x.tagName !== "SELECT") { b[f] = f === "minutes" ? Math.max(0, +x.value || 0) : x.value; save(b); if (f === "minutes") drawTotal(); else drawLive(); }
       });
-      body.querySelector("[data-next]").addEventListener("click", function () { go(2); });
-      var adv = body.querySelector(".ai-adv");
-      adv.addEventListener("toggle", function () { if (adv.open) mountBp(body); });
-      if (b.advanced || adv.open) mountBp(body);
     }
     function sortLv() { var ord = LEVELS.map(function (o) { return o[0]; }); b.levels.sort(function (x, y) { return ord.indexOf(x) - ord.indexOf(y); }); }
     function mountBp(body) {

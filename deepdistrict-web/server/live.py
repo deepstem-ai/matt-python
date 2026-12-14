@@ -17,8 +17,9 @@ item statistics (calibrate.py).
 
 import json
 import random
+import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import exams
 import qsets
@@ -45,7 +46,7 @@ def put(con, s, control=False):
     if control:
         s["pv"] = int(s.get("pv") or 0) + 1          # changes only when the teacher acts (or the timer ends)
     con.execute("INSERT INTO live_sessions (id, code, owner, status, created_at, data) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
-                "status=excluded.status, data=excluded.data", (s["id"], s["code"], s["owner"], "ended" if s["phase"] == "ended" else "active", s["createdAt"], json.dumps(s, ensure_ascii=False)))
+                "code=excluded.code, status=excluded.status, data=excluded.data", (s["id"], s["code"], s["owner"], "ended" if s["phase"] == "ended" else "active", s["createdAt"], json.dumps(s, ensure_ascii=False)))
 
 
 def get(con, sid):
@@ -53,9 +54,28 @@ def get(con, sid):
     return json.loads(r["data"]) if r else None
 
 
+CODE_HOURS = 12        # a join code works only for a class started in the last 12 hours (and not ended)
+
+
 def by_code(con, code):
-    r = con.execute("SELECT data FROM live_sessions WHERE code=? AND status='active' ORDER BY created_at DESC LIMIT 1", (str(code or "").strip().upper()[:8],)).fetchone()
-    return json.loads(r["data"]) if r else None
+    c = re.sub(r"[^A-Z0-9]", "", str(code or "").upper())[:8]
+    if len(c) != 6:
+        return None
+    since = (datetime.now(timezone.utc) - timedelta(hours=CODE_HOURS)).strftime("%Y-%m-%dT%H:%M:%S")
+    r = con.execute("SELECT data FROM live_sessions WHERE code=? AND status='active' AND created_at>=? ORDER BY created_at DESC LIMIT 1", (c, since)).fetchone()
+    if not r:
+        return None
+    s = json.loads(r["data"])
+    return s if s.get("phase") != "ended" and s.get("code") == c else None
+
+
+def new_code(con):
+    """A fresh code that has never been used by any class before (ended ones included), so an old code never opens a new class."""
+    for _ in range(200):
+        c = "".join(secrets.choice(CODE_CHARS) for _ in range(6))
+        if not con.execute("SELECT 1 FROM live_sessions WHERE code=? LIMIT 1", (c,)).fetchone():
+            return c
+    raise ValueError("could not make a new code — try again")
 
 
 def all_sessions(con, owner=None, limit=100):
@@ -111,12 +131,7 @@ def create(con, me, body):
     # answer options in a fresh order for this class (a saved set keeps its own order, so it matches its PDFs)
     seed = qset.get("seed", qset["id"]) if qset else secrets.randbits(48)
     snap, qs = _questions(exams.arrange(items, seed, exams.settings(con)["shuffle"]))
-    code = None
-    for _ in range(50):
-        c = "".join(secrets.choice(CODE_CHARS) for _ in range(6))
-        if not by_code(con, c):
-            code = c
-            break
+    code = new_code(con)
     s = {"id": "l" + secrets.token_hex(6), "code": code, "owner": me["id"], "ownerName": me.get("name", ""), "title": title, "kind": kind, "mode": mode,
          "setId": qset["id"] if qset else None, "questions": qs, "snap": snap, "index": 0, "phase": "lobby",
          "seconds": max(0, min(600, int(body.get("seconds") or 0))) if mode == "paced" else 0,
@@ -150,7 +165,9 @@ def control(con, s, action, index=None):
     n = len(s["questions"])
     if s["phase"] == "ended":
         raise ValueError("this live class has ended")
-    if action == "open":
+    if action == "newcode":                      # the teacher gives the class a fresh code (the old one stops working)
+        s["code"] = new_code(con)
+    elif action == "open":
         s["phase"], s["openedAt"] = "open", exams.iso()
     elif action == "lock":
         s["phase"] = "locked"

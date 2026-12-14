@@ -1,5 +1,28 @@
 # Changelog
 
+## 6.5 r49 — 14 Dec 2026
+
+- **Make a test with AI, redesigned (English and Maths first):**
+  - **Ready-made tests** (114) in tabs with a search box: school unit, midterm and final tests for every level, O-NET,
+    M.1 / M.4 entrance (regular, gifted, EP/MEP), TCAS (TGAT1, TGAT2, TPAT3, A-Level English, Maths 1 and 2), SAT
+    Reading & Writing and SAT Math, IELTS Academic and General, TOEFL iBT / Junior / Primary, Duolingo, Cambridge
+    YLE to C1, CU-TEP, TU-GET, IGCSE, A Level, IB, AP, SSAT, ISEE, AMC, Kangaroo and olympiad styles. Each one shows how
+    sure its structure is (official / widely reported / suggestion) and fills in every menu; then add or remove anything.
+  - **✨ Auto** fills content, parts, what to measure and question style from the chosen subjects and levels.
+  - **Several subjects, levels and schools at once** (86 schools with a search box), plus tracks.
+  - **Content tree** — about 1,100 points for English and Maths from P.1 to university, filtered by the chosen levels,
+    with search, tick-a-heading-to-tick-all and counts.
+  - **Parts table** — each part has its own subject, answer format (incl. 3-choice and speaking), number of
+    questions, minutes and style; add, remove and reorder. The prompt follows the parts exactly.
+- **Live class:**
+  - The join link is the centre's own short address **deepdistrict.si/live** (never the hosting address); the share
+    screen shows a large QR code, the link and the code. The teacher panel has **Copy join link**, **Copy invite
+    message** and **🔄 New code**.
+  - Every class gets a code never used before; a code works only for a running class started in the last 12 hours;
+    10 wrong codes in 10 minutes make a learner wait.
+- **Question sets — how learners take it:** "live class AND on their own" (as before) or **"only in a live class with
+  the teacher"** — Online tests and the share link stay closed for that set; it runs only when the teacher goes live.
+
 ## 6.5 r48 — 14 Dec 2026
 
 - **Make a test with AI** is now its own page with three clear steps (Everyday menu, and the 🤖 button on Question sets):
