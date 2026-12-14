@@ -2070,6 +2070,10 @@ def application(environ, start):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
+        if path.rstrip("/") in ("/live", "/join"):      # short link for a live class: deepdistrict.si/live?code=ABC123
+            code = re.sub(r"[^A-Za-z0-9]", "", parse_qs(environ.get("QUERY_STRING", "")).get("code", [""])[0])[:8].upper()
+            start("302 Found", [("Location", "/admin/live.html" + ("?code=" + code if code else "")), ("Cache-Control", "no-cache"), ("Content-Length", "0")])
+            return [b""]
         return static(environ, start, path)
     except Exception as e:  # never leak a stack trace to the browser
         print("ERROR", path, repr(e), file=sys.stderr)

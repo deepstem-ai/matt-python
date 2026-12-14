@@ -25,7 +25,36 @@
     return fetch("../api/" + path, { method: method, credentials: "same-origin", headers: method === "POST" ? { "Content-Type": "application/json", "X-DD": "1" } : {}, body: method === "POST" ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; throw e; } return j; }); });
   }
-  function joinUrl() { return location.origin + location.pathname.replace(/live\.html.*$/, "live.html"); }
+  /* The link learners type: always the centre's own address online (never the hosting company's), short and easy. */
+  function origin() { return /(^|\.)pythonanywhere\.com$/i.test(location.hostname) || /(^|\.)deepdistrict\.si$/i.test(location.hostname) ? "https://deepdistrict.si" : location.origin; }
+  function shortUrl() { return origin().replace(/^https?:\/\//, "") + "/live"; }
+  function joinLink() { return origin() + "/live?code=" + encodeURIComponent(S.code); }
+  function inviteText() { return L("Join the live class: ", "เข้าห้องเรียนสด: ") + joinLink() + "\n" + L("or go to ", "หรือเข้า ") + shortUrl() + L(" and type the code ", " แล้วพิมพ์รหัส ") + S.code; }
+  function qrSvg(text, px) {
+    if (!window.qrcode) return "";
+    try { var qr = window.qrcode(0, "M"); qr.addData(text); qr.make(); var n = qr.getModuleCount(), d = "";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+      return '<svg class="lv-qr" viewBox="-2 -2 ' + (n + 4) + " " + (n + 4) + '" width="' + px + '" height="' + px + '" role="img" aria-label="QR"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    } catch (e) { return ""; }
+  }
+  function copyText(t, okMsg) {
+    function fallback() { var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* ignore */ } ta.remove(); flash(ok ? okMsg : L("Select the link and copy it", "เลือกลิงก์แล้วคัดลอก")); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { flash(okMsg); }, fallback); else fallback();
+  }
+  function flash(msg) { var f = document.createElement("div"); f.className = "lv-flash"; f.textContent = msg; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 2200); }
+  function joinBox(big) {
+    return '<div class="lv-joinbox' + (big ? " lv-joinbox--big" : "") + '">' + qrSvg(joinLink(), big ? 240 : 64) + '<div class="lv-joinbox__t"><span class="lv-joinbox__l">' + L("Go to", "เข้าที่") + '</span><b class="lv-url">' + esc(shortUrl()) + "</b>" +
+      '<span class="lv-joinbox__l">' + L("code", "รหัส") + '</span><b class="lv-joinbox__code">' + esc(S.code) + "</b>" +
+      (big ? '<span class="lv-joinbox__l">' + L("or scan the QR code with your phone camera", "หรือสแกน QR ด้วยกล้องมือถือ") + "</span>" : "") + "</div></div>";
+  }
+  function copyBtns() {
+    return '<span class="lv-copy"><button type="button" class="btn btn--sm btn--primary" data-copy="link">📋 ' + L("Copy join link", "คัดลอกลิงก์เข้าห้อง") + '</button><button type="button" class="btn btn--sm" data-copy="invite">💬 ' + L("Copy invite message", "คัดลอกข้อความเชิญ") + "</button></span>";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-copy]"); if (!b || !S) return;
+    if (b.getAttribute("data-copy") === "link") copyText(joinLink(), L("Link copied — paste it in the Zoom / LINE chat", "คัดลอกลิงก์แล้ว — วางในแชต Zoom / LINE ได้เลย"));
+    else copyText(inviteText(), L("Invite copied — paste it in the chat", "คัดลอกข้อความเชิญแล้ว — วางในแชตได้เลย"));
+  });
   function para(t) { return esc(t).split(/\n/).map(function (l) { return "<p>" + l + "</p>"; }).join(""); }
   function table(t) { return t && t.rows && t.rows.length ? '<div class="ex-table"><table>' + t.rows.map(function (r, i) { return "<tr>" + r.map(function (c) { return i ? "<td>" + esc(c) + "</td>" : "<th>" + esc(c) + "</th>"; }).join("") + "</tr>"; }).join("") + "</table></div>" : ""; }
   function expl(Q) { return Q.explanation ? '<p class="lv-exp">' + esc(lang === "th" ? Q.explanation.th || Q.explanation.en : Q.explanation.en || Q.explanation.th) + "</p>" : ""; }
@@ -190,18 +219,18 @@
 
   /* ---------------------------------------------------------------- share screen (Zoom / projector) */
   function drawShare() {
-    var code = '<div class="lv-code">' + L("Join at", "เข้าที่") + " <span>" + esc(joinUrl()) + "</span> · " + L("code", "รหัส") + " <b>" + esc(S.code) + "</b></div>";
+    var code = '<div class="lv-code">' + L("Join at", "เข้าที่") + ' <b class="lv-url">' + esc(shortUrl()) + "</b> · " + L("code", "รหัส") + " <b>" + esc(S.code) + "</b></div>";
     var top = '<header class="ex-top lv-hosttop"><div><b>' + esc(S.title) + "</b><br><small>" + modeName() + "</small></div>" + code + '<div class="ex-right"><span class="ex-timer"><span data-left></span></span>' + phase() + "</div></header>";
     var reveal = S.phase === "reveal" || S.phase === "ended";
     if (S.phase === "ended") { root.innerHTML = top + '<main class="ex-main"><div class="ex-msg"><h1>' + L("Thank you!", "ขอบคุณทุกคน!") + "</h1><p>" + L("The live class has finished.", "ห้องเรียนสดจบแล้ว") + "</p></div></main>"; return; }
     if (S.mode === "self" && !reveal) {
       var p = S.progress || { answers: 0, possible: 1, finished: 0 }, pct = Math.round(p.answers / Math.max(1, p.possible) * 100);
       root.innerHTML = top + '<main class="ex-main"><div class="lv-big"><h1>' + (S.phase === "lobby" ? L("Join now", "เข้าห้องได้เลย") : S.phase === "open" ? L("Work through the questions on your device", "ทำข้อสอบบนอุปกรณ์ของตัวเอง") : L("Answers closed", "ปิดรับคำตอบแล้ว")) + "</h1>" +
-        '<p class="lv-bigcode">' + esc(S.code) + "</p><p>" + S.people + L(" joined", " คนเข้าห้องแล้ว") + " · " + S.total + L(" questions", " ข้อ") + "</p>" +
+        (S.phase === "lobby" ? joinBox(true) : '<p class="lv-bigcode">' + esc(S.code) + "</p>") + "<p>" + S.people + L(" joined", " คนเข้าห้องแล้ว") + " · " + S.total + L(" questions", " ข้อ") + "</p>" +
         (S.phase !== "lobby" ? '<div class="lv-prog"><i style="width:' + pct + '%"></i></div><p>' + L(pct + "% of all answers in · " + p.finished + " finished", "ตอบแล้ว " + pct + "% · ทำครบ " + p.finished + " คน") + "</p>" : "") + "</div></main>";
       return tick();
     }
-    if (!S.question) { root.innerHTML = top + '<main class="ex-main"><div class="lv-big"><h1>' + L("Join now", "เข้าห้องได้เลย") + '</h1><p class="lv-bigcode">' + esc(S.code) + "</p><p>" + S.people + L(" joined", " คนเข้าห้องแล้ว") + "</p></div></main>"; return tick(); }
+    if (!S.question) { root.innerHTML = top + '<main class="ex-main"><div class="lv-big"><h1>' + L("Join now", "เข้าห้องได้เลย") + "</h1>" + joinBox(true) + "<p>" + S.people + L(" joined", " คนเข้าห้องแล้ว") + "</p></div></main>"; return tick(); }
     var t = S.tally || {};
     root.innerHTML = top + '<main class="ex-main ex-main--' + S.kind + ' lv-host"><section class="ex-pane ex-passage">' + passFor(S.question) + '</section><section class="ex-pane ex-q"><div class="ex-qhead"><span class="ex-num">' + S.question.number + '</span><span class="muted">' + L("of ", "จาก ") + S.total + "</span></div>" +
       qBody(S.question, { key: reveal, counts: t.counts, answered: t.answered, bars: reveal }) + '<p class="lv-stat">' + L("Answered", "ตอบแล้ว") + " <b>" + (S.answered || 0) + "</b> / " + S.people + (reveal && t.answered ? " · " + L("correct", "ถูก") + " <b>" + t.correct + "</b>" : "") + "</p></section></main>";
@@ -239,7 +268,7 @@
   function drawHost() {
     var self = S.mode === "self";
     var top = '<header class="ex-top lv-hosttop"><div><b>' + esc(S.title) + "</b><br><small>" + L("Teacher panel (do not share this window)", "แผงครู (ห้ามแชร์หน้าต่างนี้)") + " · " + modeName() + "</small></div>" +
-      '<div class="lv-code">' + L("code", "รหัส") + " <b>" + esc(S.code) + "</b></div>" +
+      '<div class="lv-code">' + L("Join at", "เข้าที่") + ' <b class="lv-url">' + esc(shortUrl()) + "</b> · " + L("code", "รหัส") + " <b>" + esc(S.code) + "</b> " + copyBtns() + "</div>" +
       '<div class="ex-right"><span class="ex-timer"><span data-left></span></span>' + phase() + '<a class="btn btn--sm btn--primary" target="dd-share" href="live.html?id=' + esc(id) + '&share=1">' + L("Open the share screen ↗", "เปิดจอสำหรับแชร์ ↗") + '</a>' + (S.setId ? '<a class="btn btn--sm" target="dd-present-' + esc(S.setId) + '" href="present.html?set=' + encodeURIComponent(S.setId) + '" title="' + esc(L("Full-screen presenter without answers, one question at a time", "จอนำเสนอเต็มจอ ไม่มีเฉลย ทีละข้อ")) + '">🖥 ' + L("Present mode ↗", "โหมดนำเสนอ ↗") + "</a>" : "") + '<a class="ex-link" href="index.html#/live">' + L("Exit", "ออก") + "</a></div></header>";
     if (S.phase === "ended") {
       var sc = S.scores || {}, rows = Object.keys(sc).map(function (u) { return sc[u]; }).sort(function (a, b) { return b.correct - a.correct; });

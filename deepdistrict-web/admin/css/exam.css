@@ -114,7 +114,18 @@
 .lv-join input { font: 700 2rem/1 var(--f-mono); text-align: center; letter-spacing: .25em; text-transform: uppercase; min-height: 64px; }
 .lv-hosttop { flex-wrap: wrap; }
 .lv-code { margin: 0 auto; font-size: 1rem; text-align: center; }
-.lv-code span { font-family: var(--f-mono); font-size: .85rem; color: var(--text-dim); }
+.lv-code .lv-url { font: 700 1.15rem/1 var(--f-sans, inherit); letter-spacing: 0; color: var(--text); vertical-align: 0; user-select: all; }
+.lv-copy { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: 2px; flex-wrap: wrap; }
+.lv-joinbox { display: inline-flex; align-items: center; gap: 28px; margin: 10px auto 18px; padding: 18px 26px; border-radius: 18px; background: var(--surface-2); text-align: left; }
+.lv-joinbox__t { display: grid; gap: 2px; }
+.lv-joinbox__l { color: var(--text-dim); font-size: 1rem; }
+.lv-joinbox .lv-url { font-size: 1.6rem; font-weight: 800; color: var(--text); margin-bottom: 10px; user-select: all; }
+.lv-joinbox__code { font: 700 2.4rem/1.1 var(--f-mono); letter-spacing: .18em; color: var(--accent); }
+.lv-joinbox--big .lv-url { font-size: clamp(1.8rem, 4vw, 3rem); }
+.lv-joinbox--big .lv-joinbox__code { font-size: clamp(3rem, 9vw, 6.5rem); }
+.lv-qr { display: block; border-radius: 10px; flex: none; image-rendering: pixelated; }
+.lv-flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 99; padding: 10px 18px; border-radius: 10px; background: #0f172a; color: #fff; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+@media (max-width: 640px) { .lv-joinbox { flex-direction: column; text-align: center; gap: 12px; padding: 14px; } .lv-joinbox--big .lv-qr { width: 200px; height: 200px; } }
 .lv-code b { font: 700 1.8rem/1 var(--f-mono); letter-spacing: .15em; color: var(--accent); vertical-align: -3px; }
 .lv-phase { padding: 3px 10px; border-radius: 99px; background: var(--surface-2); font-size: .8rem; font-weight: 700; }
 .lv-phase--open { background: #dcfce7; color: #166534; } .lv-phase--locked { background: #fef3c7; color: #92400e; } .lv-phase--reveal { background: #dbeafe; color: #1e40af; }
@@ -251,3 +262,5 @@ u.ul-part { text-decoration: underline; text-decoration-thickness: 2px; text-und
 .ex-logo { display: block; height: 34px; width: auto; margin: 0 0 14px; }
 html[data-theme="dark"] .ex-logo { filter: brightness(0) invert(1); }
 @media print { .ex-logo { filter: none !important; } }
+.lv-hosttop .lv-code b:not(.lv-url) { color: #fde68a; }
+.lv-hosttop .lv-code .lv-url { color: #fff; }
