@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r43 — December 2026
+- **Import from AI** (Question sets): copy a ready prompt into Claude or ChatGPT, paste back the JSON pack, check the
+  preview, tick the rights box and import (items go to review; the same pack twice adds nothing). Template:
+  docs/AI-PACK-TEMPLATE.md; samples in tools/sample_packs. Exams: SAT Reading & Writing, SAT Math (typed answers with
+  the SAT entry rules, calculator, reference sheet, adaptive module 2), IELTS Reading, TOEFL Reading 2026 (Complete the
+  Words letter boxes, daily-life and academic tasks, band 1–6 estimate), M.1/M.2/M.4 EP, TGAT, A-Level, custom.
+- **Access and sharing** per set: on/off, opens/closes, attempt limit, a share link for signed-in learners (copy, new link,
+  link off), Approve all, and a **Notes PDF** handout (notes, questions without answers, lined space).
+- **Google Calendar**: lesson titles show the teacher; each course has its own colour mark (and an optional link per course
+  to give it its own Google colour); changes update the same event (SEQUENCE / LAST-MODIFIED) — no duplicates.
+- **Reasons** for cancel / move / time change: 20 grouped choices (teacher, learner, parent, technical, centre) and free
+  text after the chosen reason.
+- **Readability**: contrast fixes across the back office and the website in light and dark.
+- Lesson boxes show the full date (day month year) on one line and the time on its own line.
 ## 6.5 r42 — December 2026
 - Menu 7 / 8 (website update) now switches off PythonAnywhere's own "Password protection" when it is on: it put a browser
   "Sign in" box in front of the whole site, so visitors never reached the home page. DeepDistrict's back office keeps its

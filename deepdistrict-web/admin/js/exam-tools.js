@@ -117,7 +117,7 @@
     box.innerHTML = '<header class="ex-calc__head"><b>' + esc(L("Calculator", "เครื่องคิดเลข")) + '</b><button type="button" class="ex-link" data-calc-mode aria-pressed="false">DEG</button>' +
       '<button type="button" class="ex-link" data-calc-close aria-label="' + esc(L("Close calculator", "ปิดเครื่องคิดเลข")) + '">✕</button></header>' +
       '<ol class="ex-calc__hist" aria-live="polite"></ol><input class="ex-calc__in" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="' + esc(L("Expression", "นิพจน์")) + '" placeholder="2(3+4)^2">' +
-      '<div class="ex-calc__keys">' + keys.map(function (k) { return '<button type="button" data-k="' + esc(k) + '">' + esc(k.replace("sqrt(", "√").replace(/\($/, "")) + "</button>"; }).join("") +
+      '<div class="ex-calc__keys">' + keys.map(function (k) { return '<button type="button" data-k="' + esc(k) + '">' + esc(k === "(" ? k : k.replace("sqrt(", "√").replace(/\($/, "")) + "</button>"; }).join("") +
       '<button type="button" data-clear>AC</button><button type="button" data-del>⌫</button><button type="button" class="ex-calc__eq" data-eq>=</button></div>' +
       '<small class="ex-calc__hint">' + esc(L("Type or click, then Enter. Angles: DEG/RAD. Your own handheld calculator is also allowed in the real test.", "พิมพ์หรือกดปุ่ม แล้วกด Enter มุม: DEG/RAD ในการสอบจริงใช้เครื่องคิดเลขของตัวเองได้ด้วย")) + "</small>";
     var inp = box.querySelector(".ex-calc__in"), hist = box.querySelector(".ex-calc__hist"), deg = false, ans = 0;
