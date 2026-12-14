@@ -166,12 +166,49 @@ function Bar($t, $c = 'DarkCyan') {   # a coloured title bar across the window
   Write-Host ('  ' + $t).PadRight($w) -ForegroundColor White -BackgroundColor $c
 }
 function Screen($t) { Clear-Host; Bar $t; Write-Host '' }   # each action starts on a clean screen
+$script:Sel = '1'          # the highlighted menu item (arrow keys move it, Enter opens it)
 function Item($k, $en, $th, $c = 'Cyan', $tag = '', $tagc = 'DarkGray') {
-  Write-Host '   ' -NoNewline
-  Write-Host (' ' + $k + ' ') -ForegroundColor Black -BackgroundColor $c -NoNewline
-  Write-Host ('  ' + $en.PadRight(36)) -ForegroundColor White -NoNewline
-  Write-Host $th -ForegroundColor Gray -NoNewline
+  $on = ($k -eq $script:Sel)
+  Write-Host $(if ($on) { ' > ' } else { '   ' }) -ForegroundColor Yellow -NoNewline
+  Write-Host (' ' + $k.PadRight(2) + ' ') -ForegroundColor Black -BackgroundColor $c -NoNewline
+  if ($on) {
+    Write-Host ('  ' + $en.PadRight(36)) -ForegroundColor Black -BackgroundColor Yellow -NoNewline
+    Write-Host $th -ForegroundColor Black -BackgroundColor Yellow -NoNewline
+  } else {
+    Write-Host ('  ' + $en.PadRight(36)) -ForegroundColor White -NoNewline
+    Write-Host $th -ForegroundColor Gray -NoNewline
+  }
   if ($tag) { Write-Host ('  ' + $tag) -ForegroundColor $tagc } else { Write-Host '' }
+}
+$Order = @('1', '6', '2', '7', '8', '9', '10', '3', '4', '5', '0')   # top-to-bottom order on screen
+function Ask-Choice {
+  # Arrow keys + Enter, or press the number directly (1 then 0 = 10). Falls back to typing when keys cannot be read.
+  try { $null = $Host.UI.RawUI.KeyAvailable } catch { return (Read-Host ' ').Trim() }
+  while ($true) {
+    $k = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    $v = $k.VirtualKeyCode; $ch = [string]$k.Character
+    if ($v -eq 38 -or $v -eq 40) {          # up / down
+      $i = [Array]::IndexOf($Order, $script:Sel); if ($i -lt 0) { $i = 0 }
+      $i = if ($v -eq 38) { ($i - 1 + $Order.Count) % $Order.Count } else { ($i + 1) % $Order.Count }
+      $script:Sel = $Order[$i]; return ''   # redraw with the new highlight
+    }
+    if ($v -eq 13) { return $script:Sel }   # Enter
+    if ($v -eq 27) { return '' }            # Esc: just redraw
+    if ($ch -match '^[0-9]$') {
+      if ($ch -eq '1') {                     # 1 or 10? wait a moment for a 0
+        $t = [Diagnostics.Stopwatch]::StartNew()
+        while ($t.ElapsedMilliseconds -lt 700) {
+          if ($Host.UI.RawUI.KeyAvailable) {
+            $k2 = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+            if ([string]$k2.Character -eq '0') { $script:Sel = '10'; return '10' }
+            break
+          }
+          Start-Sleep -Milliseconds 30
+        }
+      }
+      $script:Sel = $ch; return $ch
+    }
+  }
 }
 function Section($en, $th) { Write-Host ''; Write-Host ('   ' + $en.ToUpper() + '  ·  ' + $th) -ForegroundColor DarkCyan }
 function LocalUp {   # quick check (well under a second): is DeepDistrict open on this computer?
@@ -197,7 +234,7 @@ Clear-Host
 Unblock $Kit
 while ($true) {
   Clear-Host
-  $up = LocalUp; $web = WebConf
+  if (-not $script:Quick -or $null -eq $web) { $up = LocalUp; $web = WebConf }   # moving the highlight redraws without re-checking
   Bar ("DeepDistrict   v$NewVer") 'DarkBlue'
   Write-Host '   ' -NoNewline
   if ($up) { Write-Host '● Open on this computer · เปิดอยู่ในเครื่องนี้' -ForegroundColor Green -NoNewline }
@@ -228,8 +265,10 @@ while ($true) {
   Write-Host ''
   Write-Host '   New version? Choose 2 once, then 1 every day.  ·  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' -ForegroundColor DarkGray
   Write-Host ''
-  Write-Host '   Choose a number · เลือกหมายเลข ' -ForegroundColor Black -BackgroundColor Cyan -NoNewline
-  $c = Read-Host ' '
+  Write-Host '   Press a number, or move with ↑ ↓ and press Enter · กดหมายเลข หรือเลื่อนด้วยลูกศร ↑ ↓ แล้วกด Enter ' -ForegroundColor Black -BackgroundColor Cyan
+  $c = Ask-Choice
+  if ($c -eq '') { $script:Quick = $true; continue }
+  $script:Quick = $false
   switch ($c.Trim()) {
     '1' { Screen 'Start DeepDistrict  ·  เปิดโปรแกรม'; if (Do-Start) { Start-Sleep 4; exit 0 } else { Pause1 } }
     '2' { Screen "Update to $NewVer / repair  ·  อัปเดต/ซ่อม"; Do-Update $null; Pause1 }

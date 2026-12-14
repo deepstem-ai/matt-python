@@ -40,6 +40,37 @@
   var EXPL = [["both", ["Thai + English", "ไทย + อังกฤษ"]], ["th", ["Thai", "ไทย"]], ["en", ["English", "อังกฤษ"]]];
   var EXTRAS = [["theory", ["Short theory for each question", "ทฤษฎีสั้น ๆ ทุกข้อ"]], ["wrong", ["Why each wrong choice is wrong", "เหตุผลที่ตัวเลือกผิด"]], ["translate", ["Thai translation of questions", "คำแปลไทยของโจทย์"]],
     ["notes", ["Lesson notes to read before the test", "สรุปเนื้อหาก่อนสอบ"]], ["media", ["Tables / charts / diagrams where useful", "ตาราง / กราฟ / แผนภาพ เมื่อเหมาะสม"]]];
+  var CEFR = [["PreA1", "Pre-A1"], ["A1", "A1"], ["A2", "A2"], ["A2+", "A2+"], ["B1", "B1"], ["B1+", "B1+"], ["B2", "B2"], ["C1", "C1"], ["C2", "C2"]];
+  var CEFR_LV = { P1: ["PreA1", "A1"], P2: ["PreA1", "A1"], P3: ["A1", "A2"], P4: ["A1", "A2"], P5: ["A1", "A2", "A2+"], P6: ["A2", "A2+"], M1: ["A2", "A2+", "B1"], M2: ["A2+", "B1"],
+    M3: ["A2+", "B1", "B1+"], M4: ["B1", "B1+"], M5: ["B1", "B1+", "B2"], M6: ["B1+", "B2", "C1"], UNI: ["B2", "C1"] };
+  var MEDIA = [["table", ["Table", "ตาราง"]], ["chart", ["Chart / graph of data", "แผนภูมิ / กราฟข้อมูล"]], ["diagram", ["Diagram / flowchart / process", "แผนผัง / ผังงาน / ขั้นตอน"]],
+    ["map", ["Map / floor plan / route", "แผนที่ / แผนผังอาคาร / เส้นทาง"]], ["notice", ["Notice / sign / poster / advert / flyer", "ประกาศ / ป้าย / โปสเตอร์ / โฆษณา / ใบปลิว"]],
+    ["timetable", ["Timetable / schedule / menu / price list", "ตารางเวลา / กำหนดการ / เมนู / รายการราคา"]], ["form", ["Form / ticket / receipt / label", "แบบฟอร์ม / ตั๋ว / ใบเสร็จ / ฉลาก"]],
+    ["message", ["Email / letter / chat message / social post", "อีเมล / จดหมาย / ข้อความแชต / โพสต์"]], ["infographic", ["Infographic", "อินโฟกราฟิก"]],
+    ["picture", ["Picture / photo / picture story", "รูปภาพ / ภาพถ่าย / ภาพเล่าเรื่อง"]], ["geometry", ["Geometry figure", "รูปเรขาคณิต"]], ["graphfn", ["Coordinate plane / graph of a function", "ระนาบพิกัด / กราฟฟังก์ชัน"]]];
+  var MEDIA_HOW = {
+    table: 'a "table" media block',
+    chart: 'a "chart" media block (bar / line / pie / scatter) with real-looking numbers',
+    diagram: 'a "diagram" media block: simple SVG boxes, arrows and labels',
+    map: 'a "diagram" media block: an SVG map or floor plan with labelled streets / rooms / places, a compass arrow and a key; questions ask about locations, directions or routes',
+    notice: 'a "diagram" media block drawn as the notice itself (SVG with a heading, short lines, date / price / place, small print) — or, if simpler, a "passage" laid out like the notice with a title line and short lines',
+    timetable: 'a "table" media block laid out like the real timetable / menu / price list',
+    form: 'a "table" media block laid out like the form / ticket / receipt (some boxes filled, some blank)',
+    message: 'a "passage" laid out like the real thing (From / To / Subject for email; names and times for chat)',
+    infographic: 'a "chart" plus short labelled facts, or an SVG "diagram" with icons drawn from simple shapes',
+    picture: 'an "image" media block with "imagePrompt" (for an image generator) and a full "alt" description — the teacher adds the file; the question must also be answerable from the alt text',
+    geometry: 'a "diagram" media block: SVG figure with labelled points, lengths and angles ("not drawn to scale" when needed)',
+    graphfn: 'a "chart" (line / scatter) or SVG "diagram" with labelled axes, scale and key points'
+  };
+  /* share a whole number out by weights (largest remainder), e.g. 30 questions over 3 parts weighted 10:10:5 → 12 / 12 / 6 */
+  function apportion(n, w) {
+    var sum = w.reduce(function (t, x) { return t + Math.max(0, +x || 0); }, 0);
+    if (!sum || n <= 0) return w.map(function () { return 0; });
+    var raw = w.map(function (x) { return Math.max(0, +x || 0) / sum * n; }), out = raw.map(Math.floor), left = n - out.reduce(function (t, x) { return t + x; }, 0);
+    raw.map(function (x, i) { return [x - Math.floor(x), i]; }).sort(function (a, c) { return c[0] - a[0]; }).slice(0, left).forEach(function (r) { out[r[1]]++; });
+    return out;
+  }
+  function pct(n, t) { return t ? Math.round(n / t * 100) : 0; }
   var CONF = { official: ["Official structure", "โครงสร้างทางการ"], reported: ["Widely reported", "ข้อมูลที่รายงานทั่วไป"], suggestion: ["DeepDistrict suggestion", "ข้อแนะนำของ DeepDistrict"] };
 
   function name(list, id) { var x = list.filter(function (o) { return o[0] === id; })[0]; return x ? T(x[1]) : id || ""; }
@@ -75,10 +106,45 @@
   function blank() {
     return { v: 2, preset: "", subjects: [], levels: [], topics: [], topicsOther: "", parts: [], measure: [], measureOther: "", qstyle: [], qstyleOther: "",
       diff: "balanced", schools: [], schoolsOther: "", tracks: [], purpose: "", title: "", minutes: 0, qlang: "auto", expl: "both",
-      extras: ["theory", "wrong", "translate", "media"], note: "", advanced: false };
+      extras: ["theory", "wrong", "translate", "media"], note: "", advanced: false, dpct: null, cefr: null };
   }
   function load() { try { var x = JSON.parse(localStorage.getItem(KEY) || "null"); if (x && x.v === 2) return Object.assign(blank(), x); } catch (e) { /* no storage */ } return blank(); }
   function save(b) { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch (e) { /* no storage */ } }
+  function dpct(b) { return b.dpct && b.dpct.length === 3 ? b.dpct : ((DIFF.filter(function (x) { return x[0] === b.diff; })[0] || DIFF[1])[2]).slice(); }
+  function hasEng(b) { return b.parts.some(function (p) { return codeOf(p.subject) === "eng"; }) || b.subjects.some(function (s) { return codeOf(s) === "eng"; }); }
+  function autoCefr(b) {
+    var w = {}, pid = (b.preset || "").toLowerCase(), up = b.tracks.some(function (t) { return /^(ep|mep|iep|intl|gifted-eng)$/.test(t); });
+    var fixed = /ielts|toefl-ibt|ibt|cae|c1-adv/.test(pid) ? { B1: 15, "B1+": 20, B2: 30, C1: 25, C2: 10 } : /sat/.test(pid) ? { B2: 35, C1: 45, C2: 20 } : /first|b2/.test(pid) ? { B1: 15, "B1+": 25, B2: 50, C1: 10 } :
+      /prelim|b1-/.test(pid) ? { A2: 15, "A2+": 20, B1: 50, "B1+": 15 } : /key|a2-/.test(pid) ? { A1: 15, A2: 55, "A2+": 30 } : null;
+    if (fixed) return fixed;
+    var order = CEFR.map(function (c) { return c[0]; });
+    b.levels.forEach(function (l) { (CEFR_LV[l] || []).forEach(function (c, i, arr) { var k = order[Math.min(order.length - 1, order.indexOf(c) + (up ? 1 : 0))]; w[k] = (w[k] || 0) + (i === Math.floor(arr.length / 2) ? 2 : 1); }); });
+    var keys = order.filter(function (k) { return w[k]; }); if (!keys.length) return {};
+    var n = apportion(100, keys.map(function (k) { return w[k]; })), out = {};
+    keys.forEach(function (k, i) { out[k] = n[i]; });
+    return out;
+  }
+  function cefrOf(b) { return b.cefr || autoCefr(b); }
+  function autoMedia(p, b) {
+    var c = codeOf(p.subject), nm = ((p.en || "") + " " + (p.th || "")).toLowerCase(), young = b.levels.length && b.levels.every(function (l) { return /^P[1-4]$/.test(l); });
+    if (c === "math") return /stat|data|สถิติ/.test(nm) ? ["table", "chart"] : ["geometry", "graphfn", "table", "chart"];
+    if (c !== "eng") return ["table", "chart", "diagram"];
+    if (/listen|ฟัง/.test(nm)) return ["form", "map", "timetable", "picture"];
+    if (/speak|พูด/.test(nm) || p.format === "speak") return ["picture", "notice"];
+    if (/task 1|writing.*1|graph/.test(nm)) return ["chart", "table", "diagram", "map"];
+    if (/writ|เขียน/.test(nm)) return ["message", "notice", "picture"];
+    if (young) return ["picture", "notice", "timetable"];
+    if (/read|อ่าน/.test(nm)) return ["notice", "message", "timetable", "chart", "infographic"];
+    return ["notice", "message", "timetable", "table"];
+  }
+  function withMedia(parts, b) { parts.forEach(function (p) { if (!p.media) p.media = autoMedia(p, b); }); return parts; }
+  /* set the total: share it over the parts in proportion to their present counts (equal shares when all are 0) */
+  function setTotal(b, n) {
+    if (!b.parts.length) return;
+    var w = b.parts.map(function (p) { return +p.count || 0; }); if (!w.some(Boolean)) w = w.map(function () { return 1; });
+    var m = w.map(function (x, i) { return b.parts[i].count ? (+b.parts[i].minutes || 0) / b.parts[i].count : 1.5; });
+    apportion(n, w).forEach(function (c, i) { b.parts[i].count = c; if (b.parts[i].minutes || !b.minutes) b.parts[i].minutes = Math.max(c ? 1 : 0, Math.round(c * m[i])); });
+  }
   function total(b) { return b.parts.reduce(function (t, p) { return t + (+p.count || 0); }, 0); }
   function partMinutes(b) { return b.parts.reduce(function (t, p) { return t + (+p.minutes || 0); }, 0); }
   function minutes(b) { return +b.minutes || partMinutes(b) || Math.max(10, Math.round(total(b) * 1.5)); }
@@ -111,7 +177,7 @@
         out.push({ en: nm.en + " — fill in the answer", th: nm.th + " — เติมคำตอบ", subject: s, format: "fill", count: each - Math.round(each * 0.75), minutes: (each - Math.round(each * 0.75)) * 2, qstyle: [], measure: [] });
       } else out.push({ en: nm.en, th: nm.th, subject: s, format: "mcq4", count: each, minutes: Math.round(each * 1.3), qstyle: [], measure: [] });
     });
-    return out;
+    return withMedia(out, b);
   }
   function autoMeasure(b) {
     var hi = b.levels.some(function (l) { return /^(M4|M5|M6|UNI)$/.test(l); }), lo = b.levels.every(function (l) { return /^P/.test(l); }) && b.levels.length;
@@ -151,6 +217,8 @@
     n.minutes = +p.minutes || 0;
     n.schools = (p.schools || []).filter(function (s) { return CAT.school[s]; });
     if (!n.parts.length) n.parts = autoParts(n);
+    withMedia(n.parts, n);
+    n.cefr = hasEng(n) ? autoCefr(n) : null;
     return n;
   }
   function autoAll(b) {
@@ -198,9 +266,23 @@
     speak: '"type": "written", "answerFormat": "speaking", "marks": 1–10, "stem": what the teacher asks, "model": a good spoken answer, "rubric": marking points.'
   };
   function prompt(b) {
-    var lang = qlang(b), N = total(b), d = (DIFF.filter(function (x) { return x[0] === b.diff; })[0] || DIFF[1])[2], p = CAT.preset[b.preset];
+    var lang = qlang(b), N = total(b), p = CAT.preset[b.preset];
     var lines = [];
     lines.push("You are writing ORIGINAL test material for DeepDistrict, a tutoring centre in Thailand. Write everything yourself: do not copy or paraphrase questions, passages or names from real exam papers, school papers or books, and do not use exam logos or trademarks.");
+    var dp = dpct(b), dn = apportion(N, dp), eng = hasEng(b), cf = cefrOf(b), cw = CEFR.map(function (x) { return +cf[x[0]] || 0; });
+    var engN = b.parts.filter(function (x) { return codeOf(x.subject) === "eng"; }).reduce(function (t, x) { return t + (+x.count || 0); }, 0), cn = apportion(engN, cw);
+    var target = [p ? p.en : "", b.levels.map(function (l) { return enName(LEVELS, l); }).join("/"), b.tracks.map(function (t) { return enName(TRACKS, t); }).join("/"),
+      b.schools.map(function (id) { return CAT.school[id] ? CAT.school[id].en : ""; }).concat(b.schoolsOther.trim() ? [b.schoolsOther.trim()] : []).join(", ")].filter(Boolean).join(" · ");
+    lines.push("", "STEP 1 — STUDY THE TARGET EXAM BEFORE WRITING (" + (target || "this level") + "):");
+    lines.push("Using what is publicly known about this exam / level / school / track and its past papers (style only — never their actual questions), work out its identity:");
+    lines.push("a) purpose and who sits it; what a strong candidate at this level can do; how it is scored;");
+    lines.push("b) sections, item types and the order they come in; time per item; how instructions and stems are worded (length, register, Thai or English, typical phrases);");
+    lines.push("c) passages and stimuli: genres, typical length in words, topics that appear most often, and the visuals used (maps, notices, adverts, timetables, charts, diagrams, pictures …);");
+    lines.push("d) language / content range: grammar and vocabulary for the CEFR mix below, or the maths content and the depth of reasoning expected;");
+    lines.push("e) how distractors are built (near-miss meanings, common Thai-learner errors, typical calculation slips, partly-true statements) and the traps this exam is known for;");
+    lines.push("f) how the level, the track (regular / EP / MEP / gifted …) and the target school change the paper: wording in English or Thai, non-routine multi-step items, speed, depth, topic weighting;");
+    lines.push("g) the cognitive level of each part (recall → analysis) and how difficulty rises through the paper.");
+    lines.push('Write a short summary of this analysis (8–15 bullet points, then the question plan table: part → questions, difficulty e/m/h, CEFR, visuals) at the start of "note" in both "en" and "th", then write every item to match it. Each item must feel like it came from this exam, at this level, for these learners.');
     lines.push("", "MAKE ONE TEST:");
     if (p) lines.push("- Modelled on: " + p.en + (p.about ? " — " + EN(p.about) : "") + " (copy the structure and level only, never real questions).");
     if (b.purpose.trim()) lines.push("- Purpose: " + b.purpose.trim());
@@ -214,7 +296,9 @@
     if (ms.length) lines.push("- What to measure (spread across these): " + ms.join("; "));
     var qs = b.qstyle.map(function (x) { return enName(QSTYLE, x); }).concat(b.qstyleOther.trim() ? [b.qstyleOther.trim()] : []);
     if (qs.length) lines.push("- Question styles: " + qs.join("; "));
-    lines.push("- Difficulty: easy " + d[0] + "%, medium " + d[1] + "%, hard " + d[2] + '% — tag each item "difficulty": "e" | "m" | "h"; order easy → hard within each part.');
+    lines.push("- Difficulty over the whole test: easy " + dp[0] + "% (" + dn[0] + " questions), medium " + dp[1] + "% (" + dn[1] + "), hard " + dp[2] + "% (" + dn[2] + ') — exact numbers per part are below. Tag each item "difficulty": "e" | "m" | "h"; order easy → hard within each part.');
+    if (eng && engN) lines.push("- English level mix (CEFR) over the " + engN + " English questions: " + CEFR.map(function (x, i) { return cn[i] ? x[1] + " " + cw[i] + "% (" + cn[i] + ")" : ""; }).filter(Boolean).join(", ") +
+      '. Pitch grammar, vocabulary, passage length and reasoning at that level; tag each English item "cefr": "A2" etc.');
     lines.push("- Language of the questions: " + { en: "English", th: "Thai", both: "Thai, with key terms also in English" }[lang] + '. Tag each item "lang": "' + (lang === "en" ? "en" : "th") + '".');
     lines.push("- Explanations: " + { both: 'English ("en") and Thai ("th")', th: 'Thai ("th"), key terms also in English', en: 'English ("en") only, simple wording' }[b.expl] + ".");
     if (b.note.trim()) lines.push("- Teacher's note: " + b.note.trim());
@@ -232,6 +316,9 @@
         x.count + " question(s) · " + enName(FORMATS, x.format) + (x.minutes ? " · " + x.minutes + " min" : "") + (st.length ? " · style: " + st.join(", ") : "") + (me.length ? " · measures: " + me.join(", ") : "") + ".");
       if (x.note && EN(x.note)) lines.push("   " + EN(x.note));
       if (tp.length) lines.push("   Content for this part: " + tp.slice(0, 40).join("; "));
+      var pd = apportion(+x.count || 0, dp);
+      lines.push("   Difficulty in this part: easy " + pd[0] + ", medium " + pd[1] + ", hard " + pd[2] + "." + (codeOf(x.subject) === "eng" && cw.some(Boolean) ? " CEFR: " + CEFR.map(function (c, k) { var pc = apportion(+x.count || 0, cw)[k]; return pc ? c[1] + " " + pc : ""; }).filter(Boolean).join(", ") + "." : ""));
+      if ((x.media || []).length && b.extras.indexOf("media") !== -1) lines.push("   Visuals in this part (use them the way this exam does; at least " + Math.max(1, Math.round((+x.count || 0) * 0.3)) + " of its questions rely on one, and a shared visual may serve several questions): " + x.media.map(function (m) { return enName(MEDIA, m); }).join("; ") + ".");
       if (x.format === "speak" || (x.qstyle || []).indexOf("listening") !== -1) lines.push('   Listening / speaking: put the audio script in "passage" (the teacher reads it aloud or records it) and say so in the stem.');
     });
     lines.push("Sections in the pack: " + JSON.stringify(b.parts.map(function (x, i) { var o = { id: "p" + (i + 1), title: { en: x.en || "", th: x.th || "" } }; if (+x.minutes) o.minutes = +x.minutes; return o; })));
@@ -246,6 +333,11 @@
       (b.extras.indexOf("translate") !== -1 && lang !== "th" ? ', "translation": {"stem": "Thai", "passage": "Thai (if any)", "choices": ["Thai", …]}' : "") + "}.");
     lines.push("Maths and science in plain text: x^2, sqrt(x), 3/4, pi, H2O, m/s^2.");
     lines.push('A shared passage, table or chart for several items: "stimuli": [{"id": "s1", "passage": "...", "media": [...]}] and each item says "stimulus": "s1".');
+    var used = uniq([].concat.apply([], b.parts.map(function (x) { return x.media || []; })));
+    if (b.extras.indexOf("media") !== -1 && used.length) {
+      lines.push("", "HOW TO MAKE EACH VISUAL (they must be real parts of the question — the answer depends on reading them):");
+      used.forEach(function (m) { lines.push("- " + enName(MEDIA, m) + ": " + MEDIA_HOW[m] + "."); });
+    }
     if (b.extras.indexOf("media") !== -1) {
       lines.push("", "TABLES, CHARTS AND DIAGRAMS — prefer these over pictures; \"media\": [ ... ] (at most 4) on an item or a stimulus:");
       lines.push('- table: {"type": "table", "caption": "...", "header": ["A", "B"], "rows": [["1", "2"]]}');
@@ -257,7 +349,7 @@
     lines.push("", "REPLY FORMAT — one JSON object, exactly this shape:");
     lines.push('{"format": "deepdistrict-pack", "version": 1, "exam": "custom", "title": {"en": "...", "th": "..."}, "minutes": ' + minutes(b) +
       ', "note": {"en": "short note for teachers", "th": "..."}' + (b.extras.indexOf("notes") !== -1 ? ', "notes": {"en": "...", "th": "..."}' : "") + ', "sections": [...], "stimuli": [...], "items": [...]}');
-    lines.push("", "Check before you answer: valid JSON; exactly " + N + " items with the counts per part above; every item has its answer (or model answer and rubric) and explanation; no two items test the same thing the same way.");
+    lines.push("", "Check before you answer: valid JSON; exactly " + N + " items with the counts per part, difficulty" + (eng ? " and CEFR" : "") + " numbers above; every visual listed for a part is used; every item has its answer (or model answer and rubric) and explanation; no two items test the same thing the same way.");
     lines.push("If the test is long, you may split it: send part 1 now as a complete JSON file, then continue with the next parts when asked — each file has the same \"title\" and its own \"items\".");
     lines.push("Give the JSON as ONE downloadable file named deepdistrict-test.json (JSON only — no text before or after it). If you cannot make files, reply with the JSON only, without a code fence.");
     return lines.join("\n");
@@ -335,18 +427,19 @@
         card("subjects", 1, L("Subjects", "วิชา"), esc(L("Choose one or more.", "เลือกได้หลายวิชา")), "", { req: 1 }) +
         card("levels", 2, L("Levels", "ระดับชั้น"), esc(L("Choose one or more — the content below follows the levels.", "เลือกได้หลายระดับ — เนื้อหาด้านล่างจะเปลี่ยนตามระดับที่เลือก")), "", { req: 1, clear: 1 }) +
         card("topics", 3, L("Content", "เนื้อหา / หัวข้อ"), esc(L("Open a heading to see its points. Ticking a heading ticks everything under it.", "กดหัวข้อเพื่อดูหัวข้อย่อย ติ๊กหัวข้อใหญ่ = เลือกทุกข้อย่อยด้านใน")), "", { auto: 1, clear: 1 }) +
-        card("parts", 4, L("Parts of the test", "ตอนของข้อสอบ (พาร์ท)"), esc(L("Each part: subject, answer format, number of questions, minutes and style. Add, remove or reorder.", "แต่ละตอนกำหนด วิชา รูปแบบคำตอบ จำนวนข้อ เวลา และรูปแบบโจทย์ เพิ่ม ลบ หรือเลื่อนลำดับได้")), "", { req: 1, auto: 1, clear: 1 }) +
+        card("parts", 4, L("Number of questions and parts", "จำนวนข้อ และตอนของข้อสอบ (พาร์ท)"), esc(L("Type the total and it is shared out over the parts — then change any part. Each part: subject, answer format, questions, minutes, style and the pictures / maps / notices it uses.", "กำหนดจำนวนข้อรวม ระบบจัดสรรให้แต่ละตอนทันที แล้วปรับแต่ละตอนได้ภายหลัง แต่ละตอนกำหนด วิชา รูปแบบคำตอบ จำนวนข้อ เวลา รูปแบบโจทย์ และภาพ / แผนที่ / ประกาศ ที่ใช้")), "", { req: 1, auto: 1, clear: 1 }) +
         card("measure", 5, L("What to measure", "วิธีการวัด / สิ่งที่วัด"), "", "", { auto: 1, clear: 1 }) +
         card("qstyle", 6, L("Question style", "รูปแบบโจทย์"), "", "", { auto: 1, clear: 1 }) +
-        card("diff", 7, L("Difficulty", "ความยาก"), "", "") +
-        card("schools", 8, L("Target schools and tracks", "โรงเรียนเป้าหมาย และสายการเรียน"), esc(L("Optional — choose any number.", "ไม่บังคับ — เลือกได้หลายโรงเรียน")), "", { clear: 1 }) +
-        card("more", 9, L("Time, title and languages", "เวลา ชื่อชุด และภาษา"), "", "") +
-        card("extras", 10, L("Extras and note to the AI", "สิ่งที่ให้มาด้วย และข้อความถึง AI"), esc(L("Every question always has its answer and an explanation.", "ทุกข้อมีเฉลยและคำอธิบายเสมอ")), "") +
+        card("diff", 7, L("Difficulty", "ความยาก"), esc(L("Type the % for each, or pick a quick mix. The number of questions updates as you type.", "พิมพ์ % แต่ละระดับ หรือกดชุดสำเร็จ จำนวนข้อจะคำนวณให้ทันที")), "") +
+        card("cefr", 8, L("English level mix (CEFR)", "สัดส่วนระดับภาษา CEFR"), esc(L("For English parts. Type the % for each level (total 100) or press ✨ Auto (from the levels, track and test).", "ใช้กับตอนภาษาอังกฤษ พิมพ์ % แต่ละระดับ (รวม 100) หรือกด ✨ อัตโนมัติ (คำนวณจากระดับชั้น สาย และข้อสอบที่เลือก)")), "", { auto: 1, clear: 1 }) +
+        card("schools", 9, L("Target schools and tracks", "โรงเรียนเป้าหมาย และสายการเรียน"), esc(L("Optional — choose any number.", "ไม่บังคับ — เลือกได้หลายโรงเรียน")), "", { clear: 1 }) +
+        card("more", 10, L("Time, title and languages", "เวลา ชื่อชุด และภาษา"), "", "") +
+        card("extras", 11, L("Extras and note to the AI", "สิ่งที่ให้มาด้วย และข้อความถึง AI"), esc(L("Every question always has its answer and an explanation.", "ทุกข้อมีเฉลยและคำอธิบายเสมอ")), "") +
         '<details class="ai-adv"' + (b.advanced ? " open" : "") + '><summary>' + esc(L("Advanced: the older detailed exam-guide builder (English, Maths, Physics)", "ขั้นสูง: ตัวออกแบบละเอียดแบบเดิม (อังกฤษ คณิต ฟิสิกส์)")) + "</summary>" +
           '<label class="mf-check"><input type="checkbox" data-adv' + (b.advanced ? " checked" : "") + "> <span>" + esc(L("Use it for the prompt instead of the menus above", "ใช้ตัวนี้สร้างคำสั่งแทนเมนูด้านบน")) + '</span></label><div data-bp></div></details>' +
         '</div><aside class="ai-live" data-live aria-live="polite"></aside></div>' +
         '<div class="ai-nav ai-nav--sticky"><span class="ai-nav__info" data-navinfo></span><span class="spacer"></span><button type="button" class="btn btn--primary btn--lg" data-next>' + esc(L("Next: see the summary →", "ถัดไป: ดูสรุป →")) + "</button></div>";
-      ["presets", "subjects", "levels", "topics", "parts", "measure", "qstyle", "diff", "schools", "more", "extras"].forEach(function (k) { drawSec(k); });
+      ["presets", "subjects", "levels", "topics", "parts", "measure", "qstyle", "diff", "cefr", "schools", "more", "extras"].forEach(function (k) { drawSec(k); });
       drawLive();
       bindChoose(body);
     }
@@ -380,8 +473,13 @@
       else if (k === "parts") drawParts(el);
       else if (k === "measure") el.innerHTML = chips(MEASURE, b.measure, "measure") + other("measureOther", b.measureOther);
       else if (k === "qstyle") el.innerHTML = chips(QSTYLE, b.qstyle, "qstyle") + other("qstyleOther", b.qstyleOther);
-      else if (k === "diff") el.innerHTML = '<div class="ai-chips">' + DIFF.map(function (o) { return chip("diff", o[0], T(o[1]) + " (" + o[2].join(" / ") + ")", b.diff === o[0], "radio"); }).join("") + "</div>" +
-        '<p class="muted ai-hint">' + esc(L("easy / medium / hard, in %", "ง่าย / กลาง / ยาก เป็น %")) + "</p>";
+      else if (k === "diff") {
+        var dp = dpct(b), dn = apportion(total(b), dp), dsum = dp[0] + dp[1] + dp[2];
+        el.innerHTML = '<div class="ai-pcts">' + [L("Easy", "ง่าย"), L("Medium", "ปานกลาง"), L("Hard", "ยาก")].map(function (t, i) {
+            return '<label class="ai-pct"><span>' + esc(t) + '</span><span class="ai-pct__in"><input type="number" min="0" max="100" inputmode="numeric" data-dp="' + i + '" value="' + dp[i] + '">%</span><small data-dpn="' + i + '">' + dn[i] + L(" q", " ข้อ") + "</small></label>";
+          }).join("") + '<span class="ai-sum100' + (dsum === 100 ? " is-ok" : "") + '" data-dsum>' + esc(L("Total ", "รวม ")) + dsum + "%" + (dsum === 100 ? " ✓" : "") + "</span></div>" +
+          '<div class="ai-quick">' + DIFF.map(function (o) { return '<button type="button" class="btn btn--sm' + (b.diff === o[0] && !b.dpct ? " btn--primary" : " btn--ghost") + '" data-dpreset="' + o[0] + '">' + esc(T(o[1])) + " " + o[2].join("/") + "</button>"; }).join("") + "</div>";
+      } else if (k === "cefr") drawCefr(el);
       else if (k === "schools") drawSchools(el);
       else if (k === "more") {
         el.innerHTML = '<div class="ai-grid"><label>' + esc(L("Total minutes (0 = add up the parts)", "เวลารวม นาที (0 = รวมจากแต่ละตอน)")) + '<input type="number" min="0" max="400" data-f="minutes" value="' + esc(b.minutes || 0) + '"></label>' +
@@ -420,8 +518,12 @@
     }
     function drawParts(el) {
       var subjOpts = function (v) { return b.subjects.concat(v && b.subjects.indexOf(v) === -1 ? [v] : []).map(function (s) { return '<option value="' + esc(s) + '"' + (s === v ? " selected" : "") + ">" + esc(subjName(s)) + "</option>"; }).join(""); };
-      el.innerHTML = (b.parts.length ? '<div class="ai-parts">' + b.parts.map(function (p, i) {
+      el.innerHTML = '<div class="ai-totalbox"><label>' + esc(L("Total questions", "จำนวนข้อรวม")) + '<input type="number" min="1" max="400" inputmode="numeric" data-qtotal value="' + total(b) + '"></label>' +
+        '<span class="ai-quick">' + [10, 20, 30, 40, 50, 60, 80, 100].map(function (n) { return '<button type="button" class="btn btn--sm btn--ghost" data-qset="' + n + '">' + n + "</button>"; }).join("") + "</span>" +
+        '<small class="muted">' + esc(L("Shared out over the parts in their present proportions; change any part afterwards.", "จัดสรรให้ทุกตอนตามสัดส่วนเดิม แล้วแก้ไขแต่ละตอนภายหลังได้")) + "</small></div>" +
+        (b.parts.length ? '<div class="ai-parts">' + b.parts.map(function (p, i) {
         return '<div class="ai-part" data-pi="' + i + '"><div class="ai-part__top"><span class="ai-part__n">' + (i + 1) + '</span>' +
+          '<span class="ai-part__pct" data-ppct="' + i + '">' + pct(+p.count || 0, total(b)) + "%</span>" +
           '<input type="text" class="ai-part__name" data-pk="name" value="' + esc(A.lang === "th" ? p.th || p.en : p.en || p.th) + '" placeholder="' + esc(L("Part name", "ชื่อตอน")) + '">' +
           '<span class="ai-part__tools"><button type="button" class="ibtn" data-pmove="-1" aria-label="' + esc(L("Move up", "เลื่อนขึ้น")) + '"' + (i ? "" : " disabled") + '>↑</button><button type="button" class="ibtn" data-pmove="1" aria-label="' + esc(L("Move down", "เลื่อนลง")) + '"' + (i < b.parts.length - 1 ? "" : " disabled") + '>↓</button>' +
           '<button type="button" class="ibtn" data-pdel aria-label="' + esc(L("Remove", "ลบ")) + '">✕</button></span></div>' +
@@ -430,10 +532,35 @@
           "<label>" + esc(L("Questions", "จำนวนข้อ")) + '<input type="number" min="0" max="200" data-pk="count" value="' + esc(p.count) + '"></label>' +
           "<label>" + esc(L("Minutes", "นาที")) + '<input type="number" min="0" max="300" data-pk="minutes" value="' + esc(p.minutes || 0) + '"></label>' +
           "<label>" + esc(L("Style", "รูปแบบโจทย์")) + '<select data-pk="qstyle"><option value="">' + esc(L("— as chosen below —", "— ตามที่เลือกด้านล่าง —")) + "</option>" + opts(QSTYLE, (p.qstyle || [])[0] || "") + "</select></label></div>" +
+          '<div class="ai-part__media"><span class="muted">' + esc(L("Pictures, maps, notices … in this part:", "ภาพ แผนที่ ประกาศ ฯลฯ ในตอนนี้:")) + "</span>" + '<div class="ai-chips ai-chips--sm">' + MEDIA.map(function (m) { return chip("pm" + i, m[0], T(m[1]), (p.media || []).indexOf(m[0]) !== -1); }).join("") + "</div></div>" +
           (p.note && T(p.note) ? '<p class="muted ai-part__note">' + esc(T(p.note)) + "</p>" : "") + "</div>";
       }).join("") + "</div>" : '<p class="muted">' + esc(L("No parts yet — press ✨ Auto or + Add a part.", "ยังไม่มีตอน — กด ✨ อัตโนมัติ หรือ + เพิ่มตอน")) + "</p>") +
-        '<div class="ai-parts__foot"><button type="button" class="btn btn--sm" data-padd>+ ' + esc(L("Add a part", "เพิ่มตอน")) + '</button><span class="ai-total" data-total></span></div>';
+        '<div class="ai-parts__foot"><button type="button" class="btn btn--sm" data-padd>+ ' + esc(L("Add a part", "เพิ่มตอน")) + '</button><span class="ai-total" data-total></span></div><div data-plan></div>';
       drawTotal();
+    }
+    function drawCefr(el) {
+      if (!hasEng(b)) { el.innerHTML = '<p class="muted">' + esc(L("Only for English — choose English as a subject to use it.", "ใช้กับภาษาอังกฤษ — เลือกวิชาภาษาอังกฤษก่อน")) + "</p>"; return; }
+      var c = cefrOf(b), eN = b.parts.filter(function (p) { return codeOf(p.subject) === "eng"; }).reduce(function (t, p) { return t + (+p.count || 0); }, 0);
+      var w = CEFR.map(function (x) { return +c[x[0]] || 0; }), n = apportion(eN, w), sum = w.reduce(function (t, x) { return t + x; }, 0);
+      el.innerHTML = '<div class="ai-pcts ai-pcts--cefr">' + CEFR.map(function (x, i) {
+          return '<label class="ai-pct' + (w[i] ? " is-on" : "") + '"><span>' + esc(x[1]) + '</span><span class="ai-pct__in"><input type="number" min="0" max="100" inputmode="numeric" data-cefr="' + esc(x[0]) + '" value="' + w[i] + '">%</span><small data-cefrn="' + i + '">' + n[i] + L(" q", " ข้อ") + "</small></label>";
+        }).join("") + "</div>" +
+        '<p><span class="ai-sum100' + (sum === 100 ? " is-ok" : "") + '" data-csum>' + esc(L("Total ", "รวม ")) + sum + "%" + (sum === 100 ? " ✓" : "") + "</span> <small class=\"muted\">" + esc(L("English questions: ", "ข้อภาษาอังกฤษ: ")) + eN + "</small></p>";
+    }
+    function planHtml() {
+      var t = total(b); if (!t) return "";
+      var row = function (label, n, extra) { return "<tr><th>" + esc(label) + "</th><td><b>" + n + "</b></td><td>" + pct(n, t) + '%</td><td><i class="ai-bar"><i style="width:' + pct(n, t) + '%"></i></i></td>' + (extra != null ? "<td>" + esc(extra) + "</td>" : "<td></td>") + "</tr>"; };
+      var h = '<table class="ai-plan"><thead><tr><th>' + esc(L("Question plan", "แผนจำนวนข้อ")) + "</th><th>" + esc(L("q", "ข้อ")) + "</th><th>%</th><th></th><th>" + esc(L("min", "นาที")) + "</th></tr></thead><tbody>";
+      h += '<tr class="ai-plan__h"><th colspan="5">' + esc(L("By part", "แยกตามตอน")) + "</th></tr>" + b.parts.map(function (p, i) { return row((i + 1) + ". " + (A.lang === "th" ? p.th || p.en : p.en || p.th), +p.count || 0, p.minutes || ""); }).join("");
+      if (b.subjects.length > 1) h += '<tr class="ai-plan__h"><th colspan="5">' + esc(L("By subject", "แยกตามวิชา")) + "</th></tr>" + b.subjects.map(function (sid) { return row(subjName(sid), b.parts.filter(function (p) { return p.subject === sid; }).reduce(function (x, p) { return x + (+p.count || 0); }, 0)); }).join("");
+      var dn = apportion(t, dpct(b));
+      h += '<tr class="ai-plan__h"><th colspan="5">' + esc(L("By difficulty", "แยกตามความยาก")) + "</th></tr>" + [L("Easy", "ง่าย"), L("Medium", "ปานกลาง"), L("Hard", "ยาก")].map(function (x, i) { return row(x, dn[i]); }).join("");
+      if (hasEng(b)) {
+        var c = cefrOf(b), eN = b.parts.filter(function (p) { return codeOf(p.subject) === "eng"; }).reduce(function (x, p) { return x + (+p.count || 0); }, 0), cn = apportion(eN, CEFR.map(function (x) { return +c[x[0]] || 0; }));
+        h += '<tr class="ai-plan__h"><th colspan="5">' + esc(L("By CEFR level (English)", "แยกตามระดับ CEFR (อังกฤษ)")) + "</th></tr>" + CEFR.map(function (x, i) { return cn[i] ? row(x[1], cn[i]) : ""; }).join("");
+      }
+      if (b.levels.length > 1) { var ln = apportion(t, b.levels.map(function () { return 1; })); h += '<tr class="ai-plan__h"><th colspan="5">' + esc(L("By class level (shared evenly)", "แยกตามระดับชั้น (เฉลี่ยเท่ากัน)")) + "</th></tr>" + b.levels.map(function (l, i) { return row(name(LEVELS, l), ln[i]); }).join(""); }
+      return h + '<tr class="ai-plan__t"><th>' + esc(L("Total", "รวม")) + "</th><td><b>" + t + "</b></td><td>100%</td><td></td><td>" + minutes(b) + "</td></tr></tbody></table>";
     }
     function drawSchools(el) {
       var q = sfind.trim().toLowerCase(), chosen = b.schools.map(function (id) { return CAT.school[id]; }).filter(Boolean);
@@ -451,6 +578,11 @@
     function drawTotal() {
       var el = root.querySelector("[data-total]"), t = total(b);
       if (el) el.innerHTML = esc(L("Total: ", "รวม: ")) + "<b>" + t + "</b> " + esc(L("questions", "ข้อ")) + " · <b>" + minutes(b) + "</b> " + esc(L("minutes", "นาที"));
+      var pl = root.querySelector("[data-plan]"); if (pl) pl.innerHTML = planHtml();
+      var qt = root.querySelector("[data-qtotal]"); if (qt && document.activeElement !== qt) qt.value = t;
+      b.parts.forEach(function (p, i) { var x = root.querySelector('[data-ppct="' + i + '"]'); if (x) x.textContent = pct(+p.count || 0, t) + "%"; });
+      var dn = apportion(t, dpct(b)); [0, 1, 2].forEach(function (i) { var x = root.querySelector('[data-dpn="' + i + '"]'); if (x) x.textContent = dn[i] + L(" q", " ข้อ"); });
+      var ce = sec("cefr"); if (ce && hasEng(b) && !(document.activeElement && document.activeElement.hasAttribute("data-cefr"))) drawCefr(ce);
       drawLive();
     }
     function rowsOf() {
@@ -464,11 +596,11 @@
         [L("Total", "รวม"), total(b) + L(" questions · ", " ข้อ · ") + minutes(b) + L(" minutes", " นาที")],
         [L("What to measure", "สิ่งที่วัด"), b.measure.map(function (x) { return name(MEASURE, x); }).concat(b.measureOther ? [b.measureOther] : []).join(" · ") || "—"],
         [L("Question style", "รูปแบบโจทย์"), b.qstyle.map(function (x) { return name(QSTYLE, x); }).concat(b.qstyleOther ? [b.qstyleOther] : []).join(" · ") || "—"],
-        [L("Difficulty", "ความยาก"), name(DIFF, b.diff)],
+        [L("Difficulty", "ความยาก"), (function () { var d = dpct(b), n = apportion(total(b), d); return L("easy ", "ง่าย ") + d[0] + "% (" + n[0] + ") · " + L("medium ", "กลาง ") + d[1] + "% (" + n[1] + ") · " + L("hard ", "ยาก ") + d[2] + "% (" + n[2] + ")"; })()]].concat(hasEng(b) ? [[L("CEFR mix", "สัดส่วน CEFR"), CEFR.filter(function (x) { return +cefrOf(b)[x[0]]; }).map(function (x) { return x[1] + " " + cefrOf(b)[x[0]] + "%"; }).join(" · ")]] : []).concat([
         [L("Schools", "โรงเรียน"), b.schools.map(function (id) { return CAT.school[id] ? T(CAT.school[id]) : id; }).concat(b.schoolsOther ? [b.schoolsOther] : []).join(" · ") || "—"],
         [L("Languages", "ภาษา"), L("questions: ", "โจทย์: ") + name(QLANG, qlang(b)) + " · " + L("explanations: ", "คำอธิบาย: ") + name(EXPL, b.expl)],
         [L("Extras", "สิ่งที่ให้มาด้วย"), [L("answer + explanation", "เฉลย + คำอธิบาย")].concat(b.extras.map(function (x) { return name(EXTRAS, x); })).join(" · ")]
-      ].concat(b.title ? [[L("Title", "ชื่อชุด"), b.title]] : []).concat(b.purpose ? [[L("Purpose", "จุดประสงค์"), b.purpose]] : []).concat(b.note ? [[L("Note to the AI", "ข้อความถึง AI"), b.note]] : []);
+      ]).concat(b.title ? [[L("Title", "ชื่อชุด"), b.title]] : []).concat(b.purpose ? [[L("Purpose", "จุดประสงค์"), b.purpose]] : []).concat(b.note ? [[L("Note to the AI", "ข้อความถึง AI"), b.note]] : []);
     }
     function drawLive() {
       var el = root.querySelector("[data-live]"), info = root.querySelector("[data-navinfo]"), m = missing();
@@ -502,6 +634,8 @@
           var t = root.querySelector("#ai-subjects"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
           return;
         }
+        if (x.hasAttribute("data-qset")) { if (!b.parts.length && b.subjects.length) b.parts = autoParts(b); if (!b.parts.length) { A.toast(L("Choose a subject first.", "เลือกวิชาก่อน"), "err"); return; } setTotal(b, +x.getAttribute("data-qset")); changed(["parts", "diff", "cefr"]); return; }
+        if (x.hasAttribute("data-dpreset")) { b.diff = x.getAttribute("data-dpreset"); b.dpct = null; changed(["diff"]); drawTotal(); return; }
         if (x.hasAttribute("data-pgroup")) { pgroup = x.getAttribute("data-pgroup"); drawSec("presets"); return; }
         if (x.hasAttribute("data-autoall")) {
           if (!b.subjects.length) { A.toast(L("Choose a subject (and levels) first — or pick a ready-made test.", "เลือกวิชา (และระดับชั้น) ก่อน — หรือเลือกข้อสอบสำเร็จรูป"), "err"); return; }
@@ -516,7 +650,8 @@
           if (k === "parts") b.parts = autoParts(b);
           if (k === "measure") b.measure = autoMeasure(b);
           if (k === "qstyle") b.qstyle = autoStyle(b);
-          changed([k]); return;
+          if (k === "cefr") b.cefr = autoCefr(b);
+          changed(k === "parts" ? ["parts", "cefr"] : [k]); if (k === "parts") drawTotal(); return;
         }
         if (x.hasAttribute("data-clear")) {
           var c = x.getAttribute("data-clear");
@@ -526,12 +661,13 @@
           if (c === "measure") { b.measure = []; b.measureOther = ""; }
           if (c === "qstyle") { b.qstyle = []; b.qstyleOther = ""; }
           if (c === "schools") { b.schools = []; b.schoolsOther = ""; b.tracks = []; }
+          if (c === "cefr") b.cefr = {};
           changed(c === "levels" ? ["levels", "topics", "schools"] : [c]); return;
         }
         if (x.hasAttribute("data-lvgroup")) { b.levels = uniq(b.levels.concat(LV_GROUPS[+x.getAttribute("data-lvgroup")][1])); sortLv(); changed(["levels", "topics", "schools"]); return; }
         if (x.hasAttribute("data-tall")) { b.topics = uniq(b.topics.concat(subjLeaves(x.getAttribute("data-tall"), b.levels))); changed(["topics"]); return; }
         if (x.hasAttribute("data-tnone")) { var none = subjLeaves(x.getAttribute("data-tnone"), []); b.topics = b.topics.filter(function (id) { return none.indexOf(id) === -1; }); changed(["topics"]); return; }
-        if (x.hasAttribute("data-padd")) { var s0 = b.subjects[0] || ""; b.parts.push({ en: "Part " + (b.parts.length + 1), th: "ตอนที่ " + (b.parts.length + 1), subject: s0, format: "mcq4", count: 10, minutes: 15, qstyle: [], measure: [] }); changed(["parts"]); return; }
+        if (x.hasAttribute("data-padd")) { var s0 = b.subjects[0] || ""; var np = { en: "Part " + (b.parts.length + 1), th: "ตอนที่ " + (b.parts.length + 1), subject: s0, format: "mcq4", count: 10, minutes: 15, qstyle: [], measure: [] }; np.media = autoMedia(np, b); b.parts.push(np); changed(["parts", "cefr"]); return; }
         var pi = x.closest("[data-pi]");
         if (pi) {
           var i = +pi.getAttribute("data-pi");
@@ -553,12 +689,12 @@
           if (!b.measure.length) b.measure = autoMeasure(b);
           if (!b.qstyle.length) b.qstyle = autoStyle(b);
           b.preset = b.preset && CAT.preset[b.preset] && (CAT.preset[b.preset].subjects || []).every(function (s) { return keep[s]; }) ? b.preset : "";
-          changed(["topics", "parts", "measure", "qstyle"]); return;
+          changed(["topics", "parts", "measure", "qstyle", "cefr"]); return;
         }
         if (n === "levels") {
           b.levels = Array.prototype.map.call(body.querySelectorAll('input[name="levels"]:checked'), function (i) { return i.value; }); sortLv();
           if (x.checked) b.topics = uniq(b.topics.concat(autoTopics({ subjects: b.subjects, levels: [x.value] })));
-          changed(["topics", "schools"]); return;
+          changed(["topics", "schools", "cefr"]); drawTotal(); return;
         }
         if (n === "tleaf") { if (x.checked) b.topics = uniq(b.topics.concat([x.value])); else b.topics = b.topics.filter(function (id) { return id !== x.value; }); changed(["topics"]); return; }
         if (x.hasAttribute("data-tnode")) {
@@ -571,19 +707,47 @@
           changed(n === "schools" ? ["schools"] : []); return;
         }
         if (n === "diff") { b.diff = x.value; changed(); return; }
+        if (/^pm\d+$/.test(n || "")) { var mp = b.parts[+n.slice(2)]; if (mp) mp.media = Array.prototype.map.call(body.querySelectorAll('input[name="' + n + '"]:checked'), function (i) { return i.value; }); changed(); return; }
         if (x.hasAttribute("data-adv")) { b.advanced = x.checked; if (b.advanced) mountBp(body); changed(); return; }
         var pk = x.getAttribute("data-pk"), pe = x.closest("[data-pi]");
         if (pk && pe) {
           var p = b.parts[+pe.getAttribute("data-pi")];
           if (pk === "subject" || pk === "format") p[pk] = x.value;
           if (pk === "qstyle") p.qstyle = x.value ? [x.value] : [];
-          changed(); return;
+          changed(pk === "subject" ? ["cefr"] : []); drawTotal(); return;
         }
         if (x.tagName === "SELECT" && x.getAttribute("data-f")) { b[x.getAttribute("data-f")] = x.value; changed(); }
       });
       body.addEventListener("input", function (e) {
         if (step !== 1) return;
         var x = e.target, f = x.getAttribute("data-f"), pk = x.getAttribute("data-pk"), pe = x.closest("[data-pi]");
+        if (x.hasAttribute("data-qtotal")) {
+          var nt = Math.max(0, Math.min(400, parseInt(x.value, 10) || 0)); if (!nt) return;
+          if (!b.parts.length) {
+            if (!b.subjects.length) { A.toast(L("Choose a subject first.", "เลือกวิชาก่อน"), "err"); return; }
+            b.parts = autoParts(b); setTotal(b, nt); changed(["parts", "cefr"]);
+            var q2 = root.querySelector("[data-qtotal]"); if (q2) { q2.focus(); try { q2.setSelectionRange(9, 9); } catch (er) { /* number input */ } }
+            return;
+          }
+          setTotal(b, nt);
+          b.parts.forEach(function (p, i) { var pe2 = root.querySelector('[data-pi="' + i + '"]'); if (!pe2) return; pe2.querySelector('[data-pk="count"]').value = p.count; pe2.querySelector('[data-pk="minutes"]').value = p.minutes || 0; });
+          save(b); drawTotal(); return;
+        }
+        if (x.hasAttribute("data-dp")) {
+          b.dpct = [0, 1, 2].map(function (i) { return Math.max(0, Math.min(100, parseInt(sec("diff").querySelector('[data-dp="' + i + '"]').value, 10) || 0)); });
+          var ds = b.dpct[0] + b.dpct[1] + b.dpct[2], db = sec("diff").querySelector("[data-dsum]");
+          db.textContent = L("Total ", "รวม ") + ds + "%" + (ds === 100 ? " ✓" : ""); db.classList.toggle("is-ok", ds === 100);
+          save(b); drawTotal(); return;
+        }
+        if (x.hasAttribute("data-cefr")) {
+          var cc = {}; sec("cefr").querySelectorAll("[data-cefr]").forEach(function (i2) { var v2 = Math.max(0, Math.min(100, parseInt(i2.value, 10) || 0)); if (v2) cc[i2.getAttribute("data-cefr")] = v2; });
+          b.cefr = cc; save(b);
+          var w2 = CEFR.map(function (c2) { return cc[c2[0]] || 0; }), cs = w2.reduce(function (t2, v2) { return t2 + v2; }, 0), cb = sec("cefr").querySelector("[data-csum]");
+          var eN2 = b.parts.filter(function (p2) { return codeOf(p2.subject) === "eng"; }).reduce(function (t2, p2) { return t2 + (+p2.count || 0); }, 0), cn2 = apportion(eN2, w2);
+          cn2.forEach(function (v2, i2) { var z = sec("cefr").querySelector('[data-cefrn="' + i2 + '"]'); if (z) z.textContent = v2 + L(" q", " ข้อ"); });
+          cb.textContent = L("Total ", "รวม ") + cs + "%" + (cs === 100 ? " ✓" : ""); cb.classList.toggle("is-ok", cs === 100);
+          drawTotal(); return;
+        }
         if (x.hasAttribute("data-tfind")) { find = x.value; var pos = x.selectionStart; drawSec("topics"); var nx = sec("topics").querySelector("[data-tfind]"); nx.focus(); try { nx.setSelectionRange(pos, pos); } catch (er) { /* ignore */ } return; }
         if (x.hasAttribute("data-pfind")) { pfind = x.value; var ps = x.selectionStart; drawSec("presets"); var px = sec("presets").querySelector("[data-pfind]"); px.focus(); try { px.setSelectionRange(ps, ps); } catch (er) { /* ignore */ } return; }
         if (x.hasAttribute("data-sfind")) { sfind = x.value; var ss = x.selectionStart; drawSec("schools"); var sx = sec("schools").querySelector("[data-sfind]"); sx.focus(); try { sx.setSelectionRange(ss, ss); } catch (er) { /* ignore */ } return; }

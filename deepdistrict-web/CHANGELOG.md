@@ -1,5 +1,22 @@
 # Changelog
 
+## 6.5 r50 — 14 Dec 2026
+
+- **Kit menu:** press a number directly (no Enter; 1 then 0 = 10), or move with ↑ ↓ and press Enter. Typing still works.
+- **Make a test with AI:**
+  - **Total questions** box (and 10 – 100 quick buttons): the total is shared out over the parts in their present
+    proportions; change any part afterwards. Each part shows its share in %.
+  - **Question plan** under the parts, updated as you type: questions, % and minutes by part, by subject, by
+    difficulty, by CEFR level (English) and by class level.
+  - **Difficulty** is typed as % (easy / medium / hard) with quick mixes and the number of questions for each.
+  - **English level mix (CEFR)** Pre-A1 – C2 in %, ✨ Auto from the levels, track (EP / MEP / gifted) and the test.
+  - **Visuals per part:** tables, charts, diagrams, maps / floor plans, notices / posters / adverts / flyers,
+    timetables / menus, forms / tickets, emails / messages, infographics, pictures, geometry figures, graphs —
+    chosen automatically for the kind of part and editable.
+  - **Deeper prompt:** the AI first studies the target exam, level, school and track (structure, wording, passages,
+    visuals, distractors and traps, how the track and school change the paper), writes that analysis and the question
+    plan into the teacher note, then writes to the exact numbers per part, difficulty and CEFR, using the visuals.
+
 ## 6.5 r49 — 14 Dec 2026
 
 - **Make a test with AI, redesigned (English and Maths first):**
