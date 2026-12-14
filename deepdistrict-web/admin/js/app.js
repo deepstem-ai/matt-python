@@ -49,6 +49,7 @@
     ["history", "Completed courses", "คอร์สที่จบแล้ว", "staff", "reports"],
     ["sessions", "Lessons log", "บันทึกการสอน", "staff"],
     ["people", "Students", "นักเรียน", "staff"],
+    ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],
     ["content", "Website content", "เนื้อหาเว็บไซต์", "admin", "reports"],
@@ -1009,7 +1010,7 @@
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
@@ -1039,7 +1040,7 @@
   function shell() {
     root.innerHTML =
       '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
-      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks(MAIN[A.me.role] || [], true) +
+      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []).concat(A.me.role === "admin" && A.db.signupsPending ? ["signups"] : []), true) +
       (function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
         if (!rest) return "";
@@ -1305,6 +1306,15 @@
   /* the program version, read from this page's own script links (?v=6.5r28) — shown so anyone can see which version runs */
   A.appVersion = (function () { var sc = document.querySelector('script[src*="js/app.js?v="]'); var m = sc && /v=([0-9.]+)r(\d+)/.exec(sc.getAttribute("src")); return m ? m[1] + " r" + m[2] : ""; })();
 
+  /* LINE Official Account (assets/js/config.js → contact.lineUrl): shown on the sign-in and sign-up screens */
+  function lineContact() {
+    var c = (window.DD_CONFIG || {}).contact || {}, url = String(c.lineUrl || "");
+    if (!/^https:\/\/(lin\.ee|line\.me)\//.test(url)) return "";
+    return '<div class="auth__line"><img class="auth__lineqr" src="../assets/images/brand/line-qr.png" width="120" height="120" alt="' + esc(L("LINE QR code — scan to contact DeepDistrict", "QR โค้ด LINE — สแกนเพื่อติดต่อ DeepDistrict")) + '">' +
+      '<div><p class="muted small">' + L("Questions? Scan the QR code with your phone, or", "มีคำถาม? สแกน QR โค้ดด้วยมือถือ หรือ") + "</p>" +
+      '<a class="btn btn--line" href="' + esc(url) + '" target="_blank" rel="noopener">' + L("Chat with us on LINE", "แชทกับเราทาง LINE") + "</a></div></div>";
+  }
+
   /* ------------------------------------------------------------ sign-in / first-run setup */
   function authScreen(mode, msg) {
     var setup = mode === "setup", offline = mode === "offline";
@@ -1319,12 +1329,15 @@
       "<label>" + L("Password", "รหัสผ่าน") + '<input name="password" type="password" required minlength="' + (setup ? 8 : 1) + '" autocomplete="' + (setup ? "new-password" : "current-password") + '"></label>' +
       (setup ? '<label class="mf-check"><input type="checkbox" name="demo" checked> <span>' + L("Add demo data so I can try it", "เพิ่มข้อมูลตัวอย่างเพื่อทดลองใช้") + "</span></label>" : "") +
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
-      (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>")) +
+      (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>" +
+        (A._signupOpen ? '<p class="auth__new">' + L("New student or parent?", "นักเรียนหรือผู้ปกครองใหม่?") + ' <a class="linkbtn" href="#/signup" data-signup>' + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</a></p>" : "") + lineContact())) +
       '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });
     if (offline) { $("[data-retry]", f).addEventListener("click", A.boot); return; }
+    var sg = $("[data-signup]", f);
+    if (sg) sg.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", "#/signup"); signupScreen(); });
     var fg = $("[data-forgot]", f);
     if (fg) fg.addEventListener("click", function () { resetScreen("ask", f.elements.email.value.trim()); });
     f.addEventListener("submit", function (e) {
@@ -1352,7 +1365,9 @@
     if (!u.email) { A.toast(L("Add " + u.name + "'s email first (Edit details).", "ใส่อีเมลของ " + u.name + " ก่อน (แก้ไขข้อมูล)"), "err"); return; }
     if (!confirm(L("Make a sign-up link for " + u.name + " (" + u.email + ")? They create their own password with it. Any older link stops working.",
       "สร้างลิงก์สมัครให้ " + u.name + " (" + u.email + ") ไหม? เจ้าของบัญชีจะตั้งรหัสผ่านเองผ่านลิงก์นี้ ลิงก์เก่าจะใช้ไม่ได้"))) return;
-    A.api("POST", "invite", { id: id }).then(function (r) {
+    A.api("POST", "invite", { id: id }).then(function (r) { A.inviteDialog(u, r); }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+  A.inviteDialog = function (u, r) {
       var dlg = document.createElement("dialog"); dlg.className = "dlg";
       dlg.innerHTML = '<div class="dlg__body"><h2>✉️ ' + esc(L("Sign-up link", "ลิงก์สมัครเข้าใช้งาน")) + " · " + esc(u.name) + "</h2>" +
         (r.mailed ? "<p>" + esc(L("Sent to " + r.email + ". The link works once, for " + r.days + " days. Nobody at the centre sees the password they choose.", "ส่งไปที่ " + r.email + " แล้ว ลิงก์ใช้ได้ครั้งเดียว ภายใน " + r.days + " วัน เจ้าหน้าที่จะไม่เห็นรหัสผ่านที่เขาตั้ง")) + "</p>"
@@ -1368,7 +1383,66 @@
       });
       dlg.addEventListener("cancel", function () { dlg.remove(); });
       dlg.showModal();
-    }).catch(function (e) { A.toast(e.message, "err"); });
+  };
+
+  /* ------------------------------------------------------------ self sign-up: the person applies with their OWN password, an admin approves */
+  function signupScreen() {
+    var role = "student";
+    function field(name, en, th, type, req, extra) {
+      return "<label>" + L(en, th) + (req ? " *" : ' <span class="muted">(' + L("optional", "ไม่บังคับ") + ")</span>") + '<input name="' + name + '" type="' + (type || "text") + '"' + (req ? " required" : "") + (extra || "") + "></label>";
+    }
+    root.innerHTML = '<div class="auth"><form class="auth__box auth__box--wide" data-signupform novalidate>' +
+      '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
+      "<h1>" + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</h1>" +
+      '<p class="muted">' + L("Fill in the form. The centre checks your request; once it is approved you get a one-time link (by email) to create your own password.", "กรอกข้อมูลในแบบฟอร์ม ศูนย์จะตรวจสอบคำขอ เมื่ออนุมัติแล้วคุณจะได้รับลิงก์ (ทางอีเมล) สำหรับตั้งรหัสผ่านของคุณเอง ใช้ได้ครั้งเดียว") + "</p>" +
+      '<fieldset class="su-role"><legend>' + L("I am", "ฉันเป็น") + ' *</legend><label class="mf-check"><input type="radio" name="role" value="student" checked> <span>' + L("a student", "นักเรียน / ผู้เรียน") + '</span></label><label class="mf-check"><input type="radio" name="role" value="parent"> <span>' + L("a parent", "ผู้ปกครอง") + "</span></label></fieldset>" +
+      field("name", "Full name", "ชื่อ-นามสกุล", "text", true, ' autocomplete="name" maxlength="120"') +
+      '<div class="su-part" data-for="student">' + field("nick", "Nickname", "ชื่อเล่น", "text", false, ' maxlength="40"') + "</div>" +
+      field("email", "Email (you sign in with it)", "อีเมล (ใช้เข้าสู่ระบบ)", "email", true, ' autocomplete="email" maxlength="254"') +
+      field("phone", "Phone / LINE", "โทรศัพท์ / LINE", "tel", true, ' autocomplete="tel" maxlength="60"') +
+      '<div class="su-part" data-for="student">' + field("school", "School", "โรงเรียน", "text", false, ' maxlength="120"') + field("grade", "Grade or age", "ชั้นเรียนหรืออายุ", "text", false, ' maxlength="60"') +
+        field("pchild", "Parent's name and phone", "ชื่อและเบอร์โทรผู้ปกครอง", "text", false, ' maxlength="300"') + "</div>" +
+      '<div class="su-part" data-for="parent" hidden>' + field("child", "Your child's name, school and grade", "ชื่อ โรงเรียน และชั้นเรียนของบุตร", "text", true, ' maxlength="300"') + "</div>" +
+      "<label>" + L("Message to the centre", "ข้อความถึงศูนย์") + ' <span class="muted">(' + L("optional", "ไม่บังคับ") + ')</span><textarea name="note" rows="2" maxlength="600" placeholder="' + esc(L("e.g. the course you are interested in", "เช่น คอร์สที่สนใจ")) + '"></textarea></label>' +
+      '<label class="su-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
+      '<label class="mf-check"><input type="checkbox" name="agree"> <span>' + L("I agree that DeepDistrict keeps these details to run my lessons, as in the", "ยินยอมให้ DeepDistrict เก็บข้อมูลนี้เพื่อใช้ในการจัดการเรียน ตาม") + ' <a href="../pages/legal.html" target="_blank" rel="noopener">' + L("privacy policy", "นโยบายความเป็นส่วนตัว") + "</a> *</span></label>" +
+      '<p class="mf-error" role="alert"></p><div class="note" data-done hidden></div>' +
+      '<button class="btn btn--primary" type="submit">' + L("Send my request", "ส่งคำขอสมัคร") + "</button>" +
+      '<p class="auth__forgot"><button type="button" class="linkbtn" data-back>← ' + L("Back to sign in", "กลับไปหน้าเข้าสู่ระบบ") + "</button></p>" + lineContact() +
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></form></div>";
+    document.title = L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + " · DeepDistrict";
+    var f = $("[data-signupform]"), err = $(".mf-error", f), done = $("[data-done]", f), btn = $("button[type=submit]", f);
+    function show() {
+      role = f.querySelector("input[name=role]:checked").value;
+      $$("[data-for]", f).forEach(function (d) { d.hidden = d.getAttribute("data-for") !== role; });
+    }
+    $$("input[name=role]", f).forEach(function (r) { r.addEventListener("change", show); });
+    show();
+    $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); signupScreen(); }); });
+    $("[data-back]", f).addEventListener("click", function () { history.replaceState(null, "", location.pathname); authScreen("login"); });
+    var MSG = { role: L("Choose student or parent.", "เลือกนักเรียนหรือผู้ปกครอง"), name: L("Type your full name.", "กรุณาใส่ชื่อ-นามสกุล"), email: L("Check the email address.", "ตรวจสอบอีเมลอีกครั้ง"),
+      phone: L("Type a phone number or LINE ID.", "กรุณาใส่เบอร์โทรหรือ LINE ID"), child: L("Type your child's name.", "กรุณาใส่ชื่อบุตร"), agree: L("Please tick the consent box.", "กรุณาติ๊กช่องยินยอม"),
+      full: L("We can't take more requests right now. Please contact the centre.", "ขณะนี้รับคำขอเพิ่มไม่ได้ กรุณาติดต่อศูนย์"), closed: L("Online sign-up is closed right now. Please contact the centre.", "ขณะนี้ปิดรับสมัครออนไลน์ กรุณาติดต่อศูนย์") };
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); err.textContent = "";
+      var el = f.elements;
+      if (!el.agree.checked) { err.textContent = MSG.agree; return; }
+      var body = { role: role, name: el.name.value, email: el.email.value, phone: el.phone.value, note: el.note.value, website: el.website.value, agree: true };
+      if (role === "student") { body.nick = el.nick.value; body.school = el.school.value; body.grade = el.grade.value; body.child = el.pchild.value; }
+      else body.child = el.child.value;
+      btn.disabled = true;
+      A.api("POST", "signup", body).then(function () {
+        $$("label, fieldset, .su-part", f).forEach(function (x) { x.hidden = true; });
+        btn.hidden = true; done.hidden = false;
+        done.textContent = L("Thank you — your request has been sent. The centre will check it; once it is approved you'll receive a link to create your password, then sign in with this email.",
+          "ขอบคุณ — ส่งคำขอเรียบร้อยแล้ว ศูนย์จะตรวจสอบ เมื่ออนุมัติแล้วคุณจะได้รับลิงก์สำหรับตั้งรหัสผ่าน จากนั้นเข้าสู่ระบบด้วยอีเมลนี้");
+      }).catch(function (x) {
+        btn.disabled = false;
+        err.textContent = x.status === 429 ? L("Too many attempts. Wait 15 minutes and try again.", "ลองหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่")
+          : x.status === 403 ? MSG.closed : x.status === 503 ? MSG.full : (x.data && MSG[x.data.field]) || x.message || "";
+      });
+    });
+    f.elements.name.focus();
   }
 
   /* ------------------------------------------------------------ forgot password: ask for a link, then set a new password */
@@ -1427,7 +1501,9 @@
     var rt = /^#\/reset\?t=([A-Za-z0-9_-]{20,200})(&new=1)?$/.exec(location.hash);
     if (rt) return resetScreen(rt[2] ? "new" : "set", "", rt[1]);
     A.api("GET", "status").then(function (st) {
+      A._signupOpen = !!st.signup;
       if (st.setup) return authScreen("setup");
+      if (!st.signedIn && location.hash === "#/signup" && st.signup) return signupScreen();
       if (!st.signedIn) return authScreen("login");
       return A.load().then(function () { A.touch(); root.innerHTML = ""; A.route(); });
     }).catch(function () { authScreen("offline"); });

@@ -1203,3 +1203,23 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 /* 6.5 r45 — easy calendar link steps */
 .cal-steps { margin: 6px 0 12px; padding-left: 1.3em; display: grid; gap: 6px; }
 .cal-steps li { line-height: 1.5; }
+
+/* self sign-up form */
+.auth__new { margin: -6px 0 0; text-align: center; font-size: 0.9rem; }
+.auth__box--wide { width: min(520px, 100%); }
+.su-role { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; border: 0; }
+.su-role legend { margin-bottom: 6px; font-size: 0.86rem; font-weight: 600; }
+.su-part { display: grid; gap: 14px; }
+.su-part[hidden] { display: none; }
+.su-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.auth__box textarea { font: inherit; }
+.auth__line { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.auth__line p { margin: 0 0 8px; }
+.auth__box .auth__lineqr { width: 96px; height: 96px; margin: 0; padding: 4px; border-radius: 10px; background: #fff; flex: none; }
+.auth .btn--line { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: #06c755; color: #fff; font-weight: 700; text-decoration: none; }
+.auth .btn--line:hover { background: #05b04b; }
+.su-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 14px; }
+.su-dl dt { color: var(--muted); font-size: 0.86rem; }
+.su-dl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .su-dl { grid-template-columns: 1fr; } .su-dl dd { margin-bottom: 6px; } }
+.auth__line { flex-wrap: wrap; } .auth__line > div { min-width: 0; flex: 1 1 150px; } .auth__line .btn--line { white-space: normal; text-align: center; }

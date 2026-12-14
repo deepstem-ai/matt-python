@@ -150,6 +150,46 @@ def main():
         ok(learner2.post("login", {"email": "learner2@example.test", "password": "learner-pass-2"})[0] == 200, "learner 2 signs in")
         ok(learner.post("exam/import", {"pack": {}, "dryRun": True})[0] == 403, "learners cannot use exam/import (staff only)")
 
+        print("1b. self sign-up (admin approves; the password is set only through the email owner's link)")
+        form = {"role": "student", "name": "New Applicant", "email": "applicant@example.test", "phone": "0800000000", "agree": True}
+        ok(Client(base).get("status")[1].get("signup") is False, "self sign-up is off by default")
+        ok(Client(base).post("signup", form)[0] == 403, "closed: a request is refused")
+        ok(learner.post("signups/open", {"open": True})[0] == 403, "a learner cannot switch sign-up on")
+        ok(learner.get("signups")[0] == 403, "a learner cannot list sign-up requests")
+        ok(admin.post("signups/open", {"open": True})[1].get("open") is True, "admin switches sign-up on")
+        ok(Client(base).get("status")[1].get("signup") is True, "the sign-in screen is told to show the link")
+        ok(Client(base).post("signup", dict(form, agree=False))[0] == 400, "consent is required")
+        st, r = Client(base).post("signup", dict(form, role="admin"))
+        ok(st == 400 and r.get("field") == "role", "nobody can ask to be an admin")
+        ok(Client(base).post("signup", dict(form, password="chosen-pw-1"))[0] == 200, "a request is received")
+        ok(Client(base).post("login", {"email": form["email"], "password": "chosen-pw-1"})[0] == 401, "a password typed on the form never works")
+        ok(Client(base).post("signup", dict(form, name="Impostor", phone="0999999999"))[0] == 200, "a second request for the same email gets the same answer")
+        taken = dict(form, email="learner1@example.test", name="Somebody Else")
+        ok(Client(base).post("signup", taken)[0] == 200, "an email that has an account gets the same answer (no account check)")
+        items = admin.get("signups")[1]["items"]
+        mine = [x for x in items if x["email"] == form["email"]]
+        dup = [x for x in items if x["email"] == "learner1@example.test"]
+        ok(len(items) == 2 and len(mine) == 1 and mine[0]["name"] == "New Applicant", "the first request for an email stays (no replacing it)")
+        ok(dup and dup[0]["exists"] and not mine[0]["exists"], "the taken email is flagged for the admin")
+        ok(all("password" not in json.dumps(x) for x in items), "no password is stored or sent")
+        ok(admin.post("signups/decide", {"id": dup[0]["id"], "action": "approve"})[0] == 409, "approving a taken email is refused (no account takeover)")
+        ok(learner.post("login", {"email": "learner1@example.test", "password": "learner-pass-1"})[0] == 200, "the existing learner's password still works")
+        ok(admin.post("signups/decide", {"id": dup[0]["id"], "action": "reject"})[0] == 200, "admin turns the duplicate down")
+        ok(learner.post("signups/decide", {"id": mine[0]["id"], "action": "approve"})[0] == 403, "a learner cannot approve")
+        st, r = admin.post("signups/decide", {"id": mine[0]["id"], "action": "approve", "role": "admin"})
+        ok(st == 200 and "t=" in (r.get("link") or ""), "admin approves and gets the one-time password link (no email set up)")
+        users_now = {u["id"]: u for u in admin.get("bootstrap")[1]["users"]}
+        ok(users_now.get(r.get("id"), {}).get("role") == "student", "approved as a student, never as admin")
+        ok(Client(base).post("login", {"email": form["email"], "password": "chosen-pw-1"})[0] == 401, "no sign-in before the link is used")
+        tok = r["link"].split("t=", 1)[1].split("&", 1)[0]
+        ok(Client(base).post("reset", {"token": tok, "password": "owner-pw-123"})[0] == 200, "the email owner sets the password with the link")
+        ok(Client(base).post("login", {"email": form["email"], "password": "owner-pw-123"})[0] == 200, "the new person signs in")
+        ok(admin.post("signups/decide", {"id": mine[0]["id"], "action": "approve"})[0] == 404, "a request is used once")
+        ok(admin.post("signups/open", {"open": False})[1].get("open") is False, "admin switches sign-up off")
+        ok(Client(base).post("signup", dict(form, email="late@example.test"))[0] == 403, "off again: requests are refused")
+        print("1c. other security checks")
+        ok(admin.post("sync", {"upserts": {"users": [{"id": 'x" a="1', "role": "student", "name": "Bad Id"}]}})[0] == 403, "a new record with a strange id is refused")
+
         print("2. import every sample pack")
         sets = {}
         st, up = admin.post("exam/media-up", {"name": "graph1.png", "data": base64.b64encode(png(40, 30)).decode()})
@@ -212,6 +252,7 @@ def main():
         admin.post("qset/share", {"id": sm, "enabled": True, "opensAt": "2099-01-01T09:00"})
         ok(learner.get("exam/share?token=" + tok)[1]["access"]["code"] == "early", "before the window opens: refused")
         ok(learner.post("exam/start", {"share": tok})[0] == 400, "before the window: start refused")
+        ok(learner.post("doc/set-paper", {"setId": sm})[0] != 200, "before the window: the paper cannot be downloaded either")
         admin.post("qset/share", {"id": sm, "opensAt": "", "closesAt": "2020-01-01T09:00"})
         ok(learner.get("exam/share?token=" + tok)[1]["access"]["code"] == "closed", "after the window closes: refused")
         ok(admin.post("qset/share", {"id": sm, "opensAt": "2030-01-02T09:00", "closesAt": "2030-01-01T09:00"})[0] == 400, "closing before opening is rejected")

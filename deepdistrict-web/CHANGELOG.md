@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r52 — 14 Dec 2026
+
+- **Create a new account (self sign-up), approved by an admin:** More menus → **Sign-up requests** has a switch that
+  shows or hides "Create a new account" on the sign-in screen (off by default). Students and parents fill in a short
+  form (no password). Nothing is added until an admin approves; approving adds one new person and sends a one-time
+  link to their email to create their own password (without email set up, the link is shown to the admin to send
+  privately). The form gives the same answer whether or not an email has an account; a second request for the same
+  email never replaces the first; an email that already has an account cannot be approved; nobody can ask to be staff.
+  Admins get one alert per hour when requests arrive. Requests are not kept in the permanent archive.
+- **LINE contact:** "Chat with us on LINE" (https://lin.ee/32rcXU1) on the website buttons, the contact page with the
+  LINE QR code, course details, and the back-office sign-in and sign-up screens (QR + button).
+- **Security check fixes:** learners can no longer download a test paper before the test opens, for live-only sets or
+  sets under review; sign-in attempts are also limited per visitor address (no trying one password on every account);
+  teachers can email only their own learners and parents; new records need a plain id; search results escape ids.
+- Existing records are not changed.
+
 ## 6.5 r51 — 14 Dec 2026
 
 - **Sign-up links (secure accounts):** staff no longer type passwords for learners or parents. On the person's page,

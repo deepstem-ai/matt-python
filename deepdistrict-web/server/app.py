@@ -43,6 +43,7 @@ import gcal  # noqa: E402  (direct Google Calendar update)
 import xlsx  # noqa: E402  (Excel files, standard library only)
 import access  # noqa: E402  (menu & permissions by role)
 import history  # noqa: E402  (every version and every removed row is kept)
+import signup  # noqa: E402  (self sign-up, approved by an admin)
 import example_data  # noqa: E402  (5 example learners, tagged)
 
 VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip() if (Path(__file__).resolve().parent.parent / "VERSION").exists() else "dev"
@@ -66,7 +67,7 @@ STATIC_DIRS = ("assets", "pages", "admin")
 STAFF = ("admin", "teacher")
 MAX_BODY = 15 * 1024 * 1024
 RESTORE_MAX = 120 * 1024 * 1024        # a whole backup file (admin only)
-OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent")
+OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent", "signup")
 
 DEFAULT_ORG = {"name": "DeepDistrict.si", "address": "Bangkok, Thailand", "email": "info@deepdistrict.si", "phone": "",
                "taxId": "", "currency": "THB", "rate": 800, "lowHours": 2, "noShowCounts": True, "teachersApprove": False}
@@ -121,6 +122,7 @@ def init_db():
             set_kv(con, "runVersion", run)
         RUN_SINCE = float(run.get("since") or 0)
         notify.init(con)
+        signup.init(con)
         learning.init(con)
         history.init(con)          # last, so every table gets its keep-forever triggers
         if os.environ.get("DD_SEED", "1") != "0":
@@ -607,6 +609,15 @@ def use_reset_link(con, token, password):
     return u
 
 
+def client_ip(environ):
+    """The visitor's address, for rate limits only (Cloudflare / PythonAnywhere put it in a header)."""
+    for h in ("HTTP_CF_CONNECTING_IP", "HTTP_X_REAL_IP", "HTTP_X_FORWARDED_FOR"):
+        v = (environ.get(h) or "").split(",")[0].strip()
+        if v:
+            return v[:64]
+    return environ.get("REMOTE_ADDR", "")[:64]
+
+
 def too_many_attempts(key, limit=8):
     n, first = _login_fail.get(key, (0, time.time()))
     if time.time() - first > 900:
@@ -796,6 +807,8 @@ def apply_sync(con, me, body):
             for k in ("pass", "hasLogin"):
                 rec.pop(k, None)
             old = get_rec(con, col, rec["id"])
+            if not old and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", str(rec["id"])):
+                raise Denied("bad record id")
             if not old and me["role"] != "admin" and con.execute("SELECT 1 FROM records WHERE col=? AND id=?", (col, rec["id"])).fetchone():
                 raise Denied("this record was archived — an admin restores it")
             if col == "requests" and not old:
@@ -1081,6 +1094,7 @@ def bootstrap(con, me):
     data["notify"] = {"events": ns["events"], "line": {"configured": bool(lc.get("token")), "basicId": lc.get("basicId", ""), "liffId": lc.get("liffId", "")},
                       "smtp": bool(get_kv(con, "smtp", {}).get("host"))}
     data["access"] = access.matrix(access.settings(con))
+    data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
     data["v"] = 1
     data["serverTime"] = now_iso()
@@ -1099,6 +1113,10 @@ def send_mail(con, me, body):
     to = [t.strip() for t in (body.get("to") or []) if isinstance(t, str) and "@" in t][:10]
     if not to:
         raise MailError("no valid recipient")
+    if me["role"] != "admin":                       # teachers: only the people they work with (no mail to outside addresses)
+        known = {(u.get("email") or "").strip().lower() for u in load_col(con, "users") if u.get("email") and (u["id"] == me["id"] or teacher_owns(con, me, u["id"]))}
+        if any(t.lower() not in known for t in to):
+            raise MailError("teachers can email only their own learners and parents")
     msg = EmailMessage()
     msg["From"] = cfg.get("sender") or cfg.get("user")
     msg["To"] = ", ".join(to)
@@ -1531,7 +1549,7 @@ def api(environ, start, path):
         has_admin = any(u.get("role") == "admin" for u in load_col(con, "users"))
 
         if path == "status":
-            return respond(start, "200 OK", {"ok": True, "setup": not has_admin, "signedIn": bool(me), "version": VERSION})
+            return respond(start, "200 OK", {"ok": True, "setup": not has_admin, "signedIn": bool(me), "version": VERSION, "signup": signup.is_open(con)})
 
         if path == "popups" and method == "GET":
             # public: the pop-up promotions live right now for this page (no personal data involved)
@@ -1575,14 +1593,15 @@ def api(environ, start, path):
 
         if path == "login" and method == "POST":
             email = str(body.get("email") or "").strip().lower()[:254]
-            key = ("login", email)                     # per account: behind Cloudflare every visitor can share one address
-            if too_many_attempts(key):
+            key = ("login", email)                     # per account
+            ipkey = ("login-ip", client_ip(environ))  # and per visitor address: no spraying one password over every account
+            if too_many_attempts(key) or too_many_attempts(ipkey, 40):
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email and x.get("active", True) is not False), None)
             if not u:
                 hash_pw(str(body.get("password") or "")[:200], _DUMMY_SALT)   # same time as a real check: does not tell who has an account
             if not u or not check_password(con, u["id"], str(body.get("password") or "")[:200]):
-                note_failure(key)
+                note_failure(key); note_failure(ipkey)
                 return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
             _login_fail.pop(key, None)
             audit(con, u, "Signed in")
@@ -1596,6 +1615,33 @@ def api(environ, start, path):
             note_failure(key); note_failure(everyone)
             mail = send_reset_link(con, environ, email) if "@" in email else bool(get_kv(con, "smtp", {}).get("host"))
             return respond(start, "200 OK", {"ok": True, "mail": mail, "minutes": RESET_MINUTES})
+
+        if path == "signup" and method == "POST":
+            # a learner or parent asks for an account; nothing is added until an admin approves
+            if not signup.is_open(con):
+                return respond(start, "403 Forbidden", {"error": "closed"})
+            if body.get("website"):                                     # hidden field: only robots fill it in
+                return respond(start, "200 OK", {"ok": True})
+            d, bad = signup.clean(body)
+            if bad:
+                return respond(start, "400 Bad Request", {"error": "check", "field": bad})
+            key, ipkey, everyone = ("signup", d["email"]), ("signup-ip", client_ip(environ)), ("signup", "*")
+            if too_many_attempts(key, 3) or too_many_attempts(ipkey, 5) or too_many_attempts(everyone, 60):   # per 15 minutes
+                return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
+            note_failure(key); note_failure(ipkey); note_failure(everyone)
+            got = signup.apply(con, d, load_col(con, "users"))
+            if got == "full":
+                return respond(start, "503 Service Unavailable", {"error": "full"})
+            if got == "new":
+                audit(con, None, "Sign-up request received (" + d["role"] + ")")
+                hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")    # at most one alert per hour, whatever the number of requests
+                for a in load_col(con, "users"):
+                    if a.get("role") == "admin" and a.get("active", True) is not False and not a.get("example"):
+                        notify.queue(con, a["id"], "signup", "มีคำขอสมัครใช้งานใหม่ — ตรวจและอนุมัติที่ เมนูเพิ่มเติม → คำขอสมัครใช้งาน",
+                                     "New sign-up request — check and approve it in More menus → Sign-up requests",
+                                     key="signup-" + hour, smtp_ready=bool(get_kv(con, "smtp", {}).get("host")))
+                kick()
+            return respond(start, "200 OK", {"ok": True})               # the same answer whether or not the email has an account
 
         if path == "reset" and method == "POST":
             key = ("reset", "*")
@@ -1651,6 +1697,35 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": str(e)})
             except Denied as e:
                 return respond(start, "403 Forbidden", {"error": str(e)})
+
+        if path.startswith("signups") and me["role"] != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path == "signups" and method == "GET":
+            return respond(start, "200 OK", {"open": signup.is_open(con), "items": signup.pending(con, load_col(con, "users"))}, extra=[("Cache-Control", "no-store")])
+        if path == "signups/open" and method == "POST":
+            signup.set_open(con, bool(body.get("open")))
+            audit(con, me, "Self sign-up on the sign-in screen: " + ("on" if body.get("open") else "off"))
+            return respond(start, "200 OK", {"open": signup.is_open(con)})
+        if path == "signups/decide" and method == "POST":
+            sid, act = str(body.get("id") or "")[:40], body.get("action")
+            d = signup.take(con, sid)
+            if not d:
+                return respond(start, "404 Not Found", {"error": "this request was already handled"})
+            if act == "reject":
+                signup.remove(con, sid)
+                audit(con, me, "Turned down a sign-up request (" + d.get("role", "") + ")")
+                return respond(start, "200 OK", {"ok": True})
+            if act != "approve":
+                return respond(start, "400 Bad Request", {"error": "bad request"})
+            role = body.get("role") if body.get("role") in signup.ROLES else d["role"]
+            if any((u.get("email") or "").strip().lower() == d["email"] for u in load_col(con, "users")):
+                return respond(start, "409 Conflict", {"error": "this email already has an account — turn the request down, or ask the person to use Forgot password"})
+            u = signup.new_user(d, role, now_iso())
+            put_rec(con, "users", u, me["id"])                            # ONE new record; nothing existing is touched
+            signup.remove(con, sid)
+            audit(con, me, "Approved a sign-up: added " + u["name"] + " (" + role + ")")
+            inv = make_invite(con, environ, me, u["id"])                  # the password is set only through the email owner's link
+            return respond(start, "200 OK", dict(inv, ok=True, id=u["id"], name=u["name"]))
 
         if path == "password" and method == "POST":
             if not check_password(con, me["id"], body.get("old") or ""):

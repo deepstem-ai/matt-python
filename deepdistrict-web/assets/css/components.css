@@ -1735,3 +1735,7 @@ body .btn.btn--line:not(.btn--primary):not(.btn--light):is(:hover, :focus-visibl
 .page-home .steps .step p { font-size: 0.9rem; }
 .page-home .news-ticker { display: none; }
 .contact-simple .email { font-size: clamp(1.1rem, 1.6vw, 1.35rem); overflow-wrap: anywhere; word-break: normal; }
+.contact-line-qr { margin: 12px 0 0; display: grid; justify-items: start; gap: 6px; }
+.contact-line-qr img { width: 180px; height: 180px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.12); }
+.contact-line-qr figcaption { font-size: 0.85rem; color: inherit; opacity: 0.92; }
+.contact-line-qr[hidden] { display: none; }

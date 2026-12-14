@@ -50,7 +50,7 @@
       body: method === "POST" ? JSON.stringify(body || {}) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
       });
     });

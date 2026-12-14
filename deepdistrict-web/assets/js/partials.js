@@ -78,13 +78,15 @@
   // LINE Official Account: one setting (assets/js/config.js → contact.lineId, e.g. "@deepdistrict").
   // Empty = the name is not bought yet: buttons say "LINE @ · coming soon" and lead to the contact page.
   var LINE_ID = String(((window.DD_CONFIG || {}).contact || {}).lineId || "").trim();
+  var LINE_URL = String(((window.DD_CONFIG || {}).contact || {}).lineUrl || "").trim();
+  if (!/^https:\/\/(lin\.ee|line\.me)\//.test(LINE_URL)) LINE_URL = "";
   var LINE_ICO = '<svg class="line-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-5.9C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>';
-  function lineHref() { return LINE_ID ? "https://line.me/R/ti/p/" + encodeURIComponent(LINE_ID) : base + "pages/contact.html#line"; }
-  function lineLabel() { return LINE_ID ? bi("Chat on LINE " + LINE_ID, "แชท LINE " + LINE_ID) : bi("LINE @ · coming soon", "LINE @ · เร็ว ๆ นี้"); }
+  function lineHref() { return LINE_URL || (LINE_ID ? "https://line.me/R/ti/p/" + encodeURIComponent(LINE_ID) : base + "pages/contact.html#line"); }
+  function lineLabel() { return LINE_ID ? bi("Chat on LINE " + LINE_ID, "แชท LINE " + LINE_ID) : LINE_URL ? bi("Chat with us on LINE", "แชทกับเราทาง LINE") : bi("LINE @ · coming soon", "LINE @ · เร็ว ๆ นี้"); }
   function lineBtn(cls) {
-    return '<a class="btn btn--line ' + (cls || "") + '" href="' + lineHref() + '"' + (LINE_ID ? ' target="_blank" rel="noopener"' : "") + ">" + LINE_ICO + lineLabel() + "</a>";
+    return '<a class="btn btn--line ' + (cls || "") + '" href="' + lineHref() + '"' + (LINE_ID || LINE_URL ? ' target="_blank" rel="noopener"' : "") + ">" + LINE_ICO + lineLabel() + "</a>";
   }
-  window.DD_LINE = { id: LINE_ID, href: lineHref, button: lineBtn };
+  window.DD_LINE = { id: LINE_ID, url: LINE_URL, href: lineHref, button: lineBtn };
   function link(item, cls) {
     var name = item.href.replace("pages/", "").replace(/\.html.*$/, "");
     var aria = name === current && item.href.indexOf("#") === -1 ? ' aria-current="page"' : "";
@@ -215,7 +217,8 @@
   }
   body.insertAdjacentHTML("beforeend", footer);
   Array.prototype.forEach.call(document.querySelectorAll("[data-line]"), function (el) { el.outerHTML = lineBtn(el.getAttribute("data-line")); });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-line-id]"), function (el) { el.textContent = LINE_ID || "@ —"; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-line-id]"), function (el) { el.textContent = LINE_ID || (LINE_URL ? "DeepDistrict" : "@ —"); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-line-qr]"), function (el) { el.hidden = !(LINE_ID || LINE_URL); });
 
   // grouped top-menu items: open on click / Enter / Space, close with Escape or a click elsewhere
   var menus = Array.prototype.slice.call(document.querySelectorAll(".nav-menu"));

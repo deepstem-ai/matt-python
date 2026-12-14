@@ -96,8 +96,11 @@ def create_paper(con, me, body, learner=False):
     if body.get("setId"):
         import qsets
         qset = qsets.get(con, body["setId"])
-        if learner and qset and qset.get("published") and qset.get("enabled", True) is not False:
-            body = {"setId": qset["id"], "notes": True, "handout": bool(body.get("handout"))}   # learners: student copy, never the key
+        if learner:
+            # learners: only a published set they may take right now (dates, live-only, review) — student copy, never the key
+            if not qset or not qset.get("published") or qsets.availability(con, qset, dict(me, role="student"))["code"] not in ("ok", "limit"):
+                raise ValueError("this test is not open for you now")
+            body = {"setId": qset["id"], "notes": True, "handout": bool(body.get("handout"))}
         elif not qset or (qset["owner"] != me["id"] and me["role"] != "admin" and qset.get("source") != "ready-made"):
             raise ValueError("question set not found")
         body = dict(body, kind=qset["kind"])

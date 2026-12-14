@@ -27,7 +27,8 @@ window.DD_CONFIG = {
   contact: {
     email: "info@deepdistrict.si",
     phone: "",          // e.g. "+66 81 234 5678"
-    lineId: ""          // e.g. "@deepdistrict"
+    lineId: "",         // e.g. "@deepdistrict" (shown as text when filled in)
+    lineUrl: "https://lin.ee/32rcXU1"   // the LINE Official Account add-friend link (same as the QR code)
   },
   form: {
     endpoint: "",

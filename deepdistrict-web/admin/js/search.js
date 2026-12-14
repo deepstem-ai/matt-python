@@ -64,7 +64,7 @@
       '<div class="report report--wide report--inline" id="report">' + A.docHead(L("Search results", "ผลการค้นหา"), esc([q.get("q") ? "“" + q.get("q") + "”" : "", from || to ? (from || "…") + " – " + (to || "…") : "", teacher ? A.userName(teacher) : "", student ? A.userName(student) : ""].filter(Boolean).join(" · ")), "", "") +
       groups.map(function (g) {
         return '<h2 class="rp-h2">' + esc(g.title) + "</h2>" + (g.rows.length ? '<table class="rp-tbl"><thead><tr>' + g.head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-          g.rows.slice(0, 500).map(function (r) { return "<tr" + (r.attr ? " " + r.attr + '="' + r.id + '" class="rp-click"' : "") + ">" + r.cells.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>" : '<p class="rp-small">' + L("Nothing found.", "ไม่พบข้อมูล") + "</p>");
+          g.rows.slice(0, 500).map(function (r) { return "<tr" + (r.attr ? " " + r.attr + '="' + esc(r.id) + '" class="rp-click"' : "") + ">" + r.cells.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>" : '<p class="rp-small">' + L("Nothing found.", "ไม่พบข้อมูล") + "</p>");
       }).join("") + A.docFoot(A.today()) + "</div>";
     return { title: L("Search", "ค้นหา"), html: html };
   };

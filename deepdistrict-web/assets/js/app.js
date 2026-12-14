@@ -829,7 +829,7 @@
         t(L("Ask about the exact schedule, fees, a free level check, and how we can shape this course around you.", "สอบถามตารางเรียน ค่าเรียน การวัดระดับฟรี และการปรับหลักสูตรนี้ให้เหมาะกับคุณ")) + "</p>" +
         '<p class="cd-contact__ways">' + '<a href="mailto:' + esc(cfg.email || EMAIL) + "?subject=" + encodeURIComponent(c.code + " – " + c.title.en) + '">' + esc(cfg.email || EMAIL) + "</a>" +
         (cfg.phone ? ' · <a href="tel:' + esc(cfg.phone.replace(/[^+\d]/g, "")) + '">' + esc(cfg.phone) + "</a>" : "") +
-        (cfg.lineId ? ' · LINE <a href="https://line.me/R/ti/p/' + encodeURIComponent(cfg.lineId) + '" target="_blank" rel="noopener">' + esc(cfg.lineId) + "</a>" : "") + "</p></div>" +
+        (cfg.lineId || window.DD_LINE && window.DD_LINE.url ? ' · <a href="' + esc(window.DD_LINE ? window.DD_LINE.href() : "https://line.me/R/ti/p/" + encodeURIComponent(cfg.lineId)) + '" target="_blank" rel="noopener">LINE' + (cfg.lineId ? " " + esc(cfg.lineId) : "") + "</a>" : "") + "</p></div>" +
         '<a class="btn btn--primary" href="' + contactUrl({ topic: "courses", course: c.code }) + '">' + t(L("Contact staff", "ติดต่อเจ้าหน้าที่")) + ARROW + "</a></div>" +
       "</div>";
     if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
