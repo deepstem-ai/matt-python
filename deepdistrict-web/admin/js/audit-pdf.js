@@ -12,7 +12,7 @@
   "use strict";
   function uline(h) { return String(h).replace(/\[\[([^\]]+)\]\]/g, "<u class=\"ul-part\">$1</u>"); }   // [[text]] = underlined part (error identification)
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var LET = ["A", "B", "C", "D"];
+  var LET = ["A", "B", "C", "D", "E"];
   var NAME = { sat: "SAT Reading and Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", "sat-m": "SAT Math", "toefl-r": "TOEFL iBT Reading (2026 format)" };
   var MDOM = { alg: "Algebra", adv: "Advanced Math", psda: "Problem-Solving and Data Analysis", geo: "Geometry and Trigonometry" };
   var TASK = { ctw: "Complete the Words", daily: "Read in Daily Life", academic: "Read an Academic Passage" };
@@ -71,6 +71,13 @@
       ".ap-legalbox{border:2px solid #111827;border-radius:8px;padding:14px 18px;font-size:10.5px;line-height:1.5}.ap-legalbox h2{font-size:14px;margin:0 0 8px}" +
       ".ap-lsec{margin:0 0 8px}.ap-lsec h3{font-size:11.5px;margin:0 0 2px}.ap-lsec p{margin:0 0 2px}.ap-lsec .th{color:#46506a}.ap-conf{margin:8px 0 0;font-weight:700;color:#b91c1c}" +
       ".ap-end{height:30px}.ap-nt h2{font-size:17px;margin:14px 0 6px;color:#1e3a8a}.ap-nt h3{font-size:14px;margin:10px 0 4px}.ap-nt p{margin:0 0 7px}.ap-nt ul{margin:0 0 8px;padding-left:20px}" +
+      ".ap-doc .ddm{margin:8px 0;text-align:center}.ap-doc .ddm img{max-width:600px;max-height:330px}.ap-doc .ddm-pbox{display:inline-block;padding:6px;border:1px solid #d6dbe6}.ap-doc .ddm-diagram img{width:420px;height:auto}.ap-doc .ddm-chart img{width:520px;height:auto}.ap-doc .ddm figcaption{font-size:11px;color:#46506a;margin-top:3px}.ap-doc .ddm-table{text-align:left}.ap-doc .ddm-ph{border:2px dashed #b45309;padding:10px;color:#92400e}" +
+      ".ap-fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:12px;font-size:12px}.ap-fields div{border-bottom:1px solid #111827;padding:14px 0 2px}" +
+      ".ap-sech{font-size:15px;margin:16px 0 4px;padding:6px 10px;background:#eef2fb;border-left:4px solid #2457e6;border-radius:4px}.ap-sech small{font-weight:400;color:#46506a}" +
+      ".ap-wlines .ap-line{height:28px}.ap-wmarks{font-size:11px;color:#46506a}" +
+      ".ap-tx{margin:6px 0 0 34px;padding:6px 10px;border-left:3px solid #059669;background:#f0fdf4;font-size:11.5px}.ap-tx p{margin:2px 0}.ap-tx b{color:#065f46}.ap-tx .ap-wy{color:#7c2d12}" +
+      ".ap-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 18px;font-size:12px}.ap-sheet div{display:flex;align-items:center;gap:6px;min-height:24px}.ap-sheet b{min-width:26px;text-align:right}" +
+      ".ap-bub{display:inline-flex;width:19px;height:19px;border:1.4px solid #111827;border-radius:50%;align-items:center;justify-content:center;font-size:9.5px}.ap-sbox{display:inline-block;width:150px;height:21px;border:1.4px solid #111827;border-radius:3px}" +
       ".ap-nt .nt-tip{border-left:4px solid #b45309;background:#fffbeb;padding:6px 10px;border-radius:4px}.ap-nt .nt-th{color:#334155}.ap-cw{display:inline-block;letter-spacing:4px;font-family:ui-monospace,Menlo,Consolas,monospace}";
     document.head.appendChild(st);
   }
@@ -152,15 +159,74 @@
         "หากต้องการใช้งานนอกเหนือจากนี้ หรือแจ้งการใช้งานที่ไม่ถูกต้อง ติดต่อ info@deepdistrict.si เงื่อนไขนี้อยู่ภายใต้กฎหมายไทย") +
       (p.withKey ? '<p class="ap-conf">TEACHER COPY — CONFIDENTIAL. Do not give to learners or leave in classrooms. · ฉบับครู — เอกสารลับ ห้ามให้นักเรียนหรือวางทิ้งไว้ในห้องเรียน</p>' : "") + "</div>", "ap-break");
   }
-  function paperBody(p) {
-    var out = [], n = 0;
+  /* ---- additions for imported sets: pictures/tables/charts, the student answer sheet and the teacher's reasons */
+  function med(list) { return list && list.length && window.DDMedia ? window.DDMedia.html(list, { pdf: true }) : ""; }
+  function bi(x) { return !x ? "" : typeof x === "string" ? esc(x) : [x.en, x.th].filter(Boolean).map(esc).join("<br>"); }
+  function teach(p, it) {                    // teacher edition: answer reasons under the item
+    if (!p.withKey) return "";
+    var r = [];
+    if (it.answer != null && it.choices) r.push("<p><b>Answer · คำตอบ: " + LET[it.answer] + "</b></p>");
+    else if (it.accept && it.accept.length) r.push("<p><b>Answer · คำตอบ: " + esc(it.accept.join(" / ")) + "</b></p>");
+    if (it.explanation) r.push("<p>" + bi(it.explanation) + "</p>");
+    if (it.theory) r.push("<p><b>Theory · หลักการ:</b> " + bi(it.theory) + "</p>");
+    (it.wrongWhy || []).forEach(function (w, i) { if (w && (w.en || w.th) && i !== it.answer) r.push('<p class="ap-wy"><b>' + (LET[i] || "") + ") why not · ทำไมผิด:</b> " + bi(w) + "</p>"); });
+    var tr = it.translation;
+    if (tr) r.push("<p><b>Translation · คำแปล:</b> " + esc(tr.stem || tr.text || "") + (tr.choices ? "<br>" + tr.choices.map(function (c, i) { return LET[i] + ") " + esc(c); }).join(" · ") : "") + "</p>");
+    if (it.model) r.push("<p><b>Model answer · ตัวอย่างคำตอบ:</b> " + bi(it.model) + "</p>");
+    if (it.rubric) r.push("<p><b>Marking guide · เกณฑ์ให้คะแนน:</b> " + bi(it.rubric) + "</p>");
+    return r.length ? '<div class="ap-tx">' + r.join("") + "</div>" : "";
+  }
+  function wlines(p, it) {                    // space to write under written / short items
+    var n = Math.max(2, p.lines || 6) + (it.marks > 3 ? 4 : 0);
+    if (p.withKey) n = 2;
+    return '<div class="ap-wlines">' + (it.marks ? '<p class="ap-wmarks">(' + it.marks + " mark" + (it.marks > 1 ? "s" : "") + " · คะแนน)</p>" : "") + new Array(n + 1).join('<div class="ap-line"></div>') + "</div>";
+  }
+  function secOf(p) {                         // item id → section header shown before it
+    var at = {};
+    (p.sections || []).forEach(function (s, i) {
+      if (s.ids && s.ids.length) at[s.ids[0]] = '<h2 class="ap-sech">' + esc(s.title || "Section " + (i + 1)) + (s.titleTh ? " · " + esc(s.titleTh) : "") + (s.minutes ? " <small>· " + s.minutes + " min · นาที</small>" : "") + "</h2>";
+    });
+    return at;
+  }
+  function fields(p) {
+    return block('<div class="ap-fields"><div>Name · ชื่อ</div><div>Class · ห้อง</div><div>Date · วันที่</div></div>');
+  }
+  function sheet(p) {                         // answer sheet: bubbles for choices, boxes for written answers
+    var cells = [], n = 0;
     p.items.forEach(function (it) {
+      function one(k) { n++; cells.push("<div><b>" + n + "</b>" + (k ? new Array(k + 1).join("x").split("").map(function (_, i) { return '<span class="ap-bub">' + LET[i] + "</span>"; }).join("") : '<span class="ap-sbox"></span>') + "</div>"); }
+      if (it.kind === "sat" || it.kind === "m1" || it.kind === "sat-m") {
+        if (it.format === "written") { n++; cells.push("<div><b>" + n + "</b><small>✎ write on the paper · เขียนในข้อสอบ</small></div>"); }
+        else one(it.format === "fill" || it.format === "spr" ? 0 : (it.choices || []).length || 4);
+      } else if (it.kind === "toefl-r") {
+        if (it.task === "ctw") it.parts.forEach(function (pt) { if (pt[0] !== "t") one(0); });
+        else it.questions.forEach(function (q) { one(q.choices.length); });
+      } else if (it.kind === "ielts-r") it.groups.forEach(function (g) { g.questions.forEach(function (q) { for (var m = 0; m < (q.marks || 1); m++) one(0); }); });
+    });
+    if (!cells.length) return [];
+    var out = [block('<h2 class="ap-h2">Answer sheet · กระดาษคำตอบ</h2><p style="font-size:11px;color:#46506a">Fill one circle for each choice question; write short answers in the box. · ระบายวงกลมเดียวต่อข้อ ข้อเขียนตอบให้เขียนในกรอบ</p>', "ap-break"), fields(p)];
+    for (var i = 0; i < cells.length; i += 30) out.push(block('<div class="ap-sheet">' + cells.slice(i, i + 30).join("") + "</div>"));
+    return out;
+  }
+  /* "{{media:ID}}" in the notes → that figure from the handout media */
+  function notesMedia(para, list) {
+    var used = {};
+    var h = notesHtml(para.replace(/\{\{media:([\w-]+)\}\}/g, function (m, id) { used[id] = 1; return "\u0000" + id + "\u0000"; }));
+    return h.replace(/\u0000([\w-]+)\u0000/g, function (m, id) { return med((list || []).filter(function (x) { return x.id === id; })); });
+  }
+
+  function paperBody(p) {
+    var out = [], n = 0, secs = secOf(p);
+    if (p.edition === "student") out.push(fields(p));
+    p.items.forEach(function (it) {
+      if (secs[it.id]) out.push(block(secs[it.id]));
       if (it.kind === "sat" || it.kind === "m1" || it.kind === "sat-m") {
         n++;
         var m = it.kind === "sat-m" ? mth : function (x) { return x; };
-        out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div>" + m(lines(it.passage)) + tbl(it.table) + (it.image ? '<img src="' + esc(it.image) + '" style="max-width:100%;margin:6px 0" alt="">' : "") + '<p class="ap-stem">' + m(uline(esc(it.stem))) + "</p>" +
+        out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div>" + m(lines(it.passage)) + tbl(it.table) + (it.image ? '<img src="' + esc(it.image) + '" style="max-width:100%;margin:6px 0" alt="">' : "") + med(it.media) + '<p class="ap-stem">' + m(uline(esc(it.stem))) + "</p>" +
           (it.format === "fill" || it.format === "spr" ? '<div class="ap-ch">Answer · คำตอบ: ______________________ ' + esc(it.unit || "") + "</div>" : "") +
-          (it.choices || []).map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + m(esc(c)) + "</div>"; }).join("") + "</div></div>", wc(it.passage) + 30)));
+          (it.format === "written" ? wlines(p, it) : "") +
+          (it.choices || []).map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + m(esc(c)) + "</div>"; }).join("") + "</div></div>" + teach(p, it), wc(it.passage) + 30)));
       } else if (it.kind === "toefl-r") {
         out.push(block('<h2 class="ap-h2">' + esc(TASK[it.task] || "") + (it.title ? " · " + esc(it.title) : "") + "</h2>"));
         if (it.task === "ctw") {
@@ -168,15 +234,16 @@
           var txt = it.parts.map(function (pt) { if (pt[0] === "t") return esc(pt[1]); n++; return "<b>" + esc(pt[1]) + '</b><span class="ap-cw">' + new Array(pt[2] + 1).join("_") + "</span><sub>" + n + "</sub>"; }).join("");
           out.push(block('<p class="ap-instr">Questions ' + from + "–" + n + " · Write the missing letters to complete each word. · เติมตัวอักษรที่หายไปให้ครบคำ</p>" + noted(p, '<p class="ap-para" style="line-height:2.2">' + txt + "</p>", wc(txt))));
         } else {
-          out.push(block(lines(it.text)));
+          out.push(block(lines(it.text) + med(it.media)));
           it.questions.forEach(function (q) {
             n++;
-            out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div><p class=\"ap-stem\">" + esc(q.text) + "</p>" + q.choices.map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + esc(c) + "</div>"; }).join("") + "</div></div>", 30)));
+            out.push(block(noted(p, '<div class="ap-q"><div class="n">' + n + "</div><div><p class=\"ap-stem\">" + esc(q.text) + "</p>" + q.choices.map(function (c, i) { return '<div class="ap-ch"><b>' + LET[i] + ")</b>" + esc(c) + "</div>"; }).join("") + "</div></div>" + teach(p, q), 30)));
           });
         }
       } else if (it.kind === "ielts-r") {
         out.push(block('<h2 class="ap-h2">' + esc(it.title) + "</h2>"));
         it.paragraphs.forEach(function (para, i) { out.push(block('<p class="ap-para">' + (it.labelled ? "<b>" + String.fromCharCode(65 + i) + "</b>" : "") + esc(para) + "</p>")); });
+        if (it.media && it.media.length) out.push(block(med(it.media)));
         it.groups.forEach(function (g) {
           var from = n + 1;
           var gm = g.questions.reduce(function (t, q) { return t + (q.marks || 1); }, 0);
@@ -205,7 +272,7 @@
   function answerKey(p) {
     var out = [block('<h2 class="ap-h2">Answer key · เฉลย (teacher copy)</h2>', "ap-break")], n = 0, rows = [];
     p.items.forEach(function (it) {
-      if (it.kind === "m1") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + (it.format === "fill" ? esc((it.accept || []).join(" / ") + " " + (it.unit || "")) : LET[it.answer]) + "</b></td><td>" + esc({ math: "Mathematics", sci: "Science", eng: "English", thai: "Thai" }[it.subject] || "") + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + (it.skill ? " · " + esc((it.skill.th || it.skill.en) + " / " + ((it.topic || {}).th || "")) : "") + "<br>" + esc((it.explanation || {}).en || "") + (it.explanation && it.explanation.th ? "<br>" + esc(it.explanation.th) : "") + "</td></tr>"); }
+      if (it.kind === "m1") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + (it.format === "fill" ? esc((it.accept || []).join(" / ") + " " + (it.unit || "")) : it.format === "written" ? "✎ " + (it.marks || 1) + " mark(s) — see model answer · ดูตัวอย่างคำตอบ" : LET[it.answer]) + "</b></td><td>" + esc({ math: "Mathematics", sci: "Science", eng: "English", thai: "Thai" }[it.subject] || "") + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + (it.skill ? " · " + esc((it.skill.th || it.skill.en) + " / " + ((it.topic || {}).th || "")) : "") + "<br>" + esc((it.explanation || {}).en || "") + (it.explanation && it.explanation.th ? "<br>" + esc(it.explanation.th) : "") + "</td></tr>"); }
       else if (it.kind === "sat") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + LET[it.answer] + "</b></td><td>" + esc(DOM[it.domain] || "") + " · " + esc(it.skill) + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + "<br>" + esc((it.explanation || {}).en || "") + (it.explanation && it.explanation.th ? "<br>" + esc(it.explanation.th) : "") + "</td></tr>"); }
       else if (it.kind === "sat-m") { n++; rows.push("<tr><td><b>" + n + "</b></td><td><b>" + (it.format === "spr" ? esc((it.accept || []).join(" / ")) + "</b><br><small>or an equivalent form</small>" : LET[it.answer] + "</b>") + "</td><td>" + esc(MDOM[it.domain] || "") + (it.skill ? " · " + esc(it.skill) : "") + " · " + esc({ e: "easy", m: "medium", h: "hard" }[it.difficulty] || "") + "<br>" + mth(esc((it.explanation || {}).en || "")) + (it.explanation && it.explanation.th ? "<br>" + mth(esc(it.explanation.th)) : "") + "</td></tr>"); }
       else if (it.kind === "toefl-r") {
@@ -266,11 +333,14 @@
     var nb = [];
     var ho = p.handout && typeof p.handout === "object" ? [p.handout.en, p.handout.th].filter(Boolean).join("\n\n") : typeof p.handout === "string" ? p.handout : "";
     if (p.kind === "paper" && ho) {
-      nb = ho.split(/\n\s*\n/).map(function (para) { return block('<div class="ap-nt">' + notesHtml(para) + "</div>"); });
+      nb = ho.split(/\n\s*\n/).map(function (para) { return block('<div class="ap-nt">' + notesMedia(para, p.handoutMedia) + "</div>"); });
+      var placed = {}; ho.replace(/\{\{media:([\w-]+)\}\}/g, function (m, id) { placed[id] = 1; });
+      var rest = (p.handoutMedia || []).filter(function (x) { return !placed[x.id]; });
+      if (rest.length) nb.push(block('<h2 class="ap-h2">Figures · ภาพประกอบ</h2>' + med(rest)));
       nb.unshift(block('<h2 class="ap-h2">Lesson notes · โน้ตบทเรียน</h2>'));
     }
     var lined = nb.length ? [block('<h2 class="ap-h2">My notes · โน้ตของฉัน</h2>')].concat([0, 1].map(function () { return block('<div class="ap-notes">' + new Array(16).join("<div></div>") + "</div>"); })) : [];
-    var blocks = [header(p), disclaimer(p), instructions(p)].concat(nb).concat(p.kind === "paper" ? paperBody(p) : reportBody(p)).concat(lined).concat(p.kind === "paper" && p.withKey ? answerKey(p) : []).concat([legal(p), '<div class="ap-end"></div>']);
+    var blocks = [header(p), disclaimer(p), instructions(p)].concat(nb).concat(p.kind === "paper" ? paperBody(p) : reportBody(p)).concat(lined).concat(p.kind === "paper" && p.answerSheet && !p.withKey ? sheet(p) : []).concat(p.kind === "paper" && p.withKey ? answerKey(p) : []).concat([legal(p), '<div class="ap-end"></div>']);
     doc.innerHTML = blocks.join('<div class="ap-gap"></div>');
     document.body.appendChild(doc);
     var imgs = Array.prototype.slice.call(doc.querySelectorAll("img"));

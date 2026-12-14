@@ -7,10 +7,17 @@ database — never the centre's data), signs up a test admin through /api/setup,
 pack in tools/sample_packs/ and checks: dry run, duplicate import, that no existing table row is changed by an import,
 SAT typed-answer equivalents (1/2 = .5 = 0.5), Complete-the-Words scoring, adaptive module 2, share link on/off,
 time window and attempt limit, learner access through the link, staff-only routes and the notes PDF payload.
+Also: the SVG sanitiser, table / chart checks, picture uploads (wrong file type, too large), zip packs (and a zip-slip
+attempt), exact / near duplicates, saved blueprints, present mode without answers, student / teacher PDF payloads.
 Standard library only. Exit code 0 = all passed.
 """
 
+import base64
 import glob
+import io
+import struct
+import zipfile
+import zlib
 import http.cookiejar
 import json
 import os
@@ -25,7 +32,11 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "server"))
+TMP = tempfile.mkdtemp(prefix="dd-import-test-")
+os.environ["DD_DATA_DIR"] = TMP                     # media.py / exams.py read this at import: never the centre's data folder
 import exams  # noqa: E402
+import media  # noqa: E402
+import packs  # noqa: E402
 
 FAILS = []
 
@@ -100,7 +111,7 @@ def choice_index(item, text):
 
 
 def main():
-    tmp = tempfile.mkdtemp(prefix="dd-import-test-")
+    tmp = TMP
     port = free_port()
     env = dict(os.environ, DD_DATA_DIR=tmp, DD_SEED="0", DD_NO_IMPORT="1", DD_SEED_PHOTOS="0", PYTHONUNBUFFERED="1")
     log = open(os.path.join(tmp, "server.log"), "w")
@@ -132,22 +143,29 @@ def main():
 
         print("2. import every sample pack")
         sets = {}
+        st, up = admin.post("exam/media-up", {"name": "graph1.png", "data": base64.b64encode(png(40, 30)).decode()})
+        ok(st == 200 and media.NAME_RE.match(up.get("src", "")), f"staff attaches a PNG picture → {up.get('src')}")
+        pic = {"graph1.png": up.get("src")}
         for path in sorted(glob.glob(os.path.join(ROOT, "tools", "sample_packs", "*.json"))):
             name = os.path.basename(path)[:-5]
             pack = json.load(open(path, encoding="utf-8"))
             before = snapshot(db)
-            st, dry = admin.post("exam/import", {"pack": pack, "dryRun": True})
+            files = pic if name == "media-all" else None
+            if files:
+                st, d0 = admin.post("exam/import", {"pack": pack, "dryRun": True})
+                ok(d0["counts"].get("needFiles") == ["graph1.png"] and any(r["needsFiles"] for r in d0["rows"]), "media pack without the picture: the item needs a file")
+            st, dry = admin.post("exam/import", {"pack": pack, "dryRun": True, "files": files})
             ok(st == 200 and dry.get("ok") and dry["dryRun"] and dry["counts"]["items"] == len(pack["items"]), f"{name}: dry run ok ({dry.get('counts')}) {dry.get('errors') or ''}")
             ok(not dry["counts"]["withProblems"], f"{name}: no item problems " + str([x["problems"] for x in dry.get("rows", []) if x["problems"]]))
             ch, new = compare(before, snapshot(db), {"audit"})
             ok(not ch and not new, f"{name}: dry run writes nothing {ch[:3]} {new}")
-            st, imp = admin.post("exam/import", {"pack": pack, "dryRun": False, "rightsOk": True})
+            st, imp = admin.post("exam/import", {"pack": pack, "dryRun": False, "rightsOk": True, "files": files})
             ok(st == 200 and imp.get("ok") and imp["added"] == len(pack["items"]) and not imp["already"], f"{name}: imported {imp.get('added')} items → set {imp.get('setId')}")
             after = snapshot(db)
             ch, new = compare(before, after, {"exam_items", "exam_item_versions", "question_sets", "audit"})
             ok(not ch, f"{name}: no existing row changed by the import {ch[:3]}")
             ok(not new, f"{name}: new rows only in exam_items / exam_item_versions / question_sets {new}")
-            st, again = admin.post("exam/import", {"pack": pack, "dryRun": False, "rightsOk": True})
+            st, again = admin.post("exam/import", {"pack": pack, "dryRun": False, "rightsOk": True, "files": files})
             ch, new = compare(after, snapshot(db), {"audit"})
             ok(st == 200 and again["already"] and again["added"] == 0 and not ch and not new, f"{name}: importing the same pack again adds nothing")
             items = [json.loads(r[0]) for r in sqlite3.connect(db).execute("SELECT data FROM exam_items WHERE data LIKE ?", (f'%pack:{imp["hash"]}%',))]
@@ -156,8 +174,13 @@ def main():
 
         bad = admin.post("exam/import", {"pack": {"format": "deepdistrict-pack", "version": 1, "exam": "nope", "items": []}, "dryRun": True})[1]
         ok(not bad.get("ok") and bad.get("errors"), "a broken pack is refused with reasons")
-        nor = admin.post("exam/import", {"pack": json.load(open(os.path.join(ROOT, "tools", "sample_packs", "sat-rw.json"))) | {"title": {"en": "Copy without tick"}}, "dryRun": True, "rightsOk": False})[1]
-        ok(nor.get("ok") and all(not r["problems"] for r in nor["rows"]), "rights confirmation is a separate tick, not an item problem")
+        rw = json.load(open(os.path.join(ROOT, "tools", "sample_packs", "sat-rw.json")))
+        rw["title"] = {"en": "Copy without tick"}
+        for x in rw["items"]:                                 # new wording, so the duplicate check does not leave the items out
+            x["stem"] = "In this new practice text, " + x["stem"][0].lower() + x["stem"][1:]
+            x["passage"] = "(New practice copy.) " + x.get("passage", "")
+        nor = admin.post("exam/import", {"pack": rw, "dryRun": True, "rightsOk": False})[1]
+        ok(nor.get("ok") and all(not r["problems"] for r in nor["rows"]), f"rights confirmation is a separate tick, not an item problem {nor.get('errors') or [r['problems'] for r in nor.get('rows', []) if r['problems']][:2]}")
 
         print("3. approve imported sets")
         for name, sid in sets.items():
@@ -286,6 +309,90 @@ def main():
         ok(admin.get("verify?c=" + p["code"])[1].get("valid"), "notes PDF code verifies")
         lst = admin.get("qset/list")[1]["items"]
         ok(all(x.get("enabled") is not None for x in lst) and any(x.get("hasNotes") for x in lst), "set list shows on/off and notes")
+
+        print("9. media, duplicates, blueprints, present mode, student / teacher PDFs")
+        st, r = admin.post("exam/media-up", {"name": "x.png", "data": base64.b64encode(b"GIF89a" + b"0" * 100).decode()})
+        ok(st == 400, f"a picture with the wrong first bytes is refused ({r.get('error')})")
+        st, r = admin.post("exam/media-up", {"name": "x.png", "data": base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * (2 * 1024 * 1024 + 10)).decode()})
+        ok(st == 400, f"a picture over 2 MB is refused ({r.get('error')})")
+        ok(learner.post("exam/media-up", {"name": "x.png", "data": base64.b64encode(png(2, 2)).decode()})[0] == 403, "learners cannot upload pictures")
+        ok(learner.get("exam/media?f=" + pic["graph1.png"])[0] == 200 and admin.get("exam/media?f=" + pic["graph1.png"])[1].get("data", "").startswith("data:image/png;base64,"), "pictures are served to signed-in users as data URLs")
+        ok(Client(base).get("exam/media?f=" + pic["graph1.png"])[0] in (401, 403), "pictures are not served without signing in")
+        ok(admin.get("exam/media?f=../deepdistrict.db")[0] in (400, 404), "the picture route only serves stored picture names")
+        mp = json.load(open(os.path.join(ROOT, "tools", "sample_packs", "media-all.json"), encoding="utf-8"))
+        mp["title"] = {"en": "Media pack from a zip", "th": "ชุดจาก zip"}
+        for x in mp["items"]:
+            x["stem"] = x["stem"].replace("?", " (zip copy)?") + " Zip copy."
+        zb = io.BytesIO()
+        with zipfile.ZipFile(zb, "w") as z:
+            z.writestr("pack.json", json.dumps(mp))
+            z.writestr("images/graph1.png", png(30, 20))
+            z.writestr("images/notes.txt", "not a picture")
+        st, zr = upload_zip(admin, zb.getvalue(), piece=2000)
+        ok(st == 200 and zr.get("pack", {}).get("title") and "graph1.png" in zr.get("files", {}), f"zip pack read in pieces: pack.json + images ({list(zr.get('files', {}))}, skipped {zr.get('skipped')})")
+        dry = admin.post("exam/import", {"pack": zr.get("pack"), "files": zr.get("files"), "dryRun": True})[1]
+        ok(dry.get("ok") and not dry["counts"].get("needFiles") and not dry["counts"]["withProblems"], f"zip pack: every picture attached, no problems {dry.get('errors') or ''}")
+        for evil in ("../evil.png", "/abs/evil.png", "images/../../evil.png", "C:/evil.png"):
+            zb = io.BytesIO()
+            with zipfile.ZipFile(zb, "w") as z:
+                z.writestr("pack.json", json.dumps(mp))
+                z.writestr(evil, png(2, 2))
+            st, r = upload_zip(admin, zb.getvalue())
+            ok(st == 400 and "unsafe" in (r.get("error") or ""), f"zip-slip refused: {evil}")
+        ok(not os.path.exists(os.path.join(tmp, "evil.png")) and not os.path.exists(os.path.join(os.path.dirname(tmp), "evil.png")), "nothing was written outside the data folder")
+        ok(upload_zip(admin, b"not a zip")[0] == 400, "a file that is not a zip is refused")
+
+        ep = json.load(open(os.path.join(ROOT, "tools", "sample_packs", "ep-m1.json"), encoding="utf-8"))
+        ep["title"] = {"en": "EP copy with one new question", "th": "สำเนา"}
+        ep["items"][1] = dict(ep["items"][1], stem="She ______ to her school by bus every morning.")
+        ep["items"].append(dict(ep["items"][0], stem="My sister is very ______. She always shares her lunch with friends."))
+        before = snapshot(db)
+        st, d = admin.post("exam/import", {"pack": ep, "dryRun": True})
+        rows = d.get("rows", [])
+        ok(d["counts"].get("dupExact") == 3 and d["counts"].get("dupNear") == 1, f"duplicates: 3 already in the bank, 1 near ({d['counts'].get('dupExact')}, {d['counts'].get('dupNear')})")
+        near = [x["id"] for x in rows if (x.get("dup") or {}).get("match") == "near"]
+        st, imp = admin.post("exam/import", {"pack": ep, "dryRun": False, "rightsOk": True, "skip": near})
+        ok(st == 200 and imp.get("added") == 1, f"import with the near duplicate ticked 'skip': only the new question is added ({imp.get('added')})")
+        ch, new = compare(before, snapshot(db), {"exam_items", "exam_item_versions", "question_sets", "audit"})
+        ok(not ch, f"duplicates: no existing item changed {ch[:3]}")
+
+        bp = {"name": "Test blueprint", "data": {"exam": "ep", "parts": [{"name": "Grammar", "count": 10}], "cefr": {"A2": 60, "B1": 40}}}
+        st, r = admin.post("exam/blueprints", bp)
+        ok(st == 200 and r.get("item", {}).get("id", "").startswith("bp"), f"blueprint saved {r.get('error') or ''}")
+        bid = r.get("item", {}).get("id")
+        lst = admin.get("exam/blueprints")[1].get("items", [])
+        ok(any(x["id"] == bid and x["data"]["cefr"]["A2"] == 60 for x in lst), "blueprint listed with its data")
+        st, r = admin.post("exam/blueprints", dict(bp, data={"exam": "ep", "parts": []}))
+        ok(len([x for x in admin.get("exam/blueprints")[1]["items"] if x["name"] == "Test blueprint"]) == 1, "saving the same name replaces it")
+        ok(learner.get("exam/blueprints")[0] == 403, "learners cannot read blueprints")
+        ok(admin.post("exam/blueprints", {"delete": bid})[0] == 200 and not admin.get("exam/blueprints")[1]["items"], "blueprint deleted")
+        back = admin.get("backup")[1]
+        ok("examBlueprints" in back and pic["graph1.png"] in (back.get("examMedia") or {}), "backup carries blueprints and pictures")
+
+        ms = sets["media-all"]
+        admin.post("exam/import", {"approveSet": ms, "rightsOk": True})
+        st, pr = admin.get("exam/present?set=" + ms)
+        keys = set(walk(pr))
+        ok(st == 200 and len(pr.get("items", [])) == 6, f"present: the set's {len(pr.get('items', []))} questions")
+        ok(not keys & {"answer", "accept", "answers", "explanation", "wrongWhy", "theory", "translation", "model", "rubric", "imagePrompt"}, f"present: no answers or reasons in the data {keys & {'answer', 'accept', 'explanation', 'wrongWhy', 'model'}}")
+        ok(any(m["type"] == "image" for i in pr["items"] for m in i.get("media") or []) and pr.get("sections"), "present: media and sections are there")
+        st, pk = admin.get("exam/present-key?set=" + ms)
+        ok(st == 200 and any("wrongWhy" in i and "theory" in i and "translation" in i for i in pk["items"]) and any(i.get("model") for i in pk["items"]), "answer screen: answers, reasons, theory, translation and model answers")
+        ok(learner.get("exam/present?set=" + ms)[0] == 403 and learner.get("exam/present-key?set=" + ms)[0] == 403, "present mode is staff only")
+        st, sp = admin.post("doc/paper", {"setId": ms, "edition": "student", "lines": 8})
+        ok(st == 200 and sp["answerSheet"] and sp["lines"] == 8 and not sp["withKey"] and sp.get("sections"), "student PDF: answer sheet, 8 writing lines, sections")
+        ok(not set(walk(sp["items"])) & {"answer", "accept", "explanation", "wrongWhy", "model", "rubric", "imagePrompt"}, "student PDF: no answers or reasons")
+        ok(any(m.get("data", "").startswith("data:image/png") for i in sp["items"] for m in i.get("media") or []), "student PDF: the picture travels as a data URL")
+        ok(any(i.get("format") == "written" and i.get("marks") == 4 for i in sp["items"]), "student PDF: the written question shows its marks")
+        st, tp = admin.post("doc/paper", {"setId": ms, "edition": "teacher"})
+        ok(st == 200 and tp["withKey"] and any(i.get("wrongWhy") and i.get("theory") for i in tp["items"]) and any(i.get("model") and i.get("rubric") for i in tp["items"]), "teacher PDF: answers, reasons, theory, model answer and rubric")
+        st, hp = admin.post("doc/paper", {"setId": ms, "handout": True})
+        ok(st == 200 and hp.get("handoutMedia") and hp["handoutMedia"][0]["type"] == "chart", "notes PDF: the figure for the notes is there")
+        st, r = learner.post("exam/start", {"share": admin.post("qset/share", {"id": ms, "newLink": True})[1]["set"]["share"]})
+        v = learner.get("exam/attempt?id=" + r["id"])[1]
+        its = [i for s_ in v["sections"] for i in s_.get("items") or []]
+        ok(its and not set(walk(its)) & {"answer", "accept", "wrongWhy", "model", "rubric", "imagePrompt"}, "learner view: no answers, reasons or image prompts")
+        ok(sorted(len(i.get("choices") or []) for i in pr["items"]) == [0, 3, 4, 4, 4, 5], f"3-, 4- and 5-option questions and a written question ({sorted(len(i.get('choices') or []) for i in pr['items'])})")
     finally:
         srv.terminate()
         try:
@@ -300,9 +407,88 @@ def main():
     print("All checks passed.")
 
 
+def png(w, h):
+    """A small valid PNG (solid colour), made here so the test needs no picture files."""
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    raw = b"".join(b"\x00" + b"\xd0\x30\x30" * w for _ in range(h))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+def walk(x):
+    """Every key anywhere in a JSON value."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield k
+            yield from walk(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from walk(v)
+
+
+def upload_zip(cli, raw, piece=6 * 1024 * 1024):
+    b = base64.b64encode(raw).decode()
+    parts = [b[i:i + piece] for i in range(0, len(b), piece)] or [""]
+    uid = os.urandom(8).hex()
+    for i, p in enumerate(parts):
+        st, r = cli.post("exam/media-up", {"upload": uid, "index": i, "total": len(parts), "data": p})
+        if st != 200 or i == len(parts) - 1:
+            return st, r
+    return st, r
+
+
+def unit_checks():
+    print("0. media checks (no server)")
+    svg, removed = media.sanitize_svg('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" onload="alert(1)">'
+                                      '<script>alert(1)</script><style>*{}</style><foreignObject><div>x</div></foreignObject>'
+                                      '<a href="https://evil.test"><rect width="5" height="5" onclick="x()"/></a>'
+                                      '<image href="data:image/png;base64,AAAA" xlink:href="https://evil.test/a.png"/>'
+                                      '<use href="https://evil.test/#x"/><rect fill="url(https://evil.test/x)" stroke="url(#ok)"/><circle r="3" fill="red"/></svg>')
+    low = svg.lower()
+    for bad in ("script", "onload", "onclick", "foreignobject", "<style", "evil.test", "data:", "xlink", "alert"):
+        ok(bad not in low, f"svg sanitiser removes {bad}")
+    ok("<circle" in svg and 'url(#ok)' in svg, "svg sanitiser keeps safe shapes and local url(#id)")
+    for txt, why in (('<!DOCTYPE svg [<!ENTITY x "y">]><svg viewBox="0 0 1 1"/>', "doctype / entities"), ("<html/>", "not an svg"),
+                     ('<svg viewBox="0 0 1 1">' + "<g/>" * 40000 + "</svg>", "over 150 KB"), ("<svg><rect/></svg>", "no viewBox or size")):
+        try:
+            media.sanitize_svg(txt)
+            ok(False, f"svg refused: {why}")
+        except media.MediaError:
+            ok(True, f"svg refused: {why}")
+    t, p = media.clean_table({"type": "table", "header": ["a", "b"], "rows": [["1", "2"], ["3"]]})
+    ok(t["rows"] and p, f"table: a short row is reported ({p})")
+    c, p = media.clean_chart({"type": "chart", "chart": "bar", "title": "Test", "labels": ["a", "b"], "series": [{"name": "s", "values": [1, 2]}]})
+    ok(c["chart"] == "bar" and not p, "chart: a good bar chart passes")
+    for bad in ({"chart": "radar", "labels": ["a"], "series": [{"values": [1]}]}, {"chart": "bar", "labels": ["a", "b"], "series": [{"values": [1, "x"]}]}):
+        try:
+            _, p = media.clean_chart(dict(bad, type="chart"))
+            ok(bool(p), f"chart: {bad['chart']} with bad data is reported ({p})")
+        except media.MediaError as e:
+            ok(True, f"chart: bad chart refused ({e})")
+    ok(media.sniff(png(2, 2)) == "png" and media.sniff(b"GIF89a....") is None and media.sniff(b"<svg></svg>") is None, "pictures are recognised by their first bytes")
+    bank = [{"id": "b1", "kind": "m1", "stem": "She goes to school by bus every morning with her friends.", "choices": ["goes", "go", "going", "gone"]}]
+    new = [{"id": "n1", "kind": "m1", "stem": "She  GOES to school by bus, every morning with her friends!", "choices": ["goes", "go", "going", "gone"]},
+           {"id": "n2", "kind": "m1", "stem": "She goes to school by bus every morning with her best friends.", "choices": ["goes", "go", "going", "gone"]},
+           {"id": "n3", "kind": "m1", "stem": "Which planet is the largest?", "choices": ["Jupiter", "Mars", "Venus", "Earth"]}]
+    d = packs.duplicates(None, new, bank=bank)
+    ok(d.get("n1", {}).get("match") == "exact", "duplicate: same words with other case / punctuation is exact")
+    ok(d.get("n2", {}).get("match") == "near" and d["n2"]["score"] >= 0.8, f"duplicate: one extra word is near ({d.get('n2')})")
+    ok("n3" not in d, "duplicate: a different question is not flagged")
+    big = [{"id": f"b{i}", "kind": "m1", "stem": f"Item number {i} asks about topic {i % 97} and detail {i * 7 % 1013} today", "choices": ["a", "b", "c", "d"]} for i in range(10000)]
+    t0 = time.time()
+    packs.duplicates(None, [{"id": "q", "kind": "m1", "stem": "Item number 5 asks about topic 5 and detail 35 today", "choices": ["a", "b", "c", "d"]}] * 1, bank=big)
+    ok(time.time() - t0 < 5, f"duplicate check against 10,000 items is fast ({time.time() - t0:.2f}s)")
+    it = {"id": "s", "kind": "m1", "choices": ["w", "x", "y", "z", "v"], "answer": 2, "wrongWhy": [{"en": c} for c in "wxyzv"], "translation": {"choices": list("WXYZV")}}
+    import random
+    sh = exams.shuffle_item(it, random.Random(3))
+    ok(sh["choices"][sh["answer"]] == "y" and all(w["en"] == c for w, c in zip(sh["wrongWhy"], sh["choices"])) and [c.upper() for c in sh["choices"]] == sh["translation"]["choices"],
+       "5-choice shuffle keeps the answer, reasons and translations with their option")
+
+
 def toefl_expect(c, t):
     return exams.toefl_band(round(100 * c / t))
 
 
 if __name__ == "__main__":
+    unit_checks()
     main()

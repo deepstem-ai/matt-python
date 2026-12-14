@@ -33,6 +33,8 @@ import re
 import secrets
 from datetime import datetime, timezone
 
+import media
+
 KINDS = ("sat", "ielts-r", "ielts-w", "m1", "sat-m", "toefl-r")
 CHOICE_KINDS = ("sat", "m1", "sat-m")      # one passage/stem + four answer choices (SAT Math may instead ask for a typed answer)
 
@@ -91,7 +93,8 @@ M1_TARGETS = {"sk1": [{"key": "gate", "en": "GATE Program", "th": "GATE Program"
               "sp4": [{"key": "sp4", "en": "Satit Prasarnmit", "th": "สาธิตประสานมิตร", "overall": 75, "subjects": {}}],
               "tu4": [{"key": "tu4", "en": "Triam Udom Suksa", "th": "เตรียมอุดมศึกษา", "overall": 80, "subjects": {}}],
               "alevel": [{"key": "a70", "en": "Competitive faculties (≈70+)", "th": "คณะแข่งขันสูง (≈70 ขึ้นไป)", "overall": 70, "subjects": {}}]}
-M1_FORMATS = ("mcq", "fill")       # four choices, or a short written answer (number / word) — อัตนัยแบบเติมคำตอบ
+M1_FORMATS = ("mcq", "fill", "written")   # 3–5 choices (4 in the school papers), a short typed answer (number / word) — อัตนัยแบบเติมคำตอบ,
+                                          # or a written answer (short answer / calculation / proof / essay) marked by a teacher: scores 0 until marked
 M1_SUBJECTS = {"math": {"en": "Mathematics", "th": "คณิตศาสตร์"}, "sci": {"en": "Science", "th": "วิทยาศาสตร์"},
                "eng": {"en": "English", "th": "ภาษาอังกฤษ"}, "thai": {"en": "Thai", "th": "ภาษาไทย"}}
 STATUSES = ("draft", "review", "approved", "retired")
@@ -216,18 +219,30 @@ def settings(con):
     return cfg
 
 
+def _follow(x, perm):
+    """Reasons per option (wrongWhy) and the translated options move with their option."""
+    n = len(perm)
+    if isinstance(x.get("wrongWhy"), list) and len(x["wrongWhy"]) == n:
+        x["wrongWhy"] = [x["wrongWhy"][p] for p in perm]
+    tr = x.get("translation")
+    if isinstance(tr, dict) and isinstance(tr.get("choices"), list) and len(tr["choices"]) == n:
+        tr["choices"] = [tr["choices"][p] for p in perm]
+
+
 def shuffle_item(it, rng):
     """A copy of the item with its answer options in a new order (same question, same correct answer).
     SAT: the four choices. IELTS Reading: multiple-choice options and the lists for matching headings,
     features and sentence endings (relabelled i, ii… / A, B…). True/False/Not Given, paragraph letters
     and completion answers keep their fixed order because their order is part of the task."""
     it = json.loads(json.dumps(it))
-    if it["kind"] in CHOICE_KINDS and len(it.get("choices") or []) == 4 and it.get("part") != "error":   # error-identification choices follow the sentence
-        perm = list(range(4))
+    nch = len(it.get("choices") or [])
+    if it["kind"] in CHOICE_KINDS and (nch == 4 or (it["kind"] == "m1" and 3 <= nch <= 5)) and it.get("part") != "error":   # error-identification choices follow the sentence
+        perm = list(range(nch))
         rng.shuffle(perm)
         it["choices"] = [it["choices"][p] for p in perm]
-        if 0 <= int(it.get("answer", -1)) <= 3:
+        if 0 <= int(it.get("answer", -1)) < nch:
             it["answer"] = perm.index(int(it["answer"]))
+        _follow(it, perm)
     elif it["kind"] == "toefl-r":
         for q in it.get("questions") or []:
             if len(q.get("choices") or []) == 4:
@@ -236,6 +251,7 @@ def shuffle_item(it, rng):
                 q["choices"] = [q["choices"][p] for p in perm]
                 if 0 <= int(q.get("answer", -1)) <= 3:
                     q["answer"] = perm.index(int(q["answer"]))
+                _follow(q, perm)
     elif it["kind"] == "ielts-r":
         for g in it["groups"]:
             if g["type"] in PER_QUESTION_OPTIONS:
@@ -319,6 +335,59 @@ def _opts(v, n=12):
 
 
 # ---------------------------------------------------------------- item validation
+TAG_KEYS = ("cefr", "topicId", "grammar", "vocab", "style", "level")
+
+
+def item_tags(raw):
+    """Optional blueprint tags: CEFR level, topic id and the grammar / vocabulary point ids an item tests."""
+    out = {}
+    c = media.cefr(raw.get("cefr"))
+    if c:
+        out["cefr"] = c
+    t = media.slug(raw.get("topicId"))
+    if t:
+        out["topicId"] = t
+    for k in ("style",):
+        v = media.slug(raw.get(k), 40)
+        if v:
+            out[k] = v
+    lv = str(raw.get("level") or "").lower()
+    if lv in ("basic", "standard", "advanced", "olympiad"):
+        out["level"] = lv
+    for k in ("grammar", "vocab"):
+        v = raw.get(k)
+        v = [v] if isinstance(v, str) else v if isinstance(v, list) else []
+        v = [media.slug(x) for x in v if isinstance(x, str) and media.slug(x)][:8]
+        if v:
+            out[k] = v
+    return out
+
+
+CONTENT_KEYS = ("theory", "translation", "wrongWhy")
+
+
+def item_content(raw):
+    """Optional teaching content: the rule behind the item, a Thai translation, and why each wrong option is wrong."""
+    out = {}
+    th = _bi(raw.get("theory"), 1500)
+    if th["en"] or th["th"]:
+        out["theory"] = th
+    tr = raw.get("translation")
+    if isinstance(tr, str) and tr.strip():
+        out["translation"] = {"text": _s(tr, 4000)}
+    elif isinstance(tr, dict):
+        t = {k: _s(tr.get(k), 4000) for k in ("text", "stem", "passage") if _s(tr.get(k), 4000)}
+        ch = [_s(c, 400) for c in (tr.get("choices") or [])][:5] if isinstance(tr.get("choices"), list) else []
+        if any(ch):
+            t["choices"] = ch
+        if t:
+            out["translation"] = t
+    ww = raw.get("wrongWhy")
+    if isinstance(ww, list) and ww:
+        out["wrongWhy"] = [_bi(w, 300) for w in ww[:5]]
+    return out
+
+
 def clean_item(raw, old=None):
     """Validate an item from the back office. Returns (item, problems) — problems block approval only."""
     if not isinstance(raw, dict) or raw.get("kind") not in KINDS:
@@ -364,12 +433,19 @@ def clean_item(raw, old=None):
     elif kind == "m1":
         prog = raw.get("program") if raw.get("program") in M1_PROGRAMS else "gate"
         subj = raw.get("subject") if raw.get("subject") in M1_PROGRAMS[prog]["subjects"] else M1_PROGRAMS[prog]["subjects"][0]
-        choices = [_s(c, 400) for c in (raw.get("choices") or [])][:4]
+        choices = [_s(c, 400) for c in (raw.get("choices") or [])][:5]
         table = raw.get("table") if isinstance(raw.get("table"), dict) else None
         if table:
             rows = [[_s(c, 60) for c in r][:8] for r in (table.get("rows") or []) if isinstance(r, list)][:12]
             table = {"title": _s(table.get("title"), 160), "rows": rows} if rows else None
         fmt = raw.get("format") if raw.get("format") in M1_FORMATS else "mcq"
+        if fmt == "written":
+            try:
+                wmarks = max(1, min(20, int(raw.get("marks") or 1)))
+            except (TypeError, ValueError):
+                wmarks = 1
+            it.update({"model": _bi(raw.get("model"), 3000), "rubric": _bi(raw.get("rubric"), 2000), "marks": wmarks,
+                       "answerFormat": _s(raw.get("answerFormat"), 20)})
         it.update({"program": prog, "subject": subj, "format": fmt, "difficulty": raw.get("difficulty") if raw.get("difficulty") in DIFF else "m",
                    "passage": _s(raw.get("passage"), 4000), "table": table, "image": _s(raw.get("image"), 1_600_000), "stem": _s(raw.get("stem"), 1500),
                    "choices": choices if fmt == "mcq" else [], "answer": int(raw.get("answer")) if fmt == "mcq" and str(raw.get("answer", "")).lstrip("-").isdigit() else -1,
@@ -382,10 +458,16 @@ def clean_item(raw, old=None):
         if not it["stem"]:
             probs.append("question missing")
         if fmt == "mcq":
-            if len(choices) != 4 or any(not c for c in choices) or len({c.strip() for c in choices}) != 4:
-                probs.append("exactly 4 different answer choices are needed")
-            if not 0 <= it["answer"] <= 3:
+            nc = len(choices)
+            if not 3 <= nc <= 5 or any(not c for c in choices) or len({c.strip() for c in choices}) != nc:
+                probs.append("3 to 5 different answer choices are needed (4 in the school papers)")
+            if not 0 <= it["answer"] < max(nc, 1):
                 probs.append("mark the correct choice")
+        elif fmt == "written":
+            if not (it["model"]["en"] or it["model"]["th"]):
+                probs.append("written answer: give a model answer (\"model\")")
+            if not (it["rubric"]["en"] or it["rubric"]["th"]):
+                probs.append("written answer: give the marking rubric (\"rubric\")")
         elif not it["accept"]:
             probs.append("written-answer question: give the accepted answer(s)")
         if not (it["explanation"]["en"] or it["explanation"]["th"]):
@@ -579,6 +661,31 @@ def clean_item(raw, old=None):
         for g in it["groups"]:
             if g.get("image") and not re.match(r"^(data:image/(png|jpeg|webp);base64,|https://)", g["image"]):
                 raise ValueError("diagram must be a PNG/JPEG/WebP upload or https:// address")
+    # optional tags, teaching content and media (AI packs, blueprint coverage, presenter answer screen, teacher PDF):
+    # each is kept when given and carried over from the stored version when the editor does not send it; items saved
+    # before these existed simply have none
+    pick = lambda k: raw.get(k) if k in raw or not old else old.get(k)   # noqa: E731
+    src = {k: pick(k) for k in TAG_KEYS + CONTENT_KEYS + ("media",)}
+    it.update(item_tags(src))
+    it.update(item_content(src))
+    if kind in ("toefl-r", "ielts-r"):
+        olds = [q for g in ((old or {}).get("groups") or []) for q in g.get("questions", [])] if kind == "ielts-r" else (old or {}).get("questions") or []
+        news = [q for g in it["groups"] for q in g["questions"]] if kind == "ielts-r" else it["questions"]
+        raws = [q for g in (raw.get("groups") or [])[:4] if isinstance(g, dict) for q in (g.get("questions") or [])[:20]] if kind == "ielts-r" else \
+            [q for q in (raw.get("questions") or [])[:10] if isinstance(q, dict)]
+        for i, q in enumerate(news):
+            r = raws[i] if i < len(raws) and isinstance(raws[i], dict) else {}
+            o = olds[i] if i < len(olds) and isinstance(olds[i], dict) else {}
+            qs = {k: r.get(k) if k in r or not o else o.get(k) for k in TAG_KEYS + CONTENT_KEYS}
+            q.update(item_tags(qs))
+            q.update(item_content(qs))
+    try:
+        it["media"], mprobs = media.clean_list(src.get("media"))
+    except media.MediaError as e:
+        raise ValueError(str(e))
+    if not it["media"]:
+        it.pop("media")
+    probs += mprobs
     if not it["rightsOk"]:
         probs.append("confirm the content is original (not copied from official or published tests)")
     if it["status"] == "approved" and probs:
@@ -1105,6 +1212,8 @@ def is_correct(item, value, gi=None, qi=None):
     """Is this answer right? SAT: value is the choice index; IELTS Reading: group gi, question qi."""
     if item["kind"] == "m1" and item.get("format") == "fill":
         return fill_ok(value, item.get("accept") or [])
+    if item["kind"] == "m1" and item.get("format") == "written":
+        return False                                     # marked by a teacher; counts 0 until then
     if item["kind"] == "sat-m" and item.get("format") == "spr":
         return spr_ok(value, item.get("accept") or [])
     if item["kind"] == "toefl-r":
@@ -1373,6 +1482,18 @@ def writing_view(a, cfg, staff):
 
 
 def _public_item(it, review):
+    out = _public_item_base(it, review)
+    if it.get("media"):
+        out["media"] = media.public(it["media"], review)
+    if review:
+        out.update({k: it[k] for k in TAG_KEYS + CONTENT_KEYS if it.get(k)})
+        if it["kind"] == "toefl-r" and it.get("questions") and out.get("questions"):
+            for q, src in zip(out["questions"], it["questions"]):
+                q.update({k: src[k] for k in CONTENT_KEYS if src.get(k)})
+    return out
+
+
+def _public_item_base(it, review):
     if it["kind"] == "sat-m":
         out = {k: it.get(k) for k in ("id", "kind", "passage", "table", "image", "stem", "choices", "format")}
         if review:
@@ -1396,8 +1517,12 @@ def _public_item(it, review):
     if it["kind"] == "m1":
         out = {k: it.get(k) for k in ("id", "passage", "table", "image", "stem", "choices", "subject", "program", "format", "unit", "lang", "part")}
         out["partName"] = M1_PARTS.get(it.get("part") or "")
+        if it.get("format") == "written":
+            out["marks"] = it.get("marks", 1)
         if review:
             out.update({"answer": it["answer"], "accept": it.get("accept"), "explanation": it["explanation"], "difficulty": it["difficulty"], "skill": it.get("skill"), "topic": it.get("topic")})
+            if it.get("format") == "written":
+                out.update({"model": it.get("model"), "rubric": it.get("rubric"), "needsMarking": True})
         return out
     if it["kind"] == "sat":
         out = {k: it.get(k) for k in ("id", "passage", "table", "image", "stem", "choices")}

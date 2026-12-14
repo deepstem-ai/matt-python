@@ -1,0 +1,1359 @@
+{
+ "format": "deepdistrict-starter-blueprints",
+ "version": 1,
+ "note": "Starter outlines. None of them is any school's official format.",
+ "items": [
+  {
+   "id": "th-m1-ep",
+   "en": "M.1 EP entrance English (starter)",
+   "th": "สอบเข้า ม.1 EP ภาษาอังกฤษ (แบบร่าง)",
+   "disclaimer": {
+    "en": "Starter outline — adjust to the school's latest announcement",
+    "th": "แบบร่างตั้งต้น ปรับตามประกาศล่าสุดของโรงเรียน"
+   },
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "school-entrance-m1",
+    "level": "m1-ep",
+    "exam": "ep",
+    "school": "",
+    "track": "EP",
+    "grade": "M1",
+    "title": "M.1 EP entrance English practice",
+    "minutes": 60,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Vocabulary",
+      "nameTh": "คำศัพท์",
+      "type": "vocabulary",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Grammar and structure",
+      "nameTh": "ไวยากรณ์และโครงสร้าง",
+      "type": "grammar",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p3",
+      "name": "Conversation",
+      "nameTh": "บทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p4",
+      "name": "Cloze passage",
+      "nameTh": "เติมคำในบทความ",
+      "type": "cloze",
+      "answerFormat": "choice",
+      "count": 5,
+      "minutes": 8,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p5",
+      "name": "Reading",
+      "nameTh": "การอ่าน",
+      "type": "reading",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 17,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A1": 10,
+      "A2": 30,
+      "A2+": 25,
+      "B1": 25,
+      "B1+": 10
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A1",
+     "A2",
+     "A2+",
+     "B1",
+     "B1+"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "th-m1-regular",
+   "en": "M.1 regular programme English (starter)",
+   "th": "สอบเข้า ม.1 ห้องปกติ ภาษาอังกฤษ (แบบร่าง)",
+   "disclaimer": {
+    "en": "Starter outline — adjust to the school's latest announcement",
+    "th": "แบบร่างตั้งต้น ปรับตามประกาศล่าสุดของโรงเรียน"
+   },
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "school-entrance-m1",
+    "level": "m1-regular",
+    "exam": "ep",
+    "school": "",
+    "track": "regular",
+    "grade": "M1",
+    "title": "M.1 entrance English practice (regular programme)",
+    "minutes": 50,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Vocabulary",
+      "nameTh": "คำศัพท์",
+      "type": "vocabulary",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Grammar",
+      "nameTh": "ไวยากรณ์",
+      "type": "grammar",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p3",
+      "name": "Conversation",
+      "nameTh": "บทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p4",
+      "name": "Reading",
+      "nameTh": "การอ่าน",
+      "type": "reading",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 15,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "Pre-A1": 10,
+      "A1": 30,
+      "A2": 40,
+      "A2+": 20
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "Pre-A1",
+     "A1",
+     "A2",
+     "A2+"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "th-m1-boys",
+   "en": "M.1 English — large Bangkok boys' school style (starter)",
+   "th": "ภาษาอังกฤษ ม.1 — แนวโรงเรียนชายขนาดใหญ่ในกรุงเทพฯ (แบบร่าง)",
+   "disclaimer": {
+    "en": "Starter outline — adjust to the school's latest announcement",
+    "th": "แบบร่างตั้งต้น ปรับตามประกาศล่าสุดของโรงเรียน"
+   },
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "school-entrance-m1",
+    "level": "m1-ep",
+    "exam": "ep",
+    "school": "",
+    "track": "EP",
+    "grade": "M1",
+    "title": "M.1 entrance English — boys' school style practice",
+    "minutes": 60,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Vocabulary in context",
+      "nameTh": "คำศัพท์ในบริบท",
+      "type": "vocabulary",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Number not published — DeepDistrict estimate; change it to match the paper you are preparing for.",
+      "confidence": "suggestion",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Grammar and structure",
+      "nameTh": "ไวยากรณ์และโครงสร้าง",
+      "type": "grammar",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Number not published — DeepDistrict estimate; change it to match the paper you are preparing for.",
+      "confidence": "suggestion",
+      "note": ""
+     },
+     {
+      "id": "p3",
+      "name": "Error identification",
+      "nameTh": "หาจุดผิด",
+      "type": "error",
+      "answerFormat": "choice",
+      "count": 5,
+      "minutes": 7,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Number not published — DeepDistrict estimate; change it to match the paper you are preparing for.",
+      "confidence": "suggestion",
+      "note": ""
+     },
+     {
+      "id": "p4",
+      "name": "Conversation",
+      "nameTh": "บทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "",
+      "why": "Number not published — DeepDistrict estimate; change it to match the paper you are preparing for.",
+      "confidence": "suggestion",
+      "note": ""
+     },
+     {
+      "id": "p5",
+      "name": "Reading: notices, adverts and short articles",
+      "nameTh": "การอ่าน: ประกาศ โฆษณา บทความสั้น",
+      "type": "reading",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 18,
+      "choices": 4,
+      "media": "table",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Number not published — DeepDistrict estimate; change it to match the paper you are preparing for.",
+      "confidence": "suggestion",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A2": 25,
+      "A2+": 25,
+      "B1": 30,
+      "B1+": 15,
+      "B2": 5
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A2",
+     "A2+",
+     "B1",
+     "B1+",
+     "B2"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "th-m4-ep",
+   "en": "M.4 EP / IEP entrance English (starter)",
+   "th": "สอบเข้า ม.4 EP / IEP ภาษาอังกฤษ (แบบร่าง)",
+   "disclaimer": {
+    "en": "Starter outline — adjust to the school's latest announcement",
+    "th": "แบบร่างตั้งต้น ปรับตามประกาศล่าสุดของโรงเรียน"
+   },
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "school-entrance-m4",
+    "level": "m4-ep",
+    "exam": "ep",
+    "school": "",
+    "track": "EP",
+    "grade": "M4",
+    "title": "M.4 EP entrance English practice",
+    "minutes": 90,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Grammar and structure",
+      "nameTh": "ไวยากรณ์และโครงสร้าง",
+      "type": "grammar",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Error identification",
+      "nameTh": "หาจุดผิด",
+      "type": "error",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 12,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p3",
+      "name": "Vocabulary in context",
+      "nameTh": "คำศัพท์ในบริบท",
+      "type": "vocabulary",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p4",
+      "name": "Conversation",
+      "nameTh": "บทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 10,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p5",
+      "name": "Cloze / text completion",
+      "nameTh": "เติมข้อความ",
+      "type": "cloze",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 13,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p6",
+      "name": "Reading",
+      "nameTh": "การอ่าน",
+      "type": "reading",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 30,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Typical of tutor-published practice papers (not an official specification).",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A2": 10,
+      "A2+": 15,
+      "B1": 35,
+      "B1+": 25,
+      "B2": 15
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A2",
+     "A2+",
+     "B1",
+     "B1+",
+     "B2"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "tgat1",
+   "en": "TGAT1 English Communication",
+   "th": "TGAT1 การสื่อสารภาษาอังกฤษ",
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "tgat-english",
+    "level": "tgat1-tcas70",
+    "exam": "tgat",
+    "school": "",
+    "track": "",
+    "grade": "M6",
+    "title": "TGAT1 English practice",
+    "minutes": 60,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Speaking and conversation",
+      "nameTh": "การพูดและบทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 30,
+      "minutes": 30,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "50 points for the part",
+      "why": "60 questions / 60 minutes / 100 points in two 30-question parts (widely reported mytcas blueprint).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Reading: text completion (15) and comprehension (15)",
+      "nameTh": "การอ่าน: เติมข้อความ 15 และอ่านจับใจความ 15",
+      "type": "reading",
+      "answerFormat": "choice",
+      "count": 30,
+      "minutes": 30,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "50 points for the part",
+      "why": "Widely reported blueprint.",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A2+": 10,
+      "B1": 40,
+      "B1+": 30,
+      "B2": 20
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A2+",
+     "B1",
+     "B1+",
+     "B2"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "alevel-eng",
+   "en": "A-Level English (TCAS)",
+   "th": "A-Level ภาษาอังกฤษ (TCAS)",
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "alevel-english",
+    "level": "alevel-82-tcas70",
+    "exam": "alevel",
+    "school": "",
+    "track": "",
+    "grade": "M6",
+    "title": "A-Level English practice",
+    "minutes": 90,
+    "count": 20,
+    "parts": [
+     {
+      "id": "p1",
+      "name": "Listening and speaking: conversations",
+      "nameTh": "การฟังและการพูด: บทสนทนา",
+      "type": "conversation",
+      "answerFormat": "choice",
+      "count": 20,
+      "minutes": 20,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [
+       {
+        "id": "best-response",
+        "en": "Best response",
+        "th": "เลือกคำตอบที่เหมาะสม"
+       },
+       {
+        "id": "gap-dialogue",
+        "en": "Gap in a dialogue",
+        "th": "เติมช่องว่างในบทสนทนา"
+       },
+       {
+        "id": "situation",
+        "en": "What would you say?",
+        "th": "สถานการณ์: จะพูดว่าอะไร"
+       }
+      ],
+      "styles": [
+       "best-response",
+       "gap-dialogue",
+       "situation"
+      ],
+      "scoring": "25 points",
+      "why": "mytcas blueprint: 20 items, 25 points.",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p2",
+      "name": "Reading: adverts, review, news",
+      "nameTh": "การอ่าน: โฆษณา บทวิจารณ์ ข่าว",
+      "type": "reading-ads",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 20,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "part of 50 points",
+      "why": "mytcas blueprint (reading 40 items, 50 points in total).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p3",
+      "name": "Reading: graphs and tables",
+      "nameTh": "การอ่าน: กราฟและตาราง",
+      "type": "reading-visual",
+      "answerFormat": "choice",
+      "count": 10,
+      "minutes": 12,
+      "choices": 4,
+      "media": "chart",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "mytcas blueprint: two graph/table texts.",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p4",
+      "name": "Reading: articles (500–600 words)",
+      "nameTh": "การอ่าน: บทความ 500–600 คำ",
+      "type": "reading-article",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 20,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "mytcas blueprint: two articles.",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p5",
+      "name": "Writing: text completion",
+      "nameTh": "การเขียน: เติมข้อความ",
+      "type": "text-completion",
+      "answerFormat": "choice",
+      "count": 15,
+      "minutes": 13,
+      "choices": 4,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "mytcas blueprint: three texts (writing 20 items, 25 points).",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "p6",
+      "name": "Writing: paragraph organisation",
+      "nameTh": "การเขียน: เรียงประโยคเป็นย่อหน้า",
+      "type": "paragraph",
+      "answerFormat": "choice",
+      "count": 5,
+      "minutes": 5,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "mytcas blueprint: five items.",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "B1": 30,
+      "B1+": 30,
+      "B2": 30,
+      "C1": 10
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "B1",
+     "B1+",
+     "B2",
+     "C1"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "sat-rw",
+   "en": "SAT Reading and Writing (digital)",
+   "th": "SAT Reading and Writing (ดิจิทัล)",
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "sat-rw",
+    "level": "sat-rw-full",
+    "exam": "sat-rw",
+    "school": "",
+    "track": "",
+    "grade": "M6",
+    "title": "SAT Reading and Writing practice",
+    "minutes": 64,
+    "count": 20,
+    "parts": [
+     {
+      "id": "rw1",
+      "name": "Module 1",
+      "nameTh": "โมดูล 1",
+      "type": "words-in-context",
+      "answerFormat": "choice",
+      "count": 27,
+      "minutes": 32,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "27 questions (25 scored + 2 pretest), 32 minutes — official structure.",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "rw2e",
+      "name": "Module 2 (easier)",
+      "nameTh": "โมดูล 2 (ง่าย)",
+      "type": "central-ideas",
+      "answerFormat": "choice",
+      "count": 27,
+      "minutes": 32,
+      "choices": 4,
+      "media": "",
+      "route": "easier",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Adaptive second module — official structure.",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "rw2h",
+      "name": "Module 2 (harder)",
+      "nameTh": "โมดูล 2 (ยาก)",
+      "type": "inferences",
+      "answerFormat": "choice",
+      "count": 27,
+      "minutes": 32,
+      "choices": 4,
+      "media": "",
+      "route": "harder",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Adaptive second module — official structure.",
+      "confidence": "official",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A2+": 5,
+      "B1": 20,
+      "B1+": 25,
+      "B2": 30,
+      "C1": 20
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A2+",
+     "B1",
+     "B1+",
+     "B2",
+     "C1"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "sat-math",
+   "en": "SAT Math (digital)",
+   "th": "SAT Math (ดิจิทัล)",
+   "data": {
+    "v": 1,
+    "subject": "math",
+    "family": "sat-math",
+    "level": "sat-m-full",
+    "exam": "sat-m",
+    "school": "",
+    "track": "",
+    "grade": "M6",
+    "title": "SAT Math practice",
+    "minutes": 70,
+    "count": 20,
+    "parts": [
+     {
+      "id": "m1",
+      "name": "Module 1",
+      "nameTh": "โมดูล 1",
+      "type": "mcq",
+      "answerFormat": "choice",
+      "count": 22,
+      "minutes": 35,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "22 questions (20 + 2 pretest), 35 minutes; about 75% four-option, 25% typed — official structure.",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "m2e",
+      "name": "Module 2 (easier)",
+      "nameTh": "โมดูล 2 (ง่าย)",
+      "type": "mcq",
+      "answerFormat": "choice",
+      "count": 22,
+      "minutes": 35,
+      "choices": 4,
+      "media": "",
+      "route": "easier",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "m2h",
+      "name": "Module 2 (harder)",
+      "nameTh": "โมดูล 2 (ยาก)",
+      "type": "mcq",
+      "answerFormat": "choice",
+      "count": 22,
+      "minutes": 35,
+      "choices": 4,
+      "media": "",
+      "route": "harder",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "",
+      "confidence": "official",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {},
+     "level": {
+      "basic": 25,
+      "standard": 45,
+      "advanced": 30
+     }
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "basic",
+     "standard",
+     "advanced"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "ielts-r",
+   "en": "IELTS Academic Reading",
+   "th": "IELTS Academic Reading",
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "ielts-academic",
+    "level": "ielts-ac-reading",
+    "exam": "ielts-r",
+    "school": "",
+    "track": "",
+    "grade": "UNI",
+    "title": "IELTS Academic Reading practice",
+    "minutes": 60,
+    "count": 20,
+    "parts": [
+     {
+      "id": "r1",
+      "name": "Passage 1 (one passage, about 13 questions)",
+      "nameTh": "บทอ่าน 1 (ประมาณ 13 ข้อ)",
+      "type": "tfng",
+      "answerFormat": "choice",
+      "count": 13,
+      "minutes": 20,
+      "choices": null,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "3 passages, 40 questions, 60 minutes — long-standing published format.",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "r2",
+      "name": "Passage 2 (about 13 questions)",
+      "nameTh": "บทอ่าน 2 (ประมาณ 13 ข้อ)",
+      "type": "headings",
+      "answerFormat": "choice",
+      "count": 13,
+      "minutes": 20,
+      "choices": null,
+      "media": "passage",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "",
+      "confidence": "official",
+      "note": ""
+     },
+     {
+      "id": "r3",
+      "name": "Passage 3 (about 14 questions)",
+      "nameTh": "บทอ่าน 3 (ประมาณ 14 ข้อ)",
+      "type": "mcq",
+      "answerFormat": "choice",
+      "count": 14,
+      "minutes": 20,
+      "choices": null,
+      "media": "diagram",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "",
+      "confidence": "official",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "B1": 20,
+      "B2": 40,
+      "C1": 30,
+      "C2": 10
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "B1",
+     "B2",
+     "C1",
+     "C2"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  },
+  {
+   "id": "toefl-r-2026",
+   "en": "TOEFL iBT Reading (2026 format)",
+   "th": "TOEFL iBT Reading (รูปแบบ 2026)",
+   "data": {
+    "v": 1,
+    "subject": "english",
+    "family": "toefl-ibt-2026",
+    "level": "toefl-reading",
+    "exam": "toefl-r",
+    "school": "",
+    "track": "",
+    "grade": "UNI",
+    "title": "TOEFL Reading practice (2026 format)",
+    "minutes": 30,
+    "count": 20,
+    "parts": [
+     {
+      "id": "t1",
+      "name": "Module 1",
+      "nameTh": "โมดูล 1",
+      "type": "ctw",
+      "answerFormat": "choice",
+      "count": null,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "About 50 items in 27–30 minutes over two adaptive modules (ETS 2026 blueprint as quoted). The split per module is NOT confirmed — set your own counts.",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "t2e",
+      "name": "Module 2 (easier)",
+      "nameTh": "โมดูล 2 (ง่าย)",
+      "type": "daily",
+      "answerFormat": "choice",
+      "count": null,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "easier",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Per-module counts unconfirmed.",
+      "confidence": "reported",
+      "note": ""
+     },
+     {
+      "id": "t2h",
+      "name": "Module 2 (harder)",
+      "nameTh": "โมดูล 2 (ยาก)",
+      "type": "academic",
+      "answerFormat": "choice",
+      "count": null,
+      "minutes": 15,
+      "choices": 4,
+      "media": "",
+      "route": "harder",
+      "styleOpts": [],
+      "styles": [],
+      "scoring": "",
+      "why": "Per-module counts unconfirmed.",
+      "confidence": "reported",
+      "note": ""
+     }
+    ],
+    "mix": {
+     "cefr": {
+      "A2": 10,
+      "B1": 30,
+      "B2": 35,
+      "C1": 25
+     },
+     "level": {}
+    },
+    "spread": {
+     "e": 30,
+     "m": 50,
+     "h": 20
+    },
+    "sel": {},
+    "custom": {},
+    "filter": [
+     "A2",
+     "B1",
+     "B2",
+     "C1"
+    ],
+    "showAll": {},
+    "freeTopics": "",
+    "grammarNote": "",
+    "avoid": "",
+    "explLang": "both",
+    "variants": 1,
+    "variant": 1
+   }
+  }
+ ]
+}

@@ -56,35 +56,120 @@
   }
 
   /* ------------------------------------------------------------ preview of a checked pack */
+  var M = window.DDMedia;
+  function media(list) { return M && list && list.length ? '<div class="imp-media">' + M.html(list, { L: L, staff: true }) + "</div>" : ""; }
+  function bi(x) { return x ? esc(x.en || "") + (x.th ? (x.en ? " · " : "") + esc(x.th) : "") : ""; }
+  function extras(it, n) {                   // what the answer screen and the teacher PDF show: theory, translation, why each option is wrong
+    var tr = it.translation, ww = it.wrongWhy || [], out = "";
+    if (it.theory) out += "<p><b>" + L("Theory", "หลักการ") + ":</b> " + bi(it.theory) + "</p>";
+    if (tr) out += "<p><b>" + L("Thai translation", "คำแปล") + ":</b> " + esc([tr.text, tr.passage, tr.stem].filter(Boolean).join(" · ")) + (tr.choices ? " — " + tr.choices.map(function (c, i) { return LET[i] + ") " + esc(c); }).join(" ") : "") + "</p>";
+    if (ww.some(function (w) { return w.en || w.th; })) out += "<ul class=\"imp-why\">" + ww.map(function (w, i) { return w.en || w.th ? "<li><b>" + LET[i] + ")</b> " + bi(w) + "</li>" : ""; }).join("") + "</ul>";
+    if (it.model) out += "<p><b>" + L("Model answer", "คำตอบตัวอย่าง") + ":</b> " + bi(it.model) + "</p><p><b>" + L("Rubric", "เกณฑ์") + ":</b> " + bi(it.rubric) + " (" + (it.marks || 1) + L(" marks)", " คะแนน)") + "</p>";
+    var tags = ["cefr", "level", "topicId", "style"].filter(function (k) { return it[k]; }).map(function (k) { return '<span class="imp-tag">' + esc(it[k]) + "</span>"; }).concat((it.grammar || []).map(function (g) { return '<span class="imp-tag imp-tag--g">' + esc(g) + "</span>"; }));
+    return (out ? '<details class="imp-extra"' + (n ? "" : " open") + "><summary>" + L("Theory, translation and reasons", "หลักการ คำแปล และเหตุผล") + "</summary>" + out + "</details>" : "") + (tags.length ? '<p class="imp-tags">' + tags.join(" ") + "</p>" : "");
+  }
   function choices(cs, ans) {
     return '<ol class="imp-ch">' + (cs || []).map(function (c, i) { return "<li" + (i === ans ? ' class="is-key"' : "") + "><b>" + LET[i] + ")</b> " + esc(c) + (i === ans ? " ✓" : "") + "</li>"; }).join("") + "</ol>";
   }
-  function previewItem(it, kind) {
+  function previewItem(it, kind, n) {
     if (kind === "toefl-r") {
-      if (it.task === "ctw") return "<h4>" + esc(it.title) + '</h4><p class="imp-ctw">' + (it.parts || []).map(function (p) { return p[0] === "t" ? esc(p[1]) : "<b>" + esc(p[1]) + "<u>" + esc(((it.answers || [])[p[3]] || [""])[0]) + "</u></b>"; }).join("") + "</p>";
-      return "<h4>" + esc(it.title) + "</h4><p>" + esc(it.text).slice(0, 600) + "</p>" + (it.questions || []).map(function (q) { return "<p><b>" + esc(q.text) + "</b></p>" + choices(q.choices, q.answer); }).join("");
+      if (it.task === "ctw") return "<h4>" + esc(it.title) + '</h4><p class="imp-ctw">' + (it.parts || []).map(function (p) { return p[0] === "t" ? esc(p[1]) : "<b>" + esc(p[1]) + "<u>" + esc(((it.answers || [])[p[3]] || [""])[0]) + "</u></b>"; }).join("") + "</p>" + media(it.media);
+      return "<h4>" + esc(it.title) + "</h4><p>" + esc(it.text).slice(0, 600) + "</p>" + media(it.media) + (it.questions || []).map(function (q, qi) { return "<p><b>" + esc(q.text) + "</b></p>" + choices(q.choices, q.answer) + extras(q, n + qi); }).join("");
     }
-    if (kind === "ielts-r") return "<h4>" + esc(it.title) + "</h4><p>" + esc((it.paragraphs || [])[0] || "") + "</p><p class=\"muted\">" + (it.paragraphs || []).length + L(" paragraphs · ", " ย่อหน้า · ") +
-      (it.groups || []).map(function (g) { return esc(g.type) + " ×" + g.questions.length; }).join(", ") + "</p>";
-    return (it.passage ? "<p>" + esc(it.passage) + "</p>" : "") + "<p><b>" + esc(it.stem) + "</b></p>" +
-      (it.choices && it.choices.length ? choices(it.choices, it.answer) : '<p class="imp-acc">' + L("Accepted: ", "คำตอบที่รับ: ") + esc((it.accept || []).join(" · ")) + "</p>") +
-      (it.explanation ? '<p class="muted">' + esc(it.explanation.en || "") + "</p>" : "");
+    if (kind === "ielts-r") return "<h4>" + esc(it.title) + "</h4><p>" + esc((it.paragraphs || [])[0] || "") + "</p>" + media(it.media) + "<p class=\"muted\">" + (it.paragraphs || []).length + L(" paragraphs · ", " ย่อหน้า · ") +
+      (it.groups || []).map(function (g) { return esc(g.type) + " ×" + g.questions.length; }).join(", ") + "</p>" + extras(it, n);
+    return (it.passage ? "<p>" + esc(it.passage) + "</p>" : "") + media(it.media) + "<p><b>" + esc(it.stem) + "</b></p>" +
+      (it.choices && it.choices.length ? choices(it.choices, it.answer) : it.format === "written" ? "" : '<p class="imp-acc">' + L("Accepted: ", "คำตอบที่รับ: ") + esc((it.accept || []).join(" · ")) + "</p>") +
+      (it.explanation ? '<p class="muted">' + esc(it.explanation.en || it.explanation.th || "") + "</p>" : "") + extras(it, n);
   }
-  function report(r) {
+  function rowQ(x) { return x.skipped ? 0 : x.q || 1; }
+  function blueprintCheck(r, bp, g) {         // target (the blueprint in step 1) against what the AI wrote — warnings only
+    if (!bp || !A.Blueprint) return "";
+    var B = A.Blueprint, rows = (r.rows || []).filter(function (x) { return !x.skipped; }), out = [], en = B.isEnglish(bp), mk = B.mixKey(bp), keys = B.mixKeys(bp);
+    if (bp.parts && bp.parts.length) {
+      var secs = {}; rows.forEach(function (x) { secs[x.section] = (secs[x.section] || 0) + rowQ(x); });
+      out.push("<table class=\"tbl imp-bp\"><thead><tr><th>" + L("Part", "ตอน") + "</th><th>" + L("Target", "เป้าหมาย") + "</th><th>" + L("In the pack", "ในชุด") + "</th></tr></thead><tbody>" + bp.parts.map(function (p) {
+        var got = secs[p.id] || 0, bad = p.count != null && got !== +p.count;
+        return "<tr" + (bad ? ' class="imp-row--bad"' : "") + "><td>" + esc(p.name || p.id) + "</td><td>" + (p.count == null ? "?" : p.count) + "</td><td>" + got + (bad ? " ⚠" : " ✓") + "</td></tr>";
+      }).join("") + "</tbody></table>");
+    }
+    var mix = (bp.mix || {})[mk] || {};
+    if (B.mixTotal(bp) === 100) {
+      var cnt = {}, tot = 0, untagged = 0, field = en ? "cefr" : "level";
+      rows.forEach(function (x) {
+        var tags = x.qtags && x.qtags.length ? x.qtags.map(function (t) { return t[field] || x[field]; }) : [x[field]];
+        var per = x.qtags && x.qtags.length ? 1 : rowQ(x);
+        tags.forEach(function (t) { tot += per; if (t) cnt[t] = (cnt[t] || 0) + per; else untagged += per; });
+      });
+      out.push("<table class=\"tbl imp-bp\"><thead><tr><th>" + (en ? "CEFR" : L("Level", "ระดับ")) + "</th><th>" + L("Target", "เป้าหมาย") + "</th><th>" + L("In the pack", "ในชุด") + "</th></tr></thead><tbody>" + keys.filter(function (k) { return mix[k] || cnt[k]; }).map(function (k) {
+        var pct = tot ? Math.round((cnt[k] || 0) / tot * 100) : 0, bad = Math.abs(pct - (+mix[k] || 0)) > 10;
+        return "<tr" + (bad ? ' class="imp-row--bad"' : "") + "><td>" + esc(k) + "</td><td>" + (+mix[k] || 0) + "%</td><td>" + pct + "% (" + (cnt[k] || 0) + ")" + (bad ? " ⚠" : "") + "</td></tr>";
+      }).join("") + (untagged ? '<tr class="imp-row--bad"><td>' + L("no tag", "ไม่มีแท็ก") + "</td><td>0%</td><td>" + untagged + " ⚠</td></tr>" : "") + "</tbody></table>");
+    }
+    [["grammar", "grammar", L("Grammar / content points", "ไวยากรณ์ / เนื้อหา")], ["topics", "topicId", L("Topics", "หัวข้อ")], ["vocabulary", "vocab", L("Vocabulary", "คำศัพท์")]].forEach(function (c) {
+      var want = B.chosen(bp, g, c[0]); if (!want.length) return;
+      var have = {}; rows.forEach(function (x) { [].concat(x[c[1]] || []).concat((x.qtags || []).reduce(function (a, t) { return a.concat(t[c[1]] || []); }, [])).forEach(function (id) { have[id] = (have[id] || 0) + 1; }); });
+      var miss = want.filter(function (w) { return !have[w.id]; });
+      out.push('<p class="imp-cov"><b>' + c[2] + ":</b> " + (want.length - miss.length) + " / " + want.length + L(" covered", " ครอบคลุม") + (miss.length ? ' — <span class="imp-cov__miss">' + L("missing: ", "ยังไม่มี: ") + miss.map(function (w) { return esc(w.label) + (w.cefr ? " (" + esc(w.cefr) + ")" : ""); }).join(", ") + "</span>" : " ✓") + "</p>");
+    });
+    (bp.parts || []).forEach(function (p) {
+      var want = (p.styleOpts || []).filter(function (s) { return (p.styles || []).indexOf(s.id) !== -1; }); if (!want.length) return;
+      var have = {}; rows.forEach(function (x) { if (x.section === p.id && x.style) have[x.style] = (have[x.style] || 0) + 1; });
+      out.push('<p class="imp-cov"><b>' + esc(p.name) + " · " + L("styles", "สไตล์") + ":</b> " + want.map(function (s) { return esc(s.en || s.th) + " ×" + (have[s.id] || 0) + (have[s.id] ? "" : " ⚠"); }).join(", ") + "</p>");
+    });
+    return out.length ? '<details class="imp-bpcheck" open><summary>' + L("Blueprint check (compared with step 1 — warnings only)", "ตรวจกับแบบร่าง (เทียบกับขั้นที่ 1 — แค่เตือน)") + "</summary>" + out.join("") + "</details>" : "";
+  }
+  function dupBlock(r, skip) {
+    var rows = (r.rows || []).filter(function (x) { return x.dup; }), c = r.counts || {};
+    if (!rows.length) return '<p class="imp-ok">' + L("No duplicates: nothing in this pack matches the item bank.", "ไม่มีข้อซ้ำกับคลังข้อสอบ") + "</p>";
+    return '<details class="imp-dups" open><summary>' + L("Duplicates", "ข้อซ้ำ") + ": " + (c.dupExact || 0) + L(" already in the bank (left out)", " มีในคลังแล้ว (ไม่นำเข้า)") + " · " + (c.dupNear || 0) + L(" very similar", " คล้ายมาก") + "</summary><ul>" +
+      rows.map(function (x) {
+        var d = x.dup, ex = d.match === "exact";
+        return "<li><b>#" + x.n + "</b> " + esc(x.label) + " — " + (ex ? L("already in the bank", "มีในคลังแล้ว") : L("similar (" + Math.round(d.score * 100) + "%) to", "คล้าย (" + Math.round(d.score * 100) + "%) กับ")) + " " + (d.where === "pack" ? L("item in this pack: ", "ข้อในชุดนี้: ") : "") + "<i>" + esc(d.label) + "</i>" +
+          (ex ? "" : ' <label class="imp-skip"><input type="checkbox" data-skip="' + esc(x.id) + '"' + (skip[x.id] ? " checked" : "") + "> " + L("skip", "ข้าม") + "</label>") + "</li>";
+      }).join("") + "</ul></details>";
+  }
+  function filesBlock(r) {
+    var need = (r.counts || {}).needFiles || [];
+    if (!need.length) return "";
+    return '<div class="imp-files"><b>' + L("Pictures to attach", "รูปที่ต้องแนบ") + " (" + need.length + "):</b> " + need.map(esc).join(", ") +
+      '<p class="muted">' + L("Choose the files (PNG, JPEG or WebP, at most 2 MB each). They are matched by file name; an item cannot be approved until its picture is attached.", "เลือกไฟล์รูป (PNG, JPEG หรือ WebP ไม่เกิน 2 MB) ระบบจับคู่ตามชื่อไฟล์ ข้อที่ยังไม่มีรูปจะอนุมัติไม่ได้") + "</p>" +
+      '<label class="btn btn--sm imp-file">' + L("Attach pictures…", "แนบรูป…") + '<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-attach></label></div>';
+  }
+  function report(r, bp, g, skip) {
     if (!r.ok && !r.counts) return '<div class="imp-bad" role="alert"><b>' + L("This pack cannot be imported:", "นำเข้าชุดนี้ไม่ได้:") + "</b><ul>" + (r.errors || []).map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></div>";
     var c = r.counts, rows = r.rows || [];
     return (r.errors && r.errors.length ? '<div class="imp-bad" role="alert"><b>' + L("Fix these first:", "ต้องแก้ก่อน:") + "</b><ul>" + r.errors.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></div>" : "") +
+      ((r.warnings || []).length ? '<div class="imp-warn"><ul>' + r.warnings.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul></div>" : "") +
       (r.already ? '<p class="imp-warn">' + L("This exact pack was imported before — importing again adds nothing.", "ชุดนี้เคยนำเข้าแล้ว — นำเข้าอีกครั้งจะไม่เพิ่มอะไร") + (r.alreadyArchived ? " " + L("(Its set is in the archive.)", "(ชุดข้อสอบนี้อยู่ในที่เก็บถาวร)") : "") + "</p>" : "") +
       '<dl class="imp-sum"><div><dt>' + L("Title", "ชื่อ") + "</dt><dd>" + esc(r.title.en) + (r.title.th ? "<br><small>" + esc(r.title.th) + "</small>" : "") + "</dd></div>" +
-      "<div><dt>" + L("Items · questions", "รายการ · ข้อ") + "</dt><dd>" + c.items + " · " + c.questions + "</dd></div>" +
+      "<div><dt>" + L("Items · questions", "รายการ · ข้อ") + "</dt><dd>" + c.items + " · " + c.questions + (c.skipped ? " <small>(" + L(c.skipped + " left out", "ไม่นำเข้า " + c.skipped) + ")</small>" : "") + "</dd></div>" +
       "<div><dt>" + L("Types", "ประเภท") + "</dt><dd>" + Object.keys(c.byType).map(function (k) { return esc(k) + " ×" + c.byType[k]; }).join(", ") + "</dd></div>" +
       "<div><dt>" + L("Time", "เวลา") + "</dt><dd>" + (r.minutes ? r.minutes + L(" min", " นาที") : "–") + (r.forward ? " · " + L("forward only", "ย้อนกลับไม่ได้") : "") + (r.hasNotes ? " · " + L("with lesson notes", "มีโน้ตบทเรียน") : "") + "</dd></div></dl>" +
+      dupBlock(r, skip || {}) + filesBlock(r) + blueprintCheck(r, bp, g) +
       (r.sections && r.sections.length ? '<ol class="imp-secs">' + r.sections.map(function (s) { return "<li>" + esc(s.title) + " · " + s.count + (s.minutes ? " · " + s.minutes + L(" min", " นาที") : "") + (s.route ? " · <i>" + (s.route === "harder" ? L("harder module 2", "โมดูล 2 ยาก") : L("easier module 2", "โมดูล 2 ง่าย")) + "</i>" : "") + "</li>"; }).join("") + "</ol>" : "") +
       (c.withProblems ? '<p class="imp-warn">' + L(c.withProblems + " item(s) have problems. You can import them, but they cannot be approved until they are fixed in the item bank.", "มี " + c.withProblems + " รายการที่มีปัญหา นำเข้าได้ แต่จะอนุมัติไม่ได้จนกว่าจะแก้ในคลังข้อสอบ") + "</p>" : "") +
       '<details class="imp-rows"' + (c.withProblems ? " open" : "") + "><summary>" + L("Every item", "ทุกรายการ") + '</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>' + L("Item", "รายการ") + "</th><th>" + L("Type", "ประเภท") + "</th><th>" + L("Problems", "ปัญหา") + "</th></tr></thead><tbody>" +
-      rows.map(function (x) { return "<tr" + (x.problems.length ? ' class="imp-row--bad"' : "") + "><td>" + x.n + "</td><td>" + esc(x.label) + "</td><td>" + esc(x.type) + (x.section ? " · " + esc(x.section) : "") + "</td><td>" + (x.problems.length ? esc(x.problems.join("; ")) : "✓") + "</td></tr>"; }).join("") +
+      rows.map(function (x) { return "<tr" + (x.problems.length && !x.skipped ? ' class="imp-row--bad"' : x.skipped ? ' class="imp-row--skip"' : "") + "><td>" + x.n + "</td><td>" + esc(x.label) + (x.media && x.media.length ? ' <small class="imp-tag">' + esc(x.media.join(" · ")) + "</small>" : "") + "</td><td>" + esc(x.type) + (x.section ? " · " + esc(x.section) : "") + (x.cefr ? " · " + esc(x.cefr) : "") + "</td><td>" + (x.skipped ? L("left out (duplicate)", "ไม่นำเข้า (ซ้ำ)") : x.problems.length ? esc(x.problems.join("; ")) : "✓") + "</td></tr>"; }).join("") +
       "</tbody></table></div></details>" +
-      ((r.preview || []).length ? "<h3>" + L("First items as learners will see them (answers marked for you)", "ตัวอย่างข้อแรก ๆ (มีเครื่องหมายคำตอบสำหรับครู)") + "</h3>" + r.preview.map(function (it) { return '<div class="imp-prev">' + previewItem(it, r.kind) + "</div>"; }).join("") : "");
+      ((r.notesMedia || []).length ? "<h3>" + L("Figures for the lesson notes", "ภาพประกอบโน้ตบทเรียน") + "</h3>" + media(r.notesMedia) : "") +
+      ((r.preview || []).length ? "<h3>" + L("Items as learners will see them (answers marked for you)", "ตัวอย่างข้อ (มีเครื่องหมายคำตอบสำหรับครู)") + "</h3>" + r.preview.map(function (it, i) { return '<div class="imp-prev">' + previewItem(it, r.kind, i) + "</div>"; }).join("") : "");
+  }
+
+  /* ------------------------------------------------------------ zip upload in pieces (each request stays small) */
+  function b64(buf) { var s = "", u = new Uint8Array(buf); for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  function uploadZip(file) {
+    var CH = 6 * 1024 * 1024, total = Math.max(1, Math.ceil(file.size / CH)), id = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(10)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    if (file.size > 25 * 1024 * 1024) return Promise.reject(new Error(L("The zip is larger than 25 MB.", "ไฟล์ zip ใหญ่เกิน 25 MB")));
+    function part(i) {
+      return file.slice(i * CH, (i + 1) * CH).arrayBuffer().then(function (buf) { return A.api("POST", "exam/media-up", { upload: id, index: i, total: total, data: b64(buf) }); })
+        .then(function (r) { return i + 1 < total ? part(i + 1) : r; });
+    }
+    return part(0);
+  }
+  function uploadImage(file) {
+    if (file.size > 2 * 1024 * 1024) return Promise.reject(new Error(file.name + ": " + L("larger than 2 MB", "ใหญ่เกิน 2 MB")));
+    return file.arrayBuffer().then(function (buf) { return A.api("POST", "exam/media-up", { name: file.name, data: b64(buf) }); });
   }
 
   /* ------------------------------------------------------------ the import window */
@@ -92,65 +177,80 @@
     var dlg = document.createElement("dialog");
     dlg.className = "modal imp";
     dlg.setAttribute("aria-labelledby", "imp-h");
-    var opt = function (list, v) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); };
     dlg.innerHTML = '<div class="modal__box imp__box"><header><h2 id="imp-h">' + L("Import from AI", "นำเข้าจาก AI") + '</h2><button type="button" class="ibtn" data-x aria-label="' + esc(L("Close", "ปิด")) + '">✕</button></header>' +
-      '<section class="imp-step"><h3>1 · ' + L("Ask the AI", "สั่ง AI") + "</h3>" +
-      '<p class="muted">' + L("Choose the test, copy the prompt and paste it into Claude or ChatGPT. Read what it writes: you are responsible for the content.", "เลือกข้อสอบ คัดลอกคำสั่ง แล้ววางใน Claude หรือ ChatGPT อ่านสิ่งที่ AI เขียนก่อนใช้ ครูเป็นผู้รับผิดชอบเนื้อหา") + "</p>" +
-      '<div class="imp-grid"><label>' + L("Test", "ข้อสอบ") + '<select data-p="exam">' + opt(EXAMS, "sat-m") + "</select></label>" +
-      '<label data-lvl hidden>' + L("Level", "ระดับ") + '<select data-p="level">' + opt([["M1", "M.1"], ["M2", "M.2"], ["M4", "M.4"]], "M1") + "</select></label>" +
-      "<label>" + L("Topic / focus", "หัวข้อ / เน้น") + '<input data-p="topic" placeholder="' + esc(L("e.g. linear equations", "เช่น สมการเชิงเส้น")) + '"></label>' +
-      "<label>" + L("How many", "จำนวน") + '<input data-p="count" type="number" min="1" max="300" value="10"></label>' +
-      "<label>" + L("Minutes", "นาที") + '<input data-p="minutes" type="number" min="0" max="240" value="20"></label></div>' +
-      '<label class="imp-lbl" for="imp-prompt">' + L("Prompt", "คำสั่ง") + '</label><textarea id="imp-prompt" class="imp-prompt" rows="7" readonly></textarea>' +
-      '<p class="btnrow"><button type="button" class="btn" data-copy>' + L("Copy prompt", "คัดลอกคำสั่ง") + "</button></p></section>" +
+      '<section class="imp-step"><h3>1 · ' + L("Build the exam and ask the AI", "ออกแบบข้อสอบแล้วสั่ง AI") + "</h3>" +
+      '<p class="muted">' + L("Choose the subject, exam, level and parts — everything can be changed; suggestions come from DeepDistrict's exam guide and show why. Copy the prompt into Claude or another AI. Read what it writes: you are responsible for the content.", "เลือกวิชา ข้อสอบ ระดับ และตอนต่าง ๆ — แก้ได้ทุกช่อง ข้อแนะนำมาจากคู่มือข้อสอบของ DeepDistrict พร้อมเหตุผล คัดลอกคำสั่งไปวางใน Claude หรือ AI อื่น อ่านสิ่งที่ AI เขียนก่อนใช้ ครูเป็นผู้รับผิดชอบเนื้อหา") + "</p>" +
+      '<div data-bp></div>' +
+      '<label class="imp-lbl" for="imp-prompt">' + L("Prompt", "คำสั่ง") + '</label><textarea id="imp-prompt" class="imp-prompt" rows="9" readonly></textarea>' +
+      '<p class="btnrow"><button type="button" class="btn" data-copy>' + L("Copy prompt", "คัดลอกคำสั่ง") + '</button><small class="muted" data-plen></small></p></section>' +
       '<section class="imp-step"><h3>2 · ' + L("Paste what the AI wrote", "วางสิ่งที่ AI เขียน") + "</h3>" +
       '<label class="imp-lbl" for="imp-json">' + L("Pack (JSON)", "ชุดข้อมูล (JSON)") + '</label><textarea id="imp-json" class="imp-json" rows="8" spellcheck="false" placeholder="{&quot;format&quot;: &quot;deepdistrict-pack&quot;, …}"></textarea>' +
-      '<p class="btnrow"><label class="btn imp-file">' + L("…or open a .json file", "…หรือเปิดไฟล์ .json") + '<input type="file" accept=".json,application/json" data-file></label>' +
-      '<button type="button" class="btn btn--primary" data-check>' + L("Check (nothing is saved)", "ตรวจ (ยังไม่บันทึก)") + "</button></p></section>" +
+      '<p class="btnrow"><label class="btn imp-file">' + L("…or open a .json or .zip file", "…หรือเปิดไฟล์ .json หรือ .zip") + '<input type="file" accept=".json,.zip,application/json,application/zip" data-file></label>' +
+      '<button type="button" class="btn btn--primary" data-check>' + L("Check (nothing is saved)", "ตรวจ (ยังไม่บันทึก)") + '</button><small class="muted" data-zipinfo></small></p></section>' +
       '<section class="imp-step" data-out hidden aria-live="polite"><h3>3 · ' + L("Check and import", "ตรวจและนำเข้า") + '</h3><div data-report></div>' +
       '<label class="mf-check imp-rights"><input type="checkbox" data-rights> <span>' + L("I have read these items. They are original DeepDistrict content (not copied from real exam papers or books) and we may use them.", "ครูอ่านข้อสอบเหล่านี้แล้ว เป็นเนื้อหาของ DeepDistrict เอง (ไม่ได้คัดลอกจากข้อสอบจริงหรือหนังสือ) และใช้ได้") + "</span></label>" +
       '<p class="muted">' + L("Items are saved as \"review\" and the set stays closed to learners until every item is approved (Question sets → Approve all, or one by one in the item bank).", "ข้อสอบจะถูกบันทึกเป็น \"รอตรวจ\" และนักเรียนยังทำชุดนี้ไม่ได้จนกว่าจะอนุมัติครบทุกข้อ (ชุดข้อสอบ → อนุมัติทั้งหมด หรือทีละข้อในคลังข้อสอบ)") + "</p>" +
       '<p class="btnrow"><button type="button" class="btn btn--primary" data-import disabled>' + L("Import", "นำเข้า") + "</button></p></section>" +
       '<footer><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Close", "ปิด") + "</button></footer></div>";
     document.body.appendChild(dlg);
-    var P = function (k) { return dlg.querySelector('[data-p="' + k + '"]'); }, ta = dlg.querySelector(".imp-json"), out = dlg.querySelector("[data-out]"), btn = dlg.querySelector("[data-import]");
-    var last = null;
+    var ta = dlg.querySelector(".imp-json"), out = dlg.querySelector("[data-out]"), btn = dlg.querySelector("[data-import]"), pr = dlg.querySelector(".imp-prompt");
+    var last = null, files = {}, skip = {}, ctl = null, seenNear = {};
     function close() { dlg.close(); dlg.remove(); }
-    function draw() {
-      var v = { exam: P("exam").value, level: P("level").value, topic: P("topic").value.trim(), count: P("count").value, minutes: P("minutes").value };
-      dlg.querySelector("[data-lvl]").hidden = v.exam !== "ep";
-      dlg.querySelector(".imp-prompt").value = packPrompt(v);
-    }
-    ["exam", "level", "topic", "count", "minutes"].forEach(function (k) { P(k).addEventListener("input", draw); P(k).addEventListener("change", draw); });
-    draw();
+    function drawPrompt() { if (!ctl) return; pr.value = ctl.prompt(); dlg.querySelector("[data-plen]").textContent = pr.value.length.toLocaleString() + L(" characters", " ตัวอักษร"); }
+    if (A.Blueprint) ctl = A.Blueprint.mount(dlg.querySelector("[data-bp]"), function () { drawPrompt(); });
+    else pr.value = packPrompt({ exam: "sat-m", count: 10, minutes: 20 });
     $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
     dlg.querySelector("[data-copy]").addEventListener("click", function () {
-      var t = dlg.querySelector(".imp-prompt");
-      (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied", "คัดลอกคำสั่งแล้ว")); })
-        .catch(function () { t.focus(); t.select(); A.toast(L("Press Ctrl+C to copy", "กด Ctrl+C เพื่อคัดลอก")); });
+      drawPrompt();
+      (navigator.clipboard ? navigator.clipboard.writeText(pr.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied", "คัดลอกคำสั่งแล้ว")); })
+        .catch(function () { pr.focus(); pr.select(); A.toast(L("Press Ctrl+C to copy", "กด Ctrl+C เพื่อคัดลอก")); });
     });
+    function reset() { last = null; btn.disabled = true; }
     dlg.querySelector("[data-file]").addEventListener("change", function (e) {
-      var f = e.target.files[0]; if (!f) return;
+      var f = e.target.files[0], info = dlg.querySelector("[data-zipinfo]"); if (!f) return;
+      if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
+        info.textContent = L("Reading the zip…", "กำลังอ่าน zip…");
+        uploadZip(f).then(function (r) {
+          ta.value = JSON.stringify(r.pack, null, 1); files = Object.assign(files, r.files || {}); reset();
+          info.textContent = L(Object.keys(r.files || {}).length + " picture(s) from the zip", "รูปจาก zip " + Object.keys(r.files || {}).length + " ไฟล์") + ((r.skipped || []).length ? " · " + L("skipped: ", "ข้าม: ") + r.skipped.join(", ") : "");
+          return send(true);
+        }).catch(function (err) { info.textContent = ""; A.toast(err.message, "err"); });
+        e.target.value = "";
+        return;
+      }
       if (f.size > 3 * 1024 * 1024) { A.toast(L("The file is too large (max 3 MB).", "ไฟล์ใหญ่เกินไป (สูงสุด 3 MB)"), "err"); return; }
       var rd = new FileReader();
-      rd.onload = function () { ta.value = String(rd.result || ""); last = null; btn.disabled = true; };
+      rd.onload = function () { ta.value = String(rd.result || ""); reset(); };
       rd.readAsText(f, "utf-8");
     });
-    ta.addEventListener("input", function () { last = null; btn.disabled = true; });
+    ta.addEventListener("input", reset);
     function parse() {
       var txt = ta.value.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");   // AIs often wrap JSON in a code fence
       var a = txt.indexOf("{"), b = txt.lastIndexOf("}");
       if (a > 0 && b > a) txt = txt.slice(a, b + 1);
       try { return JSON.parse(txt); } catch (e) { return { __err: e.message }; }
     }
+    function bindReport() {
+      var rep = dlg.querySelector("[data-report]");
+      if (M) M.hydrate(rep, M.fetcher(A.api));
+      $$("[data-skip]", rep).forEach(function (cb) { cb.addEventListener("change", function () { if (cb.checked) skip[cb.getAttribute("data-skip")] = 1; else delete skip[cb.getAttribute("data-skip")]; }); });
+      var at = rep.querySelector("[data-attach]");
+      if (at) at.addEventListener("change", function () {
+        var list = Array.prototype.slice.call(at.files || []);
+        Promise.all(list.map(function (f) { return uploadImage(f).then(function (r) { files[f.name] = r.src; return 1; }).catch(function (e) { A.toast(e.message, "err"); return 0; }); }))
+          .then(function (ok) { var n = ok.reduce(function (a, b) { return a + b; }, 0); if (n) A.toast(L(n + " picture(s) attached", "แนบรูปแล้ว " + n + " รูป")); return send(true); });
+      });
+    }
     function send(dry) {
       var pack = parse();
       out.hidden = false;
       if (pack.__err) { dlg.querySelector("[data-report]").innerHTML = '<div class="imp-bad" role="alert"><b>' + L("This is not valid JSON:", "นี่ไม่ใช่ JSON ที่ถูกต้อง:") + "</b> " + esc(pack.__err) + "<br>" + L("Ask the AI to \"reply with the JSON object only\" and paste again.", "บอก AI ว่า \"ตอบเป็น JSON อย่างเดียว\" แล้ววางใหม่") + "</div>"; btn.disabled = true; return Promise.resolve(); }
-      return A.api("POST", "exam/import", { pack: pack, dryRun: dry, rightsOk: dlg.querySelector("[data-rights]").checked }).then(function (r) {
+      return A.api("POST", "exam/import", { pack: pack, dryRun: dry, rightsOk: dlg.querySelector("[data-rights]").checked, files: files, skip: Object.keys(skip) }).then(function (r) {
         last = r;
-        dlg.querySelector("[data-report]").innerHTML = report(r);
+        (r.rows || []).forEach(function (x) { if (x.dup && x.dup.match === "near" && !seenNear[x.id]) { seenNear[x.id] = 1; skip[x.id] = 1; } });   // near copies: "skip" ticked by default
+        dlg.querySelector("[data-report]").innerHTML = report(r, ctl && ctl.get(), ctl && ctl.guide(), skip);
+        bindReport();
         btn.disabled = !r.ok || r.already;
         return r;
       });
@@ -170,7 +270,6 @@
       }).catch(function (err) { btn.disabled = false; A.toast(err.message, "err"); });
     });
     dlg.showModal();
-    P("exam").focus();
   };
 
   /* ------------------------------------------------------------ access panel on each question set */
@@ -196,7 +295,11 @@
         : '<button type="button" class="btn btn--sm" data-acc-new>🔗 ' + L("Make a share link", "สร้างลิงก์แชร์") + "</button>") +
       '<small class="muted">' + L("Only signed-in learners can use the link; the times and attempt limit above still apply. A new link stops the old one.", "ใช้ลิงก์ได้เฉพาะนักเรียนที่เข้าสู่ระบบ และยังใช้เวลาเปิด-ปิดและจำนวนครั้งด้านบน การสร้างลิงก์ใหม่จะทำให้ลิงก์เดิมใช้ไม่ได้") + "</small></div>" +
       '<p class="btnrow">' + (imp && x.unapproved ? '<button type="button" class="btn btn--primary btn--sm" data-acc-approve>✓ ' + L("Approve all", "อนุมัติทั้งหมด") + "</button>" : "") +
-      (x.hasNotes ? '<button type="button" class="btn btn--sm" data-acc-notes>' + L("Notes PDF", "PDF โน้ตบทเรียน") + "</button>" : "") + "</p></details>";
+      (x.hasNotes ? '<button type="button" class="btn btn--sm" data-acc-notes>' + L("Notes PDF", "PDF โน้ตบทเรียน") + "</button>" : "") + "</p>" +
+      '<p class="btnrow qacc__pdf"><button type="button" class="btn btn--sm" data-acc-ed="student">' + L("Student PDF (no answers)", "PDF นักเรียน (ไม่มีเฉลย)") + '</button><label class="qacc__lines">' + L("lines", "บรรทัด") + ' <input type="number" min="0" max="20" value="6" data-acc-lines aria-label="' + esc(L("Writing lines under written questions", "บรรทัดเขียนใต้ข้อเขียนตอบ")) + '"></label>' +
+      '<button type="button" class="btn btn--sm" data-acc-ed="teacher">' + L("Teacher PDF (answers, reasons)", "PDF ครู (เฉลย เหตุผล)") + "</button>" +
+      '<button type="button" class="btn btn--sm" data-acc-present>🖥 ' + L("Present (no answers)", "นำเสนอ (ไม่มีเฉลย)") + "</button>" +
+      (imp ? '<button type="button" class="btn btn--sm" data-acc-attach>' + L("Attach pictures…", "แนบรูป…") + '</button><input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden data-acc-files>' : "") + "</p></details>";
   }
   A.afterSets = function (el, sets, redraw) {
     $$(".qset", el).forEach(function (sec) {
@@ -234,6 +337,30 @@
           A.toast(L(r.approved + " approved", "อนุมัติ " + r.approved + " ข้อ") + (r.left.length ? " · " + L(r.left.length + " still need fixes in the item bank", "อีก " + r.left.length + " ข้อต้องแก้ในคลังข้อสอบ") : ""), r.left.length ? "err" : "");
           redraw();
         }).catch(function (e) { ap.disabled = false; A.toast(e.message, "err"); });
+      });
+      $$("[data-acc-ed]", d).forEach(function (eb) {
+        eb.addEventListener("click", function () {
+          var ed = eb.getAttribute("data-acc-ed"); eb.disabled = true;
+          A.api("POST", "doc/paper", { setId: x.id, edition: ed, withKey: ed === "teacher", lines: +(d.querySelector("[data-acc-lines]") || {}).value || 6 })
+            .then(function (p) { A.toast(L("Creating PDF ", "กำลังสร้าง PDF ") + p.code + "…"); return window.DDPDF.save(p, A.api); })
+            .then(function () { eb.disabled = false; }).catch(function (e) { A.toast(e.message, "err"); eb.disabled = false; });
+        });
+      });
+      d.querySelector("[data-acc-present]").addEventListener("click", function () { window.open("present.html?set=" + encodeURIComponent(x.id), "dd-present-" + x.id); });
+      var atb = d.querySelector("[data-acc-attach]"), atf = d.querySelector("[data-acc-files]");
+      if (atb) atb.addEventListener("click", function () {
+        A.api("POST", "exam/import", { attachSet: x.id, list: true }).then(function (r) {
+          if (!r.missing.length) { A.toast(L("No pictures are missing in this set", "ชุดนี้ไม่มีรูปที่ขาด")); return; }
+          A.toast(L("Missing: ", "ยังขาด: ") + r.missing.join(", "));
+          atf.click();
+        }).catch(function (e) { A.toast(e.message, "err"); });
+      });
+      if (atf) atf.addEventListener("change", function () {
+        var fl = {};
+        Promise.all(Array.prototype.slice.call(atf.files || []).map(function (f) { return uploadImage(f).then(function (r) { fl[f.name] = r.src; }).catch(function (e) { A.toast(e.message, "err"); }); }))
+          .then(function () { return A.api("POST", "exam/import", { attachSet: x.id, files: fl }); })
+          .then(function (r) { A.toast(L(r.attached + " item(s) got their picture", "แนบรูปให้ " + r.attached + " ข้อ") + (r.missing.length ? " · " + L("still missing: ", "ยังขาด: ") + r.missing.join(", ") : ""), r.missing.length ? "err" : ""); atf.value = ""; redraw(); })
+          .catch(function (e) { A.toast(e.message, "err"); });
       });
       var nt = d.querySelector("[data-acc-notes]");
       if (nt) nt.addEventListener("click", function () {

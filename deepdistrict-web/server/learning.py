@@ -21,9 +21,11 @@ import calibrate
 import exams
 import exam_samples
 import access
+import blueprints
 import exports
 import images
 import live
+import media
 import packs
 import qsets
 import ready_sets
@@ -658,6 +660,13 @@ def routes(con, me, path, method, body, environ):
             exports.log(con, d["code"], me, "print" if body.get("action") == "print" else "download")
             return "200 OK", {"ok": True}
 
+        if path == "exam/media" and method == "GET":
+            # a picture inside a test item: every signed-in person (learners see pictures in their tests), by its content-hash name (never a path)
+            d = media.data_url(one("f"))
+            if not d:
+                return "404 Not Found", {"error": "picture not found"}
+            return "200 OK", {"data": d}
+
         # ---------- exams: staff
         if path.startswith(("exam/", "live/", "doc/", "qset/")) and not staff:
             return "403 Forbidden", {"error": "staff only"}
@@ -788,7 +797,62 @@ def routes(con, me, path, method, body, environ):
             res = ready_sets.load(con, me)
             H["audit"](con, me, f"Exam bank: loaded ready-made sets ({res['items']} items, {res['sets']} sets)")
             return "200 OK", dict(res, ok=True)
+        if path in ("exam/present", "exam/present-key") and method == "GET":
+            # Zoom presenter: the set's questions WITHOUT answers (as learners see them); the answer screen (a second
+            # window) asks for -key, which adds answers, reasons, theory and translation. Staff only, own sets or ready-made.
+            if not staff:
+                return "403 Forbidden", {"error": "staff only"}
+            x = qsets.get(con, one("set"))
+            if not x or (x["owner"] != me["id"] and not admin and x.get("source") != "ready-made" and not x.get("published")):
+                return "404 Not Found", {"error": "question set not found"}
+            key = path == "exam/present-key"
+            its = qsets.items_of(con, x)
+            info = qsets.summary(con, x)
+            info.pop("items", None)
+            info.pop("share", None)
+            secs = [{"title": s_.get("title"), "titleTh": s_.get("titleTh"), "minutes": s_.get("minutes"), "route": s_.get("route"), "ids": s_.get("ids") or []}
+                    for s_ in x.get("sections") or []]
+            if key:
+                H["audit"](con, me, f"Opened the answer screen for set '{x['title']}'")
+            return "200 OK", {"set": info, "kind": x["kind"], "sections": secs, "items": [dict(exams._public_item(i, key), kind=i["kind"]) for i in its]}
+        if path == "exam/media-up" and method == "POST":
+            if not staff:
+                return "403 Forbidden", {"error": "staff only"}
+            if body.get("upload"):                       # a zip pack (pack.json + images/) in pieces
+                res = media.chunk(me["id"], body.get("upload"), body.get("index"), body.get("total"), body.get("data"))
+                if res is None:
+                    return "200 OK", {"ok": True, "more": True}
+                H["audit"](con, me, f"Import from AI: read a zip pack ({len(res['files'])} picture(s))")
+                return "200 OK", dict(res, ok=True)
+            name = media.store_b64(body.get("data"))
+            return "200 OK", {"ok": True, "src": name, "file": media.file_name(body.get("name"))}
+        if path == "exam/blueprints":
+            if not staff:
+                return "403 Forbidden", {"error": "staff only"}
+            if method == "GET":
+                return "200 OK", {"items": blueprints.listing(con, me)}
+            if body.get("delete"):
+                try:
+                    blueprints.delete(con, me, str(body["delete"]))
+                except LookupError as e:
+                    return "404 Not Found", {"error": str(e)}
+                H["audit"](con, me, "Deleted an exam blueprint")
+                return "200 OK", {"ok": True, "items": blueprints.listing(con, me)}
+            rec = blueprints.save(con, me, body, H["now_iso"]())
+            H["audit"](con, me, f"Saved exam blueprint '{rec['name']}'")
+            return "200 OK", {"ok": True, "item": rec, "items": blueprints.listing(con, me)}
         if path == "exam/import" and method == "POST":
+            files = {media.file_name(k): v for k, v in (body.get("files") or {}).items() if media.file_name(k) and media.NAME_RE.match(str(v))} \
+                if isinstance(body.get("files"), dict) else {}
+            if body.get("attachSet"):
+                x = qsets.get(con, body["attachSet"])
+                if not x or (x["owner"] != me["id"] and not admin):
+                    return "404 Not Found", {"error": "question set not found"}
+                if body.get("list"):
+                    return "200 OK", {"ok": True, "missing": packs.missing_files(con, x)}
+                res = packs.attach(con, me, x, files)
+                H["audit"](con, me, f"Attached pictures to {res['attached']} item(s) in set '{x['title']}'")
+                return "200 OK", dict(res, ok=True, missing=packs.missing_files(con, x))
             if body.get("approveSet"):
                 x = qsets.get(con, body["approveSet"])
                 if not x or (x["owner"] != me["id"] and not admin):
@@ -796,7 +860,8 @@ def routes(con, me, path, method, body, environ):
                 res = packs.approve_set(con, me, x, bool(body.get("rightsOk")))
                 H["audit"](con, me, f"Approved {res['approved']} imported item(s) in set '{x['title']}'")
                 return "200 OK", dict(res, ok=True, set=qsets.summary(con, x))
-            rep_ = packs.run(con, me, body.get("pack"), dry=body.get("dryRun", True) is not False, rights=bool(body.get("rightsOk")))
+            skip = [str(x) for x in body.get("skip") or [] if isinstance(x, str)][:400] if isinstance(body.get("skip"), list) else []
+            rep_ = packs.run(con, me, body.get("pack"), dry=body.get("dryRun", True) is not False, rights=bool(body.get("rightsOk")), files=files, skip=skip)
             if not rep_["dryRun"] and rep_.get("ok") and not rep_["already"]:
                 H["audit"](con, me, f"Imported AI pack '{rep_['title']['en']}' → set {rep_['setId']} ({rep_['added']} new items, status review)")
             return "200 OK", rep_
@@ -954,7 +1019,7 @@ def routes(con, me, path, method, body, environ):
                 H["audit"](con, me, "Blog: archived a post")
                 return "200 OK", {"ok": True}
             return "400 Bad Request", {"error": "unknown action"}
-    except (ValueError, TypeError, images.ImageError) as e:
+    except (ValueError, TypeError, images.ImageError) as e:     # media.MediaError is a ValueError
         return "400 Bad Request", {"error": str(e)}
     except ai.AIError as e:
         return "409 Conflict", {"error": str(e)}
@@ -972,10 +1037,14 @@ def backup(con):
             "liveSessions": [json.loads(r["data"]) for r in con.execute("SELECT data FROM live_sessions")],
             "questionSets": [json.loads(r["data"]) for r in con.execute("SELECT data FROM question_sets")],
             "docExports": [dict(r) for r in con.execute("SELECT * FROM doc_exports")],
-            "docExportLog": [dict(r) for r in con.execute("SELECT * FROM doc_export_log")]}
+            "docExportLog": [dict(r) for r in con.execute("SELECT * FROM doc_export_log")],
+            "examBlueprints": blueprints._all(con), **media.backup()}
 
 
 def restore(con, body):
+    media.restore(body)                                  # pictures: only files that are missing are written back
+    if isinstance(body.get("examBlueprints"), list):
+        blueprints._put(con, [x for x in body["examBlueprints"] if isinstance(x, dict) and x.get("id") and x.get("owner")][:2000])
     for t in ("blog_posts", "exam_items", "exam_attempts", "live_sessions", "doc_exports", "doc_export_log", "question_sets"):
         con.execute(f"DELETE FROM {t}")
     if isinstance(body.get("blogSettings"), dict):

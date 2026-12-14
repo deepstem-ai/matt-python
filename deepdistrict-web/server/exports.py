@@ -14,6 +14,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import exams
+import media
 
 TZ = timezone(timedelta(hours=7))
 CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -44,7 +45,22 @@ def log(con, code, me, action):
 
 
 def _strip(it, key):
-    """Item content for the paper; keys/explanations only in the teacher copy."""
+    """Item content for the paper; keys/explanations only in the teacher copy. Tables, charts, drawings and pictures
+    ride along (pictures as data URLs, since the PDF is drawn in the browser from this one payload)."""
+    out = _strip_base(it, key)
+    if it.get("media"):
+        out["media"] = media.inline(it["media"])
+    if it.get("format") == "written":
+        out["marks"] = it.get("marks", 1)
+    if key:                                            # teacher edition: the reasons behind the answer
+        out.update({k: it[k] for k in exams.CONTENT_KEYS + ("model", "rubric") if it.get(k)})
+        if it["kind"] == "toefl-r" and out.get("questions"):
+            for q, src in zip(out["questions"], it.get("questions") or []):
+                q.update({k: src[k] for k in exams.CONTENT_KEYS if src.get(k)})
+    return out
+
+
+def _strip_base(it, key):
     if it["kind"] in exams.CHOICE_KINDS:
         out = {k: it.get(k) for k in ("id", "kind", "version", "passage", "table", "image", "stem", "choices", "domain", "skill", "difficulty", "subject", "program", "format", "unit", "topic")}
         if key:
@@ -117,8 +133,21 @@ def create_paper(con, me, body, learner=False):
             "seed": qset.get("seed", qset["id"]) if qset else secrets.randbits(48), "shuffle": exams.settings(con)["shuffle"],
             "variant": qset.get("variant", 1) if qset else None,
             "minutes": int(body.get("minutes") or 0) or None, "items": [[i["id"], i["version"]] for i in chosen]}
+    if body.get("edition") in ("student", "teacher"):     # every set: a student paper (answer sheet, space to write) or a teacher edition
+        data["edition"] = body["edition"]
+        if body["edition"] == "student":
+            data.update(withKey=False, answerSheet=True, lines=max(0, min(20, int(body.get("lines") or 6))))
+        else:
+            data["withKey"] = True
+    if qset and qset.get("sections"):
+        data["sections"] = [{"title": x.get("title"), "titleTh": x.get("titleTh"), "minutes": x.get("minutes"), "route": x.get("route"), "ids": x.get("ids") or []}
+                            for x in qset["sections"]]
+    if qset and not data["minutes"]:
+        data["minutes"] = qset.get("minutes")
     if handout:                                    # lesson-notes handout: the set's notes as they are now, kept with the code
         data.update({"handout": qset["notes"], "withKey": False, "notes": False})
+        if qset.get("notesMedia"):
+            data["handoutMedia"] = qset["notesMedia"]
     now = exams.iso()
     con.execute("INSERT INTO doc_exports (code, kind, title, created_at, created_by, created_by_name, role, data) VALUES (?,?,?,?,?,?,?,?)",
                 (code, "paper", title, now, me["id"], me.get("name"), me["role"], json.dumps(data, ensure_ascii=False)))
@@ -151,7 +180,8 @@ def payload(con, code, me):
     if d["kind"] == "paper":
         key = data["withKey"] and me["role"] in ("admin", "teacher")
         out.update({"exam": data["exam"], "note": data["note"], "withKey": key, "minutes": data.get("minutes"), "notes": bool(data.get("notes")), "handout": data.get("handout"),
-                    "variant": data.get("variant"),
+                    "handoutMedia": media.inline(data.get("handoutMedia")), "variant": data.get("variant"),
+                    "edition": data.get("edition"), "answerSheet": bool(data.get("answerSheet")), "lines": data.get("lines"), "sections": data.get("sections"),
                     "items": [_strip(i, key) for i in exams.arrange([_version(con, iid, ver) for iid, ver in data["items"]], data.get("seed"), data.get("shuffle", False) and data.get("seed") is not None)]})
     else:
         a = exams.get_attempt(con, data["attemptId"])

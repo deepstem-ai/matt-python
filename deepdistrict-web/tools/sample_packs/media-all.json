@@ -1,0 +1,57 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "Reading charts, tables and pictures (sample pack, every media type)", "th": "อ่านกราฟ ตาราง และภาพ (ชุดตัวอย่าง มีสื่อทุกแบบ)"},
+  "exam": "ep",
+  "level": "M1",
+  "sections": [
+    {"id": "data", "title": {"en": "Charts and tables", "th": "กราฟและตาราง"}, "minutes": 6},
+    {"id": "pics", "title": {"en": "Drawings, pictures and writing", "th": "ภาพวาด รูปภาพ และการเขียน"}, "minutes": 8}
+  ],
+  "notes": {"en": "# Reading a chart\nLook at the title, then the axes, then the biggest and smallest values.\n{{media:notes-fig}}\n> Always check the units before you compare.", "th": "# การอ่านกราฟ\nดูชื่อกราฟ แกน แล้วค่ามากที่สุดและน้อยที่สุด"},
+  "media": [
+    {"id": "notes-fig", "type": "chart", "chart": "line", "title": "Temperature in a school garden", "labels": ["6 am", "9 am", "12 pm", "3 pm", "6 pm"],
+     "series": [{"name": "°C", "values": [24, 28, 33, 34, 29]}], "xAxis": "Time", "yAxis": "°C", "caption": "Example figure for the notes"}
+  ],
+  "stimuli": [
+    {"id": "canteen", "passage": "The school canteen counted the drinks it sold in one week.",
+     "media": [{"type": "table", "caption": "Drinks sold in one week", "header": ["Drink", "Mon", "Wed", "Fri"], "rows": [["Water", "40", "35", "50"], ["Milk", "25", "30", "20"], ["Juice", "15", "20", "30"]]}]}
+  ],
+  "items": [
+    {"section": "data", "part": "reading", "difficulty": "e", "cefr": "A2", "topicId": "school-life", "grammar": ["comparatives"], "style": "data-reading",
+     "media": [{"type": "chart", "chart": "bar", "title": "Books borrowed from the library", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+                "series": [{"name": "Books", "values": [12, 18, 9, 22, 15]}], "xAxis": "Day", "yAxis": "Books"}],
+     "stem": "On which day were the most books borrowed?", "choices": ["Thursday", "Tuesday", "Friday", "Monday"], "answer": 0,
+     "skill": {"en": "Reading a bar chart", "th": "การอ่านกราฟแท่ง"}, "topic": {"en": "School life", "th": "ชีวิตในโรงเรียน"},
+     "explanation": {"en": "The Thursday bar is the tallest: 22 books.", "th": "แท่งวันพฤหัสบดีสูงที่สุด คือ 22 เล่ม"},
+     "theory": {"en": "Find the tallest bar, then read its label on the x-axis.", "th": "หาแท่งที่สูงที่สุด แล้วอ่านชื่อบนแกนนอน"},
+     "translation": {"stem": "วันไหนมีการยืมหนังสือมากที่สุด", "choices": ["วันพฤหัสบดี", "วันอังคาร", "วันศุกร์", "วันจันทร์"]},
+     "wrongWhy": [{"en": "", "th": ""}, {"en": "Tuesday has 18, fewer than 22.", "th": "วันอังคารมี 18 เล่ม น้อยกว่า 22"}, {"en": "Friday has 15.", "th": "วันศุกร์มี 15 เล่ม"}, {"en": "Monday has 12.", "th": "วันจันทร์มี 12 เล่ม"}]},
+    {"section": "data", "part": "reading", "difficulty": "m", "cefr": "A2", "stimulus": "canteen",
+     "stem": "Which drink sold fewer on Friday than on Wednesday?", "choices": ["Water", "Milk", "Juice"], "answer": 1,
+     "skill": {"en": "Reading a table", "th": "การอ่านตาราง"}, "topic": {"en": "Food and drink", "th": "อาหารและเครื่องดื่ม"},
+     "explanation": {"en": "Milk fell from 30 on Wednesday to 20 on Friday; water and juice both went up.", "th": "นมลดจาก 30 ในวันพุธเหลือ 20 ในวันศุกร์ ส่วนน้ำเปล่าและน้ำผลไม้เพิ่มขึ้น"}},
+    {"section": "data", "part": "reading", "difficulty": "h", "cefr": "B1",
+     "media": [{"type": "chart", "chart": "pie", "title": "How pupils come to school", "labels": ["Bus", "Car", "Walk", "Bicycle"], "series": [{"name": "Pupils", "values": [45, 30, 15, 10]}]}],
+     "stem": "What percentage of pupils do NOT come by bus or car?", "choices": ["25%", "15%", "10%", "55%", "75%"], "answer": 0,
+     "skill": {"en": "Reading a pie chart", "th": "การอ่านแผนภูมิวงกลม"}, "topic": {"en": "Transport", "th": "การเดินทาง"},
+     "explanation": {"en": "Walk 15 + bicycle 10 = 25 out of 100.", "th": "เดิน 15 + จักรยาน 10 = 25 จาก 100"}},
+    {"section": "pics", "part": "reading", "difficulty": "m", "cefr": "A2",
+     "media": [{"type": "diagram", "alt": "A simple map: the library is north of the park and the school is east of the park.",
+                "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 200\"><rect x=\"110\" y=\"80\" width=\"80\" height=\"50\" fill=\"#bbf7d0\" stroke=\"#111\"/><text x=\"150\" y=\"110\" text-anchor=\"middle\" font-size=\"14\">Park</text><rect x=\"110\" y=\"10\" width=\"80\" height=\"40\" fill=\"#e0e7ff\" stroke=\"#111\"/><text x=\"150\" y=\"35\" text-anchor=\"middle\" font-size=\"14\">Library</text><rect x=\"220\" y=\"80\" width=\"70\" height=\"50\" fill=\"#fde68a\" stroke=\"#111\"/><text x=\"255\" y=\"110\" text-anchor=\"middle\" font-size=\"14\">School</text><text x=\"20\" y=\"30\" font-size=\"14\">N ↑</text></svg>"}],
+     "stem": "Where is the library?", "choices": ["North of the park", "East of the park", "South of the school", "West of the park"], "answer": 0,
+     "skill": {"en": "Prepositions of place on a map", "th": "คำบอกตำแหน่งบนแผนที่"}, "topic": {"en": "Places in town", "th": "สถานที่ในเมือง"},
+     "explanation": {"en": "The library is above the park, and north is up on this map.", "th": "ห้องสมุดอยู่ด้านบนของสวน และทิศเหนืออยู่ด้านบนของแผนที่"}},
+    {"section": "pics", "part": "vocabulary", "difficulty": "e", "cefr": "A1",
+     "media": [{"type": "image", "file": "graph1.png", "alt": "A red apple on a table.", "imagePrompt": "Flat illustration of one red apple on a wooden table, plain background, no text."}],
+     "stem": "What is in the picture?", "choices": ["An apple", "A banana", "A cup", "A book"], "answer": 0,
+     "skill": {"en": "Food words", "th": "คำศัพท์อาหาร"}, "topic": {"en": "Food", "th": "อาหาร"},
+     "explanation": {"en": "The picture shows a red apple.", "th": "ภาพเป็นแอปเปิลสีแดง"}},
+    {"section": "pics", "type": "written", "difficulty": "m", "cefr": "A2", "marks": 4,
+     "stem": "Look at the bar chart about library books. Write two sentences that compare two days.",
+     "model": {"en": "More books were borrowed on Thursday than on Monday. Wednesday was the quietest day.", "th": "วันพฤหัสบดีมีการยืมหนังสือมากกว่าวันจันทร์ วันพุธมีคนยืมน้อยที่สุด"},
+     "rubric": {"en": "2 marks for each correct comparison sentence: 1 for the correct fact, 1 for correct grammar (comparative).", "th": "ประโยคละ 2 คะแนน: ข้อมูลถูก 1 ไวยากรณ์ขั้นกว่าถูก 1"},
+     "skill": {"en": "Writing comparisons", "th": "การเขียนเปรียบเทียบ"}, "topic": {"en": "School life", "th": "ชีวิตในโรงเรียน"},
+     "explanation": {"en": "Use more … than or a superlative with the numbers from the chart.", "th": "ใช้ more … than หรือขั้นสูงสุดกับตัวเลขในกราฟ"}}
+  ]
+}

@@ -195,3 +195,67 @@ above are met.
 ```
 
 Sample packs (DeepDistrict's own writing, used by `tools/test_import.py`): `tools/sample_packs/*.json`.
+
+## Blueprint builder / ตัวสร้างพิมพ์เขียวข้อสอบ
+
+Import from AI → **Blueprint**. Choose the subject (English, maths, physics), the exam family and the level (for
+example an M1 school-entrance style, TGAT, SAT, IELTS, a physics olympiad style). The builder fills the parts,
+counts, minutes, answer formats and suggested grammar / vocabulary / topics from the exam guide. Change anything,
+then **Copy prompt**. **Save blueprint** keeps it under a name (same name = replaced); starters are read-only.
+นำเข้าจาก AI → **พิมพ์เขียว** เลือกวิชา (อังกฤษ คณิต ฟิสิกส์) ข้อสอบ และระดับ ระบบจะเติมตอน จำนวนข้อ เวลา รูปแบบคำตอบ
+และหัวข้อที่แนะนำให้ แก้ได้ทุกช่อง แล้วกด **คัดลอกคำสั่ง** กด **บันทึกพิมพ์เขียว** เพื่อเก็บไว้ใช้ซ้ำ (ชื่อเดิม = แทนที่ของเดิม)
+
+- School profiles show a **confidence badge** (official, reported, commonly reported, suggestion, inferred) and a
+  **disclaimer**. School styles are our own reading of public information, never an official format.
+  โปรไฟล์โรงเรียนมีป้ายความน่าเชื่อถือ และคำเตือนว่า "ไม่ใช่รูปแบบทางการ"
+- Counts or minutes that are not published show **"not published"**; fill them in yourself.
+  จำนวนข้อหรือเวลาที่ไม่มีการประกาศ จะแสดงว่า "ไม่ได้ประกาศ" ให้ครูกรอกเอง
+- After **Check**, the preview compares the pack with the blueprint (counts per part, CEFR mix, answer formats).
+  หลังกด **ตรวจ** ตัวอย่างจะเทียบแพ็กกับพิมพ์เขียว
+
+### Exam guide files / ไฟล์คู่มือข้อสอบ
+
+`admin/data/exam-guide.json` (English), `exam-guide-math.json`, `exam-guide-physics.json`:
+`{format, version, notes, cefrLevels, styleBank, grammarBank, vocabBank, topicBank, textTypeBank, families: [...]}`.
+A family has `levels`; a level may have `parts` (`name, count, minutes, questionType, answerFormat, choices,
+styles, scoring, overview`), `grammarIds` / `vocabIds` (area ids) and `grammarRecommended` / `vocabRecommended`
+(sub-pattern ids), `styleProfile`, `variantOf`, `sharedTopic`, `stemPatterns`, `sampleItems`, `confidence`,
+`disclaimer`, `sources`, `idRange`, `overview`, `sprRules`. Parts may name styles by a short `styleBank` id.
+Every field is optional; `null` counts and minutes mean "not published". Families with the same id in several files
+are merged.
+
+## Media, stimuli and extra fields / สื่อ ข้อความร่วม และช่องเสริม
+
+An item (or a stimulus, or the pack's `media` list for the notes) can carry up to 4 `media`:
+
+```json
+{"type": "table", "caption": "…", "header": ["Drink", "Mon"], "rows": [["Water", "40"]]}
+{"type": "chart", "chart": "bar | line | pie | scatter", "title": "…", "labels": ["Mon"], "series": [{"name": "Books", "values": [12]}], "xAxis": "Day", "yAxis": "Books"}
+{"type": "diagram", "svg": "<svg viewBox='0 0 300 200'>…</svg>", "alt": "what it shows"}
+{"type": "image", "file": "fig1.png", "alt": "what it shows", "imagePrompt": "prompt for an image tool"}
+```
+
+- Diagrams: plain SVG shapes and text only (no scripts, links or styles), at most 150 KB.
+- Pictures: PNG / JPG / WebP up to 2 MB each. Attach them in the preview, or import a **.zip** holding the pack
+  `.json` plus the pictures (up to 25 MB, 200 files). Learners never see `imagePrompt`.
+- `stimuli: [{"id", "passage", "media"}]` share one passage or figure; items name it with `"stimulus": "id"`.
+- `tags` (up to 5), `cefr`, `topicId`, `grammar`, `vocab`, `style` feed the blueprint check.
+- Teaching fields: `theory` {en, th}; `translation` {stem, choices}; `wrongWhy` (one {en, th} per choice, empty for
+  the answer). They move with the choices when the order is shuffled and print on the teacher PDF.
+- Written answers: `"type": "written"` (also short / calc / proof / essay), `"marks": 1–20`, `"model"` {en, th} (a
+  model answer with working) and `"rubric"` {en, th}. They print with writing lines (more for more marks); they are
+  not auto-marked: the player says "A teacher marks this answer" and the score counts them as 0 for now.
+- 3, 4 or 5 choices are allowed where the blueprint says so.
+
+รูปภาพแนบในหน้าตัวอย่าง หรือส่งเป็นไฟล์ .zip (JSON + รูป) ก็ได้ ข้อเขียนจะพิมพ์พร้อมบรรทัดสำหรับเขียน และครูเป็นผู้ให้คะแนน
+ระบบจะเตือนข้อที่ซ้ำกับคลัง (ซ้ำทั้งข้อ หรือคล้ายกันมาก) และติ๊ก "ข้าม" ไว้ให้ ครูเอาติ๊กออกได้
+
+## Present mode and PDFs / โหมดนำเสนอและ PDF
+
+- **Present** (set panel, or Live class → Present mode ↗) opens `present.html?set=…` for Zoom: big questions, no
+  answers in the page. **Answer screen** opens a second window (keep it off the shared screen) that follows the
+  presenter; untick "follow" to look ahead.
+  โหมดนำเสนอสำหรับ Zoom: แชร์เฉพาะหน้าคำถาม ส่วนหน้าเฉลยเปิดอีกหน้าต่างหนึ่งและไม่ต้องแชร์
+- **Student PDF**: questions with figures, name/class/date, section headers with minutes and an answer sheet.
+  **Teacher PDF**: answers, explanations, theory and why each wrong choice is wrong. **Notes PDF**: notes with
+  `{{media:id}}` figures.
