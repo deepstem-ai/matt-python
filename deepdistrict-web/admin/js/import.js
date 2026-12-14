@@ -177,12 +177,16 @@
     var dlg = document.createElement("dialog");
     dlg.className = "modal imp";
     dlg.setAttribute("aria-labelledby", "imp-h");
-    dlg.innerHTML = '<div class="modal__box imp__box"><header><h2 id="imp-h">' + L("Import from AI", "นำเข้าจาก AI") + '</h2><button type="button" class="ibtn" data-x aria-label="' + esc(L("Close", "ปิด")) + '">✕</button></header>' +
+    dlg.innerHTML = '<div class="modal__box imp__box"><header><h2 id="imp-h">' + L("Make a test with AI", "สร้างข้อสอบด้วย AI") + '</h2><button type="button" class="ibtn" data-x aria-label="' + esc(L("Close", "ปิด")) + '">✕</button></header>' +
       '<section class="imp-step"><h3>1 · ' + L("Build the exam and ask the AI", "ออกแบบข้อสอบแล้วสั่ง AI") + "</h3>" +
       '<p class="muted">' + L("Choose the subject, exam, level and parts — everything can be changed; suggestions come from DeepDistrict's exam guide and show why. Copy the prompt into Claude or another AI. Read what it writes: you are responsible for the content.", "เลือกวิชา ข้อสอบ ระดับ และตอนต่าง ๆ — แก้ได้ทุกช่อง ข้อแนะนำมาจากคู่มือข้อสอบของ DeepDistrict พร้อมเหตุผล คัดลอกคำสั่งไปวางใน Claude หรือ AI อื่น อ่านสิ่งที่ AI เขียนก่อนใช้ ครูเป็นผู้รับผิดชอบเนื้อหา") + "</p>" +
       '<div data-bp></div>' +
       '<label class="imp-lbl" for="imp-prompt">' + L("Prompt", "คำสั่ง") + '</label><textarea id="imp-prompt" class="imp-prompt" rows="9" readonly></textarea>' +
-      '<p class="btnrow"><button type="button" class="btn" data-copy>' + L("Copy prompt", "คัดลอกคำสั่ง") + '</button><small class="muted" data-plen></small></p></section>' +
+      '<p class="btnrow"><button type="button" class="btn btn--primary" data-copy>📋 ' + L("Copy prompt", "คัดลอกคำสั่ง") + '</button>' +
+        '<button type="button" class="btn" data-claude>' + L("Copy & open Claude.ai ↗", "คัดลอกแล้วเปิด Claude.ai ↗") + '</button><small class="muted" data-plen></small></p>' +
+      '<ol class="imp-how"><li>' + L("Copy the prompt and paste it into a new chat at claude.ai (or another AI).", "คัดลอกคำสั่ง แล้ววางในแชตใหม่ที่ claude.ai (หรือ AI อื่น)") + "</li><li>" +
+        L("Claude writes the test as JSON — ask it for a downloadable .json file if it is long.", "Claude จะเขียนข้อสอบเป็น JSON — ถ้ายาว ให้ขอเป็นไฟล์ .json ให้ดาวน์โหลด") + "</li><li>" +
+        L("Come back here: paste it, or open the file, in step 2, then Check and Import.", "กลับมาที่นี่: วาง หรือเปิดไฟล์ในขั้นที่ 2 แล้วกด ตรวจ และ นำเข้า") + "</li></ol></section>" +
       '<section class="imp-step"><h3>2 · ' + L("Paste what the AI wrote", "วางสิ่งที่ AI เขียน") + "</h3>" +
       '<label class="imp-lbl" for="imp-json">' + L("Pack (JSON)", "ชุดข้อมูล (JSON)") + '</label><textarea id="imp-json" class="imp-json" rows="8" spellcheck="false" placeholder="{&quot;format&quot;: &quot;deepdistrict-pack&quot;, …}"></textarea>' +
       '<p class="btnrow"><label class="btn imp-file">' + L("…or open a .json or .zip file", "…หรือเปิดไฟล์ .json หรือ .zip") + '<input type="file" accept=".json,.zip,application/json,application/zip" data-file></label>' +
@@ -205,6 +209,12 @@
       drawPrompt();
       (navigator.clipboard ? navigator.clipboard.writeText(pr.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied", "คัดลอกคำสั่งแล้ว")); })
         .catch(function () { pr.focus(); pr.select(); A.toast(L("Press Ctrl+C to copy", "กด Ctrl+C เพื่อคัดลอก")); });
+    });
+    dlg.querySelector("[data-claude]").addEventListener("click", function () {
+      drawPrompt();
+      function go() { window.open("https://claude.ai/new", "_blank", "noopener"); }
+      (navigator.clipboard ? navigator.clipboard.writeText(pr.value) : Promise.reject()).then(function () { A.toast(L("Prompt copied — paste it in Claude (Ctrl+V)", "คัดลอกคำสั่งแล้ว — วางใน Claude ได้เลย (Ctrl+V)")); go(); })
+        .catch(function () { pr.focus(); pr.select(); A.toast(L("Press Ctrl+C to copy, then paste it in Claude", "กด Ctrl+C เพื่อคัดลอก แล้ววางใน Claude")); go(); });
     });
     function reset() { last = null; btn.disabled = true; }
     dlg.querySelector("[data-file]").addEventListener("change", function (e) {

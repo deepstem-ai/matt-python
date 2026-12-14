@@ -156,3 +156,5 @@
 .bp-overview p:last-child { margin-bottom: 0; }
 .bp-style__box code { font-size: 0.75rem; padding: 0 4px; border-radius: 4px; background: var(--surface-2); }
 .bp-style__box .bp-disc { margin: 6px 0; }
+.imp-how { margin: 0.6rem 0 0; padding-left: 1.3rem; font-size: 0.88rem; color: var(--muted, #475569); }
+.imp-how li { margin: 0.2rem 0; }

@@ -41,6 +41,7 @@
     ["tests", "Online tests", "ข้อสอบออนไลน์", "all", "tests"],
     ["bank", "Exam item bank", "คลังข้อสอบ", "staff", "bank"],
     ["sets", "Question sets", "ชุดข้อสอบ", "staff", "tests"],
+    ["aitest", "Make a test with AI", "สร้างข้อสอบด้วย AI", "staff", "ai"],
     ["live", "Live class", "ห้องเรียนสด", "staff", "live"],
     ["marking", "Writing marking", "ตรวจ Writing", "staff", "marking"],
     ["docs", "PDF documents", "เอกสาร PDF", "staff", "pdf"],
@@ -65,6 +66,7 @@
   var NAV_GROUPS = [["learn", "Learning", "การเรียน"], ["tests", "Tests & classes", "ข้อสอบและห้องเรียน"], ["teach", "Teaching", "งานสอน"], ["admin", "Administration", "ผู้ดูแลระบบ"], ["general", "General", "ทั่วไป"]];
   var CEIL = { all: ["admin", "teacher", "student", "parent"], staff: ["admin", "teacher"], admin: ["admin"], learner: ["student", "parent"] };
   function accessPage(p) {
+    if (p === "aitest") p = "sets";          // same permission as Question sets
     var m = A.db && A.db.access && A.db.access.pages && A.db.access.pages[p];
     if (m) return m;
     var n = NAV.filter(function (x) { return x[0] === p; })[0];
@@ -1062,7 +1064,7 @@
     if (!$("#view")) shell();
     var h = location.hash.replace(/^#\/?/, "") || (A.isStaff() ? "dashboard" : "home");
     var parts = h.split("?"), path = parts[0].split("/"), q = new URLSearchParams(parts[1] || "");
-    var staffOnly = ["dashboard", "enrolments", "enrolment", "sessions", "people", "payments", "courses", "search", "popups", "content", "bank", "marking", "blog", "ai", "docs", "sets", "live"];
+    var staffOnly = ["dashboard", "enrolments", "enrolment", "sessions", "people", "payments", "courses", "search", "popups", "content", "bank", "marking", "blog", "ai", "docs", "sets", "aitest", "live"];
     var name = path[0];
     if (A.isStaff() && name === "home") name = "dashboard";
     if (name === "access" && !A.isAdmin()) name = A.isStaff() ? "dashboard" : "home";

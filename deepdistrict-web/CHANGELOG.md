@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r47 — 14 Dec 2026
+
+- New menu item **Make a test with AI** (More menus › Tests & classes): opens the exam builder straight away —
+  choose the exam, copy the prompt (or **Copy & open Claude.ai**), let Claude write the test as a .json file,
+  then paste or open it in step 2, Check and Import. The same dialog is on Question sets
+  ("🤖 Make a test with AI (prompt → import)"), with three short steps written under the prompt.
+
 ## 6.5 r46 — 14 Dec 2026
 
 - Back-office calendar: every course now has its own colour and mark (🔵 🟢 🟠 🟣 🔴 🟡 …) in the month and week views,
