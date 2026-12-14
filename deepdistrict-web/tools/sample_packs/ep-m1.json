@@ -1,0 +1,28 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "M.1 English Program entrance practice (sample pack)", "th": "ฝึกสอบเข้า ม.1 English Program (ตัวอย่าง)"},
+  "exam": "ep",
+  "level": "M1",
+  "sections": [
+    {"id": "vg", "title": {"en": "Vocabulary and grammar", "th": "คำศัพท์และไวยากรณ์"}, "minutes": 5},
+    {"id": "conv", "title": {"en": "Conversation", "th": "บทสนทนา"}, "minutes": 4}
+  ],
+  "items": [
+    {"section": "vg", "part": "vocabulary", "difficulty": "e", "stem": "My brother is very ______. He always helps old people carry their bags.",
+     "choices": ["kind", "lazy", "noisy", "angry"], "answer": 0,
+     "skill": {"en": "Adjectives of personality", "th": "คำคุณศัพท์บอกนิสัย"}, "topic": {"en": "People", "th": "บุคคล"},
+     "explanation": {"en": "Helping old people shows a kind person.", "th": "การช่วยคนชราแสดงว่าเป็นคนใจดี (kind)"}},
+    {"section": "vg", "part": "grammar", "difficulty": "m", "stem": "She ______ to school by bus every morning.",
+     "choices": ["goes", "go", "going", "gone"], "answer": 0,
+     "skill": {"en": "Present simple, third person", "th": "Present simple บุรุษที่ 3"}, "topic": {"en": "Daily routine", "th": "กิจวัตรประจำวัน"},
+     "explanation": {"en": "\"Every morning\" shows a habit, and \"she\" needs the -s form: goes.", "th": "every morning บอกกิจวัตร ประธาน she ต้องเติม -es เป็น goes"}},
+    {"section": "vg", "type": "fill", "difficulty": "m", "stem": "Write the plural of \"child\".", "accept": ["children"],
+     "skill": {"en": "Irregular plurals", "th": "พหูพจน์ไม่ปกติ"}, "topic": {"en": "Nouns", "th": "คำนาม"},
+     "explanation": {"en": "Child has an irregular plural: children.", "th": "child เป็นพหูพจน์แบบไม่ปกติ คือ children"}},
+    {"section": "conv", "type": "dialogue", "difficulty": "e", "stem": "A: Thank you for the birthday present!\nB: ______",
+     "choices": ["You're welcome.", "Happy birthday to me.", "No, thank you.", "See you yesterday."], "answer": 0,
+     "skill": {"en": "Responding to thanks", "th": "การตอบรับคำขอบคุณ"}, "topic": {"en": "Social English", "th": "ภาษาอังกฤษในสังคม"},
+     "explanation": {"en": "The polite reply to thanks is \"You're welcome.\"", "th": "ตอบรับคำขอบคุณอย่างสุภาพด้วย You're welcome."}}
+  ]
+}

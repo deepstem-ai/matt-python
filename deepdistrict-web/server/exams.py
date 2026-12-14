@@ -27,13 +27,14 @@ All scores are DeepDistrict practice estimates, not official scores.
 
 import json
 import math
+from fractions import Fraction
 import random
 import re
 import secrets
 from datetime import datetime, timezone
 
-KINDS = ("sat", "ielts-r", "ielts-w", "m1")
-CHOICE_KINDS = ("sat", "m1")      # one passage/stem + four answer choices
+KINDS = ("sat", "ielts-r", "ielts-w", "m1", "sat-m", "toefl-r")
+CHOICE_KINDS = ("sat", "m1", "sat-m")      # one passage/stem + four answer choices (SAT Math may instead ask for a typed answer)
 
 # Thai M.1 (Grade 7) entrance practice — Suankularb Wittayalai special programmes. The schools publish the
 # subjects, not the papers: GATE Program tests Mathematics, Science, English and Thai (Maths and Science carry
@@ -48,6 +49,13 @@ M1_PROGRAMS = {
     "sp4": {"en": "Satit Prasarnmit M.4 English", "th": "ภาษาอังกฤษ สอบเข้า ม.4 สาธิตประสานมิตร", "subjects": ["eng"], "grade": 4},
     "tu4": {"en": "Triam Udom Suksa M.4 English", "th": "ภาษาอังกฤษ สอบเข้า ม.4 เตรียมอุดมศึกษา", "subjects": ["eng"], "grade": 4},
     "alevel": {"en": "A-Level English (TCAS)", "th": "A-Level ภาษาอังกฤษ (TCAS)", "subjects": ["eng"], "grade": 6},
+    # sets imported from a DeepDistrict pack (server/packs.py): schools do not publish their papers, so sections,
+    # lengths and minutes come from the pack itself (configurable, never hard-coded here)
+    "ep-m1": {"en": "M.1 entrance (EP / MEP / general)", "th": "สอบเข้า ม.1 (EP / MEP / ทั่วไป)", "subjects": ["eng", "math", "sci", "thai"], "grade": 1},
+    "ep-m2": {"en": "M.2 EP transfer", "th": "สอบย้ายเข้า ม.2 EP", "subjects": ["eng", "math", "sci"], "grade": 2},
+    "ep-m4": {"en": "M.4 entrance (EP / IEP / general)", "th": "สอบเข้า ม.4 (EP / IEP / ทั่วไป)", "subjects": ["eng", "math", "sci", "thai"], "grade": 4},
+    "tgat": {"en": "TGAT1 English Communication (TCAS)", "th": "TGAT1 การสื่อสารภาษาอังกฤษ (TCAS)", "subjects": ["eng"], "grade": 6},
+    "custom": {"en": "Teacher's own test", "th": "ชุดข้อสอบของครู", "subjects": ["eng", "math", "sci", "thai"], "grade": 0},
     # earlier ready-made programmes (kept so old results still display)
     "gate": {"en": "Suankularb M.1 (earlier sets)", "th": "สวนกุหลาบ ม.1 (ชุดเดิม)", "subjects": ["eng", "math", "sci", "thai"], "grade": 1, "legacy": True},
     "satit": {"en": "Satit Prasarnmit M.1 (earlier sets)", "th": "สาธิตประสานมิตร ม.1 (ชุดเดิม)", "subjects": ["eng", "math", "sci", "thai"], "grade": 1, "legacy": True},
@@ -96,6 +104,28 @@ SAT_DOMAINS = {
     "eoi": {"en": "Expression of Ideas", "th": "การสื่อความคิด", "skills": ["transitions", "rhetorical-synthesis"], "per": 6},
 }
 SAT_ORDER = ["cs", "ii", "sec", "eoi"]
+# SAT Math (digital): 2 modules × 22 questions × 35 minutes; ≈75% four-option questions, ≈25% typed answers (SPR).
+SAT_M_DOMAINS = {
+    "alg": {"en": "Algebra", "th": "พีชคณิต", "per": 8},
+    "adv": {"en": "Advanced Math", "th": "คณิตศาสตร์ขั้นสูง", "per": 8},
+    "psda": {"en": "Problem-Solving and Data Analysis", "th": "การแก้ปัญหาและการวิเคราะห์ข้อมูล", "per": 3},
+    "geo": {"en": "Geometry and Trigonometry", "th": "เรขาคณิตและตรีโกณมิติ", "per": 3},
+}
+SAT_M_ORDER = ["alg", "adv", "psda", "geo"]
+SAT_M_MODULE_Q, SAT_M_MODULE_S = 22, 35 * 60
+SAT_M_FORMATS = ("mcq", "spr")
+# TOEFL iBT Reading (format from 21 Jan 2026): three task types, multistage adaptive, bands 1–6 in half steps.
+TOEFL_TASKS = {"ctw": {"en": "Complete the Words", "th": "เติมตัวอักษรให้เป็นคำ"},
+               "daily": {"en": "Read in Daily Life", "th": "อ่านข้อความในชีวิตประจำวัน"},
+               "academic": {"en": "Read an Academic Passage", "th": "อ่านบทความวิชาการ"}}
+TOEFL_R_SECONDS = 30 * 60
+# DeepDistrict ESTIMATE (ETS publishes no fixed raw→band table: the real test is adaptive and IRT-scored).
+# Percent correct → band. Editable here; every result says "estimate".
+TOEFL_BANDS = [(95, 6.0), (88, 5.5), (80, 5.0), (70, 4.5), (60, 4.0), (50, 3.5), (40, 3.0), (30, 2.5), (20, 2.0), (10, 1.5), (0, 1.0)]
+TOEFL_CEFR = {6.0: "C2", 5.5: "C1", 5.0: "C1", 4.5: "B2", 4.0: "B2", 3.5: "B1", 3.0: "B1", 2.5: "A2", 2.0: "A2", 1.5: "A1", 1.0: "A1"}
+# Comparable 0–120 ranges for a whole-test band (third-party copies of the ETS concordance) — approximate only.
+TOEFL_120 = {6.0: (114, 120), 5.5: (107, 113), 5.0: (95, 106), 4.5: (86, 94), 4.0: (72, 85), 3.5: (58, 71), 3.0: (44, 57),
+             2.5: (34, 43), 2.0: (24, 33), 1.5: (12, 23), 1.0: (0, 11)}
 SAT_SKILL_GROUP = {"boundaries": "sec", "form-structure-sense": "sec"}   # mixed together in the real test
 SAT_MODULE_Q, SAT_MODULE_S = 27, 32 * 60
 DIFF = ("e", "m", "h")
@@ -198,6 +228,14 @@ def shuffle_item(it, rng):
         it["choices"] = [it["choices"][p] for p in perm]
         if 0 <= int(it.get("answer", -1)) <= 3:
             it["answer"] = perm.index(int(it["answer"]))
+    elif it["kind"] == "toefl-r":
+        for q in it.get("questions") or []:
+            if len(q.get("choices") or []) == 4:
+                perm = list(range(4))
+                rng.shuffle(perm)
+                q["choices"] = [q["choices"][p] for p in perm]
+                if 0 <= int(q.get("answer", -1)) <= 3:
+                    q["answer"] = perm.index(int(q["answer"]))
     elif it["kind"] == "ielts-r":
         for g in it["groups"]:
             if g["type"] in PER_QUESTION_OPTIONS:
@@ -441,6 +479,81 @@ def clean_item(raw, old=None):
                 probs.append("matching headings needs more headings than paragraphs to match")
             if g["type"] == "diagram-label" and not g["image"]:
                 probs.append("diagram labelling needs a diagram image")
+    elif kind == "sat-m":
+        dom = raw.get("domain") if raw.get("domain") in SAT_M_DOMAINS else "alg"
+        fmt = raw.get("format") if raw.get("format") in SAT_M_FORMATS else "mcq"
+        choices = [_s(c, 400) for c in (raw.get("choices") or [])][:4]
+        table = raw.get("table") if isinstance(raw.get("table"), dict) else None
+        if table:
+            rows = [[_s(c, 60) for c in r][:8] for r in (table.get("rows") or []) if isinstance(r, list)][:12]
+            table = {"title": _s(table.get("title"), 160), "rows": rows} if rows else None
+        acc = raw.get("accept") if isinstance(raw.get("accept"), list) else ([raw.get("accept")] if raw.get("accept") not in (None, "") else [])
+        it.update({"domain": dom, "skill": _s(raw.get("skill"), 60), "difficulty": raw.get("difficulty") if raw.get("difficulty") in DIFF else "m", "format": fmt,
+                   "passage": _s(raw.get("passage"), 2000), "table": table, "image": _s(raw.get("image"), 1_600_000), "stem": _s(raw.get("stem"), 1200),
+                   "choices": choices if fmt == "mcq" else [],
+                   "answer": int(raw.get("answer")) if fmt == "mcq" and str(raw.get("answer", "")).lstrip("-").isdigit() else -1,
+                   "accept": [_s(a, 20) for a in acc if _s(a, 20)][:6] if fmt == "spr" else [],
+                   "explanation": _bi(raw.get("explanation"), 2000), "pretest": bool(raw.get("pretest")), "topic": _bi(raw.get("topic"), 160)})
+        if it["image"] and not re.match(r"^(data:image/(png|jpeg|webp);base64,|https://)", it["image"]):
+            raise ValueError("picture must be a PNG/JPEG/WebP upload or https:// address")
+        if not it["stem"]:
+            probs.append("question missing")
+        if fmt == "mcq":
+            if len(choices) != 4 or any(not c for c in choices) or len({c.strip() for c in choices}) != 4:
+                probs.append("exactly 4 different answer choices are needed")
+            if not 0 <= it["answer"] <= 3:
+                probs.append("mark the correct choice")
+        else:
+            if not it["accept"]:
+                probs.append("typed-answer (SPR) question: give the accepted answer(s)")
+            for a in it["accept"]:
+                if spr_value(a) is None:
+                    probs.append(f"accepted answer '{a}' is not a number, decimal or fraction (no units, %, $ or commas)")
+                elif spr_check(a):
+                    probs.append(f"accepted answer '{a}' does not fit the answer box ({SPR_WHY[spr_check(a)]}) — give it as a fraction such as 2/3")
+        if not (it["explanation"]["en"] or it["explanation"]["th"]):
+            probs.append("explanation missing")
+        if re.search(r"\b(?i:choice|option|answer)s?\s*\(?[A-D]\)?(?![A-Za-z])|\([A-D]\)|ตัวเลือก\s*[A-D]\b|ข้อ\s*[A-D]\b", it["explanation"]["en"] + " " + it["explanation"]["th"]):
+            probs.append("explanations must name choices by their content, not by letter (answer order is shuffled)")
+    elif kind == "toefl-r":
+        task = raw.get("task") if raw.get("task") in TOEFL_TASKS else "academic"
+        qs = []
+        for q in (raw.get("questions") or [])[:10] if task != "ctw" else []:
+            if not isinstance(q, dict):
+                continue
+            ch = [_s(c, 300) for c in (q.get("choices") or [])][:4]
+            qs.append({"text": _s(q.get("text"), 600), "choices": ch,
+                       "answer": int(q.get("answer")) if str(q.get("answer", "")).lstrip("-").isdigit() else -1, "explanation": _bi(q.get("explanation"), 1200)})
+        it.update({"task": task, "title": _s(raw.get("title"), 160), "text": _s(raw.get("text"), 4000), "questions": qs,
+                   "difficulty": raw.get("difficulty") if raw.get("difficulty") in DIFF else "m", "explanation": _bi(raw.get("explanation"), 2000),
+                   "topic": _bi(raw.get("topic"), 160)})
+        w = words(re.sub(r"[{}|]", "", it["text"]))
+        if not it["text"]:
+            probs.append("text missing")
+        if task == "ctw":
+            gaps = [p for p in ctw_parts(it["text"]) if p[0] == "g"]
+            if not 3 <= len(gaps) <= 25:
+                probs.append(f"complete-the-words needs 3–25 damaged words written like wa{{ter}} (now {len(gaps)})")
+            for g in gaps:
+                if len({len(x) for x in g[4]}) != 1 or not 1 <= g[2] <= 12:
+                    probs.append(f"gap {g[3] + 1}: every accepted spelling must have the same number of missing letters (1–12)")
+                if not g[1]:
+                    probs.append(f"gap {g[3] + 1}: show the first part of the word before the braces, e.g. wa{{ter}}")
+            if not 40 <= w <= 200:
+                probs.append(f"complete-the-words paragraph: about 60–120 words (now {w}; allowed 40–200)")
+        else:
+            lo, hi, qlo, qhi = (25, 250, 1, 4) if task == "daily" else (150, 320, 3, 6)
+            if not lo <= w <= hi:
+                probs.append(f"{TOEFL_TASKS[task]['en']}: text should be {lo}–{hi} words (now {w})")
+            if not qlo <= len(qs) <= qhi:
+                probs.append(f"{TOEFL_TASKS[task]['en']}: {qlo}–{qhi} questions (now {len(qs)})")
+            for i, q in enumerate(qs, 1):
+                if not q["text"]:
+                    probs.append(f"question {i}: text missing")
+                if len(q["choices"]) != 4 or any(not c for c in q["choices"]) or len({c.strip() for c in q["choices"]}) != 4:
+                    probs.append(f"question {i}: exactly 4 different answer choices are needed")
+                if not 0 <= q["answer"] <= 3:
+                    probs.append(f"question {i}: mark the correct choice")
     else:
         task = 1 if int(raw.get("task") or 2) == 1 else 2
         table = raw.get("table") if isinstance(raw.get("table"), dict) else None
@@ -484,6 +597,107 @@ def within_limit(ans, wl):
     return len(toks) <= wl["words"]
 
 
+# ---------------------------------------------------------------- SAT Math typed answers (student-produced response)
+SPR_RE = re.compile(r"^-?(?:\d+(?:\.\d*)?|\.\d+|\d+/\d+)$")
+SPR_WHY = {"empty": "no answer", "mixed": "no spaces or mixed numbers — write 3½ as 7/2 or 3.5", "long": "at most 5 characters, 6 with a minus sign",
+           "chars": "only digits, one decimal point, one fraction bar and a leading minus sign", "zero": "a fraction cannot have 0 below the bar"}
+
+
+def spr_check(s):
+    """None if this can be typed into the SAT answer box, else the reason code (see SPR_WHY)."""
+    s = str(s if s is not None else "").strip()
+    if not s:
+        return "empty"
+    if " " in s:
+        return "mixed"
+    if not SPR_RE.match(s):
+        return "chars"
+    if len(s) > (6 if s.startswith("-") else 5):
+        return "long"
+    if "/" in s and int(s.split("/")[1]) == 0:
+        return "zero"
+    return None
+
+
+def spr_value(s):
+    """Exact value of an answer (int, decimal or fraction) as a Fraction, or None."""
+    s = str(s if s is not None else "").strip().replace("−", "-")
+    m = re.fullmatch(r"(-?)(\d+(?:\.\d*)?|\.\d+)(?:/(\d+(?:\.\d*)?|\.\d+))?", s)
+    if not m:
+        return None
+    try:
+        v = Fraction(m.group(2) + ("0" if m.group(2).endswith(".") else ""))
+        if m.group(3):
+            d = Fraction(m.group(3) + ("0" if m.group(3).endswith(".") else ""))
+            if not d:
+                return None
+            v = v / d
+    except (ValueError, ZeroDivisionError):
+        return None
+    return -v if m.group(1) else v
+
+
+def spr_ok(value, accept):
+    """SAT rules: any equivalent form is right (1/2 = .5 = 0.5; 3.5 = 3.50 = 7/2). A decimal for a value that does not
+    fit (2/3) must use the whole box, truncated or rounded: .6666 .6667 0.666 0.667 are right, 0.66 and .67 are not."""
+    v = str(value if value is not None else "").strip().replace("−", "-")
+    if spr_check(v):
+        return False
+    val = spr_value(v)
+    if val is None:
+        return False
+    for a in accept or []:
+        key = spr_value(a)
+        if key is None:
+            continue
+        if val == key:
+            return True
+        if "." in v and "/" not in v:
+            digits = len(v.split(".")[1])
+            if digits and len(v) == (6 if v.startswith("-") else 5):
+                q = 10 ** digits
+                k = abs(key) * q
+                sign = -1 if key < 0 else 1
+                trunc = Fraction(math.floor(k), q) * sign
+                rnd = Fraction(math.floor(k + Fraction(1, 2)), q) * sign
+                if val in (trunc, rnd):
+                    return True
+    return False
+
+
+# ---------------------------------------------------------------- TOEFL "Complete the Words"
+CTW_RE = re.compile(r"([A-Za-z'’\-]*)\{([A-Za-z|]+)\}")
+
+
+def ctw_parts(text):
+    """'The wa{ter} was cold' → [["t","The "], ["g","wa",3,0,["ter"]], ["t"," was cold"]]: prefix shown, letters to type."""
+    parts, pos, gi = [], 0, 0
+    for m in CTW_RE.finditer(text or ""):
+        alts = [x for x in m.group(2).split("|") if x]
+        if not alts:
+            continue
+        if m.start() > pos:
+            parts.append(["t", text[pos:m.start()]])
+        parts.append(["g", m.group(1), len(alts[0]), gi, alts])
+        gi += 1
+        pos = m.end()
+    if pos < len(text or ""):
+        parts.append(["t", text[pos:]])
+    return parts
+
+
+def toefl_rows(it, answers):
+    """[(answer key, correct?)] for one TOEFL Reading task — one point per word (Complete the Words) or per question."""
+    if it.get("task") == "ctw":
+        return [(f"{it['id']}:{p[3]}", norm(answers.get(f"{it['id']}:{p[3]}", "")) in {norm(a) for a in p[4]})
+                for p in ctw_parts(it["text"]) if p[0] == "g"]
+    return [(f"{it['id']}:{qi}", str(answers.get(f"{it['id']}:{qi}", "")) == str(q["answer"])) for qi, q in enumerate(it["questions"])]
+
+
+def toefl_band(pct):
+    return next(b for lim, b in TOEFL_BANDS if pct >= lim)
+
+
 def save_item(con, it, by):
     it["version"] = int(it.get("version") or 0) + 1
     it["updatedAt"], it["updatedBy"] = iso(), by
@@ -525,6 +739,7 @@ def readiness(con):
             "ielts-r": {"sets": len(sets), "questions": sum(total_marks(s) for s in sets), "mock": bool(_pick_reading(sets, random.Random(1)))},
             "ielts-w": {"task1": sum(1 for t in tasks if t["task"] == 1), "task2": sum(1 for t in tasks if t["task"] == 2),
                         "mock": any(t["task"] == 1 for t in tasks) and any(t["task"] == 2 for t in tasks)},
+            "sat-m": {"approved": len(items(con, "sat-m", "approved"))}, "toefl-r": {"approved": len(items(con, "toefl-r", "approved"))},
             "m1": {p: {sub: sum(1 for i in m1 if i["program"] == p and i["subject"] == sub) for sub in M1_PROGRAMS[p]["subjects"]} for p in M1_PROGRAMS}}
 
 
@@ -597,8 +812,9 @@ def seen_items(con, uid):
     return out
 
 
-SET_SECONDS = {"sat": SAT_MODULE_S, "ielts-r": IELTS_R_SECONDS, "ielts-w": IELTS_W_SECONDS, "m1": 90 * 60}
-SET_TITLES = {"sat": "SAT Reading and Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", "m1": "M.1 entrance"}
+SET_SECONDS = {"sat": SAT_MODULE_S, "ielts-r": IELTS_R_SECONDS, "ielts-w": IELTS_W_SECONDS, "m1": 90 * 60, "sat-m": SAT_M_MODULE_S, "toefl-r": TOEFL_R_SECONDS}
+SET_TITLES = {"sat": "SAT Reading and Writing", "ielts-r": "IELTS Academic Reading", "ielts-w": "IELTS Academic Writing", "m1": "M.1 entrance",
+              "sat-m": "SAT Math", "toefl-r": "TOEFL iBT Reading"}
 
 
 def start_set(con, me, qs, cfg):
@@ -610,9 +826,13 @@ def start_set(con, me, qs, cfg):
     rng = random.Random(secrets.randbits(64))
     t0 = now()
     secs = int(qs.get("minutes") or 0) * 60 or SET_SECONDS[qs["kind"]]
-    if qs["kind"] == "sat" and len(its) != 2 * SAT_MODULE_Q:
+    if qs.get("sections"):                                  # modules / parts defined by the set (imported packs)
+        secs_list = _pack_sections(qs, its, t0)
+    elif qs["kind"] == "sat" and len(its) != 2 * SAT_MODULE_Q:
         its = _sat_order(its)
-    if qs["kind"] == "sat" and len(its) == 2 * SAT_MODULE_Q:        # a full SAT: two timed modules, as in Bluebook
+    if qs.get("sections"):
+        pass
+    elif qs["kind"] == "sat" and len(its) == 2 * SAT_MODULE_Q:        # a full SAT: two timed modules, as in Bluebook
         secs_list = [_section("s1", qs["title"] + " · Module 1", SAT_MODULE_S, [i["id"] for i in _sat_order(its[:SAT_MODULE_Q])], t0),
                      {"key": "s2", "title": qs["title"] + " · Module 2", "seconds": SAT_MODULE_S, "items": [i["id"] for i in _sat_order(its[SAT_MODULE_Q:])],
                       "answers": {}, "marked": {}, "struck": {}, "submittedAt": None, "pending": True}]
@@ -621,18 +841,61 @@ def start_set(con, me, qs, cfg):
     snap = {i["id"]: i for i in (its if qs["kind"] == "ielts-w" else arrange(its, rng.random(), cfg["shuffle"]))}
     att = {"id": "t" + secrets.token_hex(8), "userId": me["id"], "kind": qs["kind"], "mode": "set", "setId": qs["id"], "setTitle": qs["title"],
            "status": "active", "preview": me["role"] in ("admin", "teacher"), "sections": secs_list, "current": 0, "route": None, "snap": snap, "createdAt": iso(t0)}
+    if qs.get("titleTh"):
+        att["setTitleTh"] = qs["titleTh"]
+    if qs.get("forward"):
+        att["forward"] = True                               # TOEFL-style: no going back to earlier tasks
     put_attempt(con, att)
     return att
 
 
+def _pack_sections(qs, its, t0):
+    """Timed parts of a set that defines its own sections: [{key, title, titleTh, minutes, ids, route}]. A section with
+    route "easier"/"harder" is one of two versions of the next module; the learner gets one of them, chosen from the
+    previous module's result (multistage adaptive, as SAT and TOEFL do)."""
+    have = {i["id"] for i in its}
+    out, i, secs = [], 0, qs["sections"]
+    while i < len(secs):
+        x = secs[i]
+        ids = [k for k in x.get("ids") or [] if k in have]
+        title, th = x.get("title") or qs["title"], x.get("titleTh") or ""
+        seconds = int(x.get("minutes") or 0) * 60 or SET_SECONDS.get(qs["kind"], 1800)
+        if x.get("route") and out:
+            alt = {}
+            while i < len(secs) and secs[i].get("route"):
+                alt["hard" if secs[i]["route"] == "harder" else "easy"] = [k for k in secs[i].get("ids") or [] if k in have]
+                i += 1
+            alt = {k: v for k, v in alt.items() if v}
+            if alt:
+                out.append({"key": x.get("key") or f"s{len(out) + 1}", "title": title, "titleTh": th, "seconds": seconds, "items": alt.get("hard") or alt.get("easy"),
+                            "alt": alt, "answers": {}, "marked": {}, "struck": {}, "submittedAt": None, "pending": True})
+            continue
+        i += 1
+        if not ids:
+            continue
+        if out:
+            out.append({"key": x.get("key") or f"s{len(out) + 1}", "title": title, "titleTh": th, "seconds": seconds, "items": ids,
+                        "answers": {}, "marked": {}, "struck": {}, "submittedAt": None, "pending": True})
+        else:
+            out.append(dict(_section(x.get("key") or "s1", title, seconds, ids, t0), titleTh=th))
+    if not out:
+        raise ValueError("this set has no items")
+    return out
+
+
 def start(con, me, body, cfg):
     kind, mode = body.get("kind"), body.get("mode") if body.get("mode") in ("mock", "practice") else "practice"
-    if body.get("setId"):
+    if body.get("setId") or body.get("share"):
         import qsets
-        qs = qsets.get(con, body["setId"])
+        qs = qsets.by_token(con, body["share"]) if body.get("share") else qsets.get(con, body["setId"])
         staff = me["role"] in ("admin", "teacher")
-        if not qs or not (qs.get("published") or (staff and (qs["owner"] == me["id"] or me["role"] == "admin"))):
+        mine = staff and qs and (qs["owner"] == me["id"] or me["role"] == "admin")
+        if not qs or qs.get("archived") or not (qs.get("published") or body.get("share") or mine):
             raise ValueError("this test set is not available")
+        if not mine:
+            ok = qsets.availability(con, qs, me)
+            if not ok["ok"]:
+                raise ValueError(ok["message"]["en"])
         return start_set(con, me, qs, cfg)
     if kind not in KINDS:
         raise ValueError("choose SAT, IELTS Reading, IELTS Writing or M.1 entrance")
@@ -760,7 +1023,26 @@ def save_answers(con, a, body, cfg):
     put_attempt(con, a)
 
 
+def section_tally(a, sec):
+    """(correct, total) of one finished section, scored items only — used to route the next module."""
+    c = t = 0
+    for iid in sec["items"]:
+        it = a["snap"][iid]
+        if it["kind"] == "toefl-r":
+            rows = toefl_rows(it, sec["answers"])
+            c += sum(ok for _, ok in rows); t += len(rows)
+        elif it["kind"] == "ielts-r":
+            for gi, g in enumerate(it["groups"]):
+                for qi, q in enumerate(g["questions"]):
+                    c += points(g, q, sec["answers"].get(f"{iid}:{gi}:{qi}", "")); t += marks(g, q)
+        elif it["kind"] in CHOICE_KINDS and not it.get("pretest"):
+            c += is_correct(it, sec["answers"].get(iid, "")); t += 1
+    return c, t
+
+
 def question_keys(a, sec):
+    if a["kind"] == "toefl-r":
+        return [k for sid in sec["items"] for k, _ in toefl_rows(a["snap"][sid], {})]
     if a["kind"] == "ielts-r":
         out = []
         for sid in sec["items"]:
@@ -779,6 +1061,13 @@ def submit_section(con, a, cfg, timed_out=False):
         t0 = now()
         n = a["sections"][nxt]
         n.pop("pending", None)
+        if n.get("alt"):                                             # adaptive: harder or easier version from this module's result
+            c, t = section_tally(a, sec)
+            route = "hard" if t and c / t >= cfg["routeAt"] else "easy"
+            route = route if route in n["alt"] else next(iter(n["alt"]))
+            n["items"], n["route"] = n["alt"][route], route
+            a["route"] = route
+            a.setdefault("routes", {})[n["key"]] = route
         n.update({"startedAt": iso(t0), "deadline": iso(datetime.fromtimestamp(t0.timestamp() + n["seconds"], timezone.utc))})
         a["current"] = nxt
         put_attempt(con, a)
@@ -816,6 +1105,11 @@ def is_correct(item, value, gi=None, qi=None):
     """Is this answer right? SAT: value is the choice index; IELTS Reading: group gi, question qi."""
     if item["kind"] == "m1" and item.get("format") == "fill":
         return fill_ok(value, item.get("accept") or [])
+    if item["kind"] == "sat-m" and item.get("format") == "spr":
+        return spr_ok(value, item.get("accept") or [])
+    if item["kind"] == "toefl-r":
+        key = f"{item['id']}:{qi}"
+        return dict(toefl_rows(item, {key: value})).get(key, False)
     if item["kind"] in CHOICE_KINDS:
         return str(value) == str(item["answer"])
     g = item["groups"][gi]
@@ -892,12 +1186,36 @@ def score(a, cfg):
         pct = round(100 * c / t) if t else 0
         res = {"correct": c, "total": t, "percent": pct, "bySubject": by, "byTopic": sorted(topics.values(), key=lambda x: (x["subject"], x["c"] / x["t"])), "program": prog,
                "byPart": list(parts.values())}
+        if len(a["sections"]) > 1:                           # sets with their own timed parts (imported packs)
+            res["bySection"] = []
+            for sec in a["sections"]:
+                cc = sum(is_correct(a["snap"][i], sec["answers"].get(i, "")) for i in sec["items"])
+                res["bySection"].append({"title": sec.get("title"), "titleTh": sec.get("titleTh") or "", "c": cc, "t": len(sec["items"])})
         if a.get("mode") == "set" or t >= 30:
             res["targets"] = [dict(g, met=pct >= g["overall"] and all(by.get(k) and 100 * by[k]["c"] / by[k]["t"] >= v for k, v in g["subjects"].items()))
                               for g in M1_TARGETS.get(prog, [])]
         return res
-    if a["kind"] == "sat":
-        dom = {d: {"c": 0, "t": 0} for d in SAT_DOMAINS}
+    if a["kind"] == "toefl-r":
+        c = t = 0
+        by = {k: {"c": 0, "t": 0} for k in TOEFL_TASKS}
+        mods = []
+        for sec in a["sections"]:
+            mc = mt = 0
+            for iid in sec["items"]:
+                it = a["snap"][iid]
+                for _, ok in toefl_rows(it, sec["answers"]):
+                    by[it["task"]]["c"] += ok; by[it["task"]]["t"] += 1; mc += ok; mt += 1
+            mods.append({"key": sec["key"], "title": sec.get("title"), "correct": mc, "total": mt, "route": sec.get("route")})
+            c += mc; t += mt
+        pct = round(100 * c / t) if t else 0
+        band = toefl_band(pct)
+        return {"correct": c, "total": t, "percent": pct, "band": band, "cefr": TOEFL_CEFR[band], "approx120": list(TOEFL_120[band]),
+                "byTask": {k: v for k, v in by.items() if v["t"]}, "modules": mods, "route": a.get("route"), "estimate": True}
+    if a["kind"] in ("sat", "sat-m"):
+        doms = SAT_DOMAINS if a["kind"] == "sat" else SAT_M_DOMAINS
+        order = SAT_ORDER if a["kind"] == "sat" else SAT_M_ORDER
+        full = 2 * (SAT_MODULE_Q if a["kind"] == "sat" else SAT_M_MODULE_Q) - 4
+        dom = {d: {"c": 0, "t": 0} for d in doms}
         mods, got, maxw = [], 0.0, 0.0
         for sec in a["sections"]:
             c = t = 0
@@ -905,13 +1223,13 @@ def score(a, cfg):
                 it = a["snap"][iid]
                 if it.get("pretest"):
                     continue
-                ok = sec["answers"].get(iid) == str(it["answer"])
+                ok = is_correct(it, sec["answers"].get(iid, ""))
                 c += ok; t += 1
                 dom[it["domain"]]["c"] += ok; dom[it["domain"]]["t"] += 1
                 maxw += WEIGHT[it["difficulty"]]; got += WEIGHT[it["difficulty"]] * ok
-            mods.append({"key": sec["key"], "correct": c, "total": t})
+            mods.append({"key": sec["key"], "correct": c, "total": t, "title": sec.get("title"), "route": sec.get("route")})
         res = {"modules": mods, "byDomain": dom, "correct": sum(m["correct"] for m in mods), "total": sum(m["total"] for m in mods), "route": a.get("route")}
-        if a["mode"] == "mock" and maxw:
+        if (a["mode"] == "mock" or (a["mode"] == "set" and a.get("route"))) and maxw:
             frac = got / maxw
             if a.get("route") == "hard":
                 est = 300 + 500 * frac
@@ -920,17 +1238,19 @@ def score(a, cfg):
             res["estimate"] = int(max(200, min(800, round(est / 10) * 10)))
             res["ceiling"] = cfg["easyCap"] if a.get("route") == "easy" else 800     # unofficial: College Board publishes no ceiling
             res["percentile"] = rw_percentile(res["estimate"])
-        elif a["mode"] == "set" and res["total"] >= 2 * SAT_MODULE_Q - 4 and maxw:   # full-length practice set (not adaptive)
+        elif a["mode"] == "set" and res["total"] >= full and maxw:   # full-length practice set (not adaptive)
             res["estimate"] = int(max(200, min(800, round((200 + 600 * got / maxw) / 10) * 10)))
             res["percentile"] = rw_percentile(res["estimate"])
+        if a["kind"] == "sat-m":
+            res["percentile"] = None                               # the published percentiles quoted here are for Reading and Writing only
         topics = {}
         for sec in a["sections"]:
             for iid in sec["items"]:
                 it = a["snap"][iid]
-                k = it["domain"] + "|" + it["skill"]
-                x = topics.setdefault(k, {"domain": it["domain"], "skill": it["skill"], "c": 0, "t": 0})
-                x["c"] += sec["answers"].get(iid) == str(it["answer"]); x["t"] += 1
-        res["bySkill"] = sorted(topics.values(), key=lambda x: (SAT_ORDER.index(x["domain"]), x["skill"]))
+                k = it["domain"] + "|" + (it.get("skill") or "")
+                x = topics.setdefault(k, {"domain": it["domain"], "skill": it.get("skill") or "", "c": 0, "t": 0})
+                x["c"] += is_correct(it, sec["answers"].get(iid, "")); x["t"] += 1
+        res["bySkill"] = sorted(topics.values(), key=lambda x: (order.index(x["domain"]) if x["domain"] in order else 9, x["skill"]))
         return res
     if a["kind"] == "ielts-r":
         sec, c, t, per = a["sections"][0], 0, 0, []
@@ -1012,12 +1332,14 @@ def view(a, cfg, staff=False):
     secs = []
     for idx, sec in enumerate(a["sections"]):
         open_ = idx == a["current"] and not done
-        s = {k: sec.get(k) for k in ("key", "title", "seconds", "startedAt", "deadline", "submittedAt")}
+        s = {k: sec.get(k) for k in ("key", "title", "titleTh", "seconds", "startedAt", "deadline", "submittedAt", "route")}
         if open_ or review:
             s["answers"], s["marked"], s["struck"] = sec["answers"], sec["marked"], sec["struck"]
             s["items"] = [_public_item(a["snap"][i], review) for i in sec["items"]]
             if review and a["kind"] in CHOICE_KINDS:
                 s["correct"] = {i: is_correct(a["snap"][i], sec["answers"].get(i, "")) for i in sec["items"]}
+            if review and a["kind"] == "toefl-r":
+                s["correct"] = {k: ok for i in sec["items"] for k, ok in toefl_rows(a["snap"][i], sec["answers"])}
             if a["kind"] == "ielts-r":
                 n = 1
                 for it in s["items"]:
@@ -1031,7 +1353,7 @@ def view(a, cfg, staff=False):
         else:
             s["count"] = len(sec["items"])
         secs.append(s)
-    out = {k: a.get(k) for k in ("id", "kind", "mode", "status", "current", "createdAt", "finishedAt", "preview")}
+    out = {k: a.get(k) for k in ("id", "kind", "mode", "status", "current", "createdAt", "finishedAt", "preview", "setTitle", "setTitleTh", "forward")}
     out["sections"], out["serverNow"], out["review"] = secs, iso(), review
     out["staff"] = bool(staff)
     if done:
@@ -1051,6 +1373,26 @@ def writing_view(a, cfg, staff):
 
 
 def _public_item(it, review):
+    if it["kind"] == "sat-m":
+        out = {k: it.get(k) for k in ("id", "kind", "passage", "table", "image", "stem", "choices", "format")}
+        if review:
+            out.update({"answer": it["answer"], "accept": it.get("accept"), "explanation": it["explanation"], "domain": it["domain"], "skill": it.get("skill"),
+                        "difficulty": it["difficulty"], "pretest": it.get("pretest", False), "topic": it.get("topic")})
+        return out
+    if it["kind"] == "toefl-r":
+        out = {"id": it["id"], "kind": it["kind"], "task": it["task"], "title": it.get("title") or ""}
+        if it["task"] == "ctw":
+            parts = ctw_parts(it["text"])
+            out["parts"] = [p if p[0] == "t" else p[:4] for p in parts]
+            if review:
+                out["answers"] = [p[4] for p in parts if p[0] == "g"]
+        else:
+            out["text"] = it["text"]
+            out["questions"] = [dict({"text": q["text"], "choices": q["choices"]}, **({"answer": q["answer"], "explanation": q.get("explanation")} if review else {}))
+                                for q in it["questions"]]
+        if review:
+            out["explanation"] = it.get("explanation")
+        return out
     if it["kind"] == "m1":
         out = {k: it.get(k) for k in ("id", "passage", "table", "image", "stem", "choices", "subject", "program", "format", "unit", "lang", "part")}
         out["partName"] = M1_PARTS.get(it.get("part") or "")

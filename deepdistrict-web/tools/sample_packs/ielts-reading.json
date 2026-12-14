@@ -1,0 +1,191 @@
+{
+ "format": "deepdistrict-pack",
+ "version": 1,
+ "title": {
+  "en": "IELTS Reading practice passage: Rooftop farms (sample pack)",
+  "th": "IELTS Reading บทอ่านฝึก: ฟาร์มบนดาดฟ้า (ตัวอย่าง)"
+ },
+ "exam": "ielts-r",
+ "minutes": 20,
+ "items": [
+  {
+   "title": "Farming above the streets",
+   "difficulty": 2,
+   "topic": {
+    "en": "Urban agriculture",
+    "th": "เกษตรในเมือง"
+   },
+   "paragraphs": [
+    "In many crowded cities, the flat roofs of offices, schools and shopping centres were for decades nothing more than places for air-conditioning units and water tanks. Over the past twenty years, however, a growing number of these spaces have been turned into small farms. Supporters describe rooftop agriculture as a practical way to bring fresh food closer to the people who eat it, while critics question whether it can ever produce enough to matter. The truth, as several recent studies suggest, lies somewhere between these two positions.",
+    "The first rooftop gardens were usually informal projects started by residents who wanted somewhere green to relax. They grew herbs and flowers in old containers and shared the harvest with neighbours. As interest spread, local governments began to notice that these gardens also had environmental benefits. Plants on a roof absorb some of the heat that would otherwise warm the building, and the soil holds rainwater that would otherwise rush into drains during heavy storms. In cities that regularly flood, this second effect has attracted particular attention from planners.",
+    "Commercial rooftop farms are a more recent development. Instead of soil, many of them use hydroponic systems, in which plants grow with their roots in water that carries dissolved nutrients. These systems are lighter than soil beds, which matters because older buildings were not designed to carry heavy loads on their roofs. A structural engineer must usually inspect a building before any farm is installed, and the cost of strengthening a roof can be greater than the cost of the farm itself. For this reason, the most successful projects tend to be on newer buildings, where the extra weight was planned from the start.",
+    "The choice of crops also shapes a farm's chances of success. Leafy vegetables such as lettuce, basil and spinach grow quickly, need little space and can be sold at a good price to nearby restaurants. Root vegetables and grains, on the other hand, take longer to mature and bring lower prices, so they are rarely grown on roofs. One farm manager interviewed for a city report explained that her team plants a new tray of salad leaves every week, which allows them to deliver fresh produce on a fixed schedule throughout the year.",
+    "Researchers who have measured the output of rooftop farms agree that they cannot replace traditional agriculture. Even if every suitable roof in a large city were planted, the harvest would feed only a small proportion of its population. Yet the same researchers point out that the value of these farms is not measured only in kilograms. Schools use them to teach children where food comes from, community groups use them as meeting places, and some farms employ people who have found it difficult to get other work. These social benefits are harder to count, but many residents consider them just as important. In one survey of rooftop volunteers, more than half said that meeting their neighbours was the main reason they kept coming back each week.",
+    "Looking ahead, the future of rooftop farming probably depends on cooperation between builders, city officials and farmers. Some cities already offer lower taxes to building owners who install green roofs, and new building rules in a few places require large developments to include space for plants. If such policies become more common, the roofs of tomorrow may look very different from the empty grey surfaces of the past."
+   ],
+   "groups": [
+    {
+     "type": "tfng",
+     "instructions": "Do the following statements agree with the information given in the passage? Write TRUE if the statement agrees with the information, FALSE if the statement contradicts the information, NOT GIVEN if there is no information on this.",
+     "questions": [
+      {
+       "text": "The earliest rooftop gardens were mainly created by residents rather than businesses.",
+       "answer": "TRUE"
+      },
+      {
+       "text": "Rooftop plants can reduce the amount of rainwater entering drains during storms.",
+       "answer": "TRUE"
+      },
+      {
+       "text": "Hydroponic systems are heavier than traditional soil beds.",
+       "answer": "FALSE"
+      },
+      {
+       "text": "Most rooftop farms are owned by restaurants.",
+       "answer": "NOT GIVEN"
+      },
+      {
+       "text": "Researchers believe rooftop farms could feed most of a city's population.",
+       "answer": "FALSE"
+      }
+     ]
+    },
+    {
+     "type": "sentence-completion",
+     "instructions": "Complete the sentences below. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+     "wordLimit": {
+      "words": 2
+     },
+     "questions": [
+      {
+       "text": "Before a farm is built, a ______ usually checks the building.",
+       "answer": [
+        "structural engineer"
+       ]
+      },
+      {
+       "text": "In hydroponic systems, plant roots sit in water containing dissolved ______.",
+       "answer": [
+        "nutrients"
+       ]
+      },
+      {
+       "text": "Leafy vegetables are often sold to nearby ______.",
+       "answer": [
+        "restaurants"
+       ]
+      },
+      {
+       "text": "One team plants a new tray of ______ every week.",
+       "answer": [
+        "salad leaves"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "mcq",
+     "instructions": "Choose the correct letter, A, B, C or D.",
+     "questions": [
+      {
+       "text": "Why are root vegetables rarely grown on roofs?",
+       "answer": [
+        "B"
+       ],
+       "options": [
+        {
+         "key": "A",
+         "text": "They need too much water."
+        },
+        {
+         "key": "B",
+         "text": "They grow slowly and sell for less."
+        },
+        {
+         "key": "C",
+         "text": "They are too heavy for most roofs."
+        },
+        {
+         "key": "D",
+         "text": "Restaurants do not want them."
+        }
+       ]
+      },
+      {
+       "text": "What does the writer say about the social benefits of rooftop farms?",
+       "answer": [
+        "C"
+       ],
+       "options": [
+        {
+         "key": "A",
+         "text": "They have been measured carefully."
+        },
+        {
+         "key": "B",
+         "text": "They matter less than the harvest."
+        },
+        {
+         "key": "C",
+         "text": "They are difficult to count but valued by many people."
+        },
+        {
+         "key": "D",
+         "text": "They exist only on school roofs."
+        }
+       ]
+      },
+      {
+       "text": "According to the last paragraph, what may encourage more rooftop farms?",
+       "answer": [
+        "A"
+       ],
+       "options": [
+        {
+         "key": "A",
+         "text": "Tax reductions and new building rules"
+        },
+        {
+         "key": "B",
+         "text": "Cheaper hydroponic equipment"
+        },
+        {
+         "key": "C",
+         "text": "Higher prices for vegetables"
+        },
+        {
+         "key": "D",
+         "text": "Fewer air-conditioning units"
+        }
+       ]
+      },
+      {
+       "text": "What is the main purpose of the passage?",
+       "answer": [
+        "D"
+       ],
+       "options": [
+        {
+         "key": "A",
+         "text": "To persuade readers to start a rooftop farm"
+        },
+        {
+         "key": "B",
+         "text": "To compare hydroponic and soil farming"
+        },
+        {
+         "key": "C",
+         "text": "To criticise city governments"
+        },
+        {
+         "key": "D",
+         "text": "To give a balanced view of rooftop farming"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

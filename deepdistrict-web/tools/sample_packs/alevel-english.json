@@ -1,0 +1,17 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "A-Level English mini set (sample pack)", "th": "A-Level ภาษาอังกฤษ ชุดย่อ (ตัวอย่าง)"},
+  "exam": "alevel",
+  "minutes": 5,
+  "items": [
+    {"part": "text-completion", "difficulty": "m", "passage": "Volunteers planted 500 trees along the river last year. ______, the riverbank has not flooded once this rainy season.",
+     "stem": "Which phrase best completes the text?", "choices": ["Since then", "In contrast", "For instance", "Even so"], "answer": 0,
+     "skill": {"en": "Time connectors", "th": "คำเชื่อมบอกเวลา"}, "topic": {"en": "Environment", "th": "สิ่งแวดล้อม"},
+     "explanation": {"en": "The second sentence describes what happened after the planting, so \"Since then\" fits.", "th": "ประโยคหลังบอกสิ่งที่เกิดหลังปลูกต้นไม้ จึงใช้ Since then"}},
+    {"part": "error", "difficulty": "h", "stem": "Find the error: Neither of the [[answers]] on the board [[are]] correct, so the teacher [[asked]] us to try [[again]].",
+     "choices": ["answers", "are", "asked", "again"], "answer": 1,
+     "skill": {"en": "Subject-verb agreement with neither", "th": "ความสอดคล้องของประธานกับกริยา (neither)"}, "topic": {"en": "School", "th": "โรงเรียน"},
+     "explanation": {"en": "\"Neither of\" takes a singular verb: is correct.", "th": "Neither of ใช้กริยาเอกพจน์ ต้องเป็น is"}}
+  ]
+}

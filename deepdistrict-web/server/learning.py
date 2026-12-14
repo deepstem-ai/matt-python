@@ -24,6 +24,7 @@ import access
 import exports
 import images
 import live
+import packs
 import qsets
 import ready_sets
 
@@ -332,8 +333,10 @@ def summary(a, names):
     out["setTitle"] = a.get("setTitle")
     if a["kind"] == "m1":
         out.update({"correct": r.get("correct"), "total": r.get("total"), "percent": r.get("percent"), "program": next(iter(a["snap"].values()), {}).get("program")})
-    elif a["kind"] == "sat":
+    elif a["kind"] in ("sat", "sat-m"):
         out.update({"correct": r.get("correct"), "total": r.get("total"), "estimate": r.get("estimate")})
+    elif a["kind"] == "toefl-r":
+        out.update({"correct": r.get("correct"), "total": r.get("total"), "band": r.get("band"), "cefr": r.get("cefr")})
     elif a["kind"] == "ielts-r":
         out.update({"correct": r.get("correct"), "total": r.get("total"), "band": r.get("band")})
     else:
@@ -491,7 +494,8 @@ def routes(con, me, path, method, body, environ):
         # ---------- exams: everyone signed in
         if path == "exam/home" and method == "GET":
             rd = exams.readiness(con)
-            pub = [qsets.summary(con, x) for x in qsets.published(con)]
+            pub = [qsets.summary(con, x, staff=False) for x in qsets.published(con)
+                   if staff or (x.get("enabled", True) is not False and qsets.availability(con, x, me)["code"] in ("ok", "limit"))]
             for x in pub:
                 x.pop("items", None)
             return "200 OK", {"settings": ecfg, "ready": rd, "attempts": attempts_for(con, me), "role": role, "sets": pub,
@@ -506,6 +510,19 @@ def routes(con, me, path, method, body, environ):
             a = exams.start(con, me, body, ecfg)
             H["audit"](con, me, f"Started {a['kind']} {a['mode']} test {a['id']}")
             return "200 OK", {"id": a["id"]}
+        if path == "exam/share" and method == "GET":
+            # a share link (exam.html?share=…): what the set is and whether this learner may start it now
+            x = qsets.by_token(con, one("token"))
+            if not x:
+                return "404 Not Found", {"error": "this link is not valid any more — ask your teacher for a new one", "errorTh": "ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่จากครู"}
+            info = qsets.summary(con, x, staff=False)
+            info.pop("items", None)
+            av = qsets.availability(con, x, me)
+            if staff:
+                av = dict(av, ok=role != "parent", staffPreview=True)
+            if role == "student" and not ecfg["studentsCanStart"]:
+                av = dict(av, ok=False, code="closed-all", message={"en": "Online tests are closed at the moment — ask your teacher.", "th": "ขณะนี้ปิดการทำข้อสอบออนไลน์ — สอบถามครูผู้สอน"})
+            return "200 OK", {"set": info, "access": av}
         if path == "exam/tag" and method == "POST":
             a = exams.get_attempt(con, body.get("id"))
             if not a or a["userId"] != me["id"]:
@@ -725,6 +742,26 @@ def routes(con, me, path, method, body, environ):
             res = ready_sets.load(con, me)
             H["audit"](con, me, f"Exam bank: loaded ready-made sets ({res['items']} items, {res['sets']} sets)")
             return "200 OK", dict(res, ok=True)
+        if path == "exam/import" and method == "POST":
+            if body.get("approveSet"):
+                x = qsets.get(con, body["approveSet"])
+                if not x or (x["owner"] != me["id"] and not admin):
+                    return "404 Not Found", {"error": "question set not found"}
+                res = packs.approve_set(con, me, x, bool(body.get("rightsOk")))
+                H["audit"](con, me, f"Approved {res['approved']} imported item(s) in set '{x['title']}'")
+                return "200 OK", dict(res, ok=True, set=qsets.summary(con, x))
+            rep_ = packs.run(con, me, body.get("pack"), dry=body.get("dryRun", True) is not False, rights=bool(body.get("rightsOk")))
+            if not rep_["dryRun"] and rep_.get("ok") and not rep_["already"]:
+                H["audit"](con, me, f"Imported AI pack '{rep_['title']['en']}' → set {rep_['setId']} ({rep_['added']} new items, status review)")
+            return "200 OK", rep_
+        if path == "qset/share" and method == "POST":
+            x = qsets.get(con, body.get("id"))
+            if not x or x.get("archived") or (x["owner"] != me["id"] and not admin):
+                return "404 Not Found", {"error": "question set not found"}
+            qsets.set_access(con, x, body)
+            H["audit"](con, me, f"Question set '{x['title']}': access {'on' if x.get('enabled', True) else 'off'}"
+                       + (", new share link" if body.get("newLink") else ", share link off" if body.get("linkOff") else ""))
+            return "200 OK", {"ok": True, "set": qsets.summary(con, x)}
         if path == "qset/list" and method == "GET":
             return "200 OK", {"items": [qsets.summary(con, x) for x in qsets.listing(con, me)]}
         if path == "qset/save" and method == "POST":

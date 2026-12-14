@@ -1,0 +1,38 @@
+{
+  "format": "deepdistrict-pack",
+  "version": 1,
+  "title": {"en": "SAT Math mini mock (sample pack)", "th": "SAT Math ชุดย่อ (ตัวอย่าง)"},
+  "exam": "sat-m",
+  "minutes": 20,
+  "note": {"en": "Sample pack written by DeepDistrict for testing the importer.", "th": "ชุดตัวอย่างของ DeepDistrict สำหรับทดสอบการนำเข้า"},
+  "notes": {"en": "# Linear equations\nA linear equation has the variable to the first power only.\n\n## Steps\n- Undo addition and subtraction first.\n- Then undo multiplication and division.\n- Check by putting the value back in.\n\n> Tip: in typed answers, 1/2, .5 and 0.5 are all accepted.\n\n## Example\nIf 3x + 4 = 19, then 3x = 15 and x = 5.",
+            "th": "# สมการเชิงเส้น\nสมการเชิงเส้นมีตัวแปรยกกำลังหนึ่งเท่านั้น\n\n## ขั้นตอน\n- ย้ายการบวกและการลบก่อน\n- จากนั้นจัดการการคูณและการหาร\n- ตรวจคำตอบโดยแทนค่ากลับ\n\n> เคล็ดลับ: คำตอบแบบพิมพ์ 1/2, .5 และ 0.5 ถือว่าถูกทั้งหมด"},
+  "sections": [
+    {"id": "m1", "title": {"en": "Math · Module 1", "th": "คณิต · โมดูล 1"}, "minutes": 8},
+    {"id": "m2e", "title": {"en": "Math · Module 2", "th": "คณิต · โมดูล 2"}, "minutes": 6, "route": "easier"},
+    {"id": "m2h", "title": {"en": "Math · Module 2", "th": "คณิต · โมดูล 2"}, "minutes": 6, "route": "harder"}
+  ],
+  "items": [
+    {"section": "m1", "format": "mcq", "domain": "alg", "skill": "linear equations", "difficulty": "e",
+     "stem": "If 3x + 4 = 19, what is the value of x?", "choices": ["3", "5", "7", "15"], "answer": 1,
+     "explanation": {"en": "Subtract 4 from both sides to get 3x = 15, then divide by 3: x = 5.", "th": "ลบ 4 ทั้งสองข้างได้ 3x = 15 แล้วหารด้วย 3 ได้ x = 5"}},
+    {"section": "m1", "format": "spr", "domain": "alg", "skill": "linear equations", "difficulty": "m",
+     "stem": "If 4y - 1 = 1, what is the value of y?", "accept": ["1/2"],
+     "explanation": {"en": "Add 1 to both sides: 4y = 2, so y = 2/4 = 1/2 (0.5 is also accepted).", "th": "บวก 1 ทั้งสองข้าง 4y = 2 ดังนั้น y = 1/2 (ตอบ 0.5 ก็ได้)"}},
+    {"section": "m1", "format": "spr", "domain": "psda", "skill": "ratios", "difficulty": "m",
+     "stem": "A juice mix uses 2 cups of mango juice for every 3 cups of water. What fraction of the mix is mango juice?", "accept": ["2/5"],
+     "explanation": {"en": "There are 2 + 3 = 5 cups in each batch and 2 of them are mango, so 2/5.", "th": "ทุก 5 ถ้วยมีน้ำมะม่วง 2 ถ้วย จึงเป็น 2/5"}},
+    {"section": "m2e", "format": "mcq", "domain": "geo", "skill": "area", "difficulty": "e",
+     "stem": "A rectangle is 6 cm long and 4 cm wide. What is its area, in square centimetres?", "choices": ["10", "20", "24", "48"], "answer": 2,
+     "explanation": {"en": "Area of a rectangle is length times width: 6 × 4 = 24.", "th": "พื้นที่สี่เหลี่ยมผืนผ้า = กว้าง × ยาว = 6 × 4 = 24"}},
+    {"section": "m2e", "format": "spr", "domain": "alg", "skill": "evaluating expressions", "difficulty": "e",
+     "stem": "What is the value of 2a + 3 when a = 4?", "accept": ["11"],
+     "explanation": {"en": "2 × 4 + 3 = 8 + 3 = 11.", "th": "2 × 4 + 3 = 11"}},
+    {"section": "m2h", "format": "mcq", "domain": "adv", "skill": "quadratics", "difficulty": "h",
+     "stem": "What is the sum of the solutions of x^2 - 7x + 10 = 0?", "choices": ["-7", "3", "7", "10"], "answer": 2,
+     "explanation": {"en": "The equation factors as (x - 2)(x - 5) = 0, so the solutions are 2 and 5 and their sum is 7.", "th": "แยกตัวประกอบได้ (x − 2)(x − 5) = 0 คำตอบคือ 2 และ 5 ผลรวม 7"}},
+    {"section": "m2h", "format": "spr", "domain": "adv", "skill": "exponents", "difficulty": "h",
+     "stem": "If 2^k = 32, what is the value of k^2/10?", "accept": ["5/2"],
+     "explanation": {"en": "2^5 = 32, so k = 5 and k^2/10 = 25/10 = 5/2 (2.5 is also accepted).", "th": "2^5 = 32 ดังนั้น k = 5 และ 25/10 = 5/2 (ตอบ 2.5 ก็ได้)"}}
+  ]
+}

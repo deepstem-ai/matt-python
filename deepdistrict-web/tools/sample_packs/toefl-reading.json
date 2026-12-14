@@ -1,0 +1,214 @@
+{
+ "format": "deepdistrict-pack",
+ "version": 1,
+ "title": {
+  "en": "TOEFL Reading mini test, 2026 format (sample pack)",
+  "th": "TOEFL Reading ชุดย่อ รูปแบบ 2026 (ตัวอย่าง)"
+ },
+ "exam": "toefl-r",
+ "navigation": "forward",
+ "sections": [
+  {
+   "id": "r1",
+   "title": {
+    "en": "Reading · Module 1",
+    "th": "การอ่าน · โมดูล 1"
+   },
+   "minutes": 8
+  },
+  {
+   "id": "r2e",
+   "title": {
+    "en": "Reading · Module 2",
+    "th": "การอ่าน · โมดูล 2"
+   },
+   "minutes": 6,
+   "route": "easier"
+  },
+  {
+   "id": "r2h",
+   "title": {
+    "en": "Reading · Module 2",
+    "th": "การอ่าน · โมดูล 2"
+   },
+   "minutes": 6,
+   "route": "harder"
+  }
+ ],
+ "items": [
+  {
+   "section": "r1",
+   "task": "ctw",
+   "title": "Morning markets",
+   "difficulty": "m",
+   "text": "Morning markets are an important part of daily life in many towns. Farmers arr{ive} early to set up their stalls, and the first buy{ers} come before the sun is high. Prices are of{ten} lower than in supermarkets because the food trav{els} only a short distance. Many shoppers also enjoy talk{ing} with the people who grew what they buy. For visi{tors}, a market is a simple way to learn about local food and cus{toms}."
+  },
+  {
+   "section": "r1",
+   "task": "daily",
+   "title": "Library notice",
+   "difficulty": "e",
+   "text": "NOTICE TO ALL STUDENTS\nThe east reading room will be closed from Monday 3 March to Friday 7 March while new lights are installed. Group study rooms on the second floor remain open as usual. Students who need a quiet place to work may use the west reading room, which will stay open until 11 p.m. during these five days instead of the normal 9 p.m.",
+   "questions": [
+    {
+     "text": "Why will the east reading room be closed?",
+     "choices": [
+      "New lights are being put in.",
+      "Exams are taking place there.",
+      "It is being used for group study.",
+      "The building is closed for a holiday."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "The notice says the room closes while new lights are installed.",
+      "th": "ประกาศบอกว่าปิดเพื่อติดตั้งไฟใหม่"
+     }
+    },
+    {
+     "text": "What change is made to the west reading room?",
+     "choices": [
+      "It stays open later than usual.",
+      "It closes for five days.",
+      "It moves to the second floor.",
+      "It becomes a group study room."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "It will stay open until 11 p.m. instead of 9 p.m.",
+      "th": "เปิดถึง 5 ทุ่มแทน 3 ทุ่ม"
+     }
+    }
+   ]
+  },
+  {
+   "section": "r2e",
+   "task": "academic",
+   "title": "Why leaves change colour",
+   "difficulty": "e",
+   "text": "In many temperate regions of the world, including parts of Europe, Asia and North America, the leaves of trees turn yellow, orange and red in autumn. This change begins when the days grow shorter and the nights become cooler. During spring and summer, leaves are green because they contain large amounts of chlorophyll, the substance that allows plants to capture energy from sunlight. Chlorophyll breaks down constantly, but in the warm months the tree keeps producing more of it. When autumn arrives, the tree slowly stops making new chlorophyll. As the green fades, other colours that were present all along become visible. Yellow and orange come from pigments called carotenoids, which also give carrots their colour. Red, however, is different: in some species, new red pigments are actually produced in autumn. Scientists believe these red pigments may protect the leaf from strong light while the tree moves useful nutrients back into its branches before the leaves fall.",
+   "questions": [
+    {
+     "text": "What causes the green colour of leaves in summer?",
+     "choices": [
+      "Chlorophyll",
+      "Carotenoids",
+      "Red pigments",
+      "Cool nights"
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "Leaves are green because they contain large amounts of chlorophyll.",
+      "th": "ใบเป็นสีเขียวเพราะมีคลอโรฟิลล์มาก"
+     }
+    },
+    {
+     "text": "According to the passage, yellow and orange colours",
+     "choices": [
+      "were in the leaf before autumn",
+      "are made only in autumn",
+      "protect the leaf from cold",
+      "come from the tree's roots"
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "They were present all along and become visible as the green fades.",
+      "th": "สีเหล่านี้มีอยู่แล้วและเห็นได้เมื่อสีเขียวจางลง"
+     }
+    },
+    {
+     "text": "The word \"constantly\" in the passage is closest in meaning to",
+     "choices": [
+      "all the time",
+      "very slowly",
+      "only at night",
+      "suddenly"
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "Constantly means continuously, all the time.",
+      "th": "constantly แปลว่า ตลอดเวลา"
+     }
+    },
+    {
+     "text": "What is suggested about red pigments?",
+     "choices": [
+      "They may help the tree save nutrients.",
+      "They are the same as carotenoids.",
+      "They appear in every tree species.",
+      "They make leaves fall earlier."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "They may protect the leaf while nutrients are moved back into the branches.",
+      "th": "อาจช่วยปกป้องใบขณะที่ต้นไม้ดึงสารอาหารกลับ"
+     }
+    }
+   ]
+  },
+  {
+   "section": "r2h",
+   "task": "academic",
+   "title": "Coral reefs and sound",
+   "difficulty": "h",
+   "text": "Healthy coral reefs are surprisingly noisy places. Snapping shrimp, grunting fish and the movement of countless small animals combine into a constant crackle that can be heard from some distance away. Marine biologists have discovered that this sound plays a role in the life cycle of many reef species. After hatching, the young of many fish drift in the open ocean for weeks. When they are ready to settle, they need to find a reef, and experiments suggest that they swim towards the sound of a healthy one. Damaged reefs, by contrast, are much quieter, because fewer animals live there. This creates a troubling cycle: a quiet reef attracts fewer young fish, so it recovers more slowly. In one recent study, researchers placed underwater speakers playing recordings of healthy reefs beside damaged sections. Those areas attracted roughly twice as many young fish as silent areas nearby. The researchers caution that sound alone cannot repair a reef, but they argue that it could become one useful tool among many.",
+   "questions": [
+    {
+     "text": "Why are damaged reefs quieter than healthy ones?",
+     "choices": [
+      "Fewer animals live on them.",
+      "The water around them is deeper.",
+      "Speakers have been removed from them.",
+      "Young fish make less noise."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "The passage says damaged reefs are quieter because fewer animals live there.",
+      "th": "แนวปะการังที่เสียหายเงียบกว่าเพราะมีสัตว์อาศัยน้อย"
+     }
+    },
+    {
+     "text": "What does the experiment with underwater speakers show?",
+     "choices": [
+      "Reef sounds can attract more young fish.",
+      "Speakers can repair damaged coral.",
+      "Young fish avoid loud places.",
+      "Healthy reefs are getting quieter."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "Areas with recordings attracted about twice as many young fish.",
+      "th": "บริเวณที่เปิดเสียงดึงดูดลูกปลาได้ประมาณสองเท่า"
+     }
+    },
+    {
+     "text": "The phrase \"troubling cycle\" refers to the idea that",
+     "choices": [
+      "a quiet reef recovers slowly because it attracts few fish",
+      "fish leave the reef every year",
+      "sound travels in circles underwater",
+      "young fish drift for weeks"
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "A quiet reef attracts fewer young fish and so recovers more slowly.",
+      "th": "แนวปะการังที่เงียบดึงดูดลูกปลาน้อยจึงฟื้นตัวช้า"
+     }
+    },
+    {
+     "text": "What is the researchers' view of using sound?",
+     "choices": [
+      "It is helpful but not enough by itself.",
+      "It will soon replace other methods.",
+      "It is too costly to be useful.",
+      "It works only for shrimp."
+     ],
+     "answer": 0,
+     "explanation": {
+      "en": "They say sound alone cannot repair a reef but could be one useful tool.",
+      "th": "เสียงอย่างเดียวซ่อมแนวปะการังไม่ได้ แต่เป็นเครื่องมือหนึ่งที่มีประโยชน์"
+     }
+    }
+   ]
+  }
+ ]
+}

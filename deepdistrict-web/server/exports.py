@@ -50,6 +50,17 @@ def _strip(it, key):
         if key:
             out.update({"answer": it["answer"], "accept": it.get("accept"), "explanation": it.get("explanation")})
         return out
+    if it["kind"] == "toefl-r":
+        out = {"id": it["id"], "kind": it["kind"], "version": it["version"], "task": it["task"], "title": it.get("title") or ""}
+        if it["task"] == "ctw":
+            parts = exams.ctw_parts(it["text"])
+            out["parts"] = [p if p[0] == "t" else p[:4] for p in parts]
+            if key:
+                out["answers"] = [p[4] for p in parts if p[0] == "g"]
+        else:
+            out["text"] = it["text"]
+            out["questions"] = [dict({"text": q["text"], "choices": q["choices"]}, **({"answer": q["answer"], "explanation": q.get("explanation")} if key else {})) for q in it["questions"]]
+        return out
     if it["kind"] == "ielts-r":
         groups = [{"type": g["type"], "instructions": g["instructions"], "options": g["options"], "wordLimit": g.get("wordLimit"), "image": g.get("image", ""),
                    "context": g.get("context", ""),
@@ -69,8 +80,8 @@ def create_paper(con, me, body, learner=False):
     if body.get("setId"):
         import qsets
         qset = qsets.get(con, body["setId"])
-        if learner and qset and qset.get("published"):
-            body = {"setId": qset["id"], "notes": True}            # learners: student copy with a notes column, never the key
+        if learner and qset and qset.get("published") and qset.get("enabled", True) is not False:
+            body = {"setId": qset["id"], "notes": True, "handout": bool(body.get("handout"))}   # learners: student copy, never the key
         elif not qset or (qset["owner"] != me["id"] and me["role"] != "admin" and qset.get("source") != "ready-made"):
             raise ValueError("question set not found")
         body = dict(body, kind=qset["kind"])
@@ -99,12 +110,15 @@ def create_paper(con, me, body, learner=False):
     if len(chosen) > 200:
         raise ValueError("at most 200 items in one paper")
     code = new_code(con)
-    title = str(body.get("title") or "").strip()[:120] or (qset and qset["title"]) or {"sat": "SAT Reading and Writing practice", "ielts-r": "IELTS Academic Reading practice", "ielts-w": "IELTS Academic Writing practice", "m1": "M.1 entrance practice"}[kind]
+    title = str(body.get("title") or "").strip()[:120] or (qset and qset["title"]) or exams.SET_TITLES[kind] + " practice"
+    handout = bool(body.get("handout")) and bool(qset and qset.get("notes"))
     data = {"kind": "paper", "exam": kind, "title": title, "note": str(body.get("note") or (qset or {}).get("note") or "").strip()[:200], "withKey": bool(body.get("withKey")),
             "notes": bool(body.get("notes")) and not body.get("withKey"), "setId": qset and qset["id"],
             "seed": qset.get("seed", qset["id"]) if qset else secrets.randbits(48), "shuffle": exams.settings(con)["shuffle"],
             "variant": qset.get("variant", 1) if qset else None,
             "minutes": int(body.get("minutes") or 0) or None, "items": [[i["id"], i["version"]] for i in chosen]}
+    if handout:                                    # lesson-notes handout: the set's notes as they are now, kept with the code
+        data.update({"handout": qset["notes"], "withKey": False, "notes": False})
     now = exams.iso()
     con.execute("INSERT INTO doc_exports (code, kind, title, created_at, created_by, created_by_name, role, data) VALUES (?,?,?,?,?,?,?,?)",
                 (code, "paper", title, now, me["id"], me.get("name"), me["role"], json.dumps(data, ensure_ascii=False)))
@@ -136,7 +150,7 @@ def payload(con, code, me):
            "downloads": con.execute("SELECT COUNT(*) FROM doc_export_log WHERE code=? AND action IN ('download','print')", (code,)).fetchone()[0]}
     if d["kind"] == "paper":
         key = data["withKey"] and me["role"] in ("admin", "teacher")
-        out.update({"exam": data["exam"], "note": data["note"], "withKey": key, "minutes": data.get("minutes"), "notes": bool(data.get("notes")),
+        out.update({"exam": data["exam"], "note": data["note"], "withKey": key, "minutes": data.get("minutes"), "notes": bool(data.get("notes")), "handout": data.get("handout"),
                     "variant": data.get("variant"),
                     "items": [_strip(i, key) for i in exams.arrange([_version(con, iid, ver) for iid, ver in data["items"]], data.get("seed"), data.get("shuffle", False) and data.get("seed") is not None)]})
     else:
@@ -151,8 +165,10 @@ def report_view(a):
            "finishedAt": bkk(a["finishedAt"]) if a.get("finishedAt") else None}
     if a["kind"] == "m1":
         out.update({k: r.get(k) for k in ("correct", "total", "percent", "bySubject", "byTopic", "byPart", "targets", "program")})
-    elif a["kind"] == "sat":
+    elif a["kind"] in ("sat", "sat-m"):
         out.update({k: r.get(k) for k in ("estimate", "ceiling", "correct", "total", "route", "modules", "byDomain", "bySkill", "percentile")})
+    elif a["kind"] == "toefl-r":
+        out.update({k: r.get(k) for k in ("band", "cefr", "approx120", "percent", "correct", "total", "byTask", "modules", "route")})
     elif a["kind"] == "ielts-r":
         out.update({k: r.get(k) for k in ("band", "correct", "total", "scaled", "passages")})
     if a["kind"] != "ielts-w" and a["status"] != "active":
@@ -179,13 +195,31 @@ def question_rows(a):
                 fill = it.get("format") == "fill"
                 key = " / ".join(it.get("accept") or []) if fill else LET[it["answer"]] if 0 <= it["answer"] <= 3 else "?"
                 mine = v if fill else (LET[int(v)] if str(v).isdigit() and int(v) < 4 else "–")
-                if it["kind"] == "sat":
+                if it["kind"] == "sat-m":
+                    d = exams.SAT_M_DOMAINS.get(it["domain"], {"en": "", "th": ""})
+                    what, subj = {"en": d["en"] + (" · " + it["skill"] if it.get("skill") else ""), "th": d["th"] + (" · " + it["skill"] if it.get("skill") else "")}, "Math"
+                    if it.get("format") == "spr":
+                        key, mine = " / ".join(it.get("accept") or []), v or "–"
+                elif it["kind"] == "sat":
                     what = {"en": exams.SAT_DOMAINS[it["domain"]]["en"] + " · " + it["skill"].replace("-", " "), "th": exams.SAT_DOMAINS[it["domain"]]["th"] + " · " + it["skill"].replace("-", " ")}
                     subj = "RW"
                 else:
                     what, subj = it.get("skill") or {}, it["subject"]
                 rows.append({"n": n, "subject": subj, "skill": what, "topic": it.get("topic") or {}, "answer": mine or "–", "key": key,
                              "ok": exams.is_correct(it, v), "difficulty": it.get("difficulty")})
+            elif it["kind"] == "toefl-r":
+                t = exams.TOEFL_TASKS[it["task"]]
+                gaps = [p for p in exams.ctw_parts(it["text"]) if p[0] == "g"] if it["task"] == "ctw" else []
+                for k, ok in exams.toefl_rows(it, sec["answers"]):
+                    n += 1
+                    i = int(k.rsplit(":", 1)[1])
+                    v = sec["answers"].get(k, "")
+                    if gaps:
+                        key, mine = gaps[i][1] + gaps[i][4][0], (gaps[i][1] + v) if v else "–"
+                    else:
+                        key, mine = LET[it["questions"][i]["answer"]] if 0 <= it["questions"][i]["answer"] <= 3 else "?", LET[int(v)] if str(v).isdigit() and int(v) < 4 else "–"
+                    rows.append({"n": n, "subject": "Reading", "skill": {"en": t["en"], "th": t["th"]}, "topic": it.get("topic") or {"en": it.get("title") or "", "th": ""},
+                                 "answer": mine, "key": key, "ok": ok, "difficulty": it.get("difficulty")})
             elif it["kind"] == "ielts-r":
                 for gi, g in enumerate(it["groups"]):
                     for qi, q in enumerate(g["questions"]):
@@ -219,7 +253,7 @@ def verify(con, code):
         a = exams.get_attempt(con, data["attemptId"])
         if a:
             rv = report_view(a)
-            out["score"] = rv.get("estimate") or rv.get("band") or (f"{rv.get('correct')}/{rv.get('total')}" if rv.get("total") else None)
+            out["score"] = rv.get("estimate") or (f"band {rv['band']} (estimate)" if a["kind"] == "toefl-r" and rv.get("band") else rv.get("band")) or (f"{rv.get('correct')}/{rv.get('total')}" if rv.get("total") else None)
             out["testDate"] = rv.get("finishedAt")
     return out
 
