@@ -58,10 +58,10 @@
     }
     if (k === "ielts-w") return para(it, it.prompt) + media(it);
     var hasP = it.passage || (it.media && it.media.length) || (it.table && it.table.rows) || it.image;
-    return (hasP ? '<section class="pr-passage">' + para(it, it.passage) + media(it) + "</section>" : "") +
+    return (hasP ? '<div class="pr-split"><section class="pr-passage">' + para(it, it.passage) + media(it) + '</section><section class="pr-qs">' : "") +
       '<p class="pr-stem">' + tx(it, it.stem) + "</p>" +
       (it.format === "fill" || it.format === "spr" ? '<p class="pr-blank">' + L("Answer: ", "คำตอบ: ") + "________" + (it.unit ? " " + esc(it.unit) : "") + "</p>" :
-        it.format === "written" ? '<p class="pr-blank">' + L("Written answer", "เขียนตอบ") + (it.marks ? " · " + it.marks + L(" marks", " คะแนน") : "") + "</p>" : opts(it, it.choices));
+        it.format === "written" ? '<p class="pr-blank">' + L("Written answer", "เขียนตอบ") + (it.marks ? " · " + it.marks + L(" marks", " คะแนน") : "") + "</p>" : opts(it, it.choices)) + (hasP ? "</section></div>" : "");
   }
   function opts(it, cs, keys) { return '<ol class="pr-opts">' + (cs || []).map(function (c, i) { return '<li><b class="pr-let">' + esc(keys ? keys[i] : LET[i]) + "</b><span>" + tx(it, c) + "</span></li>"; }).join("") + "</ol>"; }
 
@@ -115,7 +115,7 @@
       '<div class="pr-top__r"><label class="pr-ctl">' + L("Timer", "จับเวลา") + ' <select data-timer><option value="off">' + L("off", "ปิด") + '</option><option value="question">' + L("per question", "ต่อข้อ") + '</option><option value="section">' + L("per section", "ต่อตอน") + "</option></select></label>" +
       '<input type="number" class="pr-sec" min="10" max="900" step="10" value="' + perQ + '" data-perq aria-label="' + esc(L("Seconds per question", "วินาทีต่อข้อ")) + '" hidden>' +
       '<button type="button" class="pr-btn" data-size="-0.1" aria-label="' + esc(L("Smaller text", "ตัวอักษรเล็กลง")) + '">A−</button><button type="button" class="pr-btn" data-size="0.1" aria-label="' + esc(L("Larger text", "ตัวอักษรใหญ่ขึ้น")) + '">A+</button>' +
-      '<button type="button" class="pr-btn" data-theme aria-label="' + esc(L("Light / dark", "สว่าง / มืด")) + '">◐</button>' +
+      '<button type="button" class="pr-btn" data-themebtn aria-label="' + esc(L("Light / dark", "สว่าง / มืด")) + '">' + L("Light / dark", "สว่าง / มืด") + "</button>" +
       '<button type="button" class="pr-btn" data-grid aria-expanded="false">' + L("Questions", "ข้อ") + " ▾</button>" +
       '<button type="button" class="pr-btn" data-answers>' + L("Open answer screen", "เปิดหน้าจอเฉลย") + "</button>" +
       '<button type="button" class="pr-btn pr-btn--warn" data-reveal>' + L("Reveal answer to class", "เฉลยให้นักเรียนดู") + "</button>" +
@@ -141,7 +141,7 @@
     (key ? Promise.resolve(key) : api("exam/present-key?set=" + encodeURIComponent(setId)).then(function (d) { key = {}; d.items.forEach(function (x) { key[x.id] = x; }); return key; })).then(function () {
       var it = key[D.items[idx].id]; if (!it) return;
       revealed = true; box.hidden = false; box.innerHTML = "<h3>" + L("Answer", "เฉลย") + "</h3>" + answer(it, true); M.hydrate(box, getMedia);
-      b.textContent = L("Hide answer", "ซ่อนเฉลย");
+      b.textContent = L("Hide answer", "ซ่อนเฉลย"); if (box.scrollIntoView) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }).catch(function (e) { alert(e.message); });
   }
   function presenter() {
@@ -151,7 +151,7 @@
     $("[data-next]").onclick = function () { go(idx + 1); };
     $("[data-reveal]").onclick = reveal;
     $("[data-answers]").onclick = function () { window.open("present.html?set=" + encodeURIComponent(setId) + "&answers=1", "dd-answers-" + setId, "width=760,height=900"); };
-    $("[data-theme]").onclick = function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); drawStage(); };
+    $("[data-themebtn]").onclick = function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); drawStage(); };
     $("[data-full]").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); };
     Array.prototype.forEach.call(document.querySelectorAll("[data-size]"), function (b) { b.onclick = function () { scale(+b.getAttribute("data-size")); }; });
     $("[data-grid]").onclick = function () { var g = $("[data-gridbox]"); g.hidden = !g.hidden; this.setAttribute("aria-expanded", !g.hidden); };
@@ -175,7 +175,7 @@
       '<div class="pr-top__c"><span class="pr-count">' + L("Question ", "ข้อ ") + (idx + 1) + " / " + D.items.length + "</span></div>" +
       '<div class="pr-top__r"><label class="pr-ctl"><input type="checkbox" data-follow' + (follow ? " checked" : "") + "> " + L("Follow the presenter", "ตามหน้าจอนำเสนอ") + "</label>" +
       '<button type="button" class="pr-btn" data-prev>←</button><button type="button" class="pr-btn" data-next>→</button><select class="pr-jump" data-jump aria-label="' + esc(L("Go to question", "ไปข้อ")) + '">' + D.items.map(function (x, i) { return '<option value="' + i + '"' + (i === idx ? " selected" : "") + ">" + (i + 1) + "</option>"; }).join("") + "</select>" +
-      '<button type="button" class="pr-btn" data-theme aria-label="' + esc(L("Light / dark", "สว่าง / มืด")) + '">◐</button></div></header>' +
+      '<button type="button" class="pr-btn" data-themebtn aria-label="' + esc(L("Light / dark", "สว่าง / มืด")) + '">' + L("Light / dark", "สว่าง / มืด") + '</button></div></header>' +
       '<main class="pr-ans"><details class="pr-ans__q"><summary>' + L("The question", "โจทย์") + "</summary>" + question(D.items[idx]) + '</details><section class="pr-a">' + answer(it, false) + "</section></main>";
     M.hydrate(root, getMedia);
     var $ = function (s) { return document.querySelector(s); };
@@ -183,7 +183,7 @@
     $("[data-prev]").onclick = function () { follow = false; go(idx - 1); };
     $("[data-next]").onclick = function () { follow = false; go(idx + 1); };
     $("[data-jump]").onchange = function () { follow = false; go(+this.value); };
-    $("[data-theme]").onclick = function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); drawAnswers(); };
+    $("[data-themebtn]").onclick = function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); drawAnswers(); };
   }
 
   /* ------------------------------------------------------------ start */

@@ -191,7 +191,7 @@ def check(pack, rights=False, con=None, files=None, skip=None):
     if left_out:
         items = [(i, sec) for i, sec in items if i["id"] not in left_out]
         if not items and not errors:
-            errors.append("every item is already in the item bank — nothing new to import")
+            errors.append("every item is already in the item bank or ticked 'skip' — nothing new to import")
     pack_media = []
     if pack.get("media"):
         try:

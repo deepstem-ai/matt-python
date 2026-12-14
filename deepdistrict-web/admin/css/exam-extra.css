@@ -90,7 +90,8 @@
 .ddm-chart .ddm-img { display: block; width: 100%; max-width: 640px; height: auto; }
 .ddm-paper { display: inline-block; max-width: 100%; padding: 8px; border-radius: 10px; background: #fff; border: 1px solid var(--line-strong); }
 .ddm-paper .ddm-img { display: block; max-width: 100%; max-height: 420px; height: auto; }
-.ddm-diagram .ddm-img { min-width: min(320px, 100%); }
+.ddm-diagram .ddm-paper { display: block; max-width: 520px; box-sizing: border-box; }
+.ddm-diagram .ddm-img { width: 100%; max-height: 420px; height: auto; }
 .ddm-img.ddm-broken, .ddm-broken { min-height: 60px; min-width: 120px; background: repeating-linear-gradient(45deg, var(--surface-2) 0 8px, transparent 8px 16px); }
 .ddm-data { margin-top: 4px; font-size: .85rem; }
 .ddm-data summary { cursor: pointer; color: var(--accent); }

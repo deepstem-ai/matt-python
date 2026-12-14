@@ -14,7 +14,7 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "school-m1",
+    "family": "school-entrance-m1",
     "level": "m1-ep",
     "exam": "ep",
     "school": "",
@@ -179,7 +179,7 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "school-m1",
+    "family": "school-entrance-m1",
     "level": "m1-regular",
     "exam": "ep",
     "school": "",
@@ -324,7 +324,7 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "school-m1",
+    "family": "school-entrance-m1",
     "level": "m1-ep",
     "exam": "ep",
     "school": "",
@@ -489,7 +489,7 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "school-m4",
+    "family": "school-entrance-m4",
     "level": "m4-ep",
     "exam": "ep",
     "school": "",
@@ -668,8 +668,8 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "tgat",
-    "level": "tgat1",
+    "family": "tgat-english",
+    "level": "tgat1-tcas70",
     "exam": "tgat",
     "school": "",
     "track": "",
@@ -773,8 +773,8 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "",
-    "level": "",
+    "family": "alevel-english",
+    "level": "alevel-82-tcas70",
     "exam": "alevel",
     "school": "",
     "track": "",
@@ -950,8 +950,8 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "",
-    "level": "",
+    "family": "sat-rw",
+    "level": "sat-rw-full",
     "exam": "sat-rw",
     "school": "",
     "track": "",
@@ -1055,8 +1055,8 @@
    "data": {
     "v": 1,
     "subject": "math",
-    "family": "",
-    "level": "",
+    "family": "sat-math",
+    "level": "sat-m-full",
     "exam": "sat-m",
     "school": "",
     "track": "",
@@ -1156,8 +1156,8 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "",
-    "level": "",
+    "family": "ielts-academic",
+    "level": "ielts-ac-reading",
     "exam": "ielts-r",
     "school": "",
     "track": "",
@@ -1259,8 +1259,8 @@
    "data": {
     "v": 1,
     "subject": "english",
-    "family": "",
-    "level": "",
+    "family": "toefl-ibt-2026",
+    "level": "toefl-reading",
     "exam": "toefl-r",
     "school": "",
     "track": "",

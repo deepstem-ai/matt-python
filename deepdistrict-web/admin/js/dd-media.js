@@ -126,12 +126,13 @@
         return '<figure class="ddm ddm-chart">' + svgImg(chartSvg(m, th), sum) + cap +
           (o.pdf ? "" : '<details class="ddm-data"><summary>' + esc(L("Data", "ข้อมูล")) + "</summary>" + tableHtml(chartData(m)) + "</details>") + "</figure>";
       }
-      if (m.type === "diagram") return '<figure class="ddm ddm-diagram"><div class="ddm-paper">' + (m.svg ? svgImg(m.svg, m.alt || "") : "") + "</div>" + cap + "</figure>";
+            var box = o.pdf ? "ddm-pbox" : "ddm-paper";                // html2canvas drops images inside rounded boxes: plain box in PDFs
+      if (m.type === "diagram") return '<figure class="ddm ddm-diagram"><div class="' + box + '">'  + (m.svg ? svgImg(m.svg, m.alt || "") : "") + "</div>" + cap + "</figure>";
       if (m.type === "image") {
         var src = m.data || "";
         if (!src && !m.src) return '<figure class="ddm ddm-missing"><div class="ddm-ph"><b>' + esc(L("Picture not attached yet", "ยังไม่ได้แนบรูป")) + "</b> " + esc(m.file || "") +
           (o.staff && m.imagePrompt ? '<small><b>' + esc(L("Image prompt", "คำสั่งสร้างภาพ")) + ":</b> " + esc(m.imagePrompt) + "</small>" : "") + "<small>" + esc(m.alt || "") + "</small></div>" + cap + "</figure>";
-        return '<figure class="ddm ddm-image"><div class="ddm-paper"><img class="ddm-img"' + (src ? ' src="' + esc(src) + '"' : ' data-ddm-src="' + esc(m.src) + '"') + ' alt="' + esc(m.alt || "") + '"></div>' + cap +
+        return '<figure class="ddm ddm-image"><div class="' + box + '"><img class="ddm-img"' + (src ? ' src="' + esc(src) + '"' : ' data-ddm-src="' + esc(m.src) + '"') + ' alt="' + esc(m.alt || "") + '"></div>' + cap +
           (o.staff && m.imagePrompt ? '<details class="ddm-data"><summary>' + esc(L("Image prompt", "คำสั่งสร้างภาพ")) + "</summary><p>" + esc(m.imagePrompt) + "</p></details>" : "") + "</figure>";
       }
       return "";

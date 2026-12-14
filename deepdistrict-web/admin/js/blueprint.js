@@ -13,7 +13,8 @@
   var CEFR = ["Pre-A1", "A1", "A2", "A2+", "B1", "B1+", "B2", "C1", "C2"];
   var LEVELS = ["basic", "standard", "advanced", "olympiad"];
   var LEVEL_N = { basic: ["Basic", "พื้นฐาน"], standard: ["Standard", "มาตรฐาน"], advanced: ["Advanced", "ขั้นสูง"], olympiad: ["Olympiad", "โอลิมปิก"] };
-  var CONF = { official: ["Official", "ทางการ"], reported: ["Widely reported", "มีรายงานแพร่หลาย"], suggestion: ["DeepDistrict suggestion", "ข้อแนะนำของ DeepDistrict"], inferred: ["Inferred", "อนุมานจากแหล่งข้อมูล"] };
+  var CONF = { official: ["Official", "ทางการ"], reported: ["Widely reported", "มีรายงานแพร่หลาย"], suggestion: ["DeepDistrict suggestion", "ข้อแนะนำของ DeepDistrict"], inferred: ["Inferred", "อนุมานจากแหล่งข้อมูล"], "commonly-reported": ["Commonly reported", "มีรายงานทั่วไป"] };
+  function confKey(c) { c = String(c || "suggestion").toLowerCase().trim().replace(/[\s_]+/g, "-"); return CONF[c] ? c : /report/.test(c) ? "reported" : /official/.test(c) ? "official" : /infer/.test(c) ? "inferred" : "suggestion"; }
   var SUBJECTS = [["english", ["English", "ภาษาอังกฤษ"]], ["math", ["Mathematics", "คณิตศาสตร์"]], ["physics", ["Physics", "ฟิสิกส์"]]];
   var EXAMS = [["ep", ["School entrance English (M.1 / M.2 / M.4)", "สอบเข้าโรงเรียน ภาษาอังกฤษ (ม.1 / ม.2 / ม.4)"]], ["tgat", ["TGAT1 English (TCAS)", "TGAT1 ภาษาอังกฤษ (TCAS)"]],
     ["alevel", ["A-Level English (TCAS)", "A-Level ภาษาอังกฤษ (TCAS)"]], ["sat-rw", ["SAT Reading and Writing", "SAT Reading and Writing"]], ["sat-m", ["SAT Math", "SAT Math"]],
@@ -27,7 +28,7 @@
     truefalse: ["True / False / Not given", "ถูก / ผิด / ไม่ระบุ"], spr: ["Typed number (SAT style)", "พิมพ์ตัวเลข (แบบ SAT)"], speaking: ["Speaking (teacher-marked)", "พูด (ครูให้คะแนน)"] };
   var MEDIA = [["", ["none", "ไม่มี"]], ["passage", ["passage", "บทอ่าน"]], ["table", ["table", "ตาราง"]], ["chart", ["chart / graph", "กราฟ"]], ["diagram", ["diagram (SVG)", "แผนภาพ (SVG)"]], ["image", ["picture", "รูปภาพ"]]];
   var PARTS_EN = ["conversation", "conversation-short", "conversation-long", "vocabulary", "grammar", "error", "cloze", "reading", "reading-academic", "reading-ads", "reading-review", "reading-news", "reading-visual", "reading-article", "text-completion", "paragraph"];
-  var TYPES = { m1: PARTS_EN.concat(["mcq", "short", "calc", "proof", "other"]), "sat-rw": ["words-in-context", "text-structure", "cross-text", "central-ideas", "evidence-textual", "evidence-quantitative", "inferences", "boundaries", "form-structure-sense", "transitions", "rhetorical-synthesis"],
+  var TYPES = { m1: PARTS_EN.concat(["writing", "interview", "listening", "synonym", "analogy", "sentence-completion", "mcq", "fill", "short", "calc", "proof", "other"]), "sat-rw": ["words-in-context", "text-structure", "cross-text", "central-ideas", "evidence-textual", "evidence-quantitative", "inferences", "boundaries", "form-structure-sense", "transitions", "rhetorical-synthesis"],
     "sat-m": ["mcq", "spr"], "ielts-r": ["tfng", "ynng", "mcq", "mcq-multi", "headings", "matching-info", "matching-features", "sentence-endings", "summary-box", "sentence-completion", "summary-completion", "note-completion", "table-completion", "flowchart-completion", "short-answer"], "toefl-r": ["ctw", "daily", "academic"] };
   var CATS = [["topics", "topic", ["Topics", "หัวข้อ"]], ["grammar", "grammar", ["Grammar points", "ไวยากรณ์"]], ["vocabulary", "vocab", ["Vocabulary themes", "หมวดคำศัพท์"]],
     ["textTypes", "textType", ["Text types", "ประเภทข้อความ"]], ["questionTypes", "questionType", ["Question types", "รูปแบบคำถาม"]], ["skills", "skill", ["Skills", "ทักษะ"]]];
@@ -35,25 +36,43 @@
   function bil(x) { return Array.isArray(x) ? L(x[0], x[1]) : x; }
   function lab(o) { return o ? (A.lang === "th" && o.th ? o.th : o.en || o.th || o.id || "") : ""; }
   function why(o) { return o && o.why ? lab(o.why) : ""; }
-  function conf(c) { var x = CONF[c || "suggestion"] || CONF.suggestion; return '<span class="bp-conf bp-conf--' + esc(c || "suggestion") + '">' + esc(L(x[0], x[1])) + "</span>"; }
+  function conf(c) { c = confKey(c); var x = CONF[c]; return '<span class="bp-conf bp-conf--' + esc(c) + '">' + esc(L(x[0], x[1])) + "</span>"; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function uid(p) { return (p || "my-") + Math.random().toString(36).slice(2, 8); }
   function opt(list, v) { return list.map(function (o) { var k = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? bil(o[1]) : o; return '<option value="' + esc(k) + '"' + (String(k) === String(v) ? " selected" : "") + ">" + esc(t || "—") + "</option>"; }).join(""); }
 
   /* ------------------------------------------------------------ the exam guide (lazy, cached, several files merged) */
-  var guideP = null;
+  var guideP = null, G = null;
   function loadGuide() {
     if (guideP) return guideP;
     var files = ["data/exam-guide.json", "data/exam-guide-math.json", "data/exam-guide-physics.json"];
     guideP = Promise.all(files.map(function (f) { return fetch(f, { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); })).then(function (all) {
-      var g = { families: [], banks: {} };
+      var g = { families: [], banks: {}, files: [], styleBank: {}, styleIx: {}, cefrLevels: [] };
+      function indexOf(banks) { var out = {}; Object.keys(banks).forEach(function (k) { var ix = out[k] = {}; (function walk(list) { list.forEach(function (n) { if (n && n.id) { if (!ix[n.id]) ix[n.id] = n; if (n.sub) walk(n.sub); } }); })(banks[k]); }); return out; }
       all.forEach(function (d) {
         if (!d || !Array.isArray(d.families)) return;
-        d.families.forEach(function (f) { f.subject = f.subject || d.subject || "english"; g.families.push(f); });
-        ["grammarBank", "topicBank", "vocabBank", "textTypeBank", "skillBank", "questionTypeBank"].forEach(function (k) { if (Array.isArray(d[k])) g.banks[k] = (g.banks[k] || []).concat(d[k]); });
+        var F = { banks: {}, subject: d.subject || (d.families[0] && d.families[0].subject) || "english" }, fi = g.files.length;
+        g.files.push(F);
+        d.families.forEach(function (f) {          // each family / level remembers its file, so its ids resolve in that file's banks first
+          f.subject = f.subject || d.subject || "english";
+          Object.defineProperty(f, "_f", { value: fi, enumerable: false });
+          (f.levels || []).forEach(function (l) { if (l) Object.defineProperty(l, "_f", { value: fi, enumerable: false }); });
+          var same = g.families.filter(function (x) { return x.id === f.id; })[0];
+          if (same) {                              // the same family in two files (e.g. SAT Math): one family, levels from both
+            (f.levels || []).forEach(function (l) { if (!(same.levels || []).some(function (x) { return x.id === l.id; })) (same.levels = same.levels || []).push(l); });
+            return;
+          }
+          g.families.push(f);
+        });
+        ["grammarBank", "topicBank", "vocabBank", "textTypeBank", "skillBank", "questionTypeBank"].forEach(function (k) { if (Array.isArray(d[k])) { F.banks[k] = d[k]; g.banks[k] = (g.banks[k] || []).concat(d[k]); } });
+        var sb = d.styleBank;                    // {questionType: [styles]} (or a plain list)
+        if (Array.isArray(sb)) sb = sb.reduce(function (o, x) { if (x && x.id) (o[x.questionType || "_"] = o[x.questionType || "_"] || []).push(x); return o; }, {});
+        if (sb && typeof sb === "object") Object.keys(sb).forEach(function (qt) { if (!Array.isArray(sb[qt])) return; g.styleBank[qt] = (g.styleBank[qt] || []).concat(sb[qt]); sb[qt].forEach(function (x) { if (x && x.id && !g.styleIx[x.id]) g.styleIx[x.id] = x; }); });
+        if (Array.isArray(d.cefrLevels)) g.cefrLevels = d.cefrLevels;
       });
-      g.index = {};
-      Object.keys(g.banks).forEach(function (k) { var ix = g.index[k] = {}; (function walk(list) { list.forEach(function (n) { if (n && n.id) { ix[n.id] = n; if (n.sub) walk(n.sub); } }); })(g.banks[k]); });
+      g.files.forEach(function (F) { F.index = indexOf(F.banks); });
+      g.index = indexOf(g.banks);
+      G = g;
       return g;
     });
     return guideP;
@@ -62,24 +81,32 @@
   function loadStarters() { return startersP || (startersP = fetch("data/starter-blueprints.json", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).catch(function () { return { items: [] }; })); }
 
   function variantsOf(lv) { return lv ? (lv.variants || lv.styleVariants || []).filter(function (v) { return v && v.id; }) : []; }
-  function styleOf(b, lv) {                     // the chosen school / track style (or the level's own stem patterns)
+  function styleOf(b, lv) {                     // the chosen school / track style (or the level's own style profile)
     var v = variantsOf(lv).filter(function (x) { return x.id === b.styleVariant; })[0];
-    return v || (lv && (lv.stemPatterns || lv.sampleItems) ? lv : null);
+    return v || profileOf(lv);
   }
   function sampleText(x) {
     if (typeof x === "string") return x;
     if (!x || typeof x !== "object") return "";
-    var st = x.stem || x.text || x.en || "";
-    return st + (Array.isArray(x.choices) ? " — " + x.choices.map(function (c, i) { return String.fromCharCode(65 + i) + ") " + c; }).join(" ") : "") + (x.note ? " (" + (typeof x.note === "string" ? x.note : x.note.en || "") + ")" : "");
+    var st = txt(x.stem || x.text || x.en || ""), ch = Array.isArray(x.choices) ? x.choices : Array.isArray(x.options) ? x.options : null;
+    var ans = typeof x.answer === "number" && ch ? String.fromCharCode(65 + x.answer) : txt(x.answer);
+    return st + (ch ? " — " + ch.map(function (c, i) { var t = txt(c); return /^[A-E][.)]\s/.test(t) ? t : String.fromCharCode(65 + i) + ") " + t; }).join(" ") : "") +
+      (ans ? " → " + ans : "") + (x.note ? " (" + txt(x.note) + ")" : "");
   }
+  function levelAny(id) { var hit = null; ((G && G.families) || []).forEach(function (f) { (f.levels || []).forEach(function (l) { if (l.id === id && !hit) hit = l; }); }); return hit; }
   function family(g, id) { return (g.families || []).filter(function (f) { return f.id === id; })[0] || null; }
   function level(g, fid, lid) { var f = family(g, fid); return f && (f.levels || []).filter(function (l) { return l.id === lid; })[0] || null; }
-  function catNodes(g, lv, cat, all) {           // the items a level offers for one list (inline, or ids into a bank, or the whole bank)
-    var c = CATS.filter(function (x) { return x[0] === cat; })[0], bankKey = c[1] + "Bank", bank = g.banks[bankKey] || [], ix = g.index[bankKey] || {};
+  function fileOf(g, lv, subj) {
+    if (lv && g.files && g.files[lv._f]) return g.files[lv._f];
+    return (g.files || []).filter(function (F) { return F.subject === (subj || "english"); })[0] || g;
+  }
+  function catNodes(g, lv, cat, all, subj) {     // the items a level offers for one list (inline, or ids into a bank, or the whole bank)
+    var c = CATS.filter(function (x) { return x[0] === cat; })[0], bankKey = c[1] + "Bank", F = fileOf(g, lv, subj);
+    var bank = (F.banks || {})[bankKey] || [], ix = (F.index || {})[bankKey] || {}, gix = (g.index || {})[bankKey] || {};
     if (all && bank.length) return bank;
     var out = (lv && Array.isArray(lv[cat]) ? lv[cat] : []).slice();
     var ids = lv && (lv[c[1] + "Ids"] || (cat === "vocabulary" ? lv.vocabularyIds : null));
-    if (ids) ids.forEach(function (id) { if (ix[id]) out.push(ix[id]); });
+    if (Array.isArray(ids)) ids.forEach(function (id) { var n = ix[id] || gix[id]; if (n && out.indexOf(n) === -1) out.push(n); });
     if (!out.length && !lv && bank.length) return bank;
     return out;
   }
@@ -101,7 +128,24 @@
   function partFrom(p, i) {
     return { id: p.id || "p" + (i + 1), name: lab(p) || p.name || "", nameTh: p.th || "", type: p.questionType || p.type || "", answerFormat: p.answerFormat || (p.questionType === "spr" ? "spr" : "choice"),
       count: p.count == null ? null : +p.count, minutes: p.minutes == null ? null : +p.minutes, choices: p.choices === undefined ? 4 : p.choices, media: p.media || "", route: p.route || "",
-      styleOpts: (p.styles || []).map(function (s) { return clone(s); }), styles: [], scoring: p.scoring ? lab(p.scoring) : "", why: why(p), confidence: p.confidence || "", note: p.note || "" };
+      styleOpts: styleList(p), styles: [], scoring: p.scoring ? lab(p.scoring) : "", why: why(p), confidence: p.confidence || "", note: p.note || "" };
+  }
+  function styleList(p) {                       // a part's styles: full objects, short ids into the guide's styleBank, or the bank's list for its type
+    var bank = (G && G.styleBank) || {}, ix = (G && G.styleIx) || {}, qt = p.questionType || p.type || "";
+    var list = Array.isArray(p.styles) && p.styles.length ? p.styles : (bank[qt] || []);
+    return list.map(function (x) {
+      if (x && typeof x === "object") return clone(x);
+      var hit = (bank[qt] || []).filter(function (y) { return y.id === x; })[0] || ix[x];
+      return hit ? clone(hit) : { id: String(x), en: String(x), th: "" };
+    }).filter(function (x) { return x && x.id; });
+  }
+  function fmtName(f) { return FORMAT_N[f] || [f, f]; }
+  function txt(v) { return v == null ? "" : typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) ? v.map(txt).join(" / ") : (A.lang === "th" && v.th ? v.th : v.en || v.th || v.text || ""); }
+  function profileOf(lv) {                       // a school / programme style profile on a level (styleProfile object, or the level's own fields)
+    if (!lv) return null;
+    if (lv.styleProfile && typeof lv.styleProfile === "object") return Object.assign({ en: lv.en, th: lv.th, sources: lv.sources }, lv.styleProfile);
+    if (lv.stemPatterns || lv.sampleItems || lv.variantOf || lv.sharedTopic) return lv;
+    return null;
   }
   function fixParts(b) { (b.parts || []).forEach(function (p, i) { p.id = p.id || "p" + (i + 1); p.styles = p.styles || []; p.styleOpts = p.styleOpts || []; }); }
   function totalQ(b) { return (b.parts || []).reduce(function (t, p) { return t + (+p.count || 0); }, 0) || +b.count || 0; }
@@ -120,14 +164,14 @@
   function m1Format(p) {
     var f = p.answerFormat || "choice";
     if (f === "fill" || f === "spr") return "fill";
-    if (/^(written|short|calc|proof|essay|speaking)$/.test(f)) return "written";
+    if (/^(written|short|calc|proof|essay|speaking)$/.test(f) || /^(writing|interview)/.test(p.type || "")) return "written";
     return "mcq";
   }
   function nodeLabel(n) { return lab(n) + (n.cefr ? " [" + n.cefr + "]" : n.level ? " [" + n.level + "]" : "") + " (id: " + n.id + ")"; }
   function chosenLines(b, g, cat) {             // the chosen points, grouped under their top-level heading
     var lv = g && level(g, b.family, b.level), sel = {}, lines = [];
     (b.sel[cat] || []).forEach(function (id) { sel[id] = 1; });
-    var nodes = withCustom(catNodes(g || { banks: {}, index: {} }, lv, cat, (b.showAll || {})[cat]), b, cat);
+    var nodes = withCustom(catNodes(g || { banks: {}, index: {} }, lv, cat, (b.showAll || {})[cat], b.subject), b, cat);
     nodes.forEach(function (n) {
       var picked = [];
       (function walk(list) { (list || []).forEach(function (s) { if (sel[s.id] && !(s.sub && s.sub.length)) picked.push(s); if (s.sub) walk(s.sub); }); })(n.sub);
@@ -159,10 +203,13 @@
       b.parts.forEach(function (p, i) {
         var f = kind === "m1" ? m1Format(p) : "", st = (p.styleOpts || []).filter(function (s) { return (p.styles || []).indexOf(s.id) !== -1; });
         lines.push((i + 1) + '. section "' + p.id + '" — ' + (p.name || "Part " + (i + 1)) + ": " + (p.count != null ? p.count + " question(s)" : "about " + Math.max(1, Math.round(N / b.parts.length)) + " questions") +
-          (p.minutes ? ", " + p.minutes + " minutes" : "") + (p.type ? ', question type "' + p.type + '"' : "") + (p.answerFormat ? ", answer format: " + FORMAT_N[p.answerFormat][0].toLowerCase() : "") +
+          (p.minutes ? ", " + p.minutes + " minutes" : "") + (p.type ? ', question type "' + p.type + '"' : "") + (p.answerFormat ? ", answer format: " + fmtName(p.answerFormat)[0].toLowerCase() : "") +
           (f === "mcq" || kind !== "m1" && p.choices ? (p.choices ? ", exactly " + p.choices + " options per question" : "") : "") + (p.route ? ', "route": "' + p.route + '"' : "") +
-          (p.media ? ", needs a " + { passage: "reading passage", table: "data table", chart: "chart / graph", diagram: "diagram", image: "picture" }[p.media] + " (see MEDIA)" : "") + ".");
-        if (st.length) lines.push('   Styles — spread the questions across these and tag each item with "style": ' + st.map(function (s) { return lab(s) + ' ("' + s.id + '")' + (s.example ? " e.g. " + s.example : ""); }).join("; ") + ".");
+          (p.media ? ", needs a " + ({ passage: "reading passage", table: "data table", chart: "chart / graph", diagram: "diagram", image: "picture" }[p.media] || p.media) + " (see MEDIA)" : "") + ".");
+        if (/^listening/.test(p.type)) lines.push('   Listening: write the audio script as the item\'s "passage" (the teacher reads it aloud or records it) and say so in the stem.');
+        if (/^(interview|speaking)/.test(p.type) || p.answerFormat === "speaking") lines.push('   Speaking / interview: give the question the teacher asks as the stem; "model" is a good spoken answer and "rubric" the marking points.');
+        if (/^det-/.test(p.type)) lines.push('   This mirrors a Duolingo-style task (' + p.type + '): write DeepDistrict\'s own version of the task, not copied content.');
+        if (st.length) lines.push('   Styles — spread the questions across these and tag each item with "style": ' + st.map(function (s) { return lab(s) + ' ("' + s.id + '")' + (s.example ? " e.g. " + txt(s.example) : ""); }).join("; ") + ".");
         if (p.scoring) lines.push("   Scoring: " + p.scoring);
         if (p.note) lines.push("   Teacher's note: " + p.note);
       });
@@ -171,9 +218,14 @@
     var sty = styleOf(b, lv);
     if (sty && ((sty.stemPatterns || []).length || (sty.sampleItems || []).length)) {
       lines.push("", "STYLE" + (sty !== lv ? " — " + lab(sty) : "") + ": write the questions in this style so each point is asked the way this school / track asks it. These are patterns and short invented samples — do NOT copy them; write new questions.");
-      (sty.stemPatterns || []).forEach(function (x) { lines.push("- pattern: " + (typeof x === "string" ? x : lab(x))); });
+      (sty.stemPatterns || []).forEach(function (x) { lines.push("- pattern: " + txt(x) + (x && x.trap ? " (trap: " + txt(x.trap) + ")" : "")); });
+      (sty.distractorStyles || []).forEach(function (x) { lines.push("- distractor style: " + txt(x)); });
+      (sty.sharedPointExamples || []).slice(0, 8).forEach(function (x) { lines.push("- how " + (x.grammarId || x.topicId || "this point") + " is asked: " + txt(x)); });
+      if (sty.sharedTopic) lines.push("- how " + (sty.sharedTopic.topicId || "the topic") + " is asked: " + txt(sty.sharedTopic.how));
       (sty.sampleItems || []).slice(0, 8).forEach(function (x) { lines.push("- sample: " + sampleText(x)); });
     }
+    if (sty && (sty.disclaimer || sty.confidence)) lines.push("This style outline is " + (CONF[confKey(sty.confidence)] || CONF.suggestion)[0].toLowerCase() + ", not an official format" + (sty.disclaimer ? ": " + (sty.disclaimer.en || txt(sty.disclaimer)) : ".") );
+    if (lv && lv.sprRules) lines.push("", "TYPED-ANSWER RULES: " + (lv.sprRules.en || txt(lv.sprRules)));
     var mk = mixKey(b), mix = b.mix[mk] || {};
     if (mixTotal(b) === 100) {
       var cnt = spreadCounts(N, mix, mixKeys(b));
@@ -239,7 +291,7 @@
   function chosen(b, g, cat) {                   // selected leaf points [{id, label}] for the coverage check
     var lv = g && level(g, b.family, b.level), sel = {}, out = [];
     (b.sel[cat] || []).forEach(function (id) { sel[id] = 1; });
-    (function walk(list) { (list || []).forEach(function (n) { if (sel[n.id] && !(n.sub && n.sub.length)) out.push({ id: n.id, label: lab(n), cefr: n.cefr || n.level || "" }); if (n.sub) walk(n.sub); }); })(withCustom(catNodes(g || { banks: {}, index: {} }, lv, cat, (b.showAll || {})[cat]), b, cat));
+    (function walk(list) { (list || []).forEach(function (n) { if (sel[n.id] && !(n.sub && n.sub.length)) out.push({ id: n.id, label: lab(n), cefr: n.cefr || n.level || "" }); if (n.sub) walk(n.sub); }); })(withCustom(catNodes(g || { banks: {}, index: {} }, lv, cat, (b.showAll || {})[cat], b.subject), b, cat));
     return out;
   }
 
@@ -262,13 +314,24 @@
         b.parts.forEach(function (p) { p.styles = (p.styleOpts || []).map(function (s) { return s.id; }); });
         b.mix = { cefr: Object.assign({}, lv.cefrMix || {}), level: Object.assign({}, lv.difficultyMix || lv.levelMix || {}) };
         b.filter = isEnglish(b) ? CEFR.filter(function (k) { return +(b.mix.cefr[k] || 0) > 0; }) : LEVELS.filter(function (k) { return +(b.mix.level[k] || 0) > 0; });
+        var rg = lv.idRange || {}, i0 = CEFR.indexOf(rg.from), i1 = CEFR.indexOf(rg.to);
+        if (isEnglish(b) && !b.filter.length && i0 !== -1 && i1 >= i0) b.filter = CEFR.slice(i0, i1 + 1);
         b.sel = {};
-        CATS.forEach(function (c) { b.sel[c[0]] = recommended(lv, c[0]).filter(function (id) { return passes(findNode(c[0], id)); }); });
+        CATS.forEach(function (c) { b.sel[c[0]] = recSel(c[0]); });
         if (!b.title) b.title = lab(lv);
         dirty = false;
       }
       function findNode(cat, id) { var hit = null; (function walk(list) { (list || []).forEach(function (n) { if (n.id === id) hit = n; else if (n.sub) walk(n.sub); }); })(nodes(cat)); return hit; }
-      function nodes(cat) { return withCustom(catNodes(g, lvNow(), cat, (b.showAll || {})[cat]), b, cat); }
+      function nodes(cat) { return withCustom(catNodes(g, lvNow(), cat, (b.showAll || {})[cat], b.subject), b, cat); }
+      function recSel(cat) {                       // suggested ids → the points to tick (an area id ticks its sub-points)
+        var out = {};
+        recommended(lvNow(), cat).forEach(function (id) {
+          var n = findNode(cat, id); if (!n || !passes(n)) return;
+          out[n.id] = 1;
+          if (n.sub && n.sub.length) { leaves(n, passes).forEach(function (x) { out[x] = 1; }); (function walk(x) { (x.sub || []).forEach(function (c) { if (c.sub && c.sub.length) { out[c.id] = 1; walk(c); } }); })(n); }
+        });
+        return Object.keys(out);
+      }
       function passes(n) {
         if (!n || !b.filter || !b.filter.length) return true;
         if (isEnglish(b)) return !n.cefr || b.filter.indexOf(n.cefr) !== -1;
@@ -283,7 +346,7 @@
         return '<li class="bp-node' + (passes(n) ? "" : " bp-node--out") + '" style="--d:' + depth + '"><div class="bp-row">' +
           (has ? '<button type="button" class="bp-tog" data-tog="' + esc(n.id) + '" aria-expanded="' + !!isOpen + '" aria-label="' + esc(L("Show sub-points", "แสดงหัวข้อย่อย")) + '">' + (isOpen ? "▾" : "▸") + "</button>" : '<span class="bp-tog bp-tog--x"></span>') +
           '<label><input type="checkbox" data-pick="' + esc(n.id) + '"' + (st === 1 ? " checked" : "") + (st === 0.5 ? ' data-ind="1"' : "") + "> <span>" + esc(lab(n)) + "</span></label>" +
-          (n.cefr ? '<span class="bp-cefr">' + esc(n.cefr) + "</span>" : "") + (n.level ? '<span class="bp-cefr bp-cefr--lv">' + esc(L(LEVEL_N[n.level] ? LEVEL_N[n.level][0] : n.level, LEVEL_N[n.level] ? LEVEL_N[n.level][1] : n.level)) + "</span>" : "") + (n.grade ? '<span class="bp-cefr bp-cefr--lv">' + esc(n.grade) + "</span>" : "") +
+          (n.cefr ? '<span class="bp-cefr">' + esc(n.cefr) + "</span>" : "") + (n.level ? '<span class="bp-cefr bp-cefr--lv">' + esc(L(LEVEL_N[n.level] ? LEVEL_N[n.level][0] : n.level, LEVEL_N[n.level] ? LEVEL_N[n.level][1] : n.level)) + "</span>" : "") + (n.grade ? '<span class="bp-cefr bp-cefr--lv">' + esc(n.grade) + "</span>" : "") + (typeof n.difficulty === "string" ? '<span class="bp-cefr bp-cefr--df">' + esc(L(n.difficulty, { easy: "ง่าย", medium: "กลาง", hard: "ยาก" }[n.difficulty] || n.difficulty)) + "</span>" : "") +
           (has ? '<small class="muted">' + count + "</small>" : "") + (n.mine ? '<span class="bp-mine">' + esc(L("Yours", "ของครู")) + '</span><button type="button" class="bp-x" data-unmine="' + esc(n.id) + '" aria-label="' + esc(L("Remove", "ลบ")) + '">✕</button>' : rec[n.id] ? '<span class="bp-sug">' + esc(L("Suggested", "แนะนำ")) + "</span>" + conf(n.confidence) : "") +
           '<button type="button" class="bp-add" data-addunder="' + esc(n.id) + '" title="' + esc(L("Add your own point under this one", "เพิ่มหัวข้อย่อยของครู")) + '">＋</button></div>' +
           (hint ? '<small class="bp-why">' + esc(hint) + "</small>" : "") +
@@ -315,26 +378,33 @@
         if (!vs.length && !st) return "";
         return '<div class="bp-style">' + (vs.length ? "<label>" + esc(L("School / track style", "สไตล์ของโรงเรียน / สายการเรียน")) + '<select data-f="styleVariant"><option value="">' + esc(L("— general (no school style) —", "— ทั่วไป (ไม่ระบุสไตล์) —")) + "</option>" +
           vs.map(function (v) { return '<option value="' + esc(v.id) + '"' + (v.id === b.styleVariant ? " selected" : "") + ">" + esc(lab(v)) + "</option>"; }).join("") + "</select></label>" : "") +
-          (st ? '<div class="bp-style__box">' + (st !== lv ? "<b>" + esc(lab(st)) + "</b> " : "") + conf(st.confidence) +
-            (st.note || st.notes || st.overview ? "<p>" + esc(lab(st.note || st.notes || st.overview)) + "</p>" : "") +
-            ((st.stemPatterns || []).length ? '<p class="bp-h5">' + esc(L("Stem patterns", "รูปแบบคำถาม")) + '</p><ul class="bp-pat">' + st.stemPatterns.map(function (x) { return "<li>" + esc(typeof x === "string" ? x : lab(x)) + "</li>"; }).join("") + "</ul>" : "") +
+          (st ? '<div class="bp-style__box">' + (st !== lv ? "<b>" + esc(lab(st)) + "</b> " : "<b>" + esc(L("School / programme style", "แนวข้อสอบของโรงเรียน / โครงการ")) + "</b> ") + conf(st.confidence) +
+            (st.disclaimer ? '<p class="bp-disc" role="note">' + esc(txt(st.disclaimer)) + "</p>" : "") +
+            (st.variantOf ? "<p><small>" + esc(L("Style of: ", "แนวของ: ")) + esc(lab(levelAny(st.variantOf)) || st.variantOf) + "</small></p>" : "") +
+            (st.basedOn ? "<p><small>" + esc(L("Based on: ", "อ้างอิงจาก: ")) + esc(lab(levelAny(st.basedOn)) || st.basedOn) + "</small></p>" : "") +
+            (st.difficulty ? "<p><small>" + esc(L("Difficulty: ", "ความยาก: ")) + esc(txt(st.difficulty)) + "</small></p>" : "") +
+            (st !== lv && (st.note || st.notes || st.overview) ? "<p>" + esc(txt(st.note || st.notes || st.overview)) + "</p>" : "") +
+            (st.sharedTopic ? "<p><small><b>" + esc(L("How a shared topic is asked here", "เรื่องเดียวกันถามแบบนี้")) + ":</b> " + esc(st.sharedTopic.topicId || "") + " — " + esc(txt(st.sharedTopic.how)) + "</small></p>" : "") +
+            ((st.sharedPointExamples || []).length ? '<p class="bp-h5">' + esc(L("How shared points are asked", "หัวข้อเดียวกันถามแบบนี้")) + '</p><ul class="bp-pat">' + st.sharedPointExamples.map(function (x) { return "<li>" + (x.grammarId || x.topicId ? "<code>" + esc(x.grammarId || x.topicId) + "</code> " : "") + esc(txt(x)) + "</li>"; }).join("") + "</ul>" : "") +
+            ((st.distractorStyles || []).length ? '<p class="bp-h5">' + esc(L("Distractor styles", "ลักษณะตัวลวง")) + '</p><ul class="bp-pat">' + st.distractorStyles.map(function (x) { return "<li>" + esc(txt(x)) + "</li>"; }).join("") + "</ul>" : "") +
+            ((st.stemPatterns || []).length ? '<p class="bp-h5">' + esc(L("Stem patterns", "รูปแบบคำถาม")) + '</p><ul class="bp-pat">' + st.stemPatterns.map(function (x) { return "<li>" + esc(txt(x)) + (x && x.trap ? ' <small class="muted">· ' + esc(L("trap: ", "กับดัก: ")) + esc(txt(x.trap)) + "</small>" : "") + "</li>"; }).join("") + "</ul>" : "") +
             ((st.sampleItems || []).length ? '<details><summary>' + esc(L("Sample items (DeepDistrict's own, for style only)", "ตัวอย่างข้อ (ของ DeepDistrict เพื่อดูสไตล์เท่านั้น)")) + " (" + st.sampleItems.length + ')</summary><ol class="bp-pat">' + st.sampleItems.map(function (x) { return "<li>" + esc(sampleText(x)) + "</li>"; }).join("") + "</ol></details>" : "") +
-            ((st.sources || []).length && st !== lv ? '<details><summary>' + esc(L("Sources", "แหล่งข้อมูล")) + "</summary><ul>" + st.sources.map(function (x) { return "<li>" + esc(typeof x === "string" ? x : lab(x)) + " " + (x.confidence ? conf(x.confidence) : "") + "</li>"; }).join("") + "</ul></details>" : "") + "</div>" : "") + "</div>";
+            ((st.sources || []).length && st !== lv ? '<details><summary>' + esc(L("Sources", "แหล่งข้อมูล")) + "</summary><ul>" + st.sources.map(function (x) { return "<li>" + esc(txt(x)) + " " + (x.confidence ? conf(x.confidence) : "") + (x.note ? " — " + esc(txt(x.note)) : "") + "</li>"; }).join("") + "</ul></details>" : "") + "</div>" : "") + "</div>";
       }
       function partHtml(p, i) {
         var kind = kindOf(b.exam), types = TYPES[kind] || [];
         return '<li class="bp-part" data-part="' + i + '"><div class="bp-part__grid">' +
           '<label class="bp-part__name">' + esc(L("Part name", "ชื่อตอน")) + '<input data-pf="name" value="' + esc(p.name) + '"></label>' +
           "<label>" + esc(L("Question type", "รูปแบบ")) + '<input data-pf="type" list="bp-types" value="' + esc(p.type) + '"></label>' +
-          "<label>" + esc(L("Answer format", "วิธีตอบ")) + '<select data-pf="answerFormat">' + opt(FORMATS.map(function (f) { return [f, FORMAT_N[f]]; }), p.answerFormat) + "</select></label>" +
+          "<label>" + esc(L("Answer format", "วิธีตอบ")) + '<select data-pf="answerFormat">' + opt(FORMATS.concat(p.answerFormat && FORMATS.indexOf(p.answerFormat) === -1 ? [p.answerFormat] : []).map(function (f) { return [f, fmtName(f)]; }), p.answerFormat) + "</select></label>" +
           "<label>" + esc(L("Options", "ตัวเลือก")) + '<select data-pf="choices">' + opt([["", "—"], [3, "3"], [4, "4"], [5, "5"]], p.choices == null ? "" : p.choices) + "</select></label>" +
-          "<label>" + esc(L("Questions", "จำนวนข้อ")) + '<input type="number" min="0" max="300" data-pf="count" value="' + (p.count == null ? "" : p.count) + '" placeholder="?"></label>' +
-          "<label>" + esc(L("Minutes", "นาที")) + '<input type="number" min="0" max="240" data-pf="minutes" value="' + (p.minutes == null ? "" : p.minutes) + '" placeholder="?"></label>' +
+          "<label>" + esc(L("Questions", "จำนวนข้อ")) + '<input type="number" min="0" max="300" data-pf="count" value="' + (p.count == null ? "" : p.count) + '" placeholder="' + esc(L("not published", "ไม่เผยแพร่")) + '"></label>' +
+          "<label>" + esc(L("Minutes", "นาที")) + '<input type="number" min="0" max="240" data-pf="minutes" value="' + (p.minutes == null ? "" : p.minutes) + '" placeholder="' + esc(L("not published", "ไม่เผยแพร่")) + '"></label>' +
           "<label>" + esc(L("Needs", "ต้องมี")) + '<select data-pf="media">' + opt(MEDIA, p.media) + "</select></label>" +
           (kind === "sat-m" || kind === "sat" || kind === "sat-rw" || kind === "toefl-r" ? "<label>" + esc(L("Adaptive", "ปรับระดับ")) + '<select data-pf="route">' + opt([["", "—"], ["easier", ["easier module 2", "โมดูล 2 ง่าย"]], ["harder", ["harder module 2", "โมดูล 2 ยาก"]]], p.route) + "</select></label>" : "") +
           '<button type="button" class="ibtn bp-part__x" data-delpart="' + i + '" aria-label="' + esc(L("Remove part", "ลบตอน")) + '">✕</button></div>' +
           (p.why ? '<small class="bp-why">' + esc(p.why) + " " + conf(p.confidence) + "</small>" : "") +
-          ((p.styleOpts || []).length ? '<div class="bp-chips" role="group" aria-label="' + esc(L("Styles", "สไตล์")) + '">' + p.styleOpts.map(function (s) { var on = (p.styles || []).indexOf(s.id) !== -1; return '<button type="button" class="bp-chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-style="' + esc(s.id) + '" title="' + esc((why(s) || "") + (s.example ? " · e.g. " + s.example : "")) + '">' + esc(lab(s)) + "</button>"; }).join("") + "</div>" : "") +
+          ((p.styleOpts || []).length ? '<div class="bp-chips" role="group" aria-label="' + esc(L("Styles", "สไตล์")) + '">' + p.styleOpts.map(function (s) { var on = (p.styles || []).indexOf(s.id) !== -1; return '<button type="button" class="bp-chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-style="' + esc(s.id) + '" title="' + esc((why(s) || "") + (s.example ? " · e.g. " + txt(s.example) : "")) + '">' + esc(lab(s)) + "</button>"; }).join("") + "</div>" : "") +
           '<div class="bp-part__more"><input data-pf="newstyle" placeholder="' + esc(L("+ style", "+ สไตล์")) + '" aria-label="' + esc(L("Add a style", "เพิ่มสไตล์")) + '"><input data-pf="scoring" value="' + esc(p.scoring || "") + '" placeholder="' + esc(L("Scoring (e.g. 1 mark each)", "การให้คะแนน (เช่น ข้อละ 1 คะแนน)")) + '" aria-label="' + esc(L("Scoring", "การให้คะแนน")) + '"></div></li>';
       }
       function draw() {
@@ -357,21 +427,25 @@
           "<label>" + esc(L("Level / grade", "ระดับ / ชั้น")) + '<select data-f="level"><option value="">—</option>' + (fam ? (fam.levels || []).map(function (l) { return '<option value="' + esc(l.id) + '"' + (l.id === b.level ? " selected" : "") + ">" + esc(lab(l)) + "</option>"; }).join("") : "") + "</select></label>" +
           "<label>" + esc(L("Exam type (pack)", "ประเภทข้อสอบ")) + '<select data-f="exam">' + opt(EXAMS, b.exam) + "</select></label>" +
           "<label>" + esc(L("School", "โรงเรียน")) + '<input data-f="school" list="bp-schools" value="' + esc(b.school) + '" placeholder="' + esc(L("free text", "พิมพ์ได้")) + '"></label>' +
-          "<label>" + esc(L("Track / programme", "สายการเรียน / โครงการ")) + '<select data-f="track">' + opt(TRACKS, b.track) + "</select></label>" +
-          "<label>" + esc(L("Grade / entry level", "ชั้น / ระดับที่สอบเข้า")) + '<select data-f="grade">' + opt(GRADES.map(function (x) { return [x, x || "—"]; }), b.grade) + "</select></label>" +
+          "<label>" + esc(L("Track / programme", "สายการเรียน / โครงการ")) + '<select data-f="track">' + opt(TRACKS.concat(b.track && !TRACKS.some(function (t) { return t[0] === b.track; }) ? [[b.track, b.track]] : []), b.track) + "</select></label>" +
+          "<label>" + esc(L("Grade / entry level", "ชั้น / ระดับที่สอบเข้า")) + '<select data-f="grade">' + opt(GRADES.concat(b.grade && GRADES.indexOf(b.grade) === -1 ? [b.grade] : []).map(function (x) { return [x, x || "—"]; }), b.grade) + "</select></label>" +
           '<label class="bp-wide">' + esc(L("Title", "ชื่อชุด")) + '<input data-f="title" value="' + esc(b.title) + '"></label>' +
           "<label>" + esc(L("Total minutes", "เวลารวม (นาที)")) + '<input type="number" min="0" max="240" data-f="minutes" value="' + esc(b.minutes) + '"></label></div>' +
-          (lv && lv.overview ? '<p class="bp-overview">' + esc(lab(lv.overview)) + "</p>" : "") + styleHtml(lv) +
+          (lv && lv.minutes == null ? '<p class="bp-np">' + esc(L("Total time for this level is not published — set your own.", "ไม่มีการเผยแพร่เวลาของระดับนี้ — กำหนดเองได้")) + "</p>" : "") +
+          (fam && fam.note && !lv ? '<p class="bp-overview">' + esc(txt(fam.note)) + "</p>" : "") +
+          (lv && (lv.overview || lv.idRange || lv.sprRules) ? '<div class="bp-overview">' + (lv.overview ? "<p>" + esc(txt(lv.overview)) + " " + (lv.confidence || (profileOf(lv) || {}).confidence ? conf(lv.confidence || profileOf(lv).confidence) : "") + "</p>" : "") +
+            (lv.idRange && lv.idRange.from ? "<p><small>" + esc(L("CEFR range", "ช่วง CEFR")) + ": <b>" + esc(lv.idRange.from) + "–" + esc(lv.idRange.to || "") + "</b></small></p>" : "") +
+            (lv.sprRules ? "<p><small><b>" + esc(L("Typed-answer rules", "กฎการพิมพ์คำตอบ")) + ":</b> " + esc(txt(lv.sprRules)) + "</small></p>" : "") + "</div>" : "") + styleHtml(lv) +
           (lv ? '<p class="btnrow"><button type="button" class="btn btn--sm" data-apply>' + esc(L("Apply all suggestions for this level", "ใช้ข้อแนะนำทั้งหมดของระดับนี้")) + "</button>" +
             ((lv.sources || []).length ? '<details class="bp-src"><summary>' + esc(L("Sources", "แหล่งข้อมูล")) + " (" + lv.sources.length + ")</summary><ul>" + lv.sources.map(function (s) { return "<li>" + esc(lab(s)) + " " + conf(s.confidence) + (s.note ? " — " + esc(lab(s.note)) : "") + (s.checked ? ' <small class="muted">' + esc(s.checked) + "</small>" : "") + "</li>"; }).join("") + "</ul></details>" : "") + "</p>" : "") +
           '<h4 class="bp-h">' + esc(L("Parts", "ตอน")) + ' · <span data-bp-total>' + totalQ(b) + "</span> " + esc(L("questions", "ข้อ")) + "</h4>" +
-          (sugParts.length ? '<div class="bp-chips">' + sugParts.map(function (p) { return '<button type="button" class="bp-chip bp-chip--sug" data-addsug="' + esc(p.id) + '" title="' + esc(why(p)) + '">＋ ' + esc(lab(p)) + (p.count ? " · " + p.count : "") + "</button>"; }).join("") + "</div>" : "") +
+          (sugParts.length ? '<div class="bp-chips">' + sugParts.map(function (p) { return '<button type="button" class="bp-chip bp-chip--sug" data-addsug="' + esc(p.id) + '" title="' + esc(why(p)) + '">＋ ' + esc(lab(p)) + " · " + (p.count != null ? p.count : esc(L("count not published", "ไม่เผยแพร่จำนวน"))) + "</button>"; }).join("") + "</div>" : "") +
           '<ol class="bp-parts">' + b.parts.map(partHtml).join("") + "</ol>" +
           '<p class="btnrow"><button type="button" class="btn btn--sm" data-addpart>＋ ' + esc(L("Add a part", "เพิ่มตอน")) + "</button>" +
           (!b.parts.length ? '<label class="bp-inline">' + esc(L("…or just a number of items", "…หรือกำหนดจำนวนข้อ")) + ' <input type="number" min="1" max="300" data-f="count" value="' + esc(b.count) + '"></label>' : "") + "</p>" +
           '<datalist id="bp-types">' + (TYPES[kind] || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + '</datalist><datalist id="bp-schools">' + SCHOOLS.map(function (s) { return '<option value="' + esc(s) + '">'; }).join("") + "</datalist>" +
           '<h4 class="bp-h">' + esc(isEnglish(b) ? L("CEFR mix (%)", "สัดส่วน CEFR (%)") : L("Difficulty mix (%)", "สัดส่วนความยาก (%)")) + ' <span class="bp-total' + (tot === 100 ? " ok" : "") + '" data-mixtotal aria-live="polite">' + esc(L("total ", "รวม ")) + tot + "%" + (tot === 100 ? " ✓" : " — " + L("must be 100", "ต้องเท่ากับ 100")) + "</span></h4>" +
-          '<div class="bp-mix">' + mixKeys(b).map(function (k) { return '<label><span>' + esc(isEnglish(b) ? k : L(LEVEL_N[k][0], LEVEL_N[k][1])) + '</span><input type="number" min="0" max="100" step="5" data-mix="' + esc(k) + '" value="' + (+mix[k] || 0) + '"></label>'; }).join("") + "</div>" +
+          '<div class="bp-mix">' + mixKeys(b).map(function (k) { var cd = isEnglish(b) && (g.cefrLevels || []).filter(function (c) { return c.id === k; })[0]; return '<label' + (cd && cd.canDo ? ' title="' + esc(txt(cd.canDo)) + '"' : "") + '><span>' + esc(isEnglish(b) ? k : L(LEVEL_N[k][0], LEVEL_N[k][1])) + '</span><input type="number" min="0" max="100" step="5" data-mix="' + esc(k) + '" value="' + (+mix[k] || 0) + '"></label>'; }).join("") + "</div>" +
           (sugMix ? '<p class="bp-sugline"><button type="button" class="btn btn--sm" data-usemix>' + esc(L("Use suggested mix", "ใช้สัดส่วนที่แนะนำ")) + "</button> <small>" + esc(Object.keys(sugMix).filter(function (k) { return sugMix[k]; }).map(function (k) { return k + " " + sugMix[k] + "%"; }).join(" · ")) + "</small> " + conf(lv.cefrConfidence || lv.mixConfidence) + (lv.cefrWhy ? ' <small class="bp-why">' + esc(lab(lv.cefrWhy)) + "</small>" : "") + "</p>" : "") +
           '<div class="bp-filter" role="group" aria-label="' + esc(L("Show points at these levels", "แสดงหัวข้อระดับ")) + '"><small>' + esc(L("Show points at:", "แสดงหัวข้อระดับ:")) + "</small>" + mixKeys(b).map(function (k) { var on = (b.filter || []).indexOf(k) !== -1; return '<button type="button" class="bp-chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-filt="' + esc(k) + '">' + esc(isEnglish(b) ? k : L(LEVEL_N[k][0], LEVEL_N[k][1])) + "</button>"; }).join("") + "</div>" +
           '<div class="bp-cats">' + CATS.map(catHtml).join("") + "</div>" +
@@ -432,7 +506,7 @@
         $$("[data-addsug]").forEach(function (el) { el.addEventListener("click", function () { var lv = lvNow(), p = (lv.parts || []).filter(function (x) { return x.id === el.getAttribute("data-addsug"); })[0]; if (p) { var np = partFrom(p, b.parts.length); np.styles = np.styleOpts.map(function (s) { return s.id; }); b.parts.push(np); } draw(); }); });
         $$(".bp-cat").forEach(function (d) { d.addEventListener("toggle", function () { open["@" + d.getAttribute("data-cat")] = d.open; }); });
         $$("[data-q]").forEach(function (el) { el.addEventListener("input", function () { q[el.getAttribute("data-q")] = el.value; redrawTree(el.getAttribute("data-q")); }); });
-        $$("[data-sugg]").forEach(function (el) { el.addEventListener("click", function () { var cat = el.getAttribute("data-sugg"); b.sel[cat] = recommended(lvNow(), cat).filter(function (id) { return passes(findNode(cat, id)); }); redrawTree(cat); changed(); }); });
+        $$("[data-sugg]").forEach(function (el) { el.addEventListener("click", function () { var cat = el.getAttribute("data-sugg"); b.sel[cat] = recSel(cat); redrawTree(cat); changed(); }); });
         $$("[data-clear]").forEach(function (el) { el.addEventListener("click", function () { b.sel[el.getAttribute("data-clear")] = []; redrawTree(el.getAttribute("data-clear")); changed(); }); });
         $$("[data-all]").forEach(function (el) { el.addEventListener("change", function () { b.showAll = b.showAll || {}; b.showAll[el.getAttribute("data-all")] = el.checked; redrawTree(el.getAttribute("data-all")); changed(); }); });
         $$("[data-addnew]").forEach(function (el) { el.addEventListener("click", function () { addMine(el.getAttribute("data-addnew"), null); }); });

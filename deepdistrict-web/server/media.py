@@ -142,6 +142,15 @@ def sanitize_svg(text):
     if not (out.get("viewBox") or (out.get("width") and out.get("height"))):
         raise MediaError("the drawing needs a viewBox (e.g. viewBox=\"0 0 400 300\")")
     out.set("xmlns", SVG_NS)
+    vb = (out.get("viewBox") or "").replace(",", " ").split()
+    if len(vb) == 4 and not (out.get("width") and out.get("height")):   # an intrinsic size, so <img> shows it at its drawn size
+        try:
+            w, h = float(vb[2]), float(vb[3])
+            if w > 0 and h > 0:
+                out.set("width", f"{w:g}")
+                out.set("height", f"{h:g}")
+        except ValueError:
+            pass
     svg = ET.tostring(out, encoding="unicode")
     return svg, sorted(set(removed))
 
