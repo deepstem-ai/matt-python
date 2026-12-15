@@ -1154,10 +1154,17 @@ def bootstrap(con, me):
     data["prepCatalog"] = get_kv(con, "prepCatalog", None)
     data["pathways"] = get_kv(con, "pathways", None)
     data["log"] = [dict(r) for r in con.execute("SELECT at, user_name AS by, text FROM audit ORDER BY rowid DESC LIMIT 200")] if me["role"] == "admin" else []
-    data["me"] = dict(public_user(me), hasLogin=True, prefs=notify.prefs(con, me["id"]), lineLinked=bool(notify.line_user(con, me["id"])))
+    data["me"] = dict(public_user(me), hasLogin=True, prefs=notify.prefs(con, me["id"]), lineLinked=notify.line_ok(con, me["id"]),
+                      lineNeedsConsent=bool(notify.line_user(con, me["id"])) and not notify.consent(con, me["id"]))
     lc, ns = notify.line_config(con), notify.settings(con)
     data["notify"] = {"events": ns["events"], "line": {"configured": bool(lc.get("token")), "basicId": lc.get("basicId", ""), "liffId": lc.get("liffId", "")},
-                      "smtp": bool(get_kv(con, "smtp", {}).get("host"))}
+                      "smtp": bool(get_kv(con, "smtp", {}).get("host")),
+                      "summary": ns["summary"] if me["role"] in STAFF else None}
+    if me["role"] in STAFF:       # who has connected LINE — only people this staff member already sees
+        seen = {u.get("id") for u in data.get("users", [])}
+        ids = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users") if r["user_id"] in seen]
+        data["lineLinked"] = [x for x in ids if notify.consent(con, x)]
+        data["lineWaiting"] = [x for x in ids if not notify.consent(con, x)]     # linked before consent existed: one tap in LINE
     data["access"] = access.matrix(access.settings(con))
     data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
@@ -1242,6 +1249,7 @@ def run_notifications(with_reminders=False, force=False):
             smtp = get_kv(con, "smtp", {})
             if with_reminders:
                 notify.reminders(con, bool(smtp.get("host")), force)
+            notify.due_summaries(con, bool(smtp.get("host")))
             jobs, cfg, st, used = notify.collect(con)
         if not jobs:
             return
@@ -1255,7 +1263,25 @@ def run_notifications(with_reminders=False, force=False):
 
 
 def kick():
+    global _last_kick
+    _last_kick = time.time()
     threading.Thread(target=run_notifications, daemon=True).start()
+
+
+_last_kick = 0.0
+
+
+def kick_if_due():
+    """Lesson summaries wait a few minutes before they go: on hosting with no background loop (PythonAnywhere),
+    any request after the wait sends them — at most one check a minute, in the background."""
+    if time.time() - _last_kick > 60:
+        kick()
+
+
+def site_url(environ):
+    fwd = environ.get("HTTP_X_FORWARDED_HOST", "")   # the centre's own domain when served through Cloudflare
+    return (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme", "http")) + "://" + (
+        fwd if re.fullmatch(r"[a-z0-9.-]{3,100}", fwd) else environ.get("HTTP_HOST", "localhost"))
 
 
 # ---------------------------------------------------------------- HTTP
@@ -1320,9 +1346,9 @@ def line_webhook(environ, start):
             events = json.loads(raw or b"{}").get("events", [])
         except json.JSONDecodeError:
             return respond(start, "400 Bad Request", {"error": "bad json"})
-        replies = notify.webhook(con, events, cfg)
-    for token, text in replies:   # reply messages are free on LINE OA
-        notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": [{"type": "text", "text": text[:4900]}]})
+        replies = notify.webhook(con, events, cfg, get_kv(con, "siteUrl", ""))
+    for token, msg in replies:   # reply messages are free on LINE OA
+        notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}]})
     return respond(start, "200 OK", {"ok": True})
 
 
@@ -1833,7 +1859,7 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
             return respond(start, "200 OK", {"code": notify.new_code(con, me["id"]), "basicId": notify.line_config(con).get("basicId", "")})
         if path == "line/unlink" and method == "POST":
-            con.execute("DELETE FROM line_users WHERE user_id=?", (me["id"],))
+            notify.disconnect(con, me["id"], "portal")
             return respond(start, "200 OK", {"ok": True})
 
         if path == "email" and method == "POST":
@@ -1856,6 +1882,35 @@ def api(environ, start, path):
             cfg = get_kv(con, "smtp", {})
             return respond(start, "200 OK", {"configured": bool(cfg.get("host")), **{k: cfg.get(k) for k in ("host", "port", "user", "sender", "security")}})
 
+        if path == "line/code-for" and method == "POST":       # staff make a link code for a learner or parent (valid 7 days)
+            if me["role"] not in STAFF:
+                return respond(start, "403 Forbidden", {"error": "staff only"})
+            uid = str(body.get("userId") or "")
+            u = get_rec(con, "users", uid)
+            if not u or u.get("role") not in ("student", "parent") or (me["role"] == "teacher" and not teacher_owns(con, me, uid)):
+                return respond(start, "403 Forbidden", {"error": "not your student"})
+            if not notify.line_config(con).get("token"):
+                return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
+            audit(con, me, f"Made a LINE link code for {u.get('name', uid)}")
+            return respond(start, "200 OK", {"code": notify.new_code(con, uid, 7 * 86400), "basicId": notify.line_config(con).get("basicId", ""), "days": 7})
+        if path in ("line/summary/preview", "line/summary/resend"):
+            if me["role"] not in STAFF:
+                return respond(start, "403 Forbidden", {"error": "staff only"})
+            sid = str(body.get("sessionId") or parse_qs(environ.get("QUERY_STRING", "")).get("sid", [""])[0])
+            s = get_rec(con, "sessions", sid)
+            e = get_rec(con, "enrolments", (s or {}).get("enrolmentId"))
+            if not s or not e or (me["role"] == "teacher" and e.get("teacherId") != me["id"]):
+                return respond(start, "403 Forbidden", {"error": "not your student"})
+            if path.endswith("preview"):
+                th, en = notify.summary_text(con, s, get_kv(con, "siteUrl", ""))
+                to = notify.summary_to(con, e)
+                return respond(start, "200 OK", {"th": th, "en": en, "to": [{"id": x, "linked": notify.line_ok(con, x)} for x in to]})
+            if method != "POST" or s.get("status") not in ("done", "noshow"):
+                return respond(start, "400 Bad Request", {"error": "log the lesson first"})
+            notify.resend_summary(con, sid)
+            audit(con, me, f"Sent the lesson summary again ({s.get('date')})")
+            con.commit(); kick()
+            return respond(start, "200 OK", {"ok": True})
         if me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})
 
@@ -1969,20 +2024,27 @@ def api(environ, start, path):
             key = get_kv(con, "cron_key", None)
             if not key:
                 key = secrets.token_urlsafe(18); set_kv(con, "cron_key", key)
-            fwd = environ.get("HTTP_X_FORWARDED_HOST", "")   # the centre's own domain when served through Cloudflare
-            host = (environ.get("HTTP_X_FORWARDED_PROTO") or environ.get("wsgi.url_scheme", "http")) + "://" + (
-                fwd if re.fullmatch(r"[a-z0-9.-]{3,100}", fwd) else environ.get("HTTP_HOST", "localhost"))
+            host = site_url(environ)
+            if not host.startswith("http://localhost") and not host.startswith("http://127.") and get_kv(con, "siteUrl", "") != host:
+                set_kv(con, "siteUrl", host)      # links in LINE messages point here
             lc = notify.line_config(con)
             log = [dict(r) for r in con.execute("SELECT n.id, n.at, n.user_id, n.event, n.text_th, n.text_en, n.email, n.line, n.error FROM notifications n ORDER BY at DESC LIMIT 300")]
             linked = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users")]
+            consents = {x: notify.consent(con, x) for x in linked}
             return respond(start, "200 OK", {"settings": notify.settings(con), "line": {"configured": bool(lc.get("token")), "hasSecret": bool(lc.get("secret")), "basicId": lc.get("basicId", ""), "liffId": lc.get("liffId", "")},
-                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "cron": host + "/api/cron?key=" + key, "log": log, "linked": linked})
+                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "cron": host + "/api/cron?key=" + key, "log": log, "linked": linked,
+                                             "consents": consents, "summaries": notify.summaries_log(con)})
         if path == "notify" and method == "POST":
             st = notify.settings(con)
             st["events"].update({k: bool(v) for k, v in (body.get("events") or {}).items() if k in notify.EVENTS})
             for k in ("quota", "reminderHour"):
                 if k in body:
                     st[k] = max(0, int(body[k]))
+            if isinstance(body.get("summary"), dict):
+                b = body["summary"]
+                st["summary"] = {"on": bool(b.get("on", True)), "noshow": bool(b.get("noshow", True)),
+                                 "delayMin": max(0, min(240, int(b.get("delayMin") or 0))),
+                                 "to": b.get("to") if b.get("to") in ("parent", "student", "both") else "parent"}
             set_kv(con, "notify", st); audit(con, me, "Updated notification settings")
             return respond(start, "200 OK", {"ok": True})
         if path == "line/config" and method == "POST":
@@ -1997,8 +2059,44 @@ def api(environ, start, path):
                 lc = {}
             set_kv(con, "line", lc); audit(con, me, "Updated LINE settings")
             return respond(start, "200 OK", {"ok": True})
+        if path == "line/unlink-for" and method == "POST":
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admin only"})
+            uid = str(body.get("userId") or "")
+            notify.disconnect(con, uid, "back office")
+            audit(con, me, f"Disconnected LINE for {(get_rec(con, 'users', uid) or {}).get('name', uid)}")
+            return respond(start, "200 OK", {"ok": True})
+        if path == "line/send" and method == "POST":           # a message from the centre: chosen people, or every LINE friend
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admin only"})
+            text = str(body.get("text") or "").strip()[:1500]
+            if not text:
+                return respond(start, "400 Bad Request", {"error": "write a message"})
+            lc = notify.line_config(con)
+            if body.get("broadcast"):
+                if not lc.get("token"):
+                    return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
+                audit(con, me, "LINE message to every friend of the account: " + text[:80])
+                con.commit()
+                code, resp = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": [{"type": "text", "text": text}]})
+                if code != 200:
+                    return respond(start, "502 Bad Gateway", {"error": f"LINE: {code} {resp[:200]}"})
+                return respond(start, "200 OK", {"broadcast": True})
+            ids = [str(x) for x in (body.get("ids") or [])][:500]
+            sent, nolink = 0, []
+            for uid in dict.fromkeys(ids):
+                u = get_rec(con, "users", uid)
+                if not u or u.get("role") not in ("student", "parent", "teacher", "admin"):
+                    continue
+                if not notify.line_ok(con, uid):
+                    nolink.append(uid)
+                notify.queue(con, uid, "message", text, text, None, bool(get_kv(con, "smtp", {}).get("host")))
+                sent += 1
+            audit(con, me, f"Message to {sent} people: " + text[:80])
+            con.commit(); kick()
+            return respond(start, "200 OK", {"queued": sent, "notLinked": nolink})
         if path == "line/test" and method == "POST":
-            if not notify.line_user(con, me["id"]):
+            if not notify.line_ok(con, me["id"]):
                 return respond(start, "400 Bad Request", {"error": "link your own LINE first (Settings → Connect LINE)"})
             notify.queue(con, me["id"], "test", "ทดสอบการแจ้งเตือนจาก DeepDistrict ✅", "DeepDistrict test notification ✅", None, False)
             con.commit(); kick()
@@ -2290,6 +2388,8 @@ def application(environ, start):
     try:
         apply_password_reset()
         if path.startswith("/api/"):
+            if path != "/api/line/webhook":
+                kick_if_due()
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")

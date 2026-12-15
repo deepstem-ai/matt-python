@@ -1331,3 +1331,30 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 :root[data-theme="dark"] .ll-st--no.is-on { background: rgba(194, 65, 12, .25); color: #fed7aa; }
 :root[data-theme="dark"] .ll-tags span { background: rgba(147, 197, 253, .16); }
 :root[data-theme="dark"] .ll-q:not(.ll-q--clear) { color: #93c5fd; border-color: #60a5fa; background: rgba(96, 165, 250, .12); }
+
+/* LINE: codes, status, summaries, sending (6.5 r56) */
+.lr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0; }
+.lr__p { display: inline-flex; align-items: center; gap: 6px; }
+.lc__row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.lc__qr { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lc__qr svg { border-radius: 8px; border: 1px solid var(--line); }
+.lc__msg { display: grid; gap: 4px; margin-top: 12px; }
+.lc__msg textarea { width: 100%; font: inherit; font-size: .9rem; }
+.code-big { font: 700 2rem/1.1 var(--f-mono, ui-monospace, monospace); letter-spacing: .18em; margin: 4px 0; }
+.lp-search { width: 100%; margin: 0 0 8px; }
+.lp { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.lp li { display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+.lp li > span:first-child { flex: 1; min-width: 0; }
+.sm-rule { margin: 0 0 6px; }
+.sum-pre { white-space: pre-wrap; font: inherit; background: var(--surface-2, rgba(0,0,0,.04)); padding: 12px; border-radius: 10px; margin: 0 0 8px; }
+.sd__mode { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
+.sd__list { max-height: 260px; overflow: auto; display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.sd__txt { display: grid; gap: 4px; margin-top: 10px; }
+.sd__txt textarea { width: 100%; font: inherit; }
+.ll-sum { margin: 10px 0 0; font-size: .9rem; color: #15803d; }
+:root[data-theme="dark"] .ll-sum { color: #86efac; }
+.line-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; border-left: 4px solid #06c755; }
+.line-invite h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.line-invite p { margin: 0; }
+.sd__mode > .is-on { background: var(--accent); color: #fff; }
+.dl dd code { word-break: break-all; }

@@ -91,8 +91,19 @@
         '<button type="button" class="btn btn--sm" data-lladdbtn>' + L("Add", "เพิ่ม") + "</button></div>" +
         '<details class="ll-more"' + (note || s.notes ? " open" : "") + "><summary>" + L("Note or homework (optional)", "หมายเหตุหรือการบ้าน (ไม่บังคับ)") + "</summary>" +
         '<textarea rows="2" data-llnote placeholder="' + esc(L("e.g. Unit 5 p.42–45; homework: exercise B", "เช่น บทที่ 5 หน้า 42–45; การบ้าน: แบบฝึก B")) + '">' + esc(note) + "</textarea></details>" +
+        sumHint() +
         '<div class="btnrow modal__foot"><span class="ll-count muted">' + (sel.length ? sel.length + L(" chosen", " รายการ") : "") + '</span><span class="spacer"></span>' +
         '<button type="submit" class="btn btn--primary" data-llsave>' + L("Save", "บันทึก") + "</button></div></form>";
+    }
+    function sumHint() {
+      var t = A.summaryTarget && A.summaryTarget(e);
+      if (!t || (status === "noshow" && !t.noshow)) return "";
+      var ok = t.people.filter(function (p) { return p.ok; }), no = t.people.filter(function (p) { return !p.ok; });
+      var nm = function (p) { return (p.parent ? L("parent ", "ผู้ปกครอง ") : "") + ((A.byId("users", p.id) || {}).nick || A.userName(p.id)); };
+      return '<p class="ll-sum">' + (ok.length
+        ? "📲 " + L("Summary goes to ", "สรุปจะส่งถึง ") + esc(ok.map(nm).join(", ")) + L(" on LINE", " ทาง LINE") + (t.delay ? L(" in " + t.delay + " min", " ใน " + t.delay + " นาที") : "")
+        : '<span class="muted">📲 ' + L("Not on LINE yet — the summary waits in their inbox.", "ยังไม่ได้เชื่อม LINE — สรุปจะอยู่ในกล่องแจ้งเตือนในระบบ") + "</span>") +
+        (ok.length && no.length ? ' <span class="muted">· ' + esc(no.map(nm).join(", ")) + L(": inbox", ": ในระบบ") + "</span>" : "") + "</p>";
     }
     function close() { dlg.close(); dlg.remove(); }
     function addOwn() {
@@ -118,6 +129,8 @@
       if ((b = ev.target.closest("[data-st]"))) {
         status = b.getAttribute("data-st");
         dlg.querySelectorAll("[data-st]").forEach(function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-checked", String(on)); });
+        var h = dlg.querySelector(".ll-sum"), nh = sumHint();
+        if (h) h.outerHTML = nh || ""; else if (nh) dlg.querySelector(".modal__foot").insertAdjacentHTML("beforebegin", nh);
         return;
       }
       if ((b = ev.target.closest("[data-llq]"))) {

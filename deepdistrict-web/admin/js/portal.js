@@ -445,6 +445,16 @@
     var learners = A.me.role === "parent" ? A.db.users.filter(function (u) { return u.guardianId === A.me.id; }) : [A.me];
     var html = '<p class="lead">' + esc(L("Hello " + (A.me.nick || A.me.name) + " 👋", "สวัสดี " + (A.me.nick || A.me.name) + " 👋")) + "</p>";
     if (!learners.length) html += A.empty("No learners are linked to your account yet. Please contact DeepDistrict.", "ยังไม่มีผู้เรียนที่ผูกกับบัญชีของคุณ กรุณาติดต่อ DeepDistrict");
+    var NL = (A.db.notify || {}).line || {};
+    var under10 = A.me.role === "student" && A.me.dob && A.ageOf && A.ageOf(A.me.dob) < 10;
+    if (NL.configured && learners.length && !A.db.me.lineLinked && !under10) {
+      var later = false; try { later = localStorage.getItem("dd-line-later") === A.me.id; } catch (x) { /* private window */ }
+      if (!later) html += '<section class="box line-invite"><div><h2>📲 ' + L("Lesson news on LINE", "รับข่าวการเรียนทาง LINE") + "</h2><p>" +
+        (A.db.me.lineNeedsConsent ? L("Almost done: open the DeepDistrict chat in LINE and tap \"ยินยอม\".", "อีกนิดเดียว: เปิดแชท DeepDistrict ใน LINE แล้วแตะ \"ยินยอม\"")
+          : L("A short summary after each lesson — what was done, homework, hours left — plus reminders. Stop any time.", "สรุปสั้น ๆ หลังเรียนทุกครั้ง — ทำอะไร การบ้าน ชั่วโมงคงเหลือ — และการเตือนก่อนเรียน หยุดได้ทุกเมื่อ")) +
+        '</p></div><div class="btnrow">' + (A.db.me.lineNeedsConsent ? "" : '<button class="btn btn--primary" data-act="line-link">' + L("Connect LINE", "เชื่อม LINE") + "</button>") +
+        '<button class="btn btn--ghost" data-act="line-later">' + L("Not now", "ไว้ก่อน") + "</button></div></section>";
+    }
     if (A.me.role === "parent" && learners.length) html += familyAgenda(learners);
     learners.forEach(function (u) {
       var mineAll = A.db.enrolments.filter(function (e) { return e.studentId === u.id; });

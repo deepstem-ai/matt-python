@@ -1,5 +1,27 @@
 # Changelog
 
+## 6.5 r56 — 15 Dec 2026, 13:50 (Bangkok)
+
+- **Lesson summaries on LINE, automatically.** When a teacher saves the lesson log (📝), DeepDistrict waits a few
+  minutes (default 10, time to fix a typo) and sends a short summary to the parent's LINE: date and time, attended
+  or not, what was done, note / homework, teacher, hours used and left, next lesson. Lessons recorded automatically
+  are not sent; a later edit is not sent twice ("Send again" re-sends). The lesson log shows where it will go
+  ("📲 Summary goes to parent … on LINE in 10 min"). Settings (More menus → Notifications & LINE → Lesson summaries):
+  on/off, to parent / learner / both, wait time, absences. Each person can switch summaries off in their own settings.
+- **Connecting LINE is easy.** Staff press "📲 LINE code" on a learner's page or in the People & LINE list: a QR to
+  scan, the code (valid 7 days) and a ready message to copy into a chat. Parents can also press "Connect LINE" on
+  their home page. The People & LINE list shows who is connected, with search.
+- **PDPA consent, one tap.** After the code, LINE shows a short, friendly note (what is sent, what is used, how to
+  stop, link to the privacy notice) with "ยินยอม / ไม่ยินยอม" buttons. Nothing is linked or sent before "ยินยอม".
+  Each agreement and each stop is recorded (who, when, which notice, how). Stop any time: type "หยุด"/"stop",
+  Disconnect in the portal, or block the account. Learners under 10 are connected by a parent. People linked before
+  this release get no LINE messages until they tap "ยินยอม" once. Too many wrong codes from one LINE account are
+  blocked for an hour.
+- **Send a message.** Admins send to chosen people, a whole course (parents and/or learners), everyone connected,
+  or every friend of the LINE account. People without LINE see it in their inbox (and email if set up).
+- Privacy notice: new section "Lesson news on LINE". No stored records are changed: links, consents and summary
+  status are kept in their own new tables.
+
 ## 6.5 r55.3 — 15 Dec 2026, 12:13 (Bangkok)
 
 - **Full version number everywhere.** The back office (side menu, sign-in screen, Update log) cut the dot

@@ -13,10 +13,11 @@
     request_decided: ["Request approved / declined", "ผลการพิจารณาคำขอ", "learner"],
     lesson_changed: ["Lesson moved / cancelled", "เลื่อน / ยกเลิกคาบเรียน", "learner"],
     lesson_done: ["Lesson completed + hours left", "เรียนแล้ว + ชั่วโมงคงเหลือ", "learner"],
+    lesson_summary: ["Lesson summary (what was done, homework)", "สรุปการเรียนแต่ละครั้ง (ทำอะไร การบ้าน)", "learner"],
     reminder: ["Reminder the day before a lesson", "เตือนล่วงหน้า 1 วันก่อนเรียน", "learner"],
     low_hours: ["Hours running low", "ชั่วโมงใกล้หมด", "all"]
   };
-  var EV_ICON = { enrolment: "📘", receipt: "🧾", request_new: "📨", request_decided: "✅", lesson_changed: "🔁", lesson_done: "🎓", reminder: "⏰", low_hours: "⏳", test: "🔔" };
+  var EV_ICON = { enrolment: "📘", receipt: "🧾", request_new: "📨", request_decided: "✅", lesson_changed: "🔁", lesson_done: "🎓", lesson_summary: "📘", reminder: "⏰", low_hours: "⏳", test: "🔔", message: "💬" };
   function evName(k) { var e = EVENTS[k]; return e ? L(e[0], e[1]) : k; }
   function forMe(k) { var w = EVENTS[k][2]; return w === "all" || (w === "staff") === A.isStaff() || A.isAdmin(); }
   function when(iso) { return new Date(iso).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
@@ -72,6 +73,8 @@
     var line = N.line || {};
     var lineBox = !line.configured
       ? '<p class="muted">' + L("LINE notifications are not switched on by DeepDistrict yet.", "DeepDistrict ยังไม่ได้เปิดการแจ้งเตือนทาง LINE") + "</p>"
+      : A.db.me.lineNeedsConsent
+      ? '<p class="note">' + L("LINE is linked but waiting for your OK: open the DeepDistrict chat in LINE and tap \"ยินยอม\" (agree).", "เชื่อม LINE แล้ว รอการยืนยัน: เปิดแชท DeepDistrict ใน LINE แล้วแตะ \"ยินยอม\"") + "</p>"
       : A.db.me.lineLinked
         ? '<p>✅ ' + L("Your LINE is connected. Messages come from the DeepDistrict LINE Official Account. In the chat you can also type \"schedule\" or \"hours\".", "เชื่อมต่อ LINE แล้ว ข้อความจะมาจาก LINE Official Account ของ DeepDistrict และพิมพ์ \"ตาราง\" หรือ \"ชั่วโมง\" ในแชทเพื่อดูข้อมูลได้") +
           '</p><div class="btnrow"><button class="btn btn--danger" type="button" data-act="line-unlink">' + L("Disconnect LINE", "ยกเลิกการเชื่อม LINE") + "</button></div>"
@@ -110,7 +113,9 @@
         '<ol class="steps"><li>' + L("Add DeepDistrict as a friend in LINE", "เพิ่มเพื่อน DeepDistrict ใน LINE") + (id ? ': <a href="' + addFriendUrl(id) + '" target="_blank" rel="noopener"><b>' + esc(id) + "</b></a>" : "") + "</li>" +
         "<li>" + L("Send this code in the chat (valid 30 minutes):", "ส่งรหัสนี้ในแชท (ใช้ได้ 30 นาที):") + '<p class="code-big" data-code>' + esc(r.code) + "</p>" +
         (msg ? '<a class="btn btn--primary" href="' + msg + '" target="_blank" rel="noopener">' + L("Open LINE and send the code", "เปิด LINE และส่งรหัส") + "</a>" : "") + "</li>" +
-        "<li>" + L("DeepDistrict replies \"Linked\". Then press Done.", "DeepDistrict จะตอบว่า \"เชื่อมต่อแล้ว\" แล้วกด เสร็จสิ้น") + "</li></ol>" +
+        "<li>" + L("Read the short note and tap \"ยินยอม\" (agree). You can stop any time by typing \"stop\".", "อ่านข้อความสั้น ๆ แล้วแตะ \"ยินยอม\" — หยุดได้ทุกเมื่อโดยพิมพ์ \"หยุด\"") + "</li>" +
+        "<li>" + L("DeepDistrict replies \"Connected\". Then press Done.", "DeepDistrict จะตอบว่า \"เชื่อมแล้ว\" แล้วกด เสร็จสิ้น") + "</li></ol>" +
+        '<p class="muted small">' + L("We send only lesson news (summaries, reminders, changes, hours left). ", "เราส่งเฉพาะข่าวการเรียน (สรุปการเรียน การเตือน การเปลี่ยนแปลง ชั่วโมงคงเหลือ) ") + '<a href="../pages/legal.html#line" target="_blank" rel="noopener">' + L("Privacy", "ความเป็นส่วนตัว") + "</a></p>" +
         '<footer><span class="spacer"></span><button type="button" class="btn btn--primary" data-done-link>' + L("Done", "เสร็จสิ้น") + "</button></footer></div>";
       document.body.appendChild(dlg);
       function close() { dlg.close(); dlg.remove(); }
@@ -125,6 +130,66 @@
       dlg.showModal();
     }).catch(function (e) { A.toast(e.message, "err"); });
   }
+
+  /* ------------------------------------------------------------ staff: LINE for a learner or parent */
+  function lineState(id) {
+    if ((A.db.lineLinked || []).indexOf(id) !== -1) return "ok";
+    if ((A.db.lineWaiting || []).indexOf(id) !== -1) return "wait";
+    return "";
+  }
+  A.lineState = lineState;
+  function qr(text, px) {
+    if (!window.qrcode) return "";
+    try { var q = window.qrcode(0, "M"); q.addData(text); q.make(); var n = q.getModuleCount(), d = "";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+      return '<svg viewBox="-2 -2 ' + (n + 4) + " " + (n + 4) + '" width="' + px + '" height="' + px + '" role="img" aria-label="QR"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    } catch (e) { return ""; }
+  }
+  /* a code staff hand to a parent (QR to scan, or a ready message to paste in a chat) — valid 7 days */
+  A.lineCodeFor = function (id) {
+    var u = A.byId("users", id); if (!u) return;
+    A.api("POST", "line/code-for", { userId: id }).then(function (r) {
+      var oa = r.basicId, link = oa ? "https://line.me/R/oaMessage/" + encodeURIComponent(oa) + "/?" + encodeURIComponent(r.code) : "";
+      var msg = L("Hello from DeepDistrict 👋 To get " + (u.role === "parent" ? "your child's" : "your") + " lesson summaries on LINE: " + (link ? "tap " + link + " and send the code" : "add " + (oa || "DeepDistrict") + " in LINE and send the code ") + " " + r.code + ", then tap \"ยินยอม\". The code works for 7 days.",
+        "สวัสดีค่ะ จาก DeepDistrict 👋 รับสรุปการเรียน" + (u.role === "parent" ? "ของน้อง" : "") + "ทาง LINE: " + (link ? "แตะลิงก์ " + link + " แล้วกดส่งรหัส" : "เพิ่มเพื่อน " + (oa || "DeepDistrict") + " ใน LINE แล้วส่งรหัส") + " " + r.code + " จากนั้นแตะ \"ยินยอม\" (รหัสใช้ได้ 7 วัน)");
+      var dlg = document.createElement("dialog"); dlg.className = "modal";
+      dlg.innerHTML = '<div class="modal__box lc"><header><h2>📲 ' + L("LINE code for ", "รหัส LINE ของ ") + esc(u.nick || u.name) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
+        '<div class="lc__row">' + (link ? '<div class="lc__qr">' + qr(link, 168) + '<small class="muted">' + L("Scan with the phone camera", "สแกนด้วยกล้องมือถือ") + "</small></div>" : "") +
+        '<div><p class="code-big">' + esc(r.code) + '</p><p class="muted small">' + L("Valid 7 days · one person only", "ใช้ได้ 7 วัน · ใช้ได้คนเดียว") + "</p>" +
+        '<ol class="steps"><li>' + L("Scan the QR (or open the link) — LINE opens with the code ready", "สแกน QR (หรือเปิดลิงก์) — LINE จะเปิดพร้อมรหัส") + "</li><li>" + L("Press Send, then tap \"ยินยอม\"", "กดส่ง แล้วแตะ \"ยินยอม\"") + "</li></ol></div></div>" +
+        '<label class="lc__msg"><span>' + L("Or send this message to the " + (u.role === "parent" ? "parent" : "learner"), "หรือส่งข้อความนี้ให้" + (u.role === "parent" ? "ผู้ปกครอง" : "นักเรียน")) + '</span><textarea rows="4" readonly data-lcmsg>' + esc(msg) + "</textarea></label>" +
+        '<footer class="btnrow"><button type="button" class="btn" data-lccopy>📋 ' + L("Copy message", "คัดลอกข้อความ") + '</button><span class="spacer"></span><button type="button" class="btn btn--primary" data-x>' + L("Done", "เสร็จ") + "</button></footer></div>";
+      document.body.appendChild(dlg);
+      function close() { dlg.close(); dlg.remove(); A.load().then(function () { A.route(); }); }
+      $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
+      dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+      $("[data-lccopy]", dlg).addEventListener("click", function () {
+        var t = $("[data-lcmsg]", dlg); t.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { A.toast(L("Copied", "คัดลอกแล้ว")); }, function () { document.execCommand("copy"); A.toast(L("Copied", "คัดลอกแล้ว")); });
+      });
+      dlg.showModal();
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  };
+  /* one line on a learner's page: LINE status of the learner and the parent, with a code button */
+  A.lineRow = function (u, g) {
+    var N = A.db.notify || {}; if (!A.isStaff() || !(N.line && N.line.configured)) return "";
+    function chip(p, who) {
+      var st = lineState(p.id);
+      return '<span class="lr__p">' + esc(who) + " " + (st === "ok" ? '<span class="badge badge--done">✓ LINE</span>'
+        : st === "wait" ? '<span class="badge">' + L("waiting for OK", "รอกดยินยอม") + "</span>"
+        : '<button type="button" class="btn btn--xs" data-act="line-code-for" data-id="' + esc(p.id) + '">📲 ' + L("LINE code", "รหัส LINE") + "</button>") + "</span>";
+    }
+    return '<p class="lr">LINE: ' + (g ? chip(g, L("parent", "ผู้ปกครอง")) : "") + chip(u, L("learner", "นักเรียน")) + "</p>";
+  };
+  /* who gets a lesson's summary, and whether they can (for the lesson log) */
+  A.summaryTarget = function (e) {
+    var N = A.db.notify || {}, sm = N.summary;
+    if (!sm || !sm.on || !(N.line && N.line.configured)) return null;
+    var stu = A.byId("users", e.studentId) || {}, par = stu.guardianId && A.byId("users", stu.guardianId) ? stu.guardianId : null;
+    var ids = sm.to === "student" ? [stu.id] : sm.to === "both" ? [stu.id, par] : [par || stu.id];
+    ids = ids.filter(Boolean);
+    return { delay: sm.delayMin, noshow: sm.noshow !== false, people: ids.map(function (id) { return { id: id, ok: lineState(id) === "ok", parent: id === par }; }) };
+  };
 
   /* ------------------------------------------------------------ admin: notifications & LINE */
   var CH = { off: "–", queued: "…", sent: "✓", failed: "✗", quota: "⛔" };
@@ -150,7 +215,7 @@
         ? '<dl class="dl"><dt>' + L("Status", "สถานะ") + "</dt><dd>✅ " + L("Connected", "เชื่อมต่อแล้ว") + (ln.hasSecret ? "" : " · ⚠ " + L("channel secret missing (needed for linking)", "ยังไม่ได้ใส่ channel secret (จำเป็นสำหรับการเชื่อมบัญชี)")) + "</dd>" +
           "<dt>LINE ID</dt><dd>" + (ln.basicId ? '<a href="' + addFriendUrl(ln.basicId) + '" target="_blank" rel="noopener">' + esc(ln.basicId) + "</a>" : "–") + "</dd>" +
           "<dt>" + L("Pushes this month", "ข้อความ push เดือนนี้") + "</dt><dd>" + d.used + " / " + st.quota + ' <span class="meter"><i style="width:' + pct + '%"></i></span></dd>' +
-          "<dt>" + L("People linked", "ผู้ที่เชื่อม LINE แล้ว") + "</dt><dd>" + (d.linked.length ? d.linked.map(function (id) { return esc(name(id)); }).join(", ") : "–") + "</dd>" +
+          "<dt>" + L("People connected", "ผู้ที่เชื่อม LINE แล้ว") + "</dt><dd>" + d.linked.filter(function (id) { return d.consents[id]; }).length + (d.linked.some(function (id) { return !d.consents[id]; }) ? " · " + d.linked.filter(function (id) { return !d.consents[id]; }).length + L(" waiting for OK", " รอกดยินยอม") : "") + "</dd>" +
           "<dt>Webhook URL</dt><dd><code>" + esc(d.webhook) + "</code></dd></dl>" +
           '<div class="btnrow"><button class="btn" data-act="line-test">' + L("Send me a test message", "ส่งข้อความทดสอบถึงฉัน") + "</button></div>"
         : '<p class="muted">' + L("Not set up. Free plan: about 300 push messages a month; replies in the chat are free. Steps: create a LINE Official Account → enable Messaging API → copy the Channel access token and Channel secret here → paste the webhook URL below into LINE Developers and turn on \"Use webhook\".", "ยังไม่ได้ตั้งค่า แพ็กเกจฟรีส่ง push ได้ประมาณ 300 ข้อความ/เดือน การตอบกลับในแชทไม่นับ ขั้นตอน: สร้าง LINE Official Account → เปิด Messaging API → คัดลอก Channel access token และ Channel secret มาใส่ที่นี่ → นำ Webhook URL ด้านล่างไปใส่ใน LINE Developers และเปิด \"Use webhook\"") +
@@ -162,6 +227,7 @@
       "<dt>" + L("LINE monthly limit", "จำกัด LINE ต่อเดือน") + "</dt><dd>" + st.quota + " " + L("pushes (then email / inbox only)", "ข้อความ (เกินแล้วส่งอีเมล / ในระบบเท่านั้น)") + "</dd>" +
       "<dt>" + L("Email", "อีเมล") + "</dt><dd>" + (A.db.notify && A.db.notify.smtp ? "✅" : L("not set up (Settings → Email)", "ยังไม่ได้ตั้งค่า (ตั้งค่า → อีเมล)")) + "</dd>" +
       "<dt>" + L("Online hosting timer", "ตัวตั้งเวลาเมื่อขึ้นโฮสต์") + "</dt><dd><code>" + esc(d.cron) + "</code><br><small class=\"muted\">" + L("Only needed if the host stops background work (e.g. PythonAnywhere free): call this address every 10–15 minutes from a free cron service.", "ใช้เฉพาะเมื่อโฮสต์ไม่รันงานเบื้องหลัง (เช่น PythonAnywhere ฟรี): ให้บริการ cron ฟรีเรียกลิงก์นี้ทุก 10–15 นาที") + "</small></dd></dl></section></div>" +
+      summariesHtml(d) + peopleHtml(d) +
       '<section class="box"><header><h2>' + L("Sent log", "ประวัติการส่ง") + '</h2></header><p class="muted">' + L("✓ sent · ✗ failed · ⛔ monthly LINE limit · … waiting · – not sent on this channel", "✓ ส่งแล้ว · ✗ ไม่สำเร็จ · ⛔ เกินโควตา LINE · … รอส่ง · – ไม่ได้ส่งทางนี้") + "</p>" +
       (d.log.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + L("When", "เวลา") + "</th><th>" + L("To", "ถึง") + "</th><th>" + L("Message", "ข้อความ") + "</th><th>" + L("Email", "อีเมล") + "</th><th>LINE</th></tr></thead><tbody>" +
         d.log.map(function (n) {
@@ -169,17 +235,133 @@
             '</td><td class="ctr" title="' + esc(n.email) + '">' + CH[n.email] + '</td><td class="ctr" title="' + esc(n.line) + '">' + CH[n.line] + "</td></tr>";
         }).join("") + "</tbody></table></div>" : A.empty("Nothing sent yet.", "ยังไม่มีการส่ง")) + "</section>";
   }
+  var TO = { parent: ["Parent (or the learner if no parent)", "ผู้ปกครอง (ถ้าไม่มี ส่งถึงนักเรียน)"], student: ["Learner", "นักเรียน"], both: ["Parent and learner", "ผู้ปกครองและนักเรียน"] };
+  var SST = { waiting: ["⏳ waiting", "⏳ รอส่ง"], sent: ["✓ sent", "✓ ส่งแล้ว"], skipped: ["– not sent", "– ไม่ได้ส่ง"] };
+  function summariesHtml(d) {
+    var sm = d.settings.summary || {};
+    var rows = (d.summaries || []).slice(0, 15).map(function (r) {
+      var s = A.byId("sessions", r.session_id), e = s && A.byId("enrolments", s.enrolmentId);
+      if (!s || !e) return "";
+      var to = (r.info || "").split(",").filter(function (x) { return A.byId("users", x); }).map(function (x) { return A.userName(x); }).join(", ");
+      return "<tr><td>" + esc(A.fmtDate(s.date, { day: "numeric", month: "short" })) + "</td><td>" + esc(A.userName(e.studentId)) + ' <span class="muted">' + esc(e.courseCode) + "</span></td><td>" + esc(L.apply(null, SST[r.state] || [r.state, r.state])) +
+        (to ? '<br><small class="muted">→ ' + esc(to) + "</small>" : "") + '</td><td class="ctr"><button class="btn btn--xs" data-act="sum-preview" data-id="' + esc(s.id) + '">' + L("View", "ดู") + '</button> <button class="btn btn--xs" data-act="sum-resend" data-id="' + esc(s.id) + '">' + L("Send again", "ส่งอีกครั้ง") + "</button></td></tr>";
+    }).join("");
+    return '<section class="box"><header><h2>📘 ' + L("Lesson summaries (automatic)", "สรุปการเรียนอัตโนมัติ") + '</h2><button class="btn" data-act="notify-settings">' + L("Edit", "แก้ไข") + "</button></header>" +
+      '<p class="sm-rule">' + (sm.on ? "✅ " + L("On", "เปิดอยู่") + " · " + L("sent ", "ส่ง ") + (sm.delayMin ? sm.delayMin + L(" min after the teacher saves the lesson log", " นาทีหลังครูบันทึกการสอน") : L("right after the lesson log is saved", "ทันทีหลังบันทึกการสอน")) +
+        " · " + L("to: ", "ถึง: ") + esc(L.apply(null, TO[sm.to] || TO.parent)) + " · " + (sm.noshow ? L("absences too", "แจ้งเมื่อไม่มาเรียนด้วย") : L("not for absences", "ไม่แจ้งเมื่อไม่มาเรียน"))
+        : "⏸ " + L("Off — no summaries are sent.", "ปิดอยู่ — ไม่ส่งสรุป")) + "</p>" +
+      '<p class="muted small">' + L("Only lessons a teacher logged (📝) are summarised; lessons recorded automatically are not. A later edit is not sent again unless you press Send again. Each person can switch summaries off in their own settings.", "สรุปเฉพาะคาบที่ครูบันทึก (📝) คาบที่ระบบบันทึกอัตโนมัติจะไม่ส่ง แก้ไขภายหลังจะไม่ส่งซ้ำ เว้นแต่กด ส่งอีกครั้ง · แต่ละคนปิดการรับสรุปเองได้ในตั้งค่าของตน") + "</p>" +
+      (rows ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + L("Lesson", "คาบ") + "</th><th>" + L("Learner", "นักเรียน") + "</th><th>" + L("Status", "สถานะ") + "</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>" : "") + "</section>";
+  }
+  var peopleFilter = "";
+  function peopleHtml(d) {
+    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false && !u.example; });
+    ppl.sort(function (a, b) { return (lineState(a.id) ? 1 : 0) - (lineState(b.id) ? 1 : 0) || (a.name || "").localeCompare(b.name || ""); });
+    var n = ppl.filter(function (u) { return lineState(u.id) === "ok"; }).length;
+    return '<section class="box"><header><h2>👪 ' + L("People & LINE", "ผู้เรียน ผู้ปกครอง และ LINE") + " <small class=\"muted\">" + n + " / " + ppl.length + '</small></h2><button class="btn btn--primary" data-act="line-send">💬 ' + L("Send a message", "ส่งข้อความ") + "</button></header>" +
+      '<input type="search" class="lp-search" data-lpsearch placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '" value="' + esc(peopleFilter) + '">' +
+      '<ul class="lp" data-lplist>' + ppl.map(function (u) {
+        var st = lineState(u.id), kid = u.role === "parent" ? (A.db.users || []).filter(function (x) { return x.guardianId === u.id; }).map(function (x) { return x.nick || x.name; }).join(", ") : "";
+        return '<li data-lpname="' + esc(((u.name || "") + " " + (u.nick || "") + " " + kid).toLowerCase()) + '"><span><b>' + esc(u.name) + '</b> <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") + (kid ? " · " + esc(kid) : "") : L("learner", "นักเรียน")) + "</span></span>" +
+          (st === "ok" ? '<span class="badge badge--done">✓ ' + L("connected", "เชื่อมแล้ว") + (d.consents[u.id] ? " · " + esc(A.fmtDate(d.consents[u.id].slice(0, 10), { day: "numeric", month: "short" })) : "") + '</span><button class="btn btn--xs" data-act="line-unlink-for" data-id="' + esc(u.id) + '" title="' + esc(L("Disconnect", "ยกเลิกการเชื่อม")) + '">✕</button>'
+            : st === "wait" ? '<span class="badge">' + L("waiting for OK in LINE", "รอกดยินยอมใน LINE") + "</span>"
+            : '<button class="btn btn--xs" data-act="line-code-for" data-id="' + esc(u.id) + '">📲 ' + L("LINE code", "รหัส LINE") + "</button>") + "</li>";
+      }).join("") + "</ul></section>";
+  }
+  function filterPeople() {
+    var q = peopleFilter.toLowerCase().trim();
+    $$("[data-lplist] li").forEach(function (li) { li.hidden = q && li.getAttribute("data-lpname").indexOf(q) === -1; });
+  }
+  document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("[data-lpsearch]")) { peopleFilter = e.target.value; filterPeople(); } });
+
+  /* send a message: chosen people, a whole course, everyone connected, or every friend of the LINE account */
+  function sendDialog() {
+    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false && !u.example; });
+    var courses = {};
+    (A.db.enrolments || []).forEach(function (e) { if (!A.isFinished(e)) (courses[e.courseCode] = courses[e.courseCode] || []).push(e); });
+    var sel = {};
+    var dlg = document.createElement("dialog"); dlg.className = "modal";
+    dlg.innerHTML = '<form class="modal__box sd" method="dialog"><header><h2>💬 ' + L("Send a message", "ส่งข้อความ") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
+      '<div class="seg sd__mode" role="radiogroup">' + [["pick", L("Choose people", "เลือกคน")], ["course", L("A course", "ทั้งคอร์ส")], ["all", L("Everyone connected", "ทุกคนที่เชื่อม LINE")], ["bc", L("All LINE friends", "เพื่อน LINE ทั้งหมด")]].map(function (m, i) {
+        return '<button type="button" role="radio" data-mode="' + m[0] + '" aria-checked="' + (i === 0) + '"' + (i === 0 ? ' class="is-on"' : "") + ">" + m[1] + "</button>"; }).join("") + "</div>" +
+      '<div data-pane="pick"><input type="search" class="lp-search" data-sdq placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '"><div class="sd__list">' + ppl.map(function (u) {
+        var ok = lineState(u.id) === "ok";
+        return '<label data-sdname="' + esc(((u.name || "") + " " + (u.nick || "")).toLowerCase()) + '"><input type="checkbox" value="' + esc(u.id) + '"> ' + esc(u.name) + ' <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") : L("learner", "นักเรียน")) + "</span>" + (ok ? ' <span class="badge badge--done">LINE</span>' : "") + "</label>"; }).join("") + "</div></div>" +
+      '<div data-pane="course" hidden><select data-sdc>' + Object.keys(courses).sort().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c + " — " + A.courseName(c)) + " (" + courses[c].length + ")</option>"; }).join("") + "</select>" +
+      '<div class="checks"><label><input type="checkbox" data-sdpar checked> ' + L("Parents", "ผู้ปกครอง") + '</label><label><input type="checkbox" data-sdstu> ' + L("Learners", "นักเรียน") + "</label></div></div>" +
+      '<p data-pane="all" hidden class="muted">' + L("Everyone who connected LINE and agreed.", "ทุกคนที่เชื่อม LINE และกดยินยอมแล้ว") + "</p>" +
+      '<p data-pane="bc" hidden class="note note--warn">' + L("Goes to every friend of the LINE account, also people not in DeepDistrict (news, closures). Counts once per friend against the monthly LINE quota.", "ส่งถึงทุกคนที่เพิ่มเพื่อนบัญชี LINE รวมถึงคนที่ไม่ได้อยู่ในระบบ (ข่าว วันหยุด) นับโควตา LINE ตามจำนวนเพื่อน") + "</p>" +
+      '<label class="sd__txt"><span>' + L("Message", "ข้อความ") + '</span><textarea rows="5" maxlength="1500" data-sdt required placeholder="' + esc(L("e.g. The centre is closed on Monday 21 Dec. Lessons move to …", "เช่น วันจันทร์ที่ 21 ธ.ค. ศูนย์ปิด คาบเรียนย้ายไปเป็น …")) + '"></textarea></label>' +
+      '<footer class="btnrow"><span class="muted small" data-sdn></span><span class="spacer"></span><button type="submit" class="btn btn--primary">' + L("Send", "ส่ง") + "</button></footer></form>";
+    document.body.appendChild(dlg);
+    var mode = "pick";
+    function ids() {
+      if (mode === "pick") return $$(".sd__list input:checked", dlg).map(function (i) { return i.value; });
+      if (mode === "all") return (A.db.lineLinked || []).slice();
+      if (mode === "course") {
+        var out = [], p = $("[data-sdpar]", dlg).checked, st = $("[data-sdstu]", dlg).checked;
+        (courses[$("[data-sdc]", dlg).value] || []).forEach(function (e) { var u = A.byId("users", e.studentId) || {}; if (st && u.id) out.push(u.id); if (p && u.guardianId) out.push(u.guardianId); if (p && !u.guardianId && !st && u.id) out.push(u.id); });
+        return out.filter(function (x, i) { return out.indexOf(x) === i; });
+      }
+      return [];
+    }
+    function count() {
+      var el = $("[data-sdn]", dlg);
+      if (mode === "bc") { el.textContent = L("All friends of the account", "เพื่อนทั้งหมดของบัญชี"); return; }
+      var x = ids(), ok = x.filter(function (id) { return lineState(id) === "ok"; }).length;
+      el.textContent = x.length + L(" people · ", " คน · ") + ok + L(" on LINE", " ทาง LINE") + (x.length > ok ? L(" · the rest see it in their inbox / email", " · ที่เหลือเห็นในกล่องแจ้งเตือน / อีเมล") : "");
+    }
+    dlg.addEventListener("click", function (e) {
+      var m = e.target.closest("[data-mode]");
+      if (m) { mode = m.getAttribute("data-mode"); $$("[data-mode]", dlg).forEach(function (b) { var on = b === m; b.classList.toggle("is-on", on); b.setAttribute("aria-checked", String(on)); });
+        $$("[data-pane]", dlg).forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== mode; }); count(); }
+      if (e.target.closest("[data-x]")) { dlg.close(); dlg.remove(); }
+    });
+    dlg.addEventListener("change", count);
+    dlg.addEventListener("input", function (e) { if (e.target.matches("[data-sdq]")) { var q = e.target.value.toLowerCase(); $$("[data-sdname]", dlg).forEach(function (l) { l.hidden = q && l.getAttribute("data-sdname").indexOf(q) === -1; }); } });
+    dlg.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = $("[data-sdt]", dlg).value.trim(), x = ids();
+      if (!text) return;
+      if (mode !== "bc" && !x.length) return A.toast(L("Choose who gets it.", "เลือกผู้รับก่อน"), "err");
+      if (mode === "bc" && !confirm(L("Send to every friend of the LINE account?", "ส่งถึงเพื่อนทุกคนของบัญชี LINE?"))) return;
+      A.api("POST", "line/send", mode === "bc" ? { broadcast: true, text: text } : { ids: x, text: text }).then(function (r) {
+        dlg.close(); dlg.remove();
+        A.toast(r.broadcast ? L("Sent to all LINE friends", "ส่งถึงเพื่อน LINE ทั้งหมดแล้ว") : L("Sent to " + r.queued + " people", "ส่งถึง " + r.queued + " คนแล้ว") + (r.notLinked.length ? L(" (" + r.notLinked.length + " without LINE: inbox / email)", " (" + r.notLinked.length + " คนไม่มี LINE: ส่งในระบบ / อีเมล)") : ""));
+        setTimeout(A.route, 1500);
+      }).catch(function (x) { A.toast(x.message, "err"); });
+    });
+    count(); dlg.showModal();
+  }
+  function previewSummary(sid) {
+    A.api("GET", "line/summary/preview?sid=" + encodeURIComponent(sid)).then(function (r) {
+      var dlg = document.createElement("dialog"); dlg.className = "modal";
+      dlg.innerHTML = '<div class="modal__box"><header><h2>📘 ' + L("Lesson summary", "สรุปการเรียน") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
+        '<pre class="sum-pre">' + esc(A.lang === "en" ? r.en : r.th) + "</pre>" +
+        '<p class="muted small">' + L("Goes to: ", "ส่งถึง: ") + r.to.map(function (t) { return esc(A.userName(t.id)) + (t.linked ? " ✓ LINE" : L(" (inbox / email)", " (ในระบบ / อีเมล)")); }).join(", ") + "</p>" +
+        '<footer class="btnrow"><span class="spacer"></span><button type="button" class="btn btn--primary" data-x>OK</button></footer></div>';
+      document.body.appendChild(dlg);
+      $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", function () { dlg.close(); dlg.remove(); }); });
+      dlg.showModal();
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+  A.previewSummary = previewSummary;
+
   function editSettings() {
     var st = last.settings;
     A.form({
       title: L("Notification rules", "กติกาการแจ้งเตือน"),
       fields: Object.keys(EVENTS).map(function (k) { return { name: "ev_" + k, label: (EV_ICON[k] || "") + " " + evName(k), type: "checkbox", value: st.events[k] !== false, full: true }; }).concat([
         { name: "reminderHour", label: L("Send day-before reminders from (hour, Bangkok time)", "ส่งเตือนล่วงหน้าตั้งแต่ (ชั่วโมง เวลาไทย)"), type: "number", min: 0, step: "1", value: st.reminderHour, required: true },
-        { name: "quota", label: L("LINE pushes per month (free plan ≈ 300)", "จำนวน push ทาง LINE ต่อเดือน (ฟรี ≈ 300)"), type: "number", min: 0, step: "1", value: st.quota, required: true }
+        { name: "quota", label: L("LINE pushes per month (free plan ≈ 300)", "จำนวน push ทาง LINE ต่อเดือน (ฟรี ≈ 300)"), type: "number", min: 0, step: "1", value: st.quota, required: true },
+        { name: "sm_on", label: "📘 " + L("Send a lesson summary after each logged lesson", "ส่งสรุปการเรียนหลังครูบันทึกการสอนทุกครั้ง"), type: "checkbox", value: !!(st.summary || {}).on, full: true },
+        { name: "sm_to", label: L("Summary goes to", "ส่งสรุปถึง"), type: "select", options: Object.keys(TO).map(function (k) { return [k, L.apply(null, TO[k])]; }), value: (st.summary || {}).to || "parent" },
+        { name: "sm_delay", label: L("Wait before sending (minutes, time to fix the log)", "รอก่อนส่ง (นาที เผื่อแก้บันทึก)"), type: "number", min: 0, step: "1", value: (st.summary || {}).delayMin != null ? st.summary.delayMin : 10, required: true },
+        { name: "sm_noshow", label: L("Also tell the parent when the learner did not come", "แจ้งผู้ปกครองเมื่อนักเรียนไม่มาเรียนด้วย"), type: "checkbox", value: (st.summary || {}).noshow !== false, full: true }
       ]),
-      validate: function (v) { if (v.reminderHour > 23) return L("Hour must be 0–23.", "ชั่วโมงต้องอยู่ระหว่าง 0–23"); },
+      validate: function (v) { if (v.reminderHour > 23) return L("Hour must be 0–23.", "ชั่วโมงต้องอยู่ระหว่าง 0–23"); if (v.sm_delay > 240) return L("Wait at most 240 minutes.", "รอได้ไม่เกิน 240 นาที"); },
       onSave: function (v) {
-        var body = { events: {}, reminderHour: v.reminderHour, quota: v.quota };
+        var body = { events: {}, reminderHour: v.reminderHour, quota: v.quota, summary: { on: v.sm_on, to: v.sm_to, delayMin: v.sm_delay, noshow: v.sm_noshow } };
         Object.keys(EVENTS).forEach(function (k) { body.events[k] = v["ev_" + k]; });
         return A.api("POST", "notify", body).then(function () { A.toast(L("Saved", "บันทึกแล้ว")); A.load().then(function () { A.route(); }); }).catch(function (e) { A.toast(e.message, "err"); return false; });
       }
@@ -235,7 +417,13 @@
     else if (act === "line-link") linkLine();
     else if (act === "line-unlink") { if (confirm(L("Stop LINE messages and disconnect?", "หยุดรับข้อความทาง LINE และยกเลิกการเชื่อม?"))) A.api("POST", "line/unlink").then(A.load).then(function () { A.route(); }); }
     else if (act === "line-config") editLine();
-    else if (act === "notify-settings") editSettings();
+    else if (act === "notify-settings") { if (last) editSettings(); else A.api("GET", "notify").then(function (d) { last = d; editSettings(); }); }
+    else if (act === "line-code-for") A.lineCodeFor(b.getAttribute("data-id"));
+    else if (act === "line-unlink-for") { if (confirm(L("Disconnect LINE for this person? Messages stop; they can connect again with a new code.", "ยกเลิกการเชื่อม LINE ของคนนี้? จะหยุดส่งข้อความ และเชื่อมใหม่ได้ด้วยรหัสใหม่"))) A.api("POST", "line/unlink-for", { userId: b.getAttribute("data-id") }).then(A.load).then(function () { A.route(); }); }
+    else if (act === "line-send") sendDialog();
+    else if (act === "line-later") { try { localStorage.setItem("dd-line-later", A.me.id); } catch (x) { /* private window */ } A.route(); }
+    else if (act === "sum-preview") previewSummary(b.getAttribute("data-id"));
+    else if (act === "sum-resend") A.api("POST", "line/summary/resend", { sessionId: b.getAttribute("data-id") }).then(function () { A.toast(L("Summary sent again", "ส่งสรุปอีกครั้งแล้ว")); setTimeout(A.route, 2000); }).catch(function (e) { A.toast(e.message, "err"); });
     else if (act === "line-test") A.api("POST", "line/test").then(function () { A.toast(L("Test message queued — check your LINE.", "ส่งข้อความทดสอบแล้ว — ตรวจสอบใน LINE")); setTimeout(A.route, 2500); }).catch(function (e) { A.toast(e.message, "err"); });
     else if (act === "notify-run") A.api("POST", "notify/run").then(function () { A.toast(L("Sending…", "กำลังส่ง…")); setTimeout(A.route, 2500); }).catch(function (e) { A.toast(e.message, "err"); });
     else if (act === "install" && installEvt) { installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; showInstall(); }); }

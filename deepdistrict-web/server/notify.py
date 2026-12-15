@@ -21,8 +21,18 @@ from datetime import date, datetime, timedelta, timezone
 
 LINE_API = os.environ.get("DD_LINE_API", "https://api.line.me")
 TZ = timezone(timedelta(hours=7))  # Bangkok
-EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "reminder", "low_hours"]
-DEFAULT_SETTINGS = {"events": {e: True for e in EVENTS}, "quota": 300, "reminderHour": 17}
+EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "lesson_summary", "reminder", "low_hours"]
+# lesson summary: sent `delayMin` minutes after the teacher logs a lesson (time to fix a typo); built from the lesson as
+# it is THEN, so a later edit inside the wait is what goes out. to: parent (or the learner when there is no parent) / student / both
+SUMMARY_DEFAULT = {"on": True, "delayMin": 10, "to": "parent", "noshow": True}
+DEFAULT_SETTINGS = {"events": {e: True for e in EVENTS}, "quota": 300, "reminderHour": 17, "summary": dict(SUMMARY_DEFAULT)}
+AUTO_TOPIC = "เรียนตามปกติ (บันทึกอัตโนมัติ) · Regular lesson (recorded automatically)"
+ACTIVITIES = {"review": ("ทบทวนบทเรียนเดิม", "Review last lesson"), "new": ("เรียนเนื้อหาใหม่", "New content"), "vocab": ("คำศัพท์", "Vocabulary"),
+              "grammar": ("ไวยากรณ์", "Grammar"), "reading": ("การอ่าน", "Reading"), "listening": ("การฟัง", "Listening"),
+              "speaking": ("การพูด", "Speaking"), "writing": ("การเขียน", "Writing"), "exercises": ("ทำแบบฝึกหัด", "Exercises"),
+              "test": ("ทำข้อสอบฝึก", "Practice test"), "answers": ("เฉลยและอธิบาย", "Went through answers"), "hwcheck": ("ตรวจการบ้าน", "Checked homework"),
+              "hw": ("ให้การบ้าน", "Homework given"), "qa": ("ถาม-ตอบข้อสงสัย", "Questions & answers"), "coding": ("เขียนโค้ด / ทำโปรเจกต์", "Coding / project"),
+              "lab": ("ทดลอง / ลงมือทำ", "Experiment / hands-on")}
 STAFF = ("admin", "teacher")
 
 
@@ -36,6 +46,11 @@ def init(con):
     CREATE TABLE IF NOT EXISTS user_prefs (user_id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS line_users (user_id TEXT PRIMARY KEY, line_user_id TEXT NOT NULL, linked_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS line_codes (code TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS line_pending (line_user_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS line_consents (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, line_user_id TEXT,
+        at TEXT NOT NULL, action TEXT NOT NULL, version TEXT NOT NULL, via TEXT);
+    CREATE TABLE IF NOT EXISTS lesson_summaries (session_id TEXT PRIMARY KEY, due REAL NOT NULL, state TEXT NOT NULL DEFAULT 'waiting',
+        sent_at TEXT, n INTEGER NOT NULL DEFAULT 0, info TEXT);
     """)
 
 
@@ -60,8 +75,9 @@ def _col(con, col):
 def settings(con):
     s = _kv(con, "notify", {})
     out = json.loads(json.dumps(DEFAULT_SETTINGS))
-    out.update({k: v for k, v in s.items() if k != "events"})
+    out.update({k: v for k, v in s.items() if k not in ("events", "summary")})
     out["events"].update(s.get("events", {}))
+    out["summary"].update(s.get("summary") or {})
     return out
 
 
@@ -93,6 +109,67 @@ def line_user(con, uid):
     return r["line_user_id"] if r else None
 
 
+# ---------------------------------------------------------------- PDPA: consent for LINE messages
+# The person agrees in the LINE chat with one tap after a short notice; the record keeps who, when, which notice and how.
+# They stop any time: type "หยุด"/"stop", disconnect in the portal, or block the account. Under-10s are linked by a parent.
+CONSENT_VERSION = "line-1 (2026-12)"
+YES = ("ยินยอม", "ยอมรับ", "ตกลง", "agree", "yes", "ok")
+NO = ("ไม่ยินยอม", "ไม่ตกลง", "disagree", "no")
+STOP = ("หยุด", "หยุดส่ง", "ยกเลิก", "stop", "unsubscribe")
+
+
+def consent_log(con, uid, action, via, line_id=None):
+    con.execute("INSERT INTO line_consents (user_id, line_user_id, at, action, version, via) VALUES (?,?,?,?,?,?)",
+                (uid, line_id, datetime.now(timezone.utc).isoformat(timespec="seconds"), action, CONSENT_VERSION, via))
+
+
+def consent(con, uid):
+    """When the person last agreed (ISO time) — None if never, or if they stopped afterwards."""
+    r = con.execute("SELECT action, at FROM line_consents WHERE user_id=? ORDER BY id DESC LIMIT 1", (uid,)).fetchone()
+    return r["at"] if r and r["action"] == "given" else None
+
+
+def line_ok(con, uid):
+    """Linked AND agreed: only then do messages go to this person's LINE."""
+    return bool(line_user(con, uid)) and bool(consent(con, uid))
+
+
+def disconnect(con, uid, via):
+    lid = line_user(con, uid)
+    con.execute("DELETE FROM line_users WHERE user_id=?", (uid,))
+    con.execute("DELETE FROM line_pending WHERE user_id=?", (uid,))
+    if lid or consent(con, uid):
+        consent_log(con, uid, "withdrawn", via, lid)
+
+
+def _age(u):
+    try:
+        b, t = date.fromisoformat(str(u.get("dob"))[:10]), datetime.now(TZ).date()
+        return t.year - b.year - ((t.month, t.day) < (b.month, b.day))
+    except ValueError:
+        return None
+
+
+def notice(con, uid, site=""):
+    u = _rec(con, "users", uid) or {}
+    kids = [x for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [u]
+    names = ", ".join(x.get("nick") or x.get("name") or "" for x in kids) or (u.get("nick") or u.get("name") or "")
+    link = (site.rstrip("/") + "/pages/legal.html#line") if site else ""
+    return (f"📲 รับข่าวการเรียนของ {names} ทาง LINE\n"
+            "DeepDistrict จะส่ง: สรุปการเรียนแต่ละครั้ง การเตือนก่อนเรียน การเลื่อน/ยกเลิกคาบ และชั่วโมงคงเหลือ\n"
+            "ข้อมูลที่ใช้: ชื่อเล่น คอร์ส วันเวลาเรียน และบันทึกจากครู — ใช้เพื่อการเรียนเท่านั้น ไม่ขายหรือส่งต่อ\n"
+            "หยุดได้ทุกเมื่อ แค่พิมพ์ \"หยุด\"" + (f"\nอ่านเพิ่มเติม: {link}" if link else "") +
+            "\n\nกด \"ยินยอม\" เพื่อเริ่มรับข้อความ\n\n"
+            f"Lesson news for {names} on LINE: summaries, reminders, changes and hours left. Used only for lessons; "
+            "never sold or shared. Type \"stop\" any time. Tap \"ยินยอม\" (agree) to start.")
+
+
+def _ask(text):
+    """A reply with two one-tap answers (quick replies are free)."""
+    btn = lambda label: {"type": "action", "action": {"type": "message", "label": label, "text": label}}
+    return {"type": "text", "text": text[:4900], "quickReply": {"items": [btn("ยินยอม"), btn("ไม่ยินยอม")]}}
+
+
 def month_key():
     return datetime.now(TZ).strftime("%Y-%m")
 
@@ -115,7 +192,7 @@ def queue(con, uid, event, th, en, key=None, smtp_ready=False):
         return
     wants = pr["events"].get(event, True)
     email = "queued" if wants and pr["channels"]["email"] and user.get("email") and smtp_ready else "off"
-    line = "queued" if wants and pr["channels"]["line"] and line_user(con, uid) and line_config(con).get("token") else "off"
+    line = "queued" if wants and pr["channels"]["line"] and line_ok(con, uid) and line_config(con).get("token") else "off"
     con.execute("INSERT INTO notifications (id, key, at, user_id, event, text_th, text_en, email, line) VALUES (?,?,?,?,?,?,?,?,?)",
                 ("n" + secrets.token_hex(8), key, datetime.now(timezone.utc).isoformat(timespec="seconds"), uid, event, th, en, email, line))
 
@@ -217,16 +294,118 @@ def on_changes(con, changes, smtp_ready):
                     th, en = f"ยกเลิกคาบ {enr.get('courseCode', '')} {a[0]} {new.get('reason') or ''}".rstrip(), f"Lesson cancelled ({enr.get('courseCode', '')}) {a[1]} {new.get('reason') or ''}".rstrip()
                 for uid in _learners(con, enr):
                     q(uid, "lesson_changed", th, en, f"chg:{new['id']}:{new['status']}")
+            summarised = summary_wanted(con, old, new)
+            if summarised:
+                plan_summary(con, new["id"])
             if old.get("status") != "done" and new.get("status") == "done":
                 st = stats(con, enr)
-                topic = new.get("topic") or ""
-                for uid in _learners(con, enr):
+                topic = "" if new.get("topic") == AUTO_TOPIC else (new.get("topic") or "")
+                for uid in ([] if summarised or new.get("loggedAt") else _learners(con, enr)):
                     q(uid, "lesson_done", f"เรียนแล้ว {enr.get('courseCode', '')} {_when(new)[0]}" + (f": {topic}" if topic else "") + f" — คงเหลือ {_hours(st['remaining'])} จาก {_hours(st['total'])} ชม.",
                       f"Lesson done ({enr.get('courseCode', '')}) {_when(new)[1]}" + (f": {topic}" if topic else "") + f" — {_hours(st['remaining'])} of {_hours(st['total'])} h left.", f"done:{new['id']}")
                 if 0 < st["remaining"] <= float(org.get("lowHours", 2)):
                     for uid in _learners(con, enr) + [u["id"] for u in _col(con, "users") if u.get("role") == "admin"]:
                         q(uid, "low_hours", f"⏳ {_name(con, enr.get('studentId'))} ({enr.get('courseCode', '')}) เหลือ {_hours(st['remaining'])} ชม.",
                           f"⏳ {_name(con, enr.get('studentId'))} ({enr.get('courseCode', '')}) has {_hours(st['remaining'])} h left.", f"low:{enr['id']}")
+
+
+# ---------------------------------------------------------------- lesson summaries
+def summary_wanted(con, old, new):
+    """A teacher saved the lesson log (new or changed) for a lesson that took place."""
+    sm = settings(con)["summary"]
+    if not sm.get("on") or not new.get("loggedAt") or new.get("loggedAt") == (old or {}).get("loggedAt"):
+        return False
+    return new.get("status") == "done" or (new.get("status") == "noshow" and sm.get("noshow", True))
+
+
+def plan_summary(con, sid, now=None):
+    """Wait `delayMin` minutes; an edit inside the wait restarts it. Once sent, it is not sent again by itself."""
+    delay = max(0, min(240, int(settings(con)["summary"].get("delayMin") or 0))) * 60
+    due = (now or time.time()) + delay
+    row = con.execute("SELECT state FROM lesson_summaries WHERE session_id=?", (sid,)).fetchone()
+    if not row:
+        con.execute("INSERT INTO lesson_summaries (session_id, due) VALUES (?,?)", (sid, due))
+    elif row["state"] == "waiting":
+        con.execute("UPDATE lesson_summaries SET due=? WHERE session_id=?", (due, sid))
+
+
+def resend_summary(con, sid):
+    con.execute("INSERT INTO lesson_summaries (session_id, due) VALUES (?,?) ON CONFLICT(session_id) DO UPDATE SET due=excluded.due, state='waiting'",
+                (sid, time.time()))
+
+
+def summary_to(con, enr):
+    stu = _rec(con, "users", enr.get("studentId")) or {}
+    to = settings(con)["summary"].get("to", "parent")
+    par = stu.get("guardianId") if _rec(con, "users", stu.get("guardianId")) else None
+    ids = {"student": [stu.get("id")], "both": [stu.get("id"), par]}.get(to, [par or stu.get("id")])
+    return [x for x in dict.fromkeys(ids) if x]
+
+
+def _act(x, lang):
+    a = ACTIVITIES.get(x[2:]) if str(x).startswith("a:") else None
+    return (a[0] if lang == "th" else a[1]) if a else str(x)
+
+
+def summary_text(con, s, site=""):
+    """(th, en) text of one lesson's summary, from the lesson as it is now."""
+    enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
+    st = stats(con, enr)
+    who, code = _name(con, enr.get("studentId")), enr.get("courseCode", "")
+    w = _when(s)
+    acts = [a for a in (s.get("activities") or []) if isinstance(a, str)]
+    note = "" if s.get("topic") == AUTO_TOPIC else (s.get("topic") or "").strip()
+    teacher = _name(con, enr.get("teacherId")) or _name(con, s.get("loggedBy"))
+    today = datetime.now(TZ).date().isoformat()
+    nxt = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == enr.get("id") and x.get("status") == "scheduled" and x.get("date", "") >= today
+                  and x.get("id") != s.get("id")), key=lambda x: x["date"] + x.get("start", ""))
+    came = s.get("status") == "done"
+    out = []
+    for lang in ("th", "en"):
+        T = lambda th, en: th if lang == "th" else en
+        lines = [T("📘 สรุปการเรียน", "📘 Lesson summary") + f" — {who} · {code}",
+                 (w[0] if lang == "th" else w[1]) + " · " + (T("✓ มาเรียน", "✓ Attended") if came else T("🚫 ไม่มาเรียน", "🚫 Did not come"))]
+        if acts:
+            lines.append(T("ทำ: ", "Did: ") + " · ".join(_act(a, lang) for a in acts))
+        if note:
+            lines.append(T("บันทึก / การบ้าน: ", "Note / homework: ") + note)
+        if teacher:
+            lines.append(T("ครู: ", "Teacher: ") + teacher)
+        lines.append(T(f"ชั่วโมง: เรียนแล้ว {_hours(st['used'])} จาก {_hours(st['total'])} · คงเหลือ {_hours(st['remaining'])} ชม.",
+                       f"Hours: {_hours(st['used'])} of {_hours(st['total'])} used · {_hours(st['remaining'])} h left"))
+        if nxt:
+            lines.append(T("คาบถัดไป: ", "Next lesson: ") + (_when(nxt[0])[0] if lang == "th" else _when(nxt[0])[1]))
+        if site:
+            lines.append(T("ดูรายละเอียด: ", "Details: ") + site.rstrip("/") + "/admin/")
+        out.append("\n".join(lines)[:1900])
+    return out[0], out[1]
+
+
+def due_summaries(con, smtp_ready, now=None):
+    """Queue the summaries whose wait is over (inside the DB lock). Returns how many went out."""
+    now = now or time.time()
+    site = _kv(con, "siteUrl", "")
+    n = 0
+    for r in con.execute("SELECT session_id, n FROM lesson_summaries WHERE state='waiting' AND due <= ?", (now,)).fetchall():
+        s = _rec(con, "sessions", r["session_id"])
+        sm = settings(con)["summary"]
+        ok = s and sm.get("on") and (s.get("status") == "done" or (s.get("status") == "noshow" and sm.get("noshow", True)))
+        if not ok:
+            con.execute("UPDATE lesson_summaries SET state='skipped', info=? WHERE session_id=?", ("lesson no longer done" if s else "lesson removed", r["session_id"]))
+            continue
+        enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
+        th, en = summary_text(con, s, site)
+        to = summary_to(con, enr)
+        for uid in to:
+            queue(con, uid, "lesson_summary", th, en, f"sum:{s['id']}:{r['n']}", smtp_ready)
+        con.execute("UPDATE lesson_summaries SET state='sent', sent_at=?, n=n+1, info=? WHERE session_id=?",
+                    (datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(to), r["session_id"]))
+        n += 1
+    return n
+
+
+def summaries_log(con, limit=60):
+    return [dict(r) for r in con.execute("SELECT session_id, due, state, sent_at, n, info FROM lesson_summaries ORDER BY due DESC LIMIT ?", (limit,))]
 
 
 def reminders(con, smtp_ready, force=False):
@@ -316,10 +495,13 @@ def verify_signature(secret, body, signature):
     return hmac.compare_digest(base64.b64encode(mac).decode(), signature or "")
 
 
-def new_code(con, uid):
+def new_code(con, uid, ttl=1800):
     con.execute("DELETE FROM line_codes WHERE expires < ? OR user_id = ?", (time.time(), uid))
-    code = "%06d" % secrets.randbelow(1000000)
-    con.execute("INSERT INTO line_codes (code, user_id, expires) VALUES (?,?,?)", (code, uid, time.time() + 1800))
+    while True:
+        code = "%06d" % secrets.randbelow(1000000)
+        if not con.execute("SELECT 1 FROM line_codes WHERE code=?", (code,)).fetchone():
+            break
+    con.execute("INSERT INTO line_codes (code, user_id, expires) VALUES (?,?,?)", (code, uid, time.time() + ttl))
     return code
 
 
@@ -342,33 +524,71 @@ def _summary(con, uid, what):
     return "\n\n".join(lines)
 
 
-def webhook(con, events, cfg):
-    """Handle LINE events; returns reply payloads to send (token, text)."""
+_tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only forgets the count)
+
+
+def webhook(con, events, cfg, site=""):
+    """Handle LINE events; returns replies to send: (token, text or a message dict)."""
     replies = []
-    help_text = ("พิมพ์ \"ตาราง\" ดูคาบเรียนถัดไป หรือ \"ชั่วโมง\" ดูชั่วโมงคงเหลือ\n"
-                 "ยังไม่เชื่อมบัญชี? เข้าระบบ DeepDistrict → ตั้งค่า → เชื่อม LINE แล้วพิมพ์รหัส 6 หลักที่นี่\n\n"
-                 "Type \"schedule\" or \"hours\". To link: DeepDistrict → Settings → Connect LINE, then send the 6-digit code here.")
+    help_text = ("พิมพ์ \"ตาราง\" ดูคาบเรียนถัดไป · \"ชั่วโมง\" ดูชั่วโมงคงเหลือ · \"หยุด\" หยุดรับข้อความ\n"
+                 "ยังไม่เชื่อม? ขอรหัส 6 หลักจาก DeepDistrict (ในระบบ: ตั้งค่า → เชื่อม LINE หรือขอจากครู) แล้วส่งรหัสที่นี่\n\n"
+                 "Type \"schedule\", \"hours\" or \"stop\". To connect, send the 6-digit code from DeepDistrict here.")
+    now = time.time()
     for ev in events:
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
+        if ev.get("type") == "unfollow" and src:          # blocked the account: stop, and record it
+            for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():
+                disconnect(con, r["user_id"], "blocked in LINE")
+            con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+            continue
         if ev.get("type") == "follow" and token:
             replies.append((token, "ยินดีต้อนรับสู่ DeepDistrict 👋\n" + help_text))
-        if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token:
+        if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token or not src:
             continue
         text = (ev["message"].get("text") or "").strip()
+        low = text.lower()
         linked = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchone()
+        pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - 86400)).fetchone()
         if text.isdigit() and len(text) == 6:
-            r = con.execute("SELECT user_id FROM line_codes WHERE code=? AND expires > ?", (text, time.time())).fetchone()
-            if r and src:
-                con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
-                            (r["user_id"], src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
-                con.execute("DELETE FROM line_codes WHERE code=?", (text,))
-                replies.append((token, f"✅ เชื่อมต่อกับบัญชี {_name(con, r['user_id'])} แล้ว จะได้รับการแจ้งเตือนจาก DeepDistrict ทาง LINE\n✅ Linked. You will receive DeepDistrict notifications here."))
+            t = _tries.get(src)
+            if t and now - t[1] < 3600 and t[0] >= 5:      # no guessing other people's codes
+                replies.append((token, "ลองผิดหลายครั้งเกินไป กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่\nToo many wrong codes — please wait an hour."))
+                continue
+            r = con.execute("SELECT user_id FROM line_codes WHERE code=? AND expires > ?", (text, now)).fetchone()
+            u = _rec(con, "users", r["user_id"]) if r else None
+            if not u:
+                _tries[src] = [(t[0] + 1) if t and now - t[1] < 3600 else 1, t[1] if t and now - t[1] < 3600 else now]
+                replies.append((token, "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาขอรหัสใหม่\nCode invalid or expired — please ask for a new one."))
+            elif u.get("role") == "student" and (_age(u) is not None and _age(u) < 10):
+                replies.append((token, "สำหรับนักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE แทนนะคะ 🙏\n"
+                                       "For learners under 10, a parent connects LINE instead."))
             else:
-                replies.append((token, "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาขอรหัสใหม่ในระบบ\nCode invalid or expired — please get a new one."))
-        elif linked and any(k in text.lower() for k in ("ตาราง", "schedule", "คาบ")):
+                con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
+                            (src, u["id"], now))
+                con.execute("DELETE FROM line_codes WHERE code=?", (text,))
+                replies.append((token, _ask(notice(con, u["id"], site))))
+        elif low in YES and (pend or (linked and not consent(con, linked["user_id"]))):
+            uid = pend["user_id"] if pend else linked["user_id"]
+            con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
+                        (uid, src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+            con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+            consent_log(con, uid, "given", "LINE chat", src)
+            replies.append((token, f"✅ เชื่อมกับ {_name(con, uid)} แล้ว ขอบคุณค่ะ\nจะได้รับสรุปการเรียนและการแจ้งเตือนที่นี่ · พิมพ์ \"หยุด\" ได้ทุกเมื่อ\n\n"
+                                   "✅ Connected. Lesson news will arrive here. Type \"stop\" any time."))
+        elif low in NO and pend:
+            con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+            replies.append((token, "ไม่เป็นไรค่ะ ยังไม่ได้เชื่อม และไม่มีการเก็บข้อมูล LINE ของคุณ ถ้าเปลี่ยนใจ ขอรหัสใหม่ได้เสมอ\n"
+                                   "No problem — not connected, nothing kept. Ask for a new code any time."))
+        elif low in STOP and linked:
+            disconnect(con, linked["user_id"], "LINE chat")
+            replies.append((token, "หยุดส่งข้อความแล้ว และยกเลิกการเชื่อมเรียบร้อย 🙏 ถ้าต้องการรับอีก ขอรหัสใหม่ได้เสมอ\n"
+                                   "Stopped and disconnected. Ask for a new code to start again."))
+        elif linked and consent(con, linked["user_id"]) and any(k in low for k in ("ตาราง", "schedule", "คาบ")):
             replies.append((token, _summary(con, linked["user_id"], "schedule")))
-        elif linked and any(k in text.lower() for k in ("ชั่วโมง", "hours", "hour")):
+        elif linked and consent(con, linked["user_id"]) and any(k in low for k in ("ชั่วโมง", "hours", "hour")):
             replies.append((token, _summary(con, linked["user_id"], "hours")))
+        elif linked and not consent(con, linked["user_id"]):
+            replies.append((token, _ask(notice(con, linked["user_id"], site))))
         else:
             replies.append((token, help_text))
     return replies
