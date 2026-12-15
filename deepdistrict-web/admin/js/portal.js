@@ -59,9 +59,17 @@
       (A.canEditEnrolment(e) ? '<button class="btn btn--primary btn--sm" data-act="fit-package" data-enr="' + e.id + '">' + L("Fit the timetable to " + A.num(f.total) + " h", "ปรับตารางให้เป็น " + A.num(f.total) + " ชม.") + "</button>" : "") + "</div>";
   };
 
+  A.AUTO_TOPIC = "เรียนตามปกติ (บันทึกอัตโนมัติ) · Regular lesson (recorded automatically)";
+  /* what was learned, as shown in tables: the automatic text only while the lesson is still "done" (a lesson that was
+     moved or cancelled afterwards was not a regular lesson), and the same wording for every regular lesson */
+  A.topicText = function (s) {
+    if (s.topic === A.AUTO_TOPIC) return s.status === "done" ? L("Regular lesson (recorded automatically)", "เรียนตามปกติ (บันทึกอัตโนมัติ)") : "";
+    if (s.topic) return s.topic;
+    return s.status === "done" ? L("Regular lesson", "เรียนตามปกติ") : "";
+  };
   A.lessonNote = function (s) {
-    var parts = [];
-    if (s.topic) parts.push(esc(s.topic));
+    var parts = [], t = A.topicText(s);
+    if (t) parts.push(s.topic && s.topic !== A.AUTO_TOPIC ? esc(t) : '<span class="muted">' + esc(t) + "</span>");
     if (s.notes) parts.push('<span class="muted">' + esc(s.notes) + "</span>");
     var mk = A.markHtml(s, true);
     return (mk ? '<span class="lm-list">' + mk + "</span>" : "") + parts.join("<br>");
@@ -142,7 +150,7 @@
         }).then(function (ok) {
           if (!ok) return false;
           var label = v.reason;
-          Object.assign(s, { status: "cancelled", reason: v.reason, cancelWhy: A.reasonKey(v.reason), cancelledAt: new Date().toISOString(), cancelledBy: A.me.id, autoDone: false });
+          Object.assign(s, { status: "cancelled", reason: v.reason, cancelWhy: A.reasonKey(v.reason), cancelledAt: new Date().toISOString(), cancelledBy: A.me.id, topic: s.topic === A.AUTO_TOPIC ? "" : s.topic, autoDone: false });
           if (ns) { A.db.sessions.push(ns); s.replacedBy = ns.id; }
           if (preset.requestId) {
             var r = A.byId("requests", preset.requestId);
@@ -213,7 +221,7 @@
         var diff = Math.round(((+s.hours || 0) - (+v.hours || 0)) * 100) / 100;
         var ns = { id: A.uid("s"), enrolmentId: s.enrolmentId, date: v.date, start: v.start, hours: +v.hours, status: "scheduled", mode: s.mode, location: s.location, teacherId: s.teacherId, movedFrom: s.id, createdAt: new Date().toISOString() };
         A.db.sessions.push(ns);
-        Object.assign(s, { status: "rescheduled", movedTo: ns.id, reason: v.reason, autoDone: false });
+        Object.assign(s, { status: "rescheduled", movedTo: ns.id, reason: v.reason, autoDone: false, topic: s.topic === A.AUTO_TOPIC ? "" : s.topic });
         var note = "";
         if (diff > 0.001 && v.gap === "next") {
           var nx = nextScheduled(s.enrolmentId, ns.date + ns.start, ns.id);

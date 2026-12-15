@@ -334,7 +334,7 @@
         var file = e.target.files[0]; if (!file) return;
         var img = new Image(), url = URL.createObjectURL(file);
         img.onload = function () {
-          var sc = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+          var sc = Math.min(1, (f.max || 1200) / Math.max(img.width, img.height)), c = document.createElement("canvas");
           c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
           var data = c.toDataURL("image/webp", 0.85);

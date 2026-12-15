@@ -123,7 +123,7 @@
     '        <button type="button" data-set-lang="th" aria-pressed="false" title="ภาษาไทย">TH</button>' +
     '        <button type="button" data-set-lang="en" aria-pressed="false" title="English">EN</button>' +
     "      </div>" +
-    '      <a class="btn btn--sm header-signin" href="' + base + 'admin/index.html" rel="nofollow" title="Students, parents, teachers and admin / นักเรียน ผู้ปกครอง ครู และผู้ดูแลระบบ">' + USER + '<span class="header-signin__txt">' + bi("Sign in", "เข้าสู่ระบบ") + "</span></a>" +
+    '      <a class="btn btn--sm header-signin" href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank" title="Students, parents, teachers and admin / นักเรียน ผู้ปกครอง ครู และผู้ดูแลระบบ">' + USER + '<span class="header-signin__txt">' + bi("Sign in", "เข้าสู่ระบบ") + "</span></a>" +
     '      <a class="btn btn--primary btn--sm header-cta" data-magnetic href="' + base + 'pages/contact.html">' + bi("Contact us", "ติดต่อเรา") + "</a>" +
     '      <button class="icon-btn menu-toggle" type="button" aria-controls="nav-drawer" aria-expanded="false" aria-label="Menu"><span></span></button>' +
     "    </div>" +
@@ -142,7 +142,7 @@
       .map(function (c) { return '<a href="' + base + c.href + '">' + (c.icon ? ico(c.icon) : "") + bi(c.en, c.th) + "</a>"; }).join("") + "</div>" +
     '<div class="dr-prefs"><div class="theme-seg dr-theme" role="group" aria-label="Theme">' + themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") + "</div>" +
     '<div class="lang-switch dr-lang" role="group" aria-label="Language / ภาษา"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="th" aria-pressed="false">TH</button></div></div>' +
-    '<a class="dr-signin" href="' + base + 'admin/index.html" rel="nofollow">' + USER + bi("Sign in — students, parents, teachers", "เข้าสู่ระบบ — นักเรียน ผู้ปกครอง ครู") + "</a>" +
+    '<a class="dr-signin" href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + USER + bi("Sign in — students, parents, teachers", "เข้าสู่ระบบ — นักเรียน ผู้ปกครอง ครู") + "</a>" +
     '<p class="dr-foot"><a href="mailto:' + EMAIL + '">' + EMAIL + "</a> · " + bi("Bangkok, Thailand", "กรุงเทพฯ") + "</p>" +
     "</nav>";
 
@@ -185,7 +185,7 @@
     '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy", "ความเป็นส่วนตัว") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +
     '        <a href="' + base + 'pages/legal.html#terms">' + bi("Terms", "ข้อกำหนด") + "</a>" +
-    '        <a href="' + base + 'admin/index.html" rel="nofollow">' + bi("Staff", "เจ้าหน้าที่") + "</a>" +
+    '        <a href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + bi("Staff", "เจ้าหน้าที่") + "</a>" +
     "      </div>" +
     '      <div class="footer-tools">' +
     '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +

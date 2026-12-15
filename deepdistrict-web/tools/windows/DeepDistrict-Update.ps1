@@ -104,7 +104,7 @@ robocopy $Src $Target /E /XD (Join-Path $Src "server\data") $Data /NFL /NDL /NJH
 if ($LASTEXITCODE -ge 8) { Stop-With "Copying the program files failed (robocopy code $LASTEXITCODE)." }
 if ($Tmp.StartsWith($env:TEMP) -and (Split-Path -Leaf $Tmp).StartsWith("dd-update-")) { Remove-Item -Recurse -Force $Tmp }
 $ver = (Get-Content (Join-Path $Target "VERSION") -ErrorAction SilentlyContinue | Select-Object -First 1)
-if ($Zip -match 'v(\d+)\.(\d+)r(\d+)\.zip$') { $want = "$($Matches[1]).$($Matches[2]) r$($Matches[3])"; if ($ver -ne $want) { Say "STOPPED: the folder still says version $ver, expected $want. Your data was not touched." Red; Read-Host "Press Enter to close"; exit 1 } }
+if ($Zip -match 'v(\d+)\.(\d+)r(\d+(?:\.\d+)?)\.zip$') { $want = "$($Matches[1]).$($Matches[2]) r$($Matches[3])"; if ($ver -ne $want) { Say "STOPPED: the folder still says version $ver, expected $want. Your data was not touched." Red; Read-Host "Press Enter to close"; exit 1 } }
 Say "Program files updated to version $ver" Green
 
 # 5) the database must be exactly the same

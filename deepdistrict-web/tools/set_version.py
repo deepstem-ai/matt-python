@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"\d+\.\d+ r\d+", sys.argv[1]):
-        sys.exit('usage: python3 tools/set_version.py "4.6 r2"')
+    if len(sys.argv) != 2 or not re.fullmatch(r"\d+\.\d+ r\d+(\.\d+)?", sys.argv[1]):
+        sys.exit('usage: python3 tools/set_version.py "4.6 r2"  (small fix: "4.6 r2.1")')
     version = sys.argv[1]
     tag = version.replace(" ", "")                      # "4.6r2"
     (ROOT / "VERSION").write_text(version + "\n", encoding="utf-8")

@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Update log (admin): every release with its full version number, the date and time it was made (Bangkok time)
+   and what changed — read from CHANGELOG.md on the server. Versions: "6.5 r55" = a release with new features;
+   "6.5 r55.1", "6.5 r55.2" … = small fixes on top of it.
+   ========================================================================== */
+(function () {
+  "use strict";
+  var A = window.DDA, L = A.L, esc = A.esc;
+  function md(t) {   // the few marks the changelog uses: **bold**, `code`
+    return esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+  function fill(d, term) {
+    var el = document.querySelector("[data-updates]"); if (!el) return;
+    term = (term || "").toLowerCase();
+    var list = (d.releases || []).filter(function (r) { return !term || (r.version + " " + r.when + " " + r.items.join(" ")).toLowerCase().indexOf(term) !== -1; });
+    el.innerHTML = list.length ? list.map(function (r, i) {
+      var minor = /r\d+\.\d+/.test(r.version);
+      return '<article class="box upd' + (minor ? " upd--minor" : "") + '"' + (i === 0 && !term ? ' data-open' : "") + '><header class="upd__head"><h2>v' + esc(r.version) +
+        (r.version === d.version ? ' <span class="badge badge--done">' + L("installed", "ใช้อยู่") + "</span>" : "") +
+        (minor ? ' <span class="badge">' + L("small fix", "แก้ไขเล็กน้อย") + "</span>" : "") + "</h2>" +
+        '<p class="muted">🕒 ' + esc(r.when || "–") + (r.note ? " · " + esc(r.note) : "") + "</p></header>" +
+        (r.items.length ? "<ul>" + r.items.map(function (t) { return "<li>" + md(t) + "</li>"; }).join("") + "</ul>" : "") + "</article>";
+    }).join("") : A.empty("Nothing matches.", "ไม่พบรายการ");
+  }
+  A.pages.updates = function () {
+    if (!A.isAdmin()) return A.pages.dashboard(new URLSearchParams());
+    var cache = null;
+    A.api("GET", "changelog").then(function (d) {
+      cache = d;
+      var v = document.querySelector("[data-upd-ver]"); if (v) v.textContent = "v" + d.version;
+      var n = document.querySelector("[data-upd-n]"); if (n) n.textContent = (d.releases || []).length;
+      fill(d, "");
+      var s = document.querySelector("[data-upd-search]");
+      if (s) s.addEventListener("input", function () { fill(cache, s.value); });
+    }).catch(function (e) { var el = document.querySelector("[data-updates]"); if (el) el.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
+    return {
+      title: L("Update log", "บันทึกการอัปเดต"),
+      html: '<section class="box upd-top"><p>' + L("Installed version: ", "เวอร์ชันที่ใช้อยู่: ") + '<b data-upd-ver>v' + esc(A.appVersion || "") + "</b> · " +
+        L("releases: ", "จำนวนการอัปเดต: ") + "<b data-upd-n>…</b></p>" +
+        '<p class="muted">' + L("“r55” = an update with new features · “r55.1”, “r55.2” = small fixes on top of it. Times are Bangkok time.",
+          "“r55” = อัปเดตที่มีความสามารถใหม่ · “r55.1”, “r55.2” = แก้ไขเล็กน้อยต่อจากนั้น · เวลาเป็นเวลาไทย") + "</p>" +
+        '<input type="search" data-upd-search placeholder="' + esc(L("Search the updates…", "ค้นหาในบันทึกการอัปเดต…")) + '" aria-label="' + esc(L("Search", "ค้นหา")) + '"></section>' +
+        '<div data-updates><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>"
+    };
+  };
+})();

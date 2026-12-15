@@ -25,6 +25,28 @@
     }
     return markCache[code] || ["•", "#64748b"];
   };
+  /* Every learner's course has its own colour (student + course), the same as in Google Calendar: the colours are
+     Google's own event colours, given in the order each learner's course first started (server: class_marks). */
+  var GMARKS = [["🔵", "#3f51b5"], ["🟢", "#0b8043"], ["🟠", "#f4511e"], ["🟣", "#8e24aa"], ["🔴", "#d50000"], ["🟡", "#f6bf26"],
+    ["🟦", "#039be5"], ["🟩", "#33b679"], ["🌸", "#e67c73"], ["🟪", "#7986cb"], ["⚫", "#616161"]];
+  var clsCache = null, clsKey = "";
+  A.classMark = function (e) {
+    if (!e) return ["•", "#64748b"];
+    var es = A.db.enrolments || [], key = es.map(function (x) { return x.id + (x.studentId || "") + (x.courseCode || "") + (x.startDate || x.start || ""); }).join(",");
+    if (!clsCache || key !== clsKey) {
+      var first = {};
+      es.forEach(function (x) {
+        if (!x.courseCode || x.example) return;
+        var c = (x.studentId || "") + "|" + x.courseCode, k = String(x.startDate || x.start || x.createdAt || "9999");
+        if (!(c in first) || k < first[c]) first[c] = k;
+      });
+      var order = Object.keys(first).sort(function (a, b) { return first[a] < first[b] ? -1 : first[a] > first[b] ? 1 : a < b ? -1 : a > b ? 1 : 0; });
+      clsCache = {}; clsKey = key;
+      order.forEach(function (c, i) { clsCache[c] = GMARKS[i % GMARKS.length]; });
+    }
+    return clsCache[(e.studentId || "") + "|" + e.courseCode] || ["•", "#64748b"];
+  };
+  function markOf(s) { return A.classMark(A.byId("enrolments", s.enrolmentId)); }
   function courseOf(s) { var e = A.byId("enrolments", s.enrolmentId) || {}; return s.courseCode || e.courseCode || ""; }
 
   function visibleSessions(q) {
@@ -51,8 +73,8 @@
   }
   function chip(s, bad) {
     var e = A.byId("enrolments", s.enrolmentId), u = A.byId("users", e.studentId) || {};
-    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + A.courseMark(courseOf(s))[1] + '" data-session="' + s.id + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
-      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + A.courseMark(courseOf(s))[0] + " <b>" + esc(A.span(s)) + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
+    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
+      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + markOf(s)[0] + " <b>" + esc(A.span(s)) + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
   }
 
   A.pages.calendar = function (q) {
@@ -119,7 +141,7 @@
         html += '<div class="tgrid__col' + (dk === today ? " is-today" : "") + '" data-day="' + dk + '"><h3>' + esc(A.parse(dk).toLocaleDateString(loc, { weekday: "short", day: "numeric" })) + '</h3><div class="tgrid__body">';
         items.forEach(function (x) {
           var top = Math.round((A.toMin(x.start) - lo) * PX), h = Math.max(22, Math.round(x.hours * 60 * PX) - 2);
-          var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + (x.busy ? A.teacherColor(teacherOf(x)) : A.courseMark(courseOf(x))[1]);
+          var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + (x.busy ? A.teacherColor(teacherOf(x)) : markOf(x)[1]);
           var e = x.enrolmentId && A.byId("enrolments", x.enrolmentId), stu = e && A.byId("users", e.studentId);
           var where = A.modeName(x.mode) + (x.location ? " · " + x.location : "");
           html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '"') + ' title="' + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
@@ -151,7 +173,9 @@
       '<form class="filters" data-filters><input type="hidden" name="view" value="' + view + '">' + (q.get("d") ? '<input type="hidden" name="d" value="' + esc(q.get("d")) + '">' : "") +
       (A.isAdmin() ? '<select name="teacher" aria-label="Teacher">' + A.opts(A.peopleOpts("staff"), q.get("teacher"), L("All teachers", "ครูทุกคน")) + "</select>" : "") +
       (A.me.role === "student" ? "" : '<select name="student" aria-label="Student">' + A.opts(A.peopleOpts("student"), q.get("student"), L(A.me.role === "parent" ? "All my children" : "All students", A.me.role === "parent" ? "ลูกทุกคน" : "นักเรียนทุกคน")) + "</select>") + "</form></div>" +
-      '<div class="legend">' + Object.keys(all.reduce(function (m, x) { var c = courseOf(x); if (c) m[c] = 1; return m; }, {})).sort(function (a, b) { return A.db.enrolments.length && MARKS.indexOf(A.courseMark(a)) - MARKS.indexOf(A.courseMark(b)); }).map(function (c) { var mk = A.courseMark(c); return '<span class="lg-t" style="--tc:' + mk[1] + '" title="' + esc(A.courseName(c)) + '"><i></i>' + mk[0] + " " + esc(c) + "</span>"; }).join("") +
+      '<div class="legend">' + Object.keys(all.reduce(function (m, x) { if (x.enrolmentId) m[x.enrolmentId] = 1; return m; }, {})).map(function (id) { return A.byId("enrolments", id); }).filter(Boolean)
+        .reduce(function (acc, e) { var k = e.studentId + "|" + e.courseCode; if (!acc.seen[k]) { acc.seen[k] = 1; acc.list.push(e); } return acc; }, { seen: {}, list: [] }).list
+        .sort(function (a, b) { return GMARKS.indexOf(A.classMark(a)) - GMARKS.indexOf(A.classMark(b)); }).map(function (e) { var mk = A.classMark(e), u = A.byId("users", e.studentId) || {}; return '<span class="lg-t" style="--tc:' + mk[1] + '" title="' + esc((u.name || "") + " · " + A.courseName(e.courseCode)) + '"><i></i>' + mk[0] + " " + esc(u.nick || (u.name || "").split(" ")[0]) + " · " + esc(e.courseCode) + "</span>"; }).join("") +
       '<span class="lg-s">✓ ' + A.statusName("done") + '</span><span class="lg-mk mk--cancelled">✕ ' + L("cancelled", "ยกเลิก") + '</span><span class="lg-mk mk--moved">↪ ' + L("moved away", "ย้ายออก") + '</span><span class="lg-mk mk--makeup">↺ ' + L("make-up / moved in", "คาบทดแทน") + '</span><span class="lg-mk mk--changed">✎ ' + L("time changed", "เปลี่ยนเวลา") + '</span><span class="lg-s is-clash-lg">⚠ ' + L("same teacher, same time", "ครูคนเดียวกันเวลาชน") + "</span>" + (A.db.sessions.some(function (x) { return x.example; }) ? '<span class="lg-s"><span class="tag-ex">' + L("Example", "ตัวอย่าง") + "</span> " + L("example data", "ข้อมูลตัวอย่าง") + "</span>" : "") + (A.isAdmin() ? '<span class="lg-pay"><i></i>' + L("Payment received", "รับชำระเงิน") + "</span>" : "") + '<span class="muted">' + (A.isStaff() ? L("Click a day to add a lesson, or a lesson to update or move it.", "คลิกวันที่เพื่อเพิ่มคาบ หรือคลิกคาบเพื่ออัปเดตหรือเลื่อน") : L("Click a lesson for details or to request a change.", "คลิกคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง")) + "</span></div>";
     A._calSessions = all;
     if (A.isAdmin() && A.gcalBanner) setTimeout(A.gcalBanner, 0);

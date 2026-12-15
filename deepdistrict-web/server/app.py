@@ -850,6 +850,12 @@ def apply_sync(con, me, body):
                 rec["createdBy"] = me["id"]
             if col == "sessions" and old and old.get("autoDone") and rec.get("status") != "done":
                 rec["autoOff"], rec["autoDone"] = True, False
+                if rec.get("topic") == AUTO_TOPIC:          # it was not a regular lesson after all (moved / cancelled / no-show)
+                    rec["topic"] = ""
+            if col == "users" and rec.get("photo") and rec.get("photo") != (old or {}).get("photo"):
+                ph = str(rec["photo"])
+                if len(ph) > 160_000 or not re.fullmatch(r"data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+", ph):
+                    raise Denied("the photo must be a small picture (JPEG, PNG or WebP)")
             if col == "users" and not old and me["role"] == "teacher":
                 rec["createdBy"] = me["id"]
             can_write(con, me, col, rec, old)
@@ -1115,6 +1121,26 @@ def auto_complete(con):
     return len(changes)
 
 
+def changelog():
+    """CHANGELOG.md as a list: [{version, when, note, items: [text]}] (newest first). Each heading is
+    "## <version> — <date, time> (Bangkok)[ · note]"; each top-level "- " line is one item."""
+    p = ROOT / "CHANGELOG.md"
+    if not p.exists():
+        return []
+    out, cur = [], None
+    for line in p.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^## (.+?)(?:\s+—\s+(.*))?$", line)
+        if m:
+            when, _, note = (m.group(2) or "").partition(" · ")
+            cur = {"version": m.group(1).strip(), "when": when.strip(), "note": note.strip(), "items": []}
+            out.append(cur)
+        elif cur is not None and line.startswith("- "):
+            cur["items"].append(line[2:].strip())
+        elif cur is not None and cur["items"] and line.startswith("  ") and line.strip():
+            cur["items"][-1] += " " + line.strip()
+    return out
+
+
 def bootstrap(con, me):
     auto_complete(con)
     data = scope(con, me)
@@ -1317,12 +1343,29 @@ def cron(environ, start):
 # A secret link per feed: everything, one teacher or one learner. Calendar apps fetch it on their own and keep
 # the lessons up to date; an admin can make a new link (the old one stops) at any time. Example records are left out.
 FEED_TZ = timedelta(hours=7)          # Asia/Bangkok, no daylight saving
-# One colour per course: a coloured mark at the start of each lesson title, the event colour in Google Calendar (direct
+# One colour per learner's course (student + course; see class_marks): a coloured mark at the start of each lesson title, the event colour in Google Calendar (direct
 # update, colorId 1-11) and COLOR for Apple/Outlook/Thunderbird. Courses get colours in the order they first started,
 # so a new course never changes the colour of an existing one. (mark, css colour, Google colorId)
 FEED_MARKS = [("🔵", "royalblue", "9"), ("🟢", "seagreen", "10"), ("🟠", "darkorange", "6"), ("🟣", "mediumpurple", "3"),
               ("🔴", "crimson", "11"), ("🟡", "goldenrod", "5"), ("🟦", "darkturquoise", "7"), ("🟩", "darkseagreen", "2"),
               ("🌸", "lightcoral", "4"), ("🟪", "plum", "1"), ("⚫", "dimgray", "8")]
+
+
+def class_marks(enrolments):
+    """"<studentId>|<courseCode>" -> (mark, css colour, Google colorId): every learner's course has its own colour,
+    in the order they first started (a renewal of the same course keeps its colour; a new one never changes others).
+    The back office calendar uses the same order and the same Google colours (calendar.js A.classMark)."""
+    first = {}
+    for e in enrolments:
+        code = e.get("courseCode") or ""
+        if not code or e.get("example"):
+            continue
+        key = f"{e.get('studentId') or ''}|{code}"
+        k = str(e.get("startDate") or e.get("start") or e.get("createdAt") or "9999")
+        if key not in first or k < first[key]:
+            first[key] = k
+    order = sorted(first, key=lambda c: (first[c], c))
+    return {c: FEED_MARKS[i % len(FEED_MARKS)] for i, c in enumerate(order)}
 
 
 def course_marks(enrolments):
@@ -1367,7 +1410,7 @@ def lesson_events(con, kind="all", who=""):
     enrs = {e["id"]: e for e in all_e if not e.get("example")}
     names = {c.get("code"): (c.get("title") or {}).get("th") or (c.get("title") or {}).get("en") or "" for c in get_kv(con, "customCourses", []) or []}
     org = get_kv(con, "org", DEFAULT_ORG)
-    marks_of = course_marks(all_e)
+    marks_of = class_marks(all_e)
     changed_at = {r["id"]: r["updated_at"] for r in con.execute("SELECT id, updated_at FROM records WHERE col='sessions' AND archived=0")}
     all_s = load_col(con, "sessions")
     by_id = {x.get("id"): x for x in all_s}
@@ -1427,7 +1470,7 @@ def lesson_events(con, kind="all", who=""):
         code = e.get("courseCode") or ""
         teacher = users.get(tid) or {}
         tname = teacher.get("nick") or teacher.get("name") or ""
-        dot, colour, gcol = marks_of.get(code, ("⚪", "gray", "8"))
+        dot, colour, gcol = marks_of.get(f"{e.get('studentId') or ''}|{code}", ("⚪", "gray", "8"))
         n, total = nums.get(s["id"], (0, 0))
         parts = [f"{dot} {code}", nick if kind != "student" else (names.get(code) or "DeepDistrict")]
         if n:
@@ -1797,6 +1840,11 @@ def api(environ, start, path):
             except MailError as e:
                 return respond(start, "400 Bad Request", {"error": str(e)})
             return respond(start, "200 OK", {"ok": True})
+
+        if path == "changelog" and method == "GET":
+            if me["role"] not in STAFF:
+                return respond(start, "403 Forbidden", {"error": "staff only"})
+            return respond(start, "200 OK", {"version": VERSION, "releases": changelog()}, extra=[("Cache-Control", "no-store")])
 
         if path == "smtp" and method == "GET":
             if me["role"] not in STAFF:

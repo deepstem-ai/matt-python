@@ -60,6 +60,7 @@
     ["reports", "Reports & export", "รายงานและส่งออก", "all"],
     ["data", "Data: remove & restore", "จัดการข้อมูล (ลบ / กู้คืน)", "admin", "settings"],
     ["rawdata", "Raw data & backups", "ข้อมูลดิบและการสำรอง", "admin", "settings"],
+    ["updates", "Update log", "บันทึกการอัปเดต", "admin", "reports"],
     ["settings", "Settings", "ตั้งค่า", "all"]
   ];
 
@@ -156,6 +157,11 @@
   A.MODES = MODES;
 
   /* ------------------------------------------------------------ forms used across pages */
+  A.ageOf = function (dob) {
+    var b = A.parse(dob), t = new Date(), a = t.getFullYear() - b.getFullYear();
+    if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+    return isNaN(a) ? "–" : a;
+  };
   A.editPerson = function (u, role) {
     u = u || { role: role || "student", active: true };
     var isNew = !u.id, staff = function (r) { return r === "admin" || r === "teacher"; };
@@ -168,13 +174,18 @@
         { name: "role", label: L("Role", "บทบาท"), type: "select", options: roles, value: u.role, required: true, more: isNew && !!role },
         { name: "name", label: L("Full name", "ชื่อ-นามสกุล"), value: u.name, required: true },
         { name: "nick", label: L("Nickname", "ชื่อเล่น"), value: u.nick },
+        { name: "photo", label: L("Photo", "รูปถ่าย"), type: "image", max: 360, value: u.photo, hint: L("A small photo helps teachers recognise the learner. Optional.", "รูปเล็ก ๆ ช่วยให้ครูจำผู้เรียนได้ ไม่บังคับ") },
+        { name: "dob", label: L("Date of birth", "วันเกิด"), type: "date", value: u.dob },
+        { name: "phone", label: L("Contact number / LINE", "เบอร์ติดต่อ / LINE"), value: u.phone },
         { name: "email", label: L("Email", "อีเมล"), type: "email", value: u.email, more: u.role === "student" },
-        { name: "phone", label: L("Phone / LINE", "โทรศัพท์ / LINE"), value: u.phone },
         { name: "school", label: L("School / organisation", "โรงเรียน / หน่วยงาน"), value: u.school },
-        { name: "grade", label: L("Grade or age", "ชั้นเรียนหรืออายุ"), value: u.grade },
-        { name: "guardianId", label: L("Parent / guardian (students)", "ผู้ปกครอง (สำหรับนักเรียน)"), type: "select", options: [["", "–"], ["__new", L("+ New parent (type below)", "+ ผู้ปกครองใหม่ (พิมพ์ด้านล่าง)")]].concat(peopleOpts("parent")), value: u.guardianId },
-        { name: "parentName", label: L("New parent's name", "ชื่อผู้ปกครองใหม่"), value: "" },
-        { name: "parentPhone", label: L("New parent's phone / LINE", "โทรศัพท์ / LINE ผู้ปกครอง"), value: "" },
+        { name: "grade", label: L("Grade / class", "ระดับชั้น"), value: u.grade },
+        { name: "goal", label: L("Expected goal", "เป้าหมายที่คาดหวัง"), type: "textarea", value: u.goal, full: true, hint: L("e.g. IELTS 6.5 by June, enter a science programme at M.4, pass the school exam", "เช่น IELTS 6.5 ภายในมิถุนายน, สอบเข้าห้องวิทย์ ม.4, สอบผ่านวิชาที่โรงเรียน") },
+        { name: "guardianId", label: L("Parent / guardian", "ผู้ปกครอง"), type: "select", options: [["", L("New parent — fill in below (or leave empty)", "ผู้ปกครองใหม่ — กรอกด้านล่าง (หรือเว้นว่าง)")]].concat(peopleOpts("parent")), value: u.guardianId },
+        { name: "parentName", label: L("Parent's name", "ชื่อผู้ปกครอง"), value: "" },
+        { name: "parentRelation", label: L("Relation", "ความสัมพันธ์"), type: "select", options: [["", "–"], ["mother", L("Mother", "แม่")], ["father", L("Father", "พ่อ")], ["guardian", L("Guardian", "ผู้ปกครอง")], ["other", L("Other", "อื่น ๆ")]], value: "" },
+        { name: "parentPhone", label: L("Parent's phone / LINE", "โทรศัพท์ / LINE ผู้ปกครอง"), value: "" },
+        { name: "parentEmail", label: L("Parent's email (for their sign-in to see the timetable)", "อีเมลผู้ปกครอง (ใช้เข้าระบบดูตารางเรียนลูก)"), type: "email", value: "" },
         { name: "consentDate", label: L("PDPA consent received on", "วันที่ได้รับความยินยอม PDPA"), type: "date", value: u.consentDate, more: true, hint: L("Record when the learner (or guardian for under-20s) agreed to data use.", "บันทึกวันที่ผู้เรียน (หรือผู้ปกครองกรณีอายุต่ำกว่า 20 ปี) ให้ความยินยอม") },
       ].concat(A.isAdmin() ? [
         { name: "password", label: L("Sign-in password", "รหัสผ่านเข้าระบบ"), type: "password", autocomplete: "new-password", more: !staff(u.role), hint: u.hasLogin ? L("This person can sign in. Leave empty to keep the password.", "บุคคลนี้เข้าระบบได้แล้ว เว้นว่างเพื่อใช้รหัสผ่านเดิม") : L("Staff only. Students and parents create their own password with a sign-up link (their page → ✉️ Sign-up link).", "เฉพาะเจ้าหน้าที่ นักเรียนและผู้ปกครองตั้งรหัสผ่านเองผ่านลิงก์สมัคร (หน้าของบุคคลนั้น → ✉️ ลิงก์สมัคร)") }
@@ -184,7 +195,8 @@
       ]),
       history: isNew ? null : { col: "users", id: u.id },
       validate: function (v) {
-        if (v.role === "student" && v.guardianId === "__new" && !(v.parentName || "").trim()) return L("Type the new parent's name, or choose –.", "กรุณาพิมพ์ชื่อผู้ปกครองใหม่ หรือเลือก –");
+        if (v.role === "student" && !v.guardianId && !(v.parentName || "").trim() && ((v.parentPhone || "").trim() || (v.parentEmail || "").trim())) return L("Type the parent's name too.", "กรุณาพิมพ์ชื่อผู้ปกครองด้วย");
+        if (v.role === "student" && !v.guardianId && v.parentEmail && A.db.users.some(function (x) { return (x.email || "").toLowerCase() === v.parentEmail.trim().toLowerCase(); })) return L("This parent email is already used — choose that parent from the list instead.", "อีเมลผู้ปกครองนี้มีอยู่แล้ว — เลือกผู้ปกครองคนนั้นจากรายการแทน");
         if (v.email && A.db.users.some(function (x) { return x.id !== u.id && (x.email || "").toLowerCase() === v.email.toLowerCase(); })) return L("This email is already used.", "อีเมลนี้มีผู้ใช้แล้ว");
         if (staff(v.role) && !v.email) return L("Staff need an email to sign in.", "เจ้าหน้าที่ต้องมีอีเมลเพื่อเข้าระบบ");
         if (staff(v.role) && !u.hasLogin && !v.password) return L("Set a password for this staff account.", "กรุณาตั้งรหัสผ่านสำหรับบัญชีเจ้าหน้าที่");
@@ -194,26 +206,35 @@
       },
       onReady: function (form) {
         function upd() {
-          var stu = form.elements.role.value === "student", nw = form.elements.guardianId.value === "__new";
+          var stu = form.elements.role.value === "student", nw = !form.elements.guardianId.value;
           form.elements.guardianId.closest(".mf").hidden = !stu;
-          ["parentName", "parentPhone"].forEach(function (k) { form.elements[k].closest(".mf").hidden = !(stu && nw); });
+          ["dob", "goal"].forEach(function (k) { form.elements[k].closest(".mf").hidden = !stu; });
+          ["parentName", "parentRelation", "parentPhone", "parentEmail"].forEach(function (k) { form.elements[k].closest(".mf").hidden = !(stu && nw); });
           if (form.elements.password) { var lr = !staff(form.elements.role.value); form.elements.password.closest(".mf").hidden = lr; if (lr) form.elements.password.value = ""; }
         }
         form.elements.role.addEventListener("change", upd); form.elements.guardianId.addEventListener("change", upd); upd();
       },
       onSave: function (v) {
         var pw = v.password; delete v.password;
-        var pName = (v.parentName || "").trim(), pPhone = (v.parentPhone || "").trim(); delete v.parentName; delete v.parentPhone;
-        if (v.guardianId === "__new") {
+        var pName = (v.parentName || "").trim(), pPhone = (v.parentPhone || "").trim(), pEmail = (v.parentEmail || "").trim(), pRel = v.parentRelation || "";
+        ["parentName", "parentPhone", "parentEmail", "parentRelation"].forEach(function (k) { delete v[k]; });
+        if (v.role !== "student") { delete v.dob; delete v.goal; }
+        var noParent = false, newParent = null;
+        if (v.role === "student" && (!v.guardianId || v.guardianId === "__new")) {
           v.guardianId = "";
-          if (v.role === "student" && pName) { var par = A.upsert("users", { role: "parent", name: pName, phone: pPhone, active: true }); v.guardianId = par.id; A.logAct("Added parent " + pName); }
+          if (pName) {   // a parent record is made automatically, linked to this learner, so the parent can see the timetable
+            newParent = A.upsert("users", { role: "parent", name: pName, phone: pPhone, email: pEmail, relation: pRel, active: true });
+            v.guardianId = newParent.id; A.logAct("Added parent " + pName + " for " + v.name + " (made automatically from the student form)");
+          } else noParent = true;
         }
         var rec = Object.assign(u, v);
         if (pw) rec.password = pw;   // sent once over the API, hashed on the server, never stored in the browser
         A.upsert("users", rec); A.logAct((isNew ? "Added " : "Updated ") + A.roleName(rec.role) + " " + rec.name);
+        if (noParent) A.logAct("Student " + rec.name + ": no parent recorded yet — a parent can be linked later");
         return A.save().then(function (ok) {
           if (!ok) return;
-          A.toast(L("Saved", "บันทึกแล้ว"));
+          A.toast(newParent ? L("Saved · parent " + newParent.name + " added and linked", "บันทึกแล้ว · เพิ่มผู้ปกครอง " + newParent.name + " และเชื่อมกับนักเรียนแล้ว")
+            : noParent ? L("Saved · no parent recorded yet — you can add one later from Edit details", "บันทึกแล้ว · ยังไม่มีข้อมูลผู้ปกครอง — เพิ่มภายหลังได้ที่ แก้ไขข้อมูล") : L("Saved", "บันทึกแล้ว"));
           return A.load().then(function () {
             A.route();
             if (isNew && rec.role === "student" && A.isStaff() && confirm(L("Student added. Enrol " + rec.name + " in a course now?", "เพิ่มนักเรียนแล้ว ต้องการลงทะเบียนเรียนให้ " + rec.name + " ต่อเลยไหม?"))) location.hash = "#/enrol?student=" + rec.id;
@@ -589,9 +610,11 @@
     enrs.forEach(function (e) { A.sessionsOf(e.id).forEach(function (s) { if (s.status !== "rescheduled") all.push(s); }); });
     all.sort(function (a, b) { return (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")); });
     var html = '<p class="crumbs"><a href="#/people?role=student">← ' + L("Students & parents", "นักเรียนและผู้ปกครอง") + "</a></p>" +
-      '<section class="box enr-card"><div class="enr-card__who"><h2>' + esc(A.userName(u.id)) + A.exTag(u) + "</h2>" +
-      '<p class="muted">' + esc([u.grade, u.school].filter(Boolean).join(" · ") || "–") + "</p>" +
-      (g ? "<p>" + L("Parent: ", "ผู้ปกครอง: ") + esc(g.name) + (g.phone ? " · " + esc(g.phone) : "") + "</p>" : "") +
+      '<section class="box enr-card"><div class="enr-card__who">' + (u.photo ? '<img class="stu-photo" src="' + esc(u.photo) + '" alt="">' : "") + "<h2>" + esc(A.userName(u.id)) + A.exTag(u) + "</h2>" +
+      '<p class="muted">' + esc([u.grade, u.school, u.dob ? L("born ", "เกิด ") + A.fmtDate(u.dob) + " (" + A.ageOf(u.dob) + L(" y", " ปี") + ")" : ""].filter(Boolean).join(" · ") || "–") + "</p>" +
+      (u.goal ? '<p class="stu-goal">🎯 <b>' + L("Goal: ", "เป้าหมาย: ") + "</b>" + esc(u.goal) + "</p>" : "") +
+      (g ? "<p>" + L("Parent: ", "ผู้ปกครอง: ") + '<button type="button" class="linkish" data-act="edit-person" data-id="' + esc(g.id) + '">' + esc(g.name) + "</button>" + (g.relation ? " (" + esc({ mother: L("mother", "แม่"), father: L("father", "พ่อ"), guardian: L("guardian", "ผู้ปกครอง"), other: L("other", "อื่น ๆ") }[g.relation] || g.relation) + ")" : "") + (g.phone ? " · " + esc(g.phone) : "") + (g.email ? " · " + esc(g.email) : "") + "</p>"
+        : u.role === "student" ? '<p class="note note--warn">' + L("No parent recorded yet. Add one with ", "ยังไม่มีข้อมูลผู้ปกครอง เพิ่มได้ที่ ") + "<b>" + L("Edit details", "แก้ไขข้อมูล") + "</b>" + L(" — a parent account is made and linked automatically, so they can see the timetable.", " — ระบบจะสร้างบัญชีผู้ปกครองและเชื่อมให้อัตโนมัติ เพื่อให้ผู้ปกครองดูตารางเรียนได้") + "</p>" : "") +
       (u.phone || u.email ? '<p class="muted">' + esc([u.phone, u.email].filter(Boolean).join(" · ")) + "</p>" : "") +
       (all.length ? "<p><b>" + L("All lessons: ", "คาบเรียนทั้งหมด: ") + "</b>" + all.length + L(" · first ", " · คาบแรก ") + esc(A.fmtDate(all[0].date)) + L(" · last ", " · คาบสุดท้าย ") + esc(A.fmtDate(all[all.length - 1].date)) + "</p>" : "") +
       '</div><div class="enr-card__act">' + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment" data-student="' + u.id + '">+ ' + L("Enrol in a course", "ลงทะเบียนเรียนเพิ่ม") + "</button>" : "") +
@@ -854,7 +877,7 @@
       '<p class="muted">' + list.length + " " + L("lessons", "คาบ") + " · " + L("hours counted: ", "ชั่วโมงที่นับ: ") + A.num(total) + "</p>" +
       (list.length ? table([L("Date", "วันที่"), L("Student · course", "นักเรียน · หลักสูตร"), L("Hours", "ชม."), L("Status", "สถานะ"), L("What was learned", "สิ่งที่เรียน"), ""], list.slice(0, 400).map(function (s) {
         var e = A.byId("enrolments", s.enrolmentId);
-        return { attrs: ' data-session="' + s.id + '"', cells: [esc(A.fmtDate(s.date)) + "<br><span class=muted>" + esc(s.start || "") + "</span>", esc(A.userName(e.studentId)) + A.exTag(s) + "<br><span class=muted>" + esc(e.courseCode) + "</span>", A.num(s.hours), A.badge(s.status), esc(s.topic || ""),
+        return { attrs: ' data-session="' + s.id + '"', cells: [esc(A.fmtDate(s.date)) + "<br><span class=muted>" + esc(s.start || "") + "</span>", esc(A.userName(e.studentId)) + A.exTag(s) + "<br><span class=muted>" + esc(e.courseCode) + "</span>", A.num(s.hours), A.badge(s.status), esc(A.topicText(s)),
           s.status === "scheduled" ? '<button type="button" class="btn btn--xs" data-done="' + s.id + '">' + L("Mark done", "เรียนแล้ว") + "</button>"
             : s.autoDone && s.status === "done" && A.isStaff() ? '<span class="badge">' + L("auto", "อัตโนมัติ") + '</span> <button type="button" class="btn btn--xs" data-undo="' + s.id + '">' + L("Not learned", "ยังไม่ได้เรียน") + "</button>" : ""] };
       }), "tbl--click") : A.empty("No lessons match.", "ไม่พบคาบเรียนที่ตรงเงื่อนไข"));
@@ -1047,7 +1070,7 @@
         var open = (function () { try { return localStorage.getItem("dd-nav-more") === "1"; } catch (e) { return false; } })();
         return '<details class="nav-more"' + (open ? " open" : "") + '><summary>' + L("More menus", "เมนูเพิ่มเติม") + '<small>' + esc(NAV_GROUPS.filter(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).map(function (g) { return L(g[1], g[2]); }).join(" · ")) + "</small></summary>" + rest + "</details>";
       })() +
-      '</nav><div class="side__foot"><button class="btn btn--sm" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + '</button><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></aside>" +
+      '</nav><div class="side__foot"><button class="btn btn--sm" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + '</button><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></aside>" +
       '<div class="main"><header class="top"><button class="ibtn menu" type="button" data-act="menu" aria-label="Menu">☰</button><div class="top__where"><p class="crumb" id="page-crumb"></p><h1 id="page-title"></h1></div><div class="top__act" id="page-actions"></div>' +
       '<div class="top__tools"><div class="seg"><button type="button" data-lang="th"' + (A.lang === "th" ? ' aria-pressed="true"' : "") + '>TH</button><button type="button" data-lang="en"' + (A.lang === "en" ? ' aria-pressed="true"' : "") + ">EN</button></div>" +
       '<button class="ibtn" type="button" data-act="theme" aria-label="Light / dark" title="Light / dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>' +
@@ -1331,7 +1354,7 @@
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
       (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>" +
         (A._signupOpen ? '<p class="auth__new">' + L("New student or parent?", "นักเรียนหรือผู้ปกครองใหม่?") + ' <a class="linkbtn" href="#/signup" data-signup>' + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</a></p>" : "") + lineContact())) +
-      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });
@@ -1409,7 +1432,7 @@
       '<p class="mf-error" role="alert"></p><div class="note" data-done hidden></div>' +
       '<button class="btn btn--primary" type="submit">' + L("Send my request", "ส่งคำขอสมัคร") + "</button>" +
       '<p class="auth__forgot"><button type="button" class="linkbtn" data-back>← ' + L("Back to sign in", "กลับไปหน้าเข้าสู่ระบบ") + "</button></p>" + lineContact() +
-      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></form></div>";
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></form></div>";
     document.title = L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + " · DeepDistrict";
     var f = $("[data-signupform]"), err = $(".mf-error", f), done = $("[data-done]", f), btn = $("button[type=submit]", f);
     function show() {

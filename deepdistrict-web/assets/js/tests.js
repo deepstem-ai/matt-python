@@ -92,7 +92,7 @@
     return '<aside class="pt-cta card"><div><h2>' + bi("All sets in full, with a teacher", "ทำครบทุกชุดพร้อมครูดูแล") + "</h2><p>" +
       bi("DeepDistrict students take every set in full in the student portal — timed by our server, answers shuffled each time, Writing marked by a teacher, score report PDFs and live classes.",
         "นักเรียน DeepDistrict ทำได้ครบทุกชุดในระบบนักเรียน จับเวลาโดยเซิร์ฟเวอร์ สลับตัวเลือกทุกครั้ง ครูตรวจ Writing มีรายงานผล PDF และห้องเรียนสด") + '</p></div><div class="pt-cta__btns">' +
-      '<a class="btn btn--primary" href="' + base + 'admin/index.html#/tests">' + bi("Sign in to the student portal", "เข้าสู่ระบบนักเรียน") + "</a>" +
+      '<a class="btn btn--primary" href="' + base + 'admin/index.html#/tests" target="_blank" rel="noopener">' + bi("Sign in to the student portal", "เข้าสู่ระบบนักเรียน") + "</a>" +
       '<a class="btn" href="' + base + 'pages/contact.html">' + bi("Ask about a free level check", "สอบถามการวัดระดับฟรี") + "</a></div></aside>";
   }
   function disclaimer() {

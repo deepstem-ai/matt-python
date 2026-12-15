@@ -1289,3 +1289,15 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .fam__tag--ok { background: #e7f6ee; color: #0f5132; }
 .fam li.is-off .fam__time, .fam li.is-off .fam__what { text-decoration: line-through; opacity: .7; }
 @media (max-width: 560px) { .fam__row { grid-template-columns: auto 1fr auto; } .fam__what { grid-column: 1 / -1; } }
+
+/* ---------------------------------------------------------------- update log (r55) */
+.upd-top input[type=search] { width: 100%; max-width: 420px; margin-top: 6px; }
+.upd { margin-bottom: 12px; }
+.upd__head { display: block; }
+.upd__head h2 { margin: 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.upd__head p { margin: 2px 0 6px; }
+.upd ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.55; }
+.upd--minor { border-left: 4px solid #94a3b8; }
+.enr-card__who:has(.stu-photo) { position: relative; padding-left: 88px; min-height: 76px; }
+.enr-card__who .stu-photo { position: absolute; left: 0; top: 0; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line-strong); }
+.stu-goal { margin: 4px 0; }

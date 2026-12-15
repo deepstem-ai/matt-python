@@ -1,6 +1,6 @@
 # Changelog
 
-## 6.5 r54
+## 6.5 r54 — 15 Dec 2026, 10:20 (Bangkok)
 
 - **Google Calendar updates within seconds.** With the instant update (⚡ Google Calendar) connected, a lesson change is written to Google about 4 seconds after saving. A box in the corner shows "Updating… / Updated / Failed — Try again". When automatic updates are off, it asks "Update Google Calendar now?". The calendar page shows a status bar with **Update Google Calendar now**, and a plain message when Google refuses (for example, a key that no longer works).
 - **No more duplicate copies from old calendar links.** A calendar link that was stopped or replaced now returns an empty calendar, so Google clears the old copy by itself. The link screen warns to add each link only once, and not together with the instant update.
@@ -8,7 +8,7 @@
 - **New logo.** The D and swoosh are redrawn as a sharp vector with depth (raised edge, bevel light, swoosh cut through cleanly) on a transparent background. Every logo file, app icon, favicon and the share image was rebuilt. The official stamp uses the new mark in one ink.
 - **Blog keeps only the 10 newest posts.** Older published and archived posts are removed automatically, along with their old copies in the history archive. Each news source keeps its 10 newest headlines. The database file shrinks once afterwards. Drafts, posts in review and scheduled posts are never touched; the centre's records stay protected as before.
 
-## 6.5 r53 — 14 Dec 2026
+## 6.5 r53 — 14 Dec 2026, 18:48 (Bangkok)
 
 - **Many sign-ins at once no longer slow the site:** the password check now runs outside the site's shared lock
   (at most 4 at a time). Test: 60 sign-ins at once — other pages answered in 6 ms (before: up to 4.6 s).
@@ -23,7 +23,7 @@
     and shows an error if saving fails.
 - Existing records are not changed.
 
-## 6.5 r52 — 14 Dec 2026
+## 6.5 r52 — 14 Dec 2026, 18:31 (Bangkok)
 
 - **Create a new account (self sign-up), approved by an admin:** More menus → **Sign-up requests** has a switch that
   shows or hides "Create a new account" on the sign-in screen (off by default). Students and parents fill in a short
@@ -39,7 +39,7 @@
   teachers can email only their own learners and parents; new records need a plain id; search results escape ids.
 - Existing records are not changed.
 
-## 6.5 r51 — 14 Dec 2026
+## 6.5 r51 — 14 Dec 2026, 17:46 (Bangkok)
 
 - **Sign-up links (secure accounts):** staff no longer type passwords for learners or parents. On the person's page,
   **✉️ Sign-up link** makes a one-time link (valid 7 days) where the learner / parent creates their own password.
@@ -50,7 +50,7 @@
   to the learner's own courses (parents: their children's) — checked again.
 - Existing records are not changed.
 
-## 6.5 r50 — 14 Dec 2026
+## 6.5 r50 — 14 Dec 2026, 13:21 (Bangkok)
 
 - **Kit menu:** press a number directly (no Enter; 1 then 0 = 10), or move with ↑ ↓ and press Enter. Typing still works.
 - **Make a test with AI:**
@@ -67,7 +67,7 @@
     visuals, distractors and traps, how the track and school change the paper), writes that analysis and the question
     plan into the teacher note, then writes to the exact numbers per part, difficulty and CEFR, using the visuals.
 
-## 6.5 r49 — 14 Dec 2026
+## 6.5 r49 — 14 Dec 2026, 12:48 (Bangkok)
 
 - **Make a test with AI, redesigned (English and Maths first):**
   - **Ready-made tests** (114) in tabs with a search box: school unit, midterm and final tests for every level, O-NET,
@@ -90,7 +90,7 @@
 - **Question sets — how learners take it:** "live class AND on their own" (as before) or **"only in a live class with
   the teacher"** — Online tests and the share link stay closed for that set; it runs only when the teacher goes live.
 
-## 6.5 r48 — 14 Dec 2026
+## 6.5 r48 — 14 Dec 2026, 12:16 (Bangkok)
 
 - **Make a test with AI** is now its own page with three clear steps (Everyday menu, and the 🤖 button on Question sets):
   1. **Choose** from separate menus — subject (English, Maths, Science, Physics, Chemistry, Biology, Earth & space, Thai,
@@ -104,26 +104,26 @@
   The detailed exam-guide builder is still there under "Advanced". New question subjects: Social studies, Computing,
   Aptitude (teacher's own tests).
 
-## 6.5 r47 — 14 Dec 2026
+## 6.5 r47 — 14 Dec 2026, 11:44 (Bangkok)
 
 - New menu item **Make a test with AI** (More menus › Tests & classes): opens the exam builder straight away —
   choose the exam, copy the prompt (or **Copy & open Claude.ai**), let Claude write the test as a .json file,
   then paste or open it in step 2, Check and Import. The same dialog is on Question sets
   ("🤖 Make a test with AI (prompt → import)"), with three short steps written under the prompt.
 
-## 6.5 r46 — 14 Dec 2026
+## 6.5 r46 — 14 Dec 2026, 11:40 (Bangkok)
 
 - Back-office calendar: every course now has its own colour and mark (🔵 🟢 🟠 🟣 🔴 🟡 …) in the month and week views,
   the same as in the calendar links — before, lessons were coloured by teacher, so with one teacher they all looked the same.
   The legend above the calendar lists the courses. Teachers are still shown by name.
 
-## 6.5 r45 — December 2026
+## 6.5 r45 — 14 Dec 2026, 11:32 (Bangkok)
 - **Sign-in**: after every website update, admins and teachers sign in again; the back office stays signed in while you
   work and signs out after 3 hours without use (learners and parents unchanged).
 - **Calendar**: the easy way is now the main button — "Google Calendar (auto-updating link)": make a link, press Add to
   Google Calendar, done (teacher, class, lesson n/N, colour mark, no duplicates; Google refreshes every few hours).
   "Make one link per course" gives each course its own colour in Google. The Google API way stays as "advanced".
-## 6.5 r44 — December 2026
+## 6.5 r44 — 14 Dec 2026, 11:14 (Bangkok)
 - **Exam blueprint builder** (Question sets → Import from AI → Blueprint): pick subject (English, Maths, Physics), exam and
   level — school classes P.4–M.6, M.1 / M.4 entrance, TGAT/TPAT/A-Level, MUIC, CU-TEP, TU-GET, SAT, IELTS, TOEFL,
   Duolingo, SSAT/ISEE, IGCSE/AP, olympiad — with parts, item counts, answer formats, number of choices, item styles and
@@ -148,7 +148,7 @@
   timeline). **Add articles from a file** (with pictures and charts) in News blog. 18 new articles (world tech, medicine,
   TCAS70, อว., IEEE, ACM, AI with charts); 4 wait for review. The AI writer can take several topic areas and start from a
   headline; it stays off until switched on.
-## 6.5 r43 — December 2026
+## 6.5 r43 — 14 Dec 2026, 09:24 (Bangkok)
 - **Import from AI** (Question sets): copy a ready prompt into Claude or ChatGPT, paste back the JSON pack, check the
   preview, tick the rights box and import (items go to review; the same pack twice adds nothing). Template:
   docs/AI-PACK-TEMPLATE.md; samples in tools/sample_packs. Exams: SAT Reading & Writing, SAT Math (typed answers with
@@ -162,11 +162,11 @@
   text after the chosen reason.
 - **Readability**: contrast fixes across the back office and the website in light and dark.
 - Lesson boxes show the full date (day month year) on one line and the time on its own line.
-## 6.5 r42 — December 2026
+## 6.5 r42 — 13 Dec 2026, 20:50 (Bangkok)
 - Menu 7 / 8 (website update) now switches off PythonAnywhere's own "Password protection" when it is on: it put a browser
   "Sign in" box in front of the whole site, so visitors never reached the home page. DeepDistrict's back office keeps its
   own sign-in.
-## 6.5 r41 — December 2026
+## 6.5 r41 — 13 Dec 2026, 20:35 (Bangkok)
 - **Forgot password?** on the back-office sign-in: type your email and get a one-time link (30 minutes) to set a new
   password; the account is signed out everywhere else. Needs email set up in Settings → Email; without it the page says to
   ask the admin (menus 4 / 10 stay for the owner). Links always use https://deepdistrict.si (or localhost on this computer).
@@ -179,7 +179,7 @@
   per account (behind Cloudflare everyone can share one address) and cannot fill the server's memory; small bodies only
   on the sign-in pages; email settings are staff-only; the last admin cannot be closed. Cloudflare: TLS 1.2 minimum,
   Always HTTPS, strict certificate check; the Worker drops visitor-supplied forwarding headers.
-## 6.5 r40 — December 2026
+## 6.5 r40 — 13 Dec 2026, 20:26 (Bangkok)
 - **New look for students**: flat bright colours (blue, lime, pink, tangerine, lilac), thick ink outlines and
   sticker-style cards and buttons that press down, a hand-drawn underline in the home headline, sticker labels, coloured
   step numbers. New self-hosted fonts: Bricolage Grotesque (English headings) and IBM Plex Sans (English text); Thai keeps
@@ -189,7 +189,7 @@
 - **Google Calendar links**: cancelled and moved-away lessons now disappear from the calendar by themselves instead of
   staying as crossed-out events; the new lesson still shows where it moved from. Each lesson stays one event (no copies).
   Nothing stored is changed — only what the link sends.
-## 6.5 r39 — December 2026
+## 6.5 r39 — 13 Dec 2026, 20:19 (Bangkok)
 - **Shorter, easier home page**: smaller headings and spacing, 4 practice tests and 4 courses instead of 8, the Innovation
   Lab banner and the news ticker taken off the home page (about 30% shorter on computers and phones).
 - **No contact form any more**: the Contact page shows a LINE Official Account card and the email address. Every page has
@@ -197,7 +197,7 @@
   the Contact page; put the name in assets/js/config.js → contact.lineId (for example "@deepdistrict") and every button
   opens a chat with it.
 - Privacy policy wording updated (email or LINE, no form).
-## 6.5 r38 — December 2026
+## 6.5 r38 — 13 Dec 2026, 19:54 (Bangkok)
 - **Forgot the website admin password** (DeepDistrict.bat → 10): brings the website up to this version if needed, saves a
   checked copy of the website's data on this computer, lists the staff accounts, asks for the new password (hidden) and
   sends only a salted hash. The website applies it once (within 15 minutes, staff accounts only), deletes the request,
@@ -206,14 +206,14 @@
 - Menu 7 uses the one website already on the PythonAnywhere account (for example one made by hand) instead of
   trying to make another.
 
-## 6.5 r37 — December 2026
+## 6.5 r37 — 13 Dec 2026, 19:07 (Bangkok)
 - **The centre's own address, free**: tools/cloudflare/worker.js — a Cloudflare Worker (free plan) that serves the website
   at https://deepdistrict.si (www.deepdistrict.si comes there too); the pages still come from PythonAnywhere, and the address
   bar stays deepdistrict.si. Sign-in cookies, uploads and redirects work through it. Step-by-step Thai guide:
   docs/CLOUDFLARE-DOMAIN-TH.md.
 - Links the back office shows (LINE webhook, timer link) use the address people see when served through Cloudflare.
 
-## 6.5 r36 — December 2026
+## 6.5 r36 — 13 Dec 2026, 18:30 (Bangkok)
 - **Own domain from the menu** (DeepDistrict.bat → 9, e.g. deepdistrict.si → www.deepdistrict.si): checks the PythonAnywhere
   plan first (the free plan cannot use an own domain: it stops and changes nothing), saves a checked copy of the website's
   data on this computer, replaces the free web app with www.<domain> (program and data folders stay where they are; if
@@ -221,7 +221,7 @@
   the domain company, and turns on the free auto-renewing HTTPS certificate by itself as soon as DNS points there (menu 7
   retries). Menu 7, 8 and the menu header then use the own domain.
 
-## 6.5 r35 — December 2026
+## 6.5 r35 — 13 Dec 2026, 18:05 (Bangkok)
 - **Put DeepDistrict online from the menu** (DeepDistrict.bat → 7, PythonAnywhere): asks for the PythonAnywhere username
   and API token once (kept only on this computer, in the user folder's .deepdistrict), then creates the web app,
   uploads the program, uploads a checked copy of the data **only the first time and only when the website has no data**
@@ -235,7 +235,7 @@
 - On a host (PythonAnywhere) the automatic copies go to one folder and keep 7 days + the 1st of the last 3 months, so
   they fit the free 512 MB disk. On this computer nothing changes (30 days + every 1st of the month).
 
-## 6.5 r34 — December 2026
+## 6.5 r34 — 13 Dec 2026, 17:43 (Bangkok)
 - **Excel file in one click**: Raw data & backups (and Settings → backups) → "Excel file .xlsx": one file, one tab each for
   students & parents, courses, lessons, payments and requests, with the learner's name next to every id; header frozen
   and filterable. Opens in Excel, Google Sheets, LibreOffice and Numbers. Written with the standard library only.
@@ -246,14 +246,14 @@
   10 minutes when something changed) and the daily .db + Excel + .json are copied there and the Drive / OneDrive app
   uploads them. Only a detected Drive folder can be chosen. Home shows "· ☁ Google Drive" when it is on.
 
-## 6.5 r33 — December 2026
+## 6.5 r33 — 13 Dec 2026, 17:08 (Bangkok)
 - **Menu 1 closes an old DeepDistrict that is still running** (since r31 it runs minimized, so it was easy to miss):
   it was the reason the browser kept showing the old version after an update. Then it updates, starts and checks
   that the NEW version is the one running ("✓ DeepDistrict v6.5 r33 is running"), or says clearly that it is not.
 - Includes everything in r32 (to-do Home, labelled lesson boxes with Thai | English, report language, Sunday-first
   calendar, automatic backups).
 
-## 6.5 r32 — December 2026
+## 6.5 r32 — 13 Dec 2026, 17:00 (Bangkok)
 - **Home is one to-do list**: today's lessons (✓ Learned), past lessons not marked yet, requests, timetables that do
   not match the package, fees owed and low hours — each with one button. Then one search box and three buttons
   (add a student, enrol, record a payment). The next 7 days are folded away; the figures and activity log moved off Home.
@@ -268,7 +268,7 @@
 - **Hosting (PythonAnywhere)**: the timer link also makes the backups; the "sign in again after every start" rule only
   applies on your own computer. The guide now moves the data as the database file itself.
 
-## 6.5 r31 — December 2026
+## 6.5 r31 — 12 Dec 2026, 12:35 (Bangkok)
 - **Menu 1 "Start" updates first**: if the program folder that holds your data is older than the kit, it is brought up
   to this version (data backed up first and checked byte for byte), then started. No more starting an old copy by mistake.
 - **Starts quietly**: the server window opens minimized and the browser goes straight to the back-office sign-in page.
@@ -276,7 +276,7 @@
 - **Staff sign in every time**: admin and teacher sign-ins end when DeepDistrict is started again or the browser is
   closed, so the e-mail and password are always asked. Parents and learners keep the 12-hour sign-in.
 
-## 6.5 r30 — December 2026
+## 6.5 r30 — 12 Dec 2026, 12:25 (Bangkok)
 - **Readable in dark mode**: the date, time, hours and status boxes in "Single lessons" and the timetable planner were
   white with light text; they now use the dark theme colours.
 - **One unzip, one file to double-click**: the kit is a single folder. Open it and double-click **DeepDistrict.bat**
@@ -284,14 +284,14 @@
   downloads. The other tools sit in the _files folder; there is no second zip to extract.
 - Clean up moves only old release zips and old kit folders that hold no data to the Recycle Bin, after asking.
 
-## 6.5 r29 — December 2026
+## 6.5 r29 — 12 Dec 2026, 12:14 (Bangkok)
 - **Fix-All can set DeepDistrict up again when the program folder is gone**: it looks everywhere in the user folder
   (Downloads, Desktop, Documents, OneDrive, and the deepdistrict-data-backup-* copies the update tools made) for the
   newest copy that has learners, installs this version in  <user folder>\DeepDistrict  and puts an identical COPY of
   that data in it (checked file by file and record count by record count). The original copy is never moved or
   changed. START and Update also look in  <user folder>\DeepDistrict.
 
-## 6.5 r28 — December 2026 (fixes the update itself)
+## 6.5 r28 — 12 Dec 2026, 12:09 (Bangkok) · fixes the update itself
 - **Updates from r21 to r27 never reached the computer**: their release zips had one folder level too many
   (deepdistrict-web/deepdistrict-web/…), so the update tools stopped or copied the program into a sub-folder and the
   program stayed on r20. The zip is built correctly again, and the tools now accept either layout.
@@ -305,7 +305,7 @@
 - Contains everything from r21–r27 (simpler back office, timetable fixing with − / +, finished courses apart,
   website redesign).
 
-## 6.5 r27 — December 2026 (everything since r25 in one update)
+## 6.5 r27 — 12 Dec 2026, 12:00 (Bangkok) · everything since r25 in one update
 - Includes all of 6.5 r26 (simpler back office).
 - **Website, more professional and calmer**: tidier type and spacing, thin-bordered cards, solid buttons, quiet
   section labels, cleaner header and footer, light and dark checked, no sideways scroll on phones.
@@ -320,7 +320,7 @@
 - **Starter posts are only ever added**: the server no longer rewrites or re-dates existing blog posts on start-up;
   new starter posts are added with new ids, deleted ones stay deleted.
 
-## 6.5 r26 — December 2026 (back office)
+## 6.5 r26 — 12 Dec 2026, 11:55 (Bangkok) · back office
 - **Simpler menu**: Home · Students · Courses in progress · Calendar · Payments · Requests · Completed courses; the
   rest is under More menus.
 - **Home starts with "Who are you working on?"** — type a name, press Enter, the learner's page opens (everything
@@ -332,7 +332,7 @@
   Each opens a small window with only that question and the new timetable.
 - **Dates beside the logo, signature and seal** on documents and reports are always written in English.
 
-## 6.5 r25 — December 2026
+## 6.5 r25 — 12 Dec 2026, 11:36 (Bangkok)
 - **Total hours − / + always in sight**: the planner shows "Total hours [− 1 lesson] 12 h [+ 1 lesson]" at the top
   of the new timetable, so it is never hidden below the fold.
 - **Past lessons not updated** (date passed, still "scheduled") can be sorted out in the planner: for each one, or all
@@ -343,7 +343,7 @@
   progress report (default "Courses in progress"; "Finished courses only" or one course to choose) and the
   parents' / learners' page (finished courses as one short line with their hours and a report link).
 
-## 6.5 r24 — December 2026
+## 6.5 r24 — 12 Dec 2026, 11:26 (Bangkok)
 - **Fit the timetable — reduce or increase.** The fitted planner shows two choices, "Package 12 h" and "Keep every
   booked lesson — 33 h" (doubles counted once), plus − / + in step 4 for any other total; days, times, start date and
   no-class days can still be changed and the new timetable updates at once. Saving a different total changes the
@@ -351,7 +351,7 @@
 - **Fit all**: each course has a tick (leave it out), − / + total hours (changes the package), the change preview
   updates as you go, and 🗓 opens that course's planner to change days and times.
 
-## 6.5 r23 — December 2026
+## 6.5 r23 — 12 Dec 2026, 11:22 (Bangkok)
 - **Timetable ≠ package, fixed in one press.** When the lessons of a course add up to more (or less) than the package
   hours, or a lesson was entered twice on the same date and time, the course page and the learner page show a plain
   warning ("43 h booked, but the package is 12 h · 10 lessons entered twice") with **Fit the timetable to 12 h**. It
@@ -362,7 +362,7 @@
   confirmation. Nothing changes until staff confirm.
 - **Edit course details**: after changing the hours purchased, the planner opens fitted to the new package.
 
-## 6.5 r22 — December 2026
+## 6.5 r22 — 12 Dec 2026, 11:11 (Bangkok)
 - **Timetable planner** (one 🗓 Timetable button on every course): four plain questions — start from when, which days
   and times (each day its own time and length), which days there is no class (holidays, exams, trips), and the total
   hours (− / + buttons, optional fee update). The right side shows the new timetable at once: numbered lessons by
@@ -383,7 +383,7 @@
   research, SI and STEM pages are shorter and calmer (nothing deleted — extra sections are hidden).
 - No stored record is changed by this update.
 
-## 6.5 r21 — December 2026
+## 6.5 r21 — 12 Dec 2026, 10:51 (Bangkok)
 - **Completed courses** (new menu): every course whose lessons are all taught, or that was closed, is kept here by
   year — search, open the 📄 report any time, ✓ close a course, ↻ renew. Active lists stay short. Nothing is moved:
   "finished" is worked out from the lessons.
@@ -408,7 +408,7 @@
   calmer heading sizes and spacing.
 - No stored record is changed by this update.
 
-## 6.5 r20 — November 2026
+## 6.5 r20 — 28 Nov 2026, 21:01 (Bangkok)
 - **Change the start date** (📅 on the enrolment page and on each course of the learner's page): pick the new first
   day (and new days / times if needed); every lesson not yet taught gets a new date in order, filling the same hours;
   a preview shows each old → new date before you confirm (clash check included). Taught lessons never move. If the
@@ -417,18 +417,18 @@
   the Enrolments list — a card shows how many lessons / payments go with it; archived and restorable.
 - The download kit now uses plain English file names only, so Windows "Extract All" opens it.
 
-## 6.5 r19 — November 2026
+## 6.5 r19 — 28 Nov 2026, 20:49 (Bangkok)
 - **Remove an enrolment from where it is:** enrolment page → Edit → "Archive" takes a wrong enrolment out with its
   lessons and payments (asks again if it has payments; restorable from Data: remove & restore). If a learner just
   stopped, set Status to Cancelled instead — that keeps the history.
 
-## 6.5 r18 — November 2026
+## 6.5 r18 — 27 Nov 2026, 11:00 (Bangkok)
 - **Payment notice for a new course:** the notice now tells a renewal (same course, next round) from a new course.
   A learner starting a different course gets "Payment notice · new course" with a thank-you for their continued
   trust (or a welcome for a first course), "Course dates" instead of "New round", and "pay before the first lesson".
   Renewals keep their wording. Nothing in the data changes — the kind is worked out when the notice is made.
 
-## 6.5 r17 — November 2026
+## 6.5 r17 — 27 Nov 2026, 10:39 (Bangkok)
 - **Find your data** (`tools/find_data.py`, read only): lists every DeepDistrict database on the computer — program
   folder, version, last change (from the records), learners / lessons / payments, admin accounts, recent actions —
   newest first; can write the records older copies have and the newest lacks, to add them (add only).
@@ -438,55 +438,55 @@
   updates that folder to the newest release without touching `server/data` (checked byte for byte), adds records only
   older copies have (asks), offers a new password, and starts DeepDistrict.
 
-## 6.5 r16 — November 2026
+## 6.5 r16 — 21 Nov 2026, 15:43 (Bangkok)
 - **Clean up old release zips** (`tools/windows/DeepDistrict-Cleanup.bat` + `.ps1`, also offered at the end of
   DeepDistrict-Update): only files named exactly `deepdistrict-web-v<x>.<y>r<n>.zip` next to the tool; the newest
   version is always kept; the rest go to the **Recycle Bin** (restorable) after you confirm. Folders — the program,
   `server\data`, backup folders — are never touched.
 
-## 6.5 r15 — November 2026
+## 6.5 r15 — 21 Nov 2026, 15:32 (Bangkok)
 - **Cancel a payment recorded by mistake, right where it is:** in the Payments table of an enrolment (and on the
   Payments page) admins have *Cancel payment…*; give a reason (pre-filled "Recorded by mistake — not paid yet") and
   the payment is archived with that reason — restorable in Data — and the balance is due again.
 
-## 6.5 r14 — November 2026
+## 6.5 r14 — 21 Nov 2026, 15:15 (Bangkok)
 - **Payment notice for a round that has already started:** it says how many lessons were already taught (with the
   dates) and asks to pay **before the next lesson** instead of "before the first lesson"; the text for LINE matches.
 
-## 6.5 r13 — November 2026
+## 6.5 r13 — 21 Nov 2026, 15:05 (Bangkok)
 - `CLAUDE.md` now ships inside the program folder, so a Claude Code session on the owner's own computer follows the
   same rules: real data is frozen, records are only ever added with `tools/add_records.py`, backups first.
 
-## 6.5 r12 — November 2026
+## 6.5 r12 — 21 Nov 2026, 15:03 (Bangkok)
 - **One-click update on Windows** (`tools/windows/DeepDistrict-Update.bat` + `.ps1`): put them next to the new zip
   (and an optional `deepdistrict-add-*.json`) in Downloads and double-click. It stops if DeepDistrict is still
   running, copies `server\data` to a dated backup folder, extracts the program into `deepdistrict-web` without ever
   touching `server\data`, checks the database file is byte-for-byte the same, adds the records file (add only,
   asks first) and offers to start DeepDistrict.
 
-## 6.5 r11 — November 2026
+## 6.5 r11 — 21 Nov 2026, 15:01 (Bangkok)
 - `tools/add_records.py <file.json>`: add records from a prepared file on the computer that holds the data —
   backup first (`server/data/backups/before-add-*.db`, never overwritten), add only new ids, then a byte-for-byte
   check of every existing record (anything different → rolled back). The Data page button uses the same check.
 
-## 6.5 r10 — November 2026
+## 6.5 r10 — 21 Nov 2026, 14:47 (Bangkok)
 - **Add records from a file** (More menus → Data, admins): upload a DeepDistrict records file (.json); the system shows
   what will be added and asks to confirm. It only ADDS learners, enrolments, lessons and courses that are not there
   yet — every existing record stays exactly as it is, and uploading the same file again adds nothing.
 
-## 6.5 r9 — November 2026
+## 6.5 r9 — 21 Nov 2026, 14:35 (Bangkok)
 - **Enrol with specific dates** (Enrol → Timetable → Ends: *Specific dates*): type or paste the lesson dates
   (Thai or Western years, e.g. 15/9/69, 2026-09-15), set the start time, and tick *dates before today were already
   taught* to record an earlier round as learned. Unreadable dates are pointed out. Useful for entering a round that
   was taught before the system was used. Existing records are never changed.
 
-## 6.5 r8 — November 2026
+## 6.5 r8 — 13 Nov 2026, 20:15 (Bangkok)
 - **Real data is frozen.** Updates never change the centre's records: once the real records are in, the server
   marks the data frozen and never imports, updates or archives anything by itself again. Release zips no longer
   carry any learner data; moving data to a new server is done only with *Settings → Export / Import backup*.
   (Recording past lessons as done stays a setting staff control in Settings.)
 
-## 6.5 r7 — November 2026
+## 6.5 r7 — 13 Nov 2026, 19:57 (Bangkok)
 - **Every changed lesson is marked, everywhere** (calendar, lesson tables, learner page, dashboard, My learning,
   schedule report, enrolment pack, progress report, text exports and the Google Calendar link), with one colour and
   symbol per kind: **✕ red** cancelled (reason and the new lesson), **↪ purple** moved away (to when, why),
@@ -497,14 +497,14 @@
   change-time forms. A reason is required whenever a lesson is cancelled, moved or its date / time changes.
 - Moved lessons stay listed (not counted) on the learner page and in documents.
 
-## 6.5 r6 — November 2026
+## 6.5 r6 — 13 Nov 2026, 19:37 (Bangkok)
 - **Moving a lesson works like cancelling:** the new date is prepared on the next regular day and time after the
   course's last lesson (shown under the date), and a confirm card asks **Confirm** or **Change date / time**.
   A parent's move request still uses the date they asked for.
 - The course's last lesson is worked out with the lesson being moved, so moving the very last lesson puts it after
   itself, and every replacement or move lands after the latest lesson.
 
-## 6.5 r5 — November 2026
+## 6.5 r5 — 13 Nov 2026, 19:28 (Bangkok)
 - **Cancel a lesson properly:** every lesson that can still change has *Move / reschedule…* and *Cancel this lesson…*.
   Cancelling asks why (learner, teacher, holiday, DeepDistrict, other) and for details, and prepares a **new lesson
   after the course's last lesson** on the regular day and time. A confirm card shows the cancelled lesson and the
@@ -514,23 +514,23 @@
 - Approving a parent's cancel request uses the same form, with their note as the reason.
 - Teachers who are not the teacher on an enrolment now get a clear message (ask an admin to assign them).
 
-## 6.5 r4 — November 2026
+## 6.5 r4 — 08 Nov 2026, 08:49 (Bangkok)
 - Track names: **AI · Coding · STEM · Research & Innovation** (AI · โค้ด · STEM · วิจัยและนวัตกรรม) and
   **Standardized Test & Admissions Prep** (ติวข้อสอบมาตรฐานและสอบเข้า). The top menu keeps short labels
   (AI · STEM · Innovation, Test Prep) and each menu opens with the full track name.
 
-## 6.5 r3 — November 2026
+## 6.5 r3 — 08 Nov 2026, 08:43 (Bangkok)
 - **Phone menu redesigned:** compact and colourful — a *Free consultation* button, the two tracks as colour cards
   with icon links in two columns, small chips for Home, All courses and About, and the theme (System / Light / Dark)
   and language switches inside the menu.
 - **Light / dark fixed for the menu:** it used to stay dark in light mode; it now follows the theme, and the header
   over it switches to dark text and the dark logo.
 
-## 6.5 r2 — November 2026
+## 6.5 r2 — 08 Nov 2026, 08:31 (Bangkok)
 - Learning summaries (schedule report, enrolment pack, progress report) now open in the **Full** version by default;
   *Summary* is one click away in the viewer or the Documents menu.
 
-## 6.5 r1 — November 2026
+## 6.5 r1 — 08 Nov 2026, 08:28 (Bangkok)
 - **Two tracks everywhere:** *AI · Coding · STEM* and *Test Prep*. The home page opens with "Your own Mentor. Real
   skills, real scores." and two big track cards; one word — *Mentor* — explains the person who plans, teaches,
   builds projects with the learner and keeps parents posted.
@@ -548,7 +548,7 @@
   flags, numbered lessons, a filled bar up to today. Text exports start with the DeepDistrict name and show a text
   timeline; the online test results page carries the logo.
 
-## 6.4 r8 — November 2026
+## 6.4 r8 — 08 Nov 2026, 06:17 (Bangkok)
 - **Home page: mentoring, coaching and tutoring first.** A new hero ("Mentors, coaches & tutors beside every
   learner") and four new sections in DeepDistrict's own words: *One learner, one whole team* (lead mentor, subject
   tutor, research & project coach, learning coordinator), *Four areas* (standardised tests & entrance exams,
@@ -558,7 +558,7 @@
 - Menu: *Mentoring, coaching & tutoring* and *How it works* under Courses; *Contact · free consultation*; the
   contact form has a *Free consultation* topic.
 
-## 6.4 r7 — November 2026
+## 6.4 r7 — 07 Nov 2026, 10:57 (Bangkok)
 - **Google Calendar that updates by itself** (Calendar → *Google Calendar (auto-update)*, admins): make a secret
   calendar link for all lessons, one teacher or one learner (learner page → *Calendar link for parents*), then
   *Add to Google Calendar* (or copy it into Apple / Outlook). New, moved and cancelled lessons appear by themselves
@@ -567,12 +567,12 @@
 - **The current records are now the ones to use:** the prepared real-data file is marked final — after this update
   it never changes those records again, so everything is managed in the back office from now on.
 
-## 6.4 r6 — November 2026
+## 6.4 r6 — 06 Nov 2026, 14:31 (Bangkok)
 - Two English courses in the real records are now **12 hours** (12 lessons of 1 h) instead of 16; fees unchanged.
   On restart, the four extra future lessons of each are taken out of use (kept in the archive, restorable in
   *Data: remove & restore*); lessons already taught and payments are not touched. 62 real lessons in all.
 
-## 6.4 r5 — November 2026
+## 6.4 r5 — 06 Nov 2026, 14:22 (Bangkok)
 - **Renew into the next course:** the renewal page opens with a *next round* card — keep the same course or pick
   the next one, and choose the new start date. The learner, teacher, days, times and lesson count are carried over
   (a different course takes that course's price; everything stays editable).
@@ -580,12 +580,12 @@
   receipts. A payment already entered by hand for the same enrolment is never counted twice, and receipt numbers
   never clash.
 
-## 6.4 r4 — November 2026
+## 6.4 r4 — 06 Nov 2026, 14:09 (Bangkok)
 - The two Intensive Claude Code learners now have their timetable (Sundays 09:00–11:00 and Tuesdays
   20:00–22:00, 10 × 2 h each): restarting after the update adds the 20 lessons to the calendar. Nothing already
   recorded is changed or removed (70 real lessons in all).
 
-## 6.4 r3 — November 2026
+## 6.4 r3 — 06 Nov 2026, 14:07 (Bangkok)
 - **Renew a course (ต่อคอร์ส)** on the enrolment page and on each learner's timetable: the next round reuses the
   learner, course, teacher, price, days and times, and the number of lessons, starting the day after the last
   lesson (all changeable before saving). The earlier round is never changed.
@@ -598,12 +598,12 @@
 - **Example data is kept** (archived examples from r2 are restored); updated prepared files refresh records nobody
   has edited, and never delete anything.
 
-## 6.4 r2 — November 2026
+## 6.4 r2 — 06 Nov 2026, 13:26 (Bangkok)
 - **The real records appear by themselves.** On the first start after the update, every prepared file in
   `server/real_data/` is imported once (no button to press), and the example learners are archived the first time
   real records arrive (restorable in More menus → Data: remove & restore). Restarting never adds anything twice.
 
-## 6.4 r1 — November 2026
+## 6.4 r1 — 06 Nov 2026, 13:17 (Bangkok)
 - **Enrol on one page** (Dashboard → *Enrol in a course*, Enrolments → *Enrol a student*): 1 student (existing or new,
   with parent) · 2 course & teacher · 3 timetable — tap the days, give each day its start time, hours per lesson,
   the first day, and when it ends (hours used up, a number of lessons, or a last date) with a live preview of every
@@ -624,7 +624,7 @@
   "fee not set" instead of "paid"; enrolment page tidied (header card, Documents menu); phones no longer scroll
   sideways on the About page.
 
-## 6.3 r1 — October 2026
+## 6.3 r1 — 31 Oct 2026, 13:02 (Bangkok)
 - **Adding students is simple.** Students never sign up themselves — the admin adds them:
   - Dashboard → big **Add a student** button (also *Enrol in a course*, *Record a payment*, *Calendar*).
   - The student form asks only for the name; nickname, phone, school, grade and parent are optional, and a
@@ -638,7 +638,7 @@
   under **More menus** (remembered, and opened automatically when you are on one of those pages).
   "People" is now **Students & parents**.
 
-## 6.2 r1 — October 2026
+## 6.2 r1 — 31 Oct 2026, 10:42 (Bangkok)
 - **Regular lessons are recorded automatically.** When a scheduled lesson's time has passed and nobody
   updated it, it becomes *done — regular lesson (recorded automatically)*, so hours, the portal and the
   schedule PDF are always current. Nothing is sent to parents for these. Paused / finished enrolments and
@@ -658,7 +658,7 @@
   article waits in **Review** until staff confirm its sources.
 - Blog "Delete", exam-item "Delete" and question-set "Delete" now archive / retire instead (nothing is deleted).
 
-## 6.1 r1 — October 2026
+## 6.1 r1 — 31 Oct 2026, 07:42 (Bangkok)
 - **Passwords (all roles — admin, teacher, student, parent):** never stored, only a salted
   PBKDF2-HMAC-SHA256 hash, now with 600,000 rounds (was 200,000). Older passwords are upgraded
   automatically at the next sign-in; old hashes are not kept in the archive.
@@ -684,7 +684,7 @@
   (CC0 / public domain / CC BY / CC BY-SA only, with photographer and licence), looked up by the visitor's
   browser; new editorial drawn covers are the fallback.
 
-## 6.0 r1 — October 2026
+## 6.0 r1 — 30 Oct 2026, 20:06 (Bangkok)
 - **Every school and test has its own English paper — never combined.** 3 original papers each, every
   question labelled with what it measures and its topic, difficulty rising from paper 1 to 3:
   | Paper | Questions · time | Parts | Level |
@@ -710,7 +710,7 @@
   the full schedule from the first lesson or only the remaining lessons from today, at any time.
 - Home page shows all 8 free full tests; test pages, menus and reports use the new papers.
 
-## 5.9 r1 — October 2026
+## 5.9 r1 — 30 Oct 2026, 15:44 (Bangkok)
 - **M.1 and M.4 entrance papers are now English only** — 60 four-choice questions in six parts, 3 papers each:
   | Paper | A conv. | B vocab. | C grammar | D error | E cloze | F reading | Time |
   |---|---|---|---|---|---|---|---|
@@ -728,7 +728,7 @@
   M.1 / M.4 English papers. The earlier multi-subject M.1 papers are replaced automatically on start
   (past results kept).
 
-## 5.8 r1 — October 2026
+## 5.8 r1 — 30 Oct 2026, 13:24 (Bangkok)
 - **All test sets rewritten — harder, longer, in each test's real style and full length.** Every set
   was checked by `tools/check_sets.py`; every maths and science answer was verified by script.
   - **SAT Reading and Writing:** 3 full tests of 54 questions (Module 1 + the harder Module 2,
@@ -763,7 +763,7 @@
   descriptions; the back office has a "Tests & classes" group with all test pages together.
 - Starter news updated for the new sets.
 
-## 5.7 r2 — October 2026
+## 5.7 r2 — 30 Oct 2026, 12:36 (Bangkok)
 - **Free practice tests on the public website — no sign-in** (`pages/tests.html`, menu "Free tests",
   and a new "Try SAT, IELTS and Suankularb M.1 questions now" section on the home page). Each of the 12
   ready-made sets has free sample questions: SAT 6, GATE/EP 10, IELTS a full Reading passage with every
@@ -778,7 +778,7 @@
   posts that staff have not edited are upgraded automatically; edited or deleted ones are left alone.
 - Top menu: "Partners" moved to the menu drawer and footer to make room for "Free tests".
 
-## 5.7 r1 — October 2026
+## 5.7 r1 — 30 Oct 2026, 12:06 (Bangkok)
 - **Every page is in the menu; rights follow the user level.**
   - The back-office menu is grouped (Learning · Teaching · Administration · General). Pages a person
     cannot open show a lock; clicking one explains which level is needed. Typing the address also lands
@@ -816,7 +816,7 @@
   IELTS passages, hold IELTS Writing tasks, and hold M.1 questions.
 - `DD_SEED=0` starts a server without the ready-made sets and starter news (used by the tests).
 
-## 5.6 r1 — October 2026
+## 5.6 r1 — 30 Oct 2026, 10:52 (Bangkok)
 - **IELTS Academic Reading now covers the real range of question types**, not only "one of four".
   - **Choice from a fixed set:** True/False/Not Given and Yes/No/Not Given.
   - **Multiple choice, one answer:** 3–5 options (A–C … A–E).
@@ -893,7 +893,7 @@
   - **Teacher copies:** marked confidential.
   - Have the wording reviewed by a Thai lawyer before relying on it.
 
-## 5.5 r1 — October 2026
+## 5.5 r1 — 30 Oct 2026, 10:04 (Bangkok)
 - **Question sets** (back office → Question sets; `server/qsets.py`).
   - **What a set is:** a named list of approved questions that records each question's version.
     Later edits in the bank do not change it.
@@ -934,7 +934,7 @@
   - **Status:** everything arrives as a draft for a teacher to check and approve. Runs from the
     same timer URL as the blog.
 
-## 5.4 r1 — October 2026
+## 5.4 r1 — 30 Oct 2026, 09:35 (Bangkok)
 - **Live class** (back office → Live class; `admin/live.html`, `server/live.py`).
   - **Teacher screen:** for the projector. Shows a 6-letter join code, the same question on
     every screen, live answer bars, the roster of who has answered, and the controls
@@ -971,7 +971,7 @@
   Added `docs/LOCAL-TEST-TH.md`, a Thai checklist for testing everything on your own computer
   first. QR codes use qrcode-generator (MIT) in `admin/vendor`.
 
-## 5.3 r1 — October 2026
+## 5.3 r1 — 30 Oct 2026, 09:10 (Bangkok)
 - **News blog written with AI, checked by people** (`server/blog.py`, `pages/blog.html`, back office → News blog).
   - Two branches: **STEM, AI & SI technologies** (AI & SI, coding & Apple tech, STEM & innovation,
     research & competitions) and **Standard tests & higher education** (TCAS, SAT, IELTS & English,
@@ -1031,7 +1031,7 @@
   "Erase all" clears them too. Pop-ups can also target the News page.
 - `docs/PLAN-AI-BLOG-SAT-IELTS.md` and `server/DEPLOY.md` (AI set-up) updated.
 
-## 5.2 r1 — October 2026
+## 5.2 r1 — 30 Oct 2026, 06:54 (Bangkok)
 - **"Minimum score or winning score?"** (Admissions page), in our own words:
   - the three ways scores are used: entry ticket, ranking score, whole-person review
   - how to read an admission announcement
@@ -1046,7 +1046,7 @@
   - this app is a WSGI app, so it does not depend on the ASGI beta
 - `docs/TECH-REVIEW-2026-10.md`: review of the React/Next.js/Vercel vs. Django/PythonAnywhere advice.
 
-## 5.1 r1 — October 2026
+## 5.1 r1 — 30 Oct 2026, 06:13 (Bangkok)
 - **Test prep by category** (Admissions page, `assets/data/prep.js`), six categories as briefed:
   - **International High School Equivalency:** GED, IGCSE, A-Level (Cambridge/Edexcel), IB
   - **University Admission Requirements:** SAT, ACT, CU-ATS, CU-AAT, MUIC entrance, IELTS,
@@ -1073,7 +1073,7 @@
     backup and restore.
 - `config.js` `live` switch for hosting without the server; the checker loads `prep.js`.
 
-## 5.0 r1 — October 2026
+## 5.0 r1 — 30 Oct 2026, 05:58 (Bangkok)
 - **One path, two strengths.** STEM & AI and test prep are shown as one plan:
   core academics → STEM & AI → tests & competitions → university. This appears on the home
   page and the Admissions page (`D.journey`).
@@ -1102,7 +1102,7 @@
 - `tools/check_catalogue.js` also loads `pathways.js`: 79 courses, 11 tracks, 7 groups and
   298 course references are checked.
 
-## 4.9 r1 — October 2026
+## 4.9 r1 — 29 Oct 2026, 21:34 (Bangkok)
 - **Pop-up promotions on the public website** (`assets/js/popup.js`):
   - Shows image, title, text and a button in Thai/English.
   - Appears only after the visitor has answered the cookie bar, so the two never stack.
@@ -1133,7 +1133,7 @@
 - Cookie policy table lists `dd-promo-…`. Without preference consent it lasts only until the
   tab closes.
 
-## 4.8 r1 — October 2026
+## 4.8 r1 — 29 Oct 2026, 21:13 (Bangkok)
 - **Short course summary on click:**
   - Each summary has the course in one line, a few key facts and a short list of what you
     will learn.
@@ -1163,7 +1163,7 @@
 - `tools/check_catalogue.js` also checks that every test-prep course has complete test
   information.
 
-## 4.7 r1 — October 2026
+## 4.7 r1 — 29 Oct 2026, 20:38 (Bangkok)
 - **Cookie consent bar (PDPA):**
   - A full-width bar at the bottom of the screen with a clear explanation, a link to the
     cookie policy, and **Cookie Settings · Reject All · Accept All**. Reject All and Accept All
@@ -1182,7 +1182,7 @@
 - Consent policy version is now 5, so everyone is asked again. The privacy page and cookie
   table are updated.
 
-## 4.6 r2 — October 2026
+## 4.6 r2 — 29 Oct 2026, 20:22 (Bangkok)
 - **Always the current version in the browser.**
   - Every stylesheet and script link carries `?v=<version>`, so browsers cannot keep showing an
     older release from cache.
@@ -1195,7 +1195,7 @@
   - On Windows a second server can no longer share the same port.
   - The start-up message and `/api/status` show the version.
 
-## 4.6 r1 — October 2026
+## 4.6 r1 — 29 Oct 2026, 19:58 (Bangkok)
 - **Course groups** above tracks, used in the catalogue, the home page and the back office:
   - Foundation Programming
   - Software & App Development
@@ -1233,7 +1233,7 @@
     under "Other / custom").
 - `tools/check_catalogue.js` checks every course, track, group and course-code reference.
 
-## 4.5 r1 — October 2026
+## 4.5 r1 — 29 Oct 2026, 19:32 (Bangkok)
 - New branch **DeepDistrict Admissions** (`pages/admissions.html`): preparation for IELTS
   Academic, Digital SAT Math, Digital SAT Reading & Writing (EBRW), **TBAT**, CU-AAT Math and
   CU-AAT Verbal, plus an admissions portfolio, personal statement and interview course.
@@ -1257,7 +1257,7 @@
 - Header: the menu collapses below 1300 px and the header button shows from 1640 px, so the
   navigation never overflows.
 
-## 4.4 r1 — October 2026
+## 4.4 r1 — 29 Oct 2026, 18:27 (Bangkok)
 - **Notifications** in the app (bell + inbox), by **email** and by **LINE Official Account**
   (free plan): enrolment & schedule, receipt, new request (admins), request decided, lesson
   moved/cancelled, lesson completed with hours left, reminder the day before, hours running low.
@@ -1271,7 +1271,7 @@
 - New transparent **horizon logo** (`logo-horizon*.png`) for dark and light backgrounds.
 - Plan for posting news from the portal: `docs/NEWS-POSTING-PLAN.md`.
 
-## 4.3 r1 — October 2026
+## 4.3 r1 — 29 Oct 2026, 16:18 (Bangkok)
 - Enrolment form with **regular days & times per day** (different time/room each day) that
   creates all lessons automatically until the hours are used, records a payment, and opens an
   **enrolment confirmation** (schedule + fees + receipts).
@@ -1289,7 +1289,7 @@
 - Fix: changes made while a previous save was still running could be skipped; screens now also
   refresh when moving between pages.
 
-## 4.2 r1 — October 2026
+## 4.2 r1 — 29 Oct 2026, 15:41 (Bangkok)
 - **Server** (`server/app.py`, Python standard library + SQLite): sign-in for admins, teachers,
   students and parents; role-based data access enforced on the server; HttpOnly session cookie,
   PBKDF2 passwords, login throttling, CSRF header; daily database backups; backup/restore API;
@@ -1305,12 +1305,12 @@
 - Reports include "Still to book" and "Schedule changes".
 - Demo data reproduces the Monday→Tuesday (1 h) case.
 
-## 4.1 r2 — October 2026
+## 4.1 r2 — 29 Oct 2026, 14:15 (Bangkok)
 - No fixed course hours on the public site: cards show the track, the course overview says
   "Length: tailored to you", the plan builder shows levels, the fees FAQ and the curriculum
   document no longer list hours. Default hours stay in the back office for building packages.
 
-## 4.1 r1 — October 2026
+## 4.1 r1 — 29 Oct 2026, 14:09 (Bangkok)
 - **Back office** (`admin/`): staff sign-in with roles (admin, teacher), people, enrolments with
   hours purchased / used / left / booked, lessons log with what was learned, weekly scheduling,
   payments and balances, course prices and availability, dashboard alerts, month/week/list
@@ -1322,7 +1322,7 @@
   is used. Contact form needs a single consent tick.
 - Privacy notice: learner records section. Footer: Staff link.
 
-## 4.0 r1 — October 2026
+## 4.0 r1 — 28 Oct 2026, 20:39 (Bangkok)
 - New palette "Sapphire & Saffron" (sapphire/indigo, aqua, saffron-gold accent) for both themes.
 - Light/dark fixed: header button flips light ↔ dark; footer offers System / Light / Dark; former
   always-dark sections now follow the theme.
