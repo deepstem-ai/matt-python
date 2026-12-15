@@ -2229,7 +2229,7 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"queued": sent, "notLinked": nolink})
         if path == "line/test" and method == "POST":
             if not notify.line_ok(con, me["id"]):
-                return respond(start, "400 Bad Request", {"error": "link your own LINE first (Settings → Connect LINE)"})
+                return respond(start, "400 Bad Request", {"error": "เชื่อม LINE ของคุณเองก่อน: การแจ้งเตือน → ตั้งค่าของฉันและ LINE → เชื่อมต่อ LINE / Connect your own LINE first: Notifications → My settings & LINE → Connect LINE"})
             notify.queue(con, me["id"], "test", "ทดสอบการแจ้งเตือนจาก DeepDistrict ✅", "DeepDistrict test notification ✅", None, False)
             con.commit(); kick()
             return respond(start, "200 OK", {"ok": True})
