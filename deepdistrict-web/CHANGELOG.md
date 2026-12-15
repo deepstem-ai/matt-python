@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.5 r55.1 — 15 Dec 2026, 11:54 (Bangkok)
+
+- **Quick lesson log for teachers.** "Mark done" and the new "📝 Log" button open one small window: tap
+  **Learned** or **Did not come**, tap what you did (16 common choices: review, new content, vocabulary,
+  grammar, reading, listening, speaking, writing, exercises, practice test, answers, homework checked/given,
+  Q&A, coding, hands-on), add your own item if needed (it is remembered for next time, marked ★), and an
+  optional note or homework. Save — done in a few taps. "Edit log" changes it later.
+- The lesson's activities show as small tags in the course page, the lessons log and the parent's
+  "Recently learned". Lessons recorded automatically can be logged properly with "📝 Log".
+- **Release numbers.** The update log now reads "Release 55", "Release 55.1" (minor update) with the full
+  version beside it. New features = a new release number; small changes = a dot number.
+- Existing lessons are not changed; activities are a new optional field.
+
 ## 6.5 r55 — 15 Dec 2026, 11:44 (Bangkok)
 
 - **Lesson notes are right.** A lesson that was moved or cancelled no longer shows "Regular lesson (recorded automatically)". Every lesson marked as learned shows "Regular lesson" (or "… (recorded automatically)"). Stored records are not changed; a future move also clears the automatic text.

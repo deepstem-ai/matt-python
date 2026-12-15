@@ -15,9 +15,9 @@
     var list = (d.releases || []).filter(function (r) { return !term || (r.version + " " + r.when + " " + r.items.join(" ")).toLowerCase().indexOf(term) !== -1; });
     el.innerHTML = list.length ? list.map(function (r, i) {
       var minor = /r\d+\.\d+/.test(r.version);
-      return '<article class="box upd' + (minor ? " upd--minor" : "") + '"' + (i === 0 && !term ? ' data-open' : "") + '><header class="upd__head"><h2>v' + esc(r.version) +
+      return '<article class="box upd' + (minor ? " upd--minor" : "") + '"' + (i === 0 && !term ? ' data-open' : "") + '><header class="upd__head"><h2>' + L("Release ", "รุ่นที่ ") + esc((r.version.match(/r([\d.]+)/) || [, r.version])[1]) + ' <small class="muted">v' + esc(r.version) + "</small>" +
         (r.version === d.version ? ' <span class="badge badge--done">' + L("installed", "ใช้อยู่") + "</span>" : "") +
-        (minor ? ' <span class="badge">' + L("small fix", "แก้ไขเล็กน้อย") + "</span>" : "") + "</h2>" +
+        (minor ? ' <span class="badge">' + L("minor update", "อัปเดตย่อย") + "</span>" : "") + "</h2>" +
         '<p class="muted">🕒 ' + esc(r.when || "–") + (r.note ? " · " + esc(r.note) : "") + "</p></header>" +
         (r.items.length ? "<ul>" + r.items.map(function (t) { return "<li>" + md(t) + "</li>"; }).join("") + "</ul>" : "") + "</article>";
     }).join("") : A.empty("Nothing matches.", "ไม่พบรายการ");
@@ -37,8 +37,8 @@
       title: L("Update log", "บันทึกการอัปเดต"),
       html: '<section class="box upd-top"><p>' + L("Installed version: ", "เวอร์ชันที่ใช้อยู่: ") + '<b data-upd-ver>v' + esc(A.appVersion || "") + "</b> · " +
         L("releases: ", "จำนวนการอัปเดต: ") + "<b data-upd-n>…</b></p>" +
-        '<p class="muted">' + L("“r55” = an update with new features · “r55.1”, “r55.2” = small fixes on top of it. Times are Bangkok time.",
-          "“r55” = อัปเดตที่มีความสามารถใหม่ · “r55.1”, “r55.2” = แก้ไขเล็กน้อยต่อจากนั้น · เวลาเป็นเวลาไทย") + "</p>" +
+        '<p class="muted">' + L("Release 55 = an update with new features · Release 55.1, 55.2 … = minor updates on top of it. Times are Bangkok time.",
+          "รุ่นที่ 55 = อัปเดตที่มีความสามารถใหม่ · รุ่นที่ 55.1, 55.2 … = อัปเดตย่อยต่อจากนั้น · เวลาเป็นเวลาไทย") + "</p>" +
         '<input type="search" data-upd-search placeholder="' + esc(L("Search the updates…", "ค้นหาในบันทึกการอัปเดต…")) + '" aria-label="' + esc(L("Search", "ค้นหา")) + '"></section>' +
         '<div data-updates><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>"
     };

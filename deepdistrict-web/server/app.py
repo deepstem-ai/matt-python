@@ -852,6 +852,10 @@ def apply_sync(con, me, body):
                 rec["autoOff"], rec["autoDone"] = True, False
                 if rec.get("topic") == AUTO_TOPIC:          # it was not a regular lesson after all (moved / cancelled / no-show)
                     rec["topic"] = ""
+            if col == "sessions" and "activities" in rec:     # quick lesson log: a short list of short labels
+                acts = rec.get("activities")
+                if not isinstance(acts, list) or len(acts) > 30 or any(not isinstance(a, str) or len(a) > 80 for a in acts):
+                    raise Denied("the lesson log has too many or too long items")
             if col == "users" and rec.get("photo") and rec.get("photo") != (old or {}).get("photo"):
                 ph = str(rec["photo"])
                 if len(ph) > 160_000 or not re.fullmatch(r"data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+", ph):

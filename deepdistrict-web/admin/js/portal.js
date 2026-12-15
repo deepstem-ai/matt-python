@@ -65,10 +65,11 @@
   A.topicText = function (s) {
     if (s.topic === A.AUTO_TOPIC) return s.status === "done" ? L("Regular lesson (recorded automatically)", "เรียนตามปกติ (บันทึกอัตโนมัติ)") : "";
     if (s.topic) return s.topic;
-    return s.status === "done" ? L("Regular lesson", "เรียนตามปกติ") : "";
+    return s.status === "done" && !(s.activities || []).length ? L("Regular lesson", "เรียนตามปกติ") : "";
   };
   A.lessonNote = function (s) {
     var parts = [], t = A.topicText(s);
+    if ((s.activities || []).length && A.activityLabel) parts.push('<span class="ll-tags">' + s.activities.map(function (x) { return "<span>" + esc(A.activityLabel(x)) + "</span>"; }).join("") + "</span>");
     if (t) parts.push(s.topic && s.topic !== A.AUTO_TOPIC ? esc(t) : '<span class="muted">' + esc(t) + "</span>");
     if (s.notes) parts.push('<span class="muted">' + esc(s.notes) + "</span>");
     var mk = A.markHtml(s, true);
@@ -460,7 +461,7 @@
           A.hoursPanel(e, st) +
           (reqs.length ? '<p class="note">' + L(reqs.length + " request(s) waiting for DeepDistrict to confirm.", "มีคำขอ " + reqs.length + " รายการ รอ DeepDistrict ยืนยัน") + ' <a href="#/requests">' + L("View", "ดู") + "</a></p>" : "") +
           '<div class="grid2"><div><h4>' + L("Next lessons", "คาบเรียนถัดไป") + "</h4>" + (next.length ? '<ul class="list">' + next.map(function (s) { return '<li><button type="button" class="linkish" data-session="' + s.id + '"><b>' + esc(when(s)) + "</b> · " + A.hrs(s.hours) + "</button>" + (A.markHtml(s) ? '<span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="muted">' + L("None booked yet.", "ยังไม่มีการนัด") + "</p>") + "</div>" +
-          "<div><h4>" + L("Recently learned", "เรียนล่าสุด") + "</h4>" + (learned.length ? '<ul class="list">' + learned.map(function (s) { return "<li><span><b>" + esc(A.fmtDate(s.date, { day: "numeric", month: "short" })) + "</b> · " + esc(s.topic || "–") + "</span></li>"; }).join("") + "</ul>" : '<p class="muted">' + L("Nothing yet.", "ยังไม่มี") + "</p>") + "</div></div>" +
+          "<div><h4>" + L("Recently learned", "เรียนล่าสุด") + "</h4>" + (learned.length ? '<ul class="list">' + learned.map(function (s) { return "<li><span><b>" + esc(A.fmtDate(s.date, { day: "numeric", month: "short" })) + "</b> · " + esc([A.activityText ? A.activityText(s) : "", A.topicText(s)].filter(Boolean).join(" · ") || "–") + "</span></li>"; }).join("") + "</ul>" : '<p class="muted">' + L("Nothing yet.", "ยังไม่มี") + "</p>") + "</div></div>" +
           (st.fee ? '<p class="fees">' + L("Fees: ", "ค่าเรียน: ") + A.money(st.fee) + " · " + L("paid ", "ชำระแล้ว ") + A.money(st.paid) + (st.balance > 0.009 ? ' · <b class="neg">' + L("due ", "คงค้าง ") + A.money(st.balance) + "</b>" : ' · <span class="pos">' + L("fully paid", "ชำระครบ") + "</span>") + "</p>" : "") +
           "</article>";
       });

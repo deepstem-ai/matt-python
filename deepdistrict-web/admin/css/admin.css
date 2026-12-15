@@ -1301,3 +1301,28 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .enr-card__who:has(.stu-photo) { position: relative; padding-left: 88px; min-height: 76px; }
 .enr-card__who .stu-photo { position: absolute; left: 0; top: 0; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line-strong); }
 .stu-goal { margin: 4px 0; }
+
+/* ---------------------------------------------------------------- quick lesson log (r55.1) */
+.ll__box { max-width: 560px; }
+.ll__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ll__head h2 { margin: 0; }
+.ll__head p { margin: 2px 0 0; }
+.ll-status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 6px; }
+.ll-st { min-height: 46px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.ll-st.is-on { border-color: #15803d; background: #e7f6ee; color: #0f5132; }
+.ll-st--no.is-on { border-color: #c2410c; background: #fff1e6; color: #7c2d12; }
+.ll-lbl { margin: 12px 0 6px; font-weight: 600; }
+.ll-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ll-chip { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.ll-chip:hover { border-color: var(--text); }
+.ll-chip.is-on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.ll-add { display: flex; gap: 6px; margin-top: 10px; }
+.ll-add input { flex: 1; min-width: 0; }
+.ll-more { margin-top: 10px; }
+.ll-more summary { cursor: pointer; color: var(--text-faint); }
+.ll-more textarea { width: 100%; margin-top: 6px; }
+.ll-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; }
+.ll-tags span { padding: 1px 8px; border-radius: 999px; background: rgba(29, 78, 216, .1); font-size: 0.8rem; }
+:root[data-theme="dark"] .ll-st.is-on { background: rgba(21, 128, 61, .25); color: #bbf7d0; }
+:root[data-theme="dark"] .ll-st--no.is-on { background: rgba(194, 65, 12, .25); color: #fed7aa; }
+:root[data-theme="dark"] .ll-tags span { background: rgba(147, 197, 253, .16); }
