@@ -113,8 +113,8 @@
     '<header class="site-header" id="site-header">' +
     '  <div class="container">' +
     '    <a class="brand" href="' + base + 'index.html" aria-label="' + ORG + '">' +
-    '      <img class="brand__on-dark" src="' + base + 'assets/images/brand/logo-horizontal-white.png" alt="DeepDistrict" width="295" height="36">' +
-    '      <img class="brand__on-light" src="' + base + 'assets/images/brand/logo-horizontal.png" alt="" width="295" height="36">' +
+    '      <img class="brand__on-dark" src="' + base + 'assets/images/brand/logo-horizontal-white.png?v=601" alt="DeepDistrict" width="303" height="36">' +
+    '      <img class="brand__on-light" src="' + base + 'assets/images/brand/logo-horizontal.png?v=601" alt="" width="303" height="36">' +
     "    </a>" +
     '    <nav class="nav-primary" aria-label="Primary">' + NAV.map(navItem).join("") + "</nav>" +
     '    <div class="header-actions">' +
@@ -163,8 +163,8 @@
     "    </div>" +
     '    <div class="footer-main">' +
     '      <div class="footer-brand">' +
-    '        <img class="on-light" src="' + base + 'assets/images/brand/logo-horizontal.png" alt="DeepDistrict" width="295" height="36">' +
-    '        <img class="on-dark" src="' + base + 'assets/images/brand/logo-horizontal-white.png" alt="DeepDistrict" width="295" height="36">' +
+    '        <img class="on-light" src="' + base + 'assets/images/brand/logo-horizontal.png?v=601" alt="DeepDistrict" width="303" height="36">' +
+    '        <img class="on-dark" src="' + base + 'assets/images/brand/logo-horizontal-white.png?v=601" alt="DeepDistrict" width="303" height="36">' +
     "        <p>" + bi("Learning & research lab for STEM, AI and Super Intelligence. Bangkok, Thailand.", "แล็บการเรียนรู้และวิจัยด้าน STEM, AI และ Super Intelligence กรุงเทพฯ") + "</p>" +
     '        <ul class="footer-contact" role="list">' +
     row("mail", '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>") +

@@ -37,7 +37,7 @@
     var o = A.db.org;
     var period = m.from || m.to ? A.fmtDate(m.from) + " – " + A.fmtDate(m.to || A.today()) : L("All time", "ตั้งแต่เริ่มเรียน");
     var h = '<article class="report" id="report">' +
-      '<header class="rp-head"><img src="../assets/images/brand/logo-horizontal.png" alt="DeepDistrict"><div><strong>' + esc(o.name) + "</strong><br>" + esc(o.address) + "<br>" + esc([o.email, o.phone].filter(Boolean).join(" · ")) + "</div></header>" +
+      '<header class="rp-head"><img src="../assets/images/brand/logo-horizontal.png?v=601" alt="DeepDistrict"><div><strong>' + esc(o.name) + "</strong><br>" + esc(o.address) + "<br>" + esc([o.email, o.phone].filter(Boolean).join(" · ")) + "</div></header>" +
       '<h1 class="rp-title">' + L("Learning progress report", "รายงานความก้าวหน้าการเรียน") + ' <small class="rp-ver">' + (m.ver === "summary" ? L("Summary", "ฉบับสรุป") : L("Full version", "ฉบับเต็ม")) + "</small></h1>" +
       '<dl class="rp-meta"><div><dt>' + L("Learner", "ผู้เรียน") + "</dt><dd>" + esc(m.stu.name) + (m.stu.nick ? " (" + esc(m.stu.nick) + ")" : "") + "</dd></div>" +
       (m.stu.school || m.stu.grade ? "<div><dt>" + L("School / grade", "โรงเรียน / ชั้น") + "</dt><dd>" + esc([m.stu.school, m.stu.grade].filter(Boolean).join(" · ")) + "</dd></div>" : "") +

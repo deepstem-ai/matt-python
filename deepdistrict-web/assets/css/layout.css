@@ -39,7 +39,7 @@
 .menu-open .site-header { background: transparent; color: #fff; border-color: transparent; box-shadow: none; backdrop-filter: none; }
 .site-header .container { display: flex; align-items: center; gap: 28px; max-width: 1440px; }
 
-.brand { position: relative; flex: none; display: block; height: 34px; }
+.brand { position: relative; flex: none; display: block; height: 40px; }
 .brand img { height: 100%; width: auto; transition: opacity var(--t-med) var(--ease); }
 .brand .brand__on-light { position: absolute; inset: 0 auto auto 0; opacity: 0; }
 :root:not([data-theme="dark"]) .site-header.is-solid:not(.menu-open *) .brand__on-dark { opacity: 0; }
@@ -162,8 +162,8 @@ body.menu-open { overflow: hidden; }
   .site-header .container { gap: 10px; }
   .header-actions { gap: 6px; }
   .header-cta { display: none !important; }
-  .brand { height: 26px; min-width: 0; flex: 0 1 auto; }
-  .brand img { max-height: 26px; height: auto; max-width: 100%; }
+  .brand { height: 30px; min-width: 0; flex: 0 1 auto; }
+  .brand img { max-height: 30px; height: auto; max-width: 100%; }
   .icon-btn { width: 36px; height: 36px; }
   .lang-switch button { min-width: 30px; height: 28px; padding: 0 6px; }
 }
@@ -267,7 +267,7 @@ html[lang="th"] .section-head h2 { max-width: 26ch; }
   gap: 40px clamp(32px, 6vw, 80px);
   padding: clamp(44px, 6vw, 64px) 0 clamp(32px, 4vw, 44px);
 }
-.footer-brand > img { height: 30px; width: auto; margin-bottom: 16px; }
+.footer-brand > img { height: 38px; width: auto; margin-bottom: 16px; }
 .footer-brand .on-dark { display: none; }
 :root[data-theme="dark"] .footer-brand .on-light { display: none; }
 :root[data-theme="dark"] .footer-brand .on-dark { display: block; }

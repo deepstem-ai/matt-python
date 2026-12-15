@@ -1382,7 +1382,7 @@
   function authScreen(mode, msg) {
     var setup = mode === "setup", offline = mode === "offline";
     root.innerHTML = '<div class="auth"><form class="auth__box" data-auth>' +
-      '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
+      '<img src="../assets/images/brand/logo-horizontal.png?v=601" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png?v=601" class="on-dark" alt="DeepDistrict">' +
       "<h1>" + (offline ? L("Start the DeepDistrict server", "กรุณาเปิดเซิร์ฟเวอร์ DeepDistrict") : setup ? L("Set up the back office", "ตั้งค่าระบบหลังบ้าน") : L("Sign in", "เข้าสู่ระบบ")) + "</h1>" +
       (offline ? '<p class="muted">' + L("The back office needs its server. On this computer run start.sh (Mac/Linux) or start.bat (Windows), then open", "ระบบหลังบ้านต้องใช้เซิร์ฟเวอร์ บนเครื่องนี้ให้รัน start.sh (Mac/Linux) หรือ start.bat (Windows) แล้วเปิด") + ' <a href="http://localhost:8000/admin/">http://localhost:8000/admin/</a></p><pre class="cmd">python3 server/app.py</pre><button class="btn btn--primary" type="button" data-retry>' + L("Try again", "ลองอีกครั้ง") + "</button>" :
       (setup ? '<div class="alert">' + L("<b>This copy of DeepDistrict has no data yet.</b> If DeepDistrict is already in use, do NOT create an account here: close this window and start from the DeepDistrict icon on the Desktop or START-DeepDistrict.bat — your learners are in another folder.", "<b>โปรแกรมชุดนี้ยังไม่มีข้อมูล</b> ถ้าเคยใช้ DeepDistrict อยู่แล้ว อย่าสร้างบัญชีที่นี่ ให้ปิดหน้าต่างนี้ แล้วเปิดจากไอคอน DeepDistrict บนเดสก์ท็อป หรือ START-DeepDistrict.bat — ข้อมูลนักเรียนอยู่ในอีกโฟลเดอร์หนึ่ง") + "</div>" +
@@ -1455,7 +1455,7 @@
       return "<label>" + L(en, th) + (req ? " *" : ' <span class="muted">(' + L("optional", "ไม่บังคับ") + ")</span>") + '<input name="' + name + '" type="' + (type || "text") + '"' + (req ? " required" : "") + (extra || "") + "></label>";
     }
     root.innerHTML = '<div class="auth"><form class="auth__box auth__box--wide" data-signupform novalidate>' +
-      '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
+      '<img src="../assets/images/brand/logo-horizontal.png?v=601" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png?v=601" class="on-dark" alt="DeepDistrict">' +
       "<h1>" + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</h1>" +
       '<p class="muted">' + L("Fill in the form. The centre checks your request; once it is approved you get a one-time link (by email) to create your own password.", "กรอกข้อมูลในแบบฟอร์ม ศูนย์จะตรวจสอบคำขอ เมื่ออนุมัติแล้วคุณจะได้รับลิงก์ (ทางอีเมล) สำหรับตั้งรหัสผ่านของคุณเอง ใช้ได้ครั้งเดียว") + "</p>" +
       '<fieldset class="su-role"><legend>' + L("I am", "ฉันเป็น") + ' *</legend><label class="mf-check"><input type="radio" name="role" value="student" checked> <span>' + L("a student", "นักเรียน / ผู้เรียน") + '</span></label><label class="mf-check"><input type="radio" name="role" value="parent"> <span>' + L("a parent", "ผู้ปกครอง") + "</span></label></fieldset>" +
@@ -1512,7 +1512,7 @@
   function resetScreen(step, email, token) {
     var ask = step === "ask";
     root.innerHTML = '<div class="auth"><form class="auth__box" data-reset>' +
-      '<img src="../assets/images/brand/logo-horizontal.png" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png" class="on-dark" alt="DeepDistrict">' +
+      '<img src="../assets/images/brand/logo-horizontal.png?v=601" class="on-light" alt="DeepDistrict"><img src="../assets/images/brand/logo-horizontal-white.png?v=601" class="on-dark" alt="DeepDistrict">' +
       "<h1>" + (ask ? L("Forgot password", "ลืมรหัสผ่าน") : step === "new" ? L("Welcome — create your password", "ยินดีต้อนรับ — ตั้งรหัสผ่านของคุณ") : L("Set a new password", "ตั้งรหัสผ่านใหม่")) + "</h1>" +
       (ask ? '<p class="muted">' + L("Type the email you sign in with. We'll send a link to set a new password.", "ใส่อีเมลที่ใช้เข้าสู่ระบบ เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปให้") + "</p>" +
         "<label>" + L("Email", "อีเมล") + '<input name="email" type="email" required autocomplete="username" value="' + esc(email || "") + '"></label>'

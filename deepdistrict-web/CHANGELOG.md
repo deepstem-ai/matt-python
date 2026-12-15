@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r60.1 — 16 Dec 2026, 06:04 (Bangkok)
+
+- **Logo put right everywhere**: the logo is the owner's "DEEP [D]ISTRICT" under the glowing horizon. The r54 file has
+  white letters, which did not show on a white background, so r54 left them out. Now rebuilt as a sharp vector with the
+  letters traced from the owner's file: light letters (ice blue → white → soft pink) for dark backgrounds, deep blue →
+  violet letters for light backgrounds and paper. Transparent background. Used in the site header and footer, back-office
+  sign-in, reports, documents, exams and the link-preview image (og-image).
+- **Official seal (circle stamp)**: now shows the horizon arc, the D and the DEEP DISTRICT letters of the logo.
+- Masters: `assets/images/brand/logo-horizon.svg` and `logo-horizon-white.svg`; PNGs from `node tools/render_logo.js`.
+  Logo links carry `?v=601`, so browsers fetch the new files.
+- No data is changed.
+
 ## 6.5 r60 — 15 Dec 2026, 21:48 (Bangkok)
 
 - **Clearer back-office menu**: the staff menu is now grouped by job — Students & parents · Timetable & teaching ·

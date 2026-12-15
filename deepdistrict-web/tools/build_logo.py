@@ -200,6 +200,9 @@ def save(img, name, max_w=None):
 
 
 def main():
+    import sys
+    if "--old-wordmark" not in sys.argv:
+        sys.exit("The logo is now built from vector masters: node tools/render_logo.js  (this script only makes the old wordmark; pass --old-wordmark to run it anyway)")
     print(f"Building logo variants from {SOURCE.relative_to(ROOT)}")
     src = Image.open(SOURCE).convert("RGB")
     mark = trim(white_to_alpha(src.crop(MARK_BOX)))

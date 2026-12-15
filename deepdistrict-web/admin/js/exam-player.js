@@ -378,7 +378,7 @@
     api("GET", "exam/share?token=" + encodeURIComponent(shareTok)).then(function (d) {
       var x = d.set, ac = d.access, title = lang === "th" && x.titleTh ? x.titleTh : x.title;
       var parts = (x.sections || []).filter(function (s) { return s.route !== "easier"; });
-      root.innerHTML = '<div class="ex-msg ex-share"><img class="ex-logo" src="../assets/images/brand/logo-horizontal.png" alt="DeepDistrict"><h1>' + esc(title) + "</h1>" +
+      root.innerHTML = '<div class="ex-msg ex-share"><img class="ex-logo" src="../assets/images/brand/logo-horizontal.png?v=601" alt="DeepDistrict"><h1>' + esc(title) + "</h1>" +
         '<p class="ex-share__meta">' + esc(KN[x.kind] || "") + " · " + x.questions + " " + (x.kind === "ielts-w" ? L("tasks", "งาน") : L("questions", "ข้อ")) + (x.minutes ? " · " + x.minutes + " " + L("minutes", "นาที") : "") + "</p>" +
         (x.note ? "<p>" + esc(x.note) + "</p>" : "") +
         (parts.length > 1 ? '<ol class="ex-share__parts">' + parts.map(function (s) { return "<li>" + esc(lang === "th" && s.titleTh ? s.titleTh : s.title) + (s.minutes ? " · " + s.minutes + " " + L("min", "นาที") : "") + (s.route ? " · " + L("harder or easier, depending on the part before", "ยากหรือง่ายขึ้นตามผลส่วนก่อนหน้า") : "") + "</li>"; }).join("") + "</ol>" : "") +
@@ -529,7 +529,7 @@
     html += '<p class="ex-note">' + L("DeepDistrict practice estimate — not an official score.", "คะแนนประมาณการเพื่อการฝึกของ DeepDistrict ไม่ใช่คะแนนทางการ") + "</p>";
     var acts = '<h1 class="ex-result__title">' + L("Results summary", "สรุปผลการสอบ") + '</h1><div class="ex-actions"><button class="btn btn--primary" data-report>' + L("Download results summary (PDF)", "ดาวน์โหลดสรุปผล (PDF)") + "</button>" +
       '<button class="btn" type="button" data-print>' + L("Print this page", "พิมพ์หน้านี้") + '</button><a class="btn" href="index.html#/tests">' + L("Back to tests", "กลับหน้าข้อสอบ") + "</a></div>";
-    shell('<div class="ex-result"><img class="ex-logo" src="../assets/images/brand/logo-horizontal.png" alt="DeepDistrict">' + acts + html + "</div>");
+    shell('<div class="ex-result"><img class="ex-logo" src="../assets/images/brand/logo-horizontal.png?v=601" alt="DeepDistrict">' + acts + html + "</div>");
     bindMarking();
     $$("[data-tag]").forEach(function (sel) {
       sel.addEventListener("change", function () { api("POST", "exam/tag", { id: id, item: sel.getAttribute("data-tag"), cause: sel.value }).then(function (r) { A.tags = r.tags; var det = $$("details[open]").map(function (d) { return $$("details").indexOf(d); }); drawResult(); det.forEach(function (i) { var d = $$("details")[i]; if (d) d.open = true; }); }); });

@@ -100,7 +100,7 @@
     if (p.kind === "report") rows.splice(1, 0, ["Learner / ผู้สอบ", p.learner || "—"]);
     if (p.minutes) rows.push(["Time allowed / เวลา", p.minutes + " minutes / นาที"]);
     if (p.variant) rows.push(["Answer order / ลำดับตัวเลือก", "Version " + p.variant + " — same as the live class of this set · ตรงกับห้องเรียนสดของชุดนี้"]);
-    return block('<div class="ap-head"><img class="logo" src="' + base() + 'assets/images/brand/logo-horizontal.png" alt="DeepDistrict"><div class="org"><b>DeepDistrict.si</b><br>Learning & research lab · Bangkok, Thailand<br>info@deepdistrict.si</div></div>' +
+    return block('<div class="ap-head"><img class="logo" src="' + base() + 'assets/images/brand/logo-horizontal.png?v=601" alt="DeepDistrict"><div class="org"><b>DeepDistrict.si</b><br>Learning & research lab · Bangkok, Thailand<br>info@deepdistrict.si</div></div>' +
       '<div class="ap-title"><div><h1>' + esc(p.title) + "</h1><p>" + esc(exam) + "</p></div>" +
       '<div class="ap-qr"><img src="' + qr(verifyUrl(p.code)) + '" alt=""><b>' + esc(p.code) + "</b><br>Scan to verify · สแกนเพื่อตรวจสอบ</div></div>" +
       '<table class="ap-meta">' + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +

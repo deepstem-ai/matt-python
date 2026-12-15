@@ -260,7 +260,7 @@ u.ul-part { text-decoration: underline; text-decoration-thickness: 2px; text-und
 }
 .ex-note--warn { color: #b45309; font-weight: 700; }
 .ex-logo { display: block; height: 34px; width: auto; margin: 0 0 14px; }
-html[data-theme="dark"] .ex-logo { filter: brightness(0) invert(1); }
-@media print { .ex-logo { filter: none !important; } }
+html[data-theme="dark"] .ex-logo { content: url("../../assets/images/brand/logo-horizontal-white.png?v=601"); }
+@media print { .ex-logo { filter: none !important; content: normal; } }
 .lv-hosttop .lv-code b:not(.lv-url) { color: #fde68a; }
 .lv-hosttop .lv-code .lv-url { color: #fff; }

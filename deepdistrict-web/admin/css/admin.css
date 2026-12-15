@@ -45,7 +45,7 @@ input[type="checkbox"] { width: 18px; min-height: 0; height: 18px; accent-color:
 /* ---------------------------------------------------------------- sign-in */
 .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 20% 0%, var(--aurora-2), transparent 55%), radial-gradient(ellipse at 90% 100%, var(--aurora-3), transparent 50%), var(--bg); }
 .auth__box { display: grid; gap: 14px; width: min(420px, 100%); padding: 32px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); }
-.auth__box img { height: 30px; width: auto; margin-bottom: 6px; }
+.auth__box img { height: 40px; width: auto; margin-bottom: 6px; }
 .auth__box label:not(.mf-check) { display: grid; gap: 5px; font-size: 0.86rem; font-weight: 600; }
 .auth__box .btn { min-height: 44px; }
 .auth__forgot { margin: -4px 0 0; text-align: center; }
