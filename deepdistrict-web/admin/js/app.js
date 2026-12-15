@@ -50,6 +50,7 @@
     ["sessions", "Lessons log", "บันทึกการสอน", "staff"],
     ["people", "Students", "นักเรียน", "staff"],
     ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
+    ["line", "LINE contacts", "รายชื่อ LINE", "admin", "bell"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],
     ["content", "Website content", "เนื้อหาเว็บไซต์", "admin", "reports"],

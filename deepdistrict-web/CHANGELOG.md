@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r57 — 15 Dec 2026, 20:29 (Bangkok)
+
+- **LINE contacts** (new menu, admin): everyone who added or wrote to the centre's LINE account, with their LINE name,
+  picture and last message. Filter (to match / waiting / connected / all / blocked us / hidden) and search.
+- **Match to a parent or learner**: choose the person (a parent covers all their children; under-10 learners must be
+  matched through the parent), tick "I checked in the chat" and send ONE confirmation message with "ยินยอม / ไม่ใช่"
+  buttons. They are connected only after they tap ยินยอม (PDPA consent recorded); "ไม่ใช่" cancels.
+- **Hide / Show again / Delete** a contact. Hide stops automatic replies and messages (and any connection); Delete removes
+  the LINE name, picture and last message (consent records stay as proof). Blocking is done in the LINE OA app.
+- **Send pictures and PDFs on LINE**: the Send window (from LINE contacts, a learner's page, or Notifications) can attach
+  up to 4 pictures / PDFs. Pictures show in the LINE chat (shrunk in the browser first); PDFs go as a private link.
+  Files sit behind a long random link that stops working after 90 days, when the file is removed.
+- **Lesson log: optional picture / PDF** that goes out with the automatic lesson summary (e.g. a photo of the work).
+- Contact endpoints are admin-only; teachers may upload files only for their lesson summaries.
+- Privacy notice updated (LINE contacts and files). No existing records are changed.
+
 ## 6.5 r56.1 — 15 Dec 2026, 13:53 (Bangkok)
 
 - **Test data for trying the system for real.** `tools/test_data/test-2-learners.json`: two fictional learners with

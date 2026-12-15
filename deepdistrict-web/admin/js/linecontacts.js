@@ -1,0 +1,152 @@
+/* ==========================================================================
+   LINE contacts (admin): everyone who added or wrote to the centre's LINE account.
+   Match a contact to a parent or learner → they get ONE message and tap "ยินยอม" (PDPA consent) → linked.
+   Hide (no replies, no messages) · Delete (name, picture, last message removed; consent records kept as proof).
+   Blocking is done in the LINE OA app (LINE does not let other systems block people).
+   ========================================================================== */
+(function () {
+  "use strict";
+  var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
+  var data = null, filter = "todo", term = "";
+
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 90) return L("just now", "เมื่อสักครู่");
+    if (s < 3600) return L(Math.round(s / 60) + " min ago", Math.round(s / 60) + " นาทีที่แล้ว");
+    if (s < 86400) return L(Math.round(s / 3600) + " h ago", Math.round(s / 3600) + " ชม.ที่แล้ว");
+    return A.fmtDate(iso.slice(0, 10), { day: "numeric", month: "short" });
+  }
+  function who(id) {
+    var u = A.byId("users", id); if (!u) return L("(removed)", "(ถูกลบแล้ว)");
+    var kids = u.role === "parent" ? (A.db.users || []).filter(function (x) { return x.guardianId === id; }).map(function (x) { return x.nick || x.name; }) : [];
+    return (u.nick || u.name) + (u.role === "parent" ? L(" — parent of ", " — ผู้ปกครองของ ") + (kids.join(", ") || "–") : L(" — learner", " — นักเรียน"));
+  }
+  function state(c) {
+    if (c.hidden) return "hidden";
+    if (!c.followed) return "blocked";
+    if (c.linked.some(function (l) { return l.agreed; })) return "linked";
+    if (c.waiting || c.linked.length) return "waiting";
+    return "todo";
+  }
+  var ST = {
+    todo: ["Not matched", "ยังไม่จับคู่", ""], waiting: ["Waiting for their OK", "รอเขากดยินยอม", "badge--noshow"],
+    linked: ["Connected", "เชื่อมแล้ว", "badge--done"], blocked: ["Blocked us", "บล็อกเราแล้ว", ""], hidden: ["Hidden", "ซ่อนอยู่", ""]
+  };
+  function avatar(c) {
+    return c.picture ? '<img class="lcx__pic" src="' + esc(c.picture) + '" alt="" data-i="' + esc((c.name || "?").slice(0, 1).toUpperCase()) + '" referrerpolicy="no-referrer" loading="lazy">'
+      : '<span class="lcx__pic lcx__pic--txt" aria-hidden="true">' + esc((c.name || "?").slice(0, 1).toUpperCase()) + "</span>";
+  }
+
+  A.pages.line = function () {
+    return {
+      title: L("LINE contacts", "รายชื่อผู้ติดต่อ LINE"),
+      actions: '<a class="btn" href="#/notify">⚙️ ' + L("Summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>",
+      html: '<section class="box lcx-help"><h2>' + L("How it works", "ใช้งานอย่างไร") + "</h2>" +
+        '<ol class="lcx-steps"><li><b>' + L("Someone adds or writes to DeepDistrict on LINE", "มีคนเพิ่มเพื่อนหรือทักแชท DeepDistrict ใน LINE") + "</b><span>" + L("They appear here with their LINE name, picture and last message.", "จะขึ้นที่นี่ พร้อมชื่อ LINE รูป และข้อความล่าสุด") + "</span></li>" +
+        "<li><b>" + L("Press \"Match\" and choose the parent or learner", "กด \"จับคู่\" แล้วเลือกผู้ปกครองหรือนักเรียน") + "</b><span>" + L("Choose the parent for children: one parent LINE covers all their children. Check in the chat first that it is really them.", "เลือกผู้ปกครองสำหรับเด็ก: LINE ผู้ปกครอง 1 บัญชีใช้กับลูกทุกคน ตรวจในแชทก่อนว่าเป็นคนนั้นจริง") + "</span></li>" +
+        "<li><b>" + L("They tap \"ยินยอม\" in LINE — done", "เขาแตะ \"ยินยอม\" ใน LINE — เสร็จ") + "</b><span>" + L("Nothing about the learner is sent before that. Then lesson summaries go automatically, and you can send messages, pictures and PDFs (💬 Send).", "ก่อนเขากดยินยอม จะไม่มีข้อมูลนักเรียนถูกส่งไป หลังจากนั้นสรุปการเรียนจะส่งอัตโนมัติ และส่งข้อความ รูป หรือ PDF ได้ (💬 ส่ง)") + "</span></li></ol>" +
+        '<details class="lcx-more"><summary>' + L("Hide, delete, block — what is the difference?", "ซ่อน ลบ บล็อก ต่างกันอย่างไร?") + "</summary><ul>" +
+        "<li><b>" + L("Hide", "ซ่อน") + "</b> — " + L("not shown in the list, no automatic replies, no messages (any connection is stopped). Can be shown again.", "ไม่แสดงในรายการ ไม่ตอบอัตโนมัติ ไม่ส่งข้อความ (ยกเลิกการเชื่อมด้วย) แสดงกลับได้") + "</li>" +
+        "<li><b>" + L("Delete", "ลบ") + "</b> — " + L("removes their LINE name, picture and last message from DeepDistrict and stops messages. Consent records stay (legal proof). If they write again they come back.", "ลบชื่อ LINE รูป และข้อความล่าสุดออกจากระบบ และหยุดส่งข้อความ บันทึกความยินยอมยังเก็บไว้เป็นหลักฐาน ถ้าเขาทักมาอีกจะกลับมาในรายการ") + "</li>" +
+        "<li><b>" + L("Block", "บล็อก") + "</b> — " + L("done in the LINE Official Account app (LINE does not allow other systems to block): Chats → open the person → menu (⋮) → Block. Then also Hide them here.", "ทำในแอป LINE Official Account (LINE ไม่อนุญาตให้ระบบอื่นบล็อก): แชท → เปิดแชทของคนนั้น → เมนู (⋮) → บล็อก แล้วกด ซ่อน ที่นี่ด้วย") + "</li></ul></details></section>" +
+        '<section class="box"><div data-lcx><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>",
+      after: load
+    };
+  };
+
+  function load() {
+    return A.api("GET", "line/contacts").then(function (d) { data = d; draw(); }).catch(function (e) { var el = $("[data-lcx]"); if (el) el.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
+  }
+  function draw() {
+    var el = $("[data-lcx]"); if (!el || !data) return;
+    if (!data.configured) { el.innerHTML = '<p class="note note--warn">' + L("LINE is not set up yet. ", "ยังไม่ได้ตั้งค่า LINE ") + '<a href="#/notify">' + L("Set it up first", "ตั้งค่าก่อน") + "</a></p>"; return; }
+    var n = { all: 0, todo: 0, waiting: 0, linked: 0, blocked: 0, hidden: 0 };
+    data.contacts.forEach(function (c) { var s = state(c); n[s]++; if (s !== "hidden") n.all++; });
+    var q = term.toLowerCase().trim();
+    var list = data.contacts.filter(function (c) {
+      var s = state(c);
+      if (filter === "all" ? s === "hidden" : s !== filter) return false;
+      if (!q) return true;
+      return ((c.name || "") + " " + c.text + " " + c.linked.map(function (l) { return who(l.userId); }).join(" ")).toLowerCase().indexOf(q) !== -1;
+    });
+    var tabs = [["todo", L("To match", "รอจับคู่")], ["waiting", L("Waiting", "รอยืนยัน")], ["linked", L("Connected", "เชื่อมแล้ว")], ["all", L("All", "ทั้งหมด")], ["blocked", L("Blocked us", "บล็อกเรา")], ["hidden", L("Hidden", "ซ่อน")]];
+    el.innerHTML = '<div class="lcx-bar"><div class="seg lcx-tabs" role="tablist">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" data-lcf="' + t[0] + '" aria-selected="' + (filter === t[0]) + '"' + (filter === t[0] ? ' class="is-on"' : "") + ">" + t[1] + " <small>" + n[t[0]] + "</small></button>"; }).join("") + "</div>" +
+      '<input type="search" data-lcq placeholder="' + esc(L("Search name or message…", "ค้นหาชื่อหรือข้อความ…")) + '" value="' + esc(term) + '"></div>' +
+      '<p class="muted small">' + L("LINE messages this month: ", "ข้อความ LINE เดือนนี้: ") + data.used + " / " + data.quota + L(" · a match uses 1", " · การจับคู่ใช้ 1 ข้อความ") + "</p>" +
+      (list.length ? '<ul class="lcx">' + list.map(card).join("") + "</ul>"
+        : A.empty(filter === "todo" ? L("Nobody waiting to be matched. New people appear here when they add or write to DeepDistrict on LINE.", "ไม่มีใครรอจับคู่ คนใหม่จะขึ้นที่นี่เมื่อเพิ่มเพื่อนหรือทัก DeepDistrict ใน LINE") : L("Nobody here.", "ไม่มีรายการ")));
+  }
+  function card(c) {
+    var s = state(c), st = ST[s];
+    var link = c.linked.map(function (l) { return '<li>→ <b>' + esc(who(l.userId)) + "</b> " + (l.agreed ? '<span class="muted">✓ ' + L("agreed ", "ยินยอม ") + esc(A.fmtDate(l.agreed.slice(0, 10), { day: "numeric", month: "short", year: "numeric" })) + "</span>" : '<span class="muted">' + L("not agreed yet", "ยังไม่กดยินยอม") + "</span>") +
+      (l.agreed ? ' <button class="btn btn--xs btn--primary" data-act="line-send" data-id="' + esc(l.userId) + '">💬 ' + L("Send message / picture / PDF", "ส่งข้อความ / รูป / PDF") + "</button>" : "") +
+      ' <button class="btn btn--xs" data-lca="unlink" data-uid="' + esc(l.userId) + '">' + L("Disconnect", "ยกเลิกการเชื่อม") + "</button></li>"; }).join("");
+    var wait = c.waiting && !c.linked.some(function (l) { return l.agreed; }) ? '<li>⏳ ' + L("Asked to confirm as ", "ส่งคำขอยืนยันเป็น ") + "<b>" + esc(who(c.waiting.userId)) + "</b> · " + esc(ago(new Date(c.waiting.at * 1000).toISOString())) +
+      ' <button class="btn btn--xs" data-lca="cancel">' + L("Cancel", "ยกเลิก") + "</button></li>" : "";
+    var acts = s === "hidden" ? btn("unhide", L("Show again", "แสดงอีกครั้ง")) + btn("delete", L("Delete", "ลบ"), "danger")
+      : s === "blocked" ? btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger")
+      : (s === "linked" ? "" : btn("match", "🔗 " + (s === "waiting" ? L("Match again", "จับคู่ใหม่") : L("Match", "จับคู่")), "primary")) + btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger");
+    return '<li class="lcx__item" data-id="' + esc(c.id) + '">' + avatar(c) + '<div class="lcx__body"><p class="lcx__name"><b>' + esc(c.name || L("(name not loaded yet)", "(ยังไม่ได้ชื่อ LINE)")) + '</b> <span class="badge ' + st[2] + '">' + L(st[0], st[1]) + "</span></p>" +
+      '<p class="lcx__msg muted">💬 ' + esc(c.text || "–") + " · " + esc(ago(c.last)) + "</p>" + (link || wait ? '<ul class="lcx__links">' + link + wait + "</ul>" : "") + "</div>" +
+      '<div class="lcx__act">' + acts + "</div></li>";
+  }
+  function btn(a, label, kind) { return '<button type="button" class="btn btn--sm' + (kind ? " btn--" + kind : "") + '" data-lca="' + a + '">' + label + "</button>"; }
+
+  /* match: pick the person, confirm you checked, one message goes out */
+  function matchDialog(c) {
+    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "parent" || u.role === "student") && u.active !== false; })
+      .sort(function (a, b) { return (a.role === "parent" ? 0 : 1) - (b.role === "parent" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""); });
+    var dlg = document.createElement("dialog"); dlg.className = "modal";
+    dlg.innerHTML = '<form class="modal__box lcm" method="dialog"><header><h2>🔗 ' + L("Match this LINE contact", "จับคู่ผู้ติดต่อ LINE นี้") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header><div class="lcm__body">' +
+      '<div class="lcm__who">' + avatar(c) + "<div><b>" + esc(c.name || "LINE") + '</b><p class="muted small">💬 ' + esc(c.text || "–") + "</p></div></div>" +
+      '<p class="lcm__lbl"><b>1.</b> ' + L("Who is this?", "คนนี้คือใคร?") + "</p>" +
+      '<input type="search" data-lcmq placeholder="' + esc(L("Search parent, learner or child's name…", "ค้นหาชื่อผู้ปกครอง นักเรียน หรือชื่อเด็ก…")) + '">' +
+      '<div class="lcm__list" role="radiogroup">' + ppl.map(function (u) {
+        var age = u.role === "student" && u.dob && A.ageOf ? A.ageOf(u.dob) : null, small = age !== null && age < 10;
+        var on = A.lineState && A.lineState(u.id) === "ok";
+        return '<label data-lcmn="' + esc((who(u.id) + " " + (u.name || "")).toLowerCase()) + '"' + (small ? ' class="is-off"' : "") + '><input type="radio" name="uid" value="' + esc(u.id) + '"' + (small ? " disabled" : "") + "> <span>" + esc(u.name) + (A.exTag ? A.exTag(u) : "") + '<small class="muted">' + esc(who(u.id).replace(/^[^—]*— /, "")) + (age !== null ? " · " + age + L(" y", " ปี") : "") +
+          (small ? " · " + L("under 10: match the parent", "ต่ำกว่า 10 ปี: จับคู่กับผู้ปกครอง") : "") + (on ? " · ✓ LINE" : "") + "</small></span></label>";
+      }).join("") + "</div>" +
+      '<p class="lcm__lbl"><b>2.</b> ' + L("Check", "ตรวจสอบ") + '</p><label class="lcm__chk"><input type="checkbox" data-lcmok required> ' + L("I checked in the LINE chat that this really is them (for example, they told us the learner's name).", "ฉันตรวจในแชท LINE แล้วว่าเป็นคนนี้จริง (เช่น เขาบอกชื่อนักเรียนมาแล้ว)") + "</label>" +
+      '<p class="note">' + L("DeepDistrict sends ONE message asking \"Is this LINE account [their short name]'s?\" with ยินยอม / ไม่ใช่ buttons. Nothing about the learner is sent before they tap ยินยอม. Uses 1 LINE message.", "DeepDistrict จะส่งข้อความ 1 ข้อความถามว่า \"บัญชี LINE นี้เป็นของ [ชื่อเล่น] ใช่ไหม\" พร้อมปุ่ม ยินยอม / ไม่ใช่ ไม่มีข้อมูลนักเรียนถูกส่งก่อนเขากดยินยอม ใช้ 1 ข้อความ LINE") + "</p></div>" +
+      '<footer class="btnrow"><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Cancel", "ยกเลิก") + '</button><button type="submit" class="btn btn--primary">' + L("Send the confirmation", "ส่งคำขอยืนยัน") + "</button></footer></form>";
+    document.body.appendChild(dlg);
+    function close() { dlg.close(); dlg.remove(); }
+    $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+    $("[data-lcmq]", dlg).addEventListener("input", function (e) { var q = e.target.value.toLowerCase(); $$("[data-lcmn]", dlg).forEach(function (l) { l.hidden = q && l.getAttribute("data-lcmn").indexOf(q) === -1; }); });
+    dlg.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var r = $("input[name=uid]:checked", dlg);
+      if (!r) return A.toast(L("Choose who this is.", "เลือกก่อนว่าคนนี้คือใคร"), "err");
+      if (!$("[data-lcmok]", dlg).checked) return A.toast(L("Please check in the chat first.", "กรุณาตรวจในแชทก่อน"), "err");
+      var sb = $("button[type=submit]", dlg); sb.disabled = true;
+      A.api("POST", "line/contacts/match", { lineUserId: c.id, userId: r.value }).then(function () {
+        close(); A.toast(L("Sent — waiting for them to tap ยินยอม in LINE", "ส่งแล้ว — รอเขาแตะ ยินยอม ใน LINE")); filter = "waiting"; load();
+      }).catch(function (x) { sb.disabled = false; A.toast(x.message, "err"); });
+    });
+    dlg.showModal();
+  }
+
+  document.addEventListener("click", function (ev) {
+    var f = ev.target.closest("[data-lcf]"); if (f) { filter = f.getAttribute("data-lcf"); draw(); return; }
+    var b = ev.target.closest("[data-lca]"); if (!b || !data) return;
+    var li = b.closest(".lcx__item"), c = li && data.contacts.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0];
+    if (!c) return;
+    var a = b.getAttribute("data-lca"), nm = c.name || "LINE";
+    var post = function (path, body, msg) { return A.api("POST", path, body).then(function () { A.toast(msg); return A.load(); }).then(load).catch(function (x) { A.toast(x.message, "err"); }); };
+    if (a === "match") return matchDialog(c);
+    if (a === "cancel") return post("line/contacts/cancel", { lineUserId: c.id }, L("Request cancelled", "ยกเลิกคำขอแล้ว"));
+    if (a === "unlink") { if (confirm(L("Disconnect " + who(b.getAttribute("data-uid")) + " from this LINE? Messages stop.", "ยกเลิกการเชื่อม " + who(b.getAttribute("data-uid")) + " กับ LINE นี้? จะหยุดส่งข้อความ"))) post("line/unlink-for", { userId: b.getAttribute("data-uid") }, L("Disconnected", "ยกเลิกการเชื่อมแล้ว")); return; }
+    if (a === "hide") { if (confirm(L("Hide \"" + nm + "\"? No automatic replies and no messages; any connection stops. You can show them again.", "ซ่อน \"" + nm + "\"? จะไม่ตอบอัตโนมัติและไม่ส่งข้อความ (ยกเลิกการเชื่อมด้วย) แสดงกลับได้"))) post("line/contacts/hide", { lineUserId: c.id }, L("Hidden", "ซ่อนแล้ว")); return; }
+    if (a === "unhide") return post("line/contacts/unhide", { lineUserId: c.id }, L("Shown again", "แสดงอีกครั้งแล้ว"));
+    if (a === "delete" && confirm(L("Delete \"" + nm + "\" from DeepDistrict? Their LINE name, picture and last message are removed and messages stop. Consent records stay as proof. To stop them writing, block them in the LINE OA app.",
+      "ลบ \"" + nm + "\" ออกจากระบบ? ชื่อ LINE รูป และข้อความล่าสุดจะถูกลบ และหยุดส่งข้อความ บันทึกความยินยอมยังเก็บไว้เป็นหลักฐาน ถ้าไม่ต้องการให้ทักมาอีก ให้บล็อกในแอป LINE OA"))) post("line/contacts/delete", { lineUserId: c.id }, L("Deleted", "ลบแล้ว"));
+  });
+  document.addEventListener("error", function (e) {
+    var t = e.target; if (!t || !t.matches || !t.matches("img.lcx__pic")) return;
+    var sp = document.createElement("span"); sp.className = "lcx__pic lcx__pic--txt"; sp.setAttribute("aria-hidden", "true"); sp.textContent = t.getAttribute("data-i") || "?"; t.replaceWith(sp);
+  }, true);
+  document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("[data-lcq]")) { term = e.target.value; var pos = e.target.selectionStart; draw(); var i = $("[data-lcq]"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+})();

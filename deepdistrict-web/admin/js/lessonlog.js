@@ -64,6 +64,7 @@
     if (!e || !A.canEditEnrolment(e)) return A.toast(L("You can only log your own students' lessons.", "บันทึกได้เฉพาะคาบของนักเรียนที่คุณสอน"), "err");
     var u = A.byId("users", e.studentId) || {};
     var sel = (s.activities || []).slice(), extras = myExtras(), usual = myUsual(), last = lastLog(s);
+    var files = (Array.isArray(s.summaryFiles) ? s.summaryFiles : []).filter(function (f) { return f && f.token; }).map(function (f) { return { token: f.token, name: f.name || "file", kind: f.kind || "image" }; });
     sel.forEach(function (x) { if (!BY[x] && extras.indexOf(x) === -1) extras.unshift(x); });
     var status = s.status === "noshow" ? "noshow" : "done";
     var note = s.topic === A.AUTO_TOPIC ? "" : (s.topic || "");
@@ -91,9 +92,13 @@
         '<button type="button" class="btn btn--sm" data-lladdbtn>' + L("Add", "เพิ่ม") + "</button></div>" +
         '<details class="ll-more"' + (note || s.notes ? " open" : "") + "><summary>" + L("Note or homework (optional)", "หมายเหตุหรือการบ้าน (ไม่บังคับ)") + "</summary>" +
         '<textarea rows="2" data-llnote placeholder="' + esc(L("e.g. Unit 5 p.42–45; homework: exercise B", "เช่น บทที่ 5 หน้า 42–45; การบ้าน: แบบฝึก B")) + '">' + esc(note) + "</textarea></details>" +
-        sumHint() +
+        sumHint() + attach() +
         '<div class="btnrow modal__foot"><span class="ll-count muted">' + (sel.length ? sel.length + L(" chosen", " รายการ") : "") + '</span><span class="spacer"></span>' +
         '<button type="submit" class="btn btn--primary" data-llsave>' + L("Save", "บันทึก") + "</button></div></form>";
+    }
+    function attach() {   // optional pictures / PDF (e.g. a photo of the work) that go out with the lesson summary
+      if (!(A.summaryTarget && A.summaryTarget(e)) || !A.attachHtml) return "";
+      return A.attachHtml(files, L("Optional: goes with the lesson summary.", "ไม่บังคับ: ส่งไปพร้อมสรุปการเรียน"));
     }
     function sumHint() {
       var t = A.summaryTarget && A.summaryTarget(e);
@@ -106,6 +111,7 @@
         (ok.length && no.length ? ' <span class="muted">· ' + esc(no.map(nm).join(", ")) + L(": inbox", ": ในระบบ") + "</span>" : "") + "</p>";
     }
     function close() { dlg.close(); dlg.remove(); }
+    if (A.attachBind) A.attachBind(dlg, files, function () { var a = dlg.querySelector("[data-att]"); if (a) a.outerHTML = attach(); });
     function addOwn() {
       var inp = dlg.querySelector("[data-lladd]"), t = (inp.value || "").replace(/\s+/g, " ").trim().slice(0, 60);
       if (!t) return;
@@ -152,6 +158,7 @@
       if (dlg.querySelector("[data-lladd]").value.trim()) addOwn();
       Object.assign(s, { status: status, activities: sel.slice(), topic: note.trim(),
         autoDone: false, loggedBy: A.me.id, loggedAt: new Date().toISOString() });
+      if (files.length || s.summaryFiles) s.summaryFiles = files.slice();
       A.upsert("sessions", s);
       A.logAct("Lesson log " + s.date + " · " + A.enrolmentLabel(e) + " · " + A.statusName(status) + (sel.length ? " · " + sel.map(A.activityLabel).join(", ") : ""));
       A.save().then(function (ok) { if (ok !== false) { A.toast(L("Lesson log saved", "บันทึกการสอนแล้ว")); A.route(); } });

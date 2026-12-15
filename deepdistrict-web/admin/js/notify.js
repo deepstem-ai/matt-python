@@ -179,7 +179,9 @@
         : st === "wait" ? '<span class="badge">' + L("waiting for OK", "รอกดยินยอม") + "</span>"
         : '<button type="button" class="btn btn--xs" data-act="line-code-for" data-id="' + esc(p.id) + '">📲 ' + L("LINE code", "รหัส LINE") + "</button>") + "</span>";
     }
-    return '<p class="lr">LINE: ' + (g ? chip(g, L("parent", "ผู้ปกครอง")) : "") + chip(u, L("learner", "นักเรียน")) + "</p>";
+    var on = [g, u].filter(function (p) { return p && lineState(p.id) === "ok"; }).map(function (p) { return p.id; });
+    return '<p class="lr">LINE: ' + (g ? chip(g, L("parent", "ผู้ปกครอง")) : "") + chip(u, L("learner", "นักเรียน")) +
+      (on.length && A.isAdmin() ? '<button type="button" class="btn btn--xs" data-act="line-send" data-id="' + esc(on.join(",")) + '">💬 ' + L("Send on LINE (message, picture, PDF)", "ส่งทาง LINE (ข้อความ รูป PDF)") + "</button>" : "") + "</p>";
   };
   /* who gets a lesson's summary, and whether they can (for the lesson log) */
   A.summaryTarget = function (e) {
@@ -198,7 +200,7 @@
     return {
       title: L("Notifications & LINE", "การแจ้งเตือนและ LINE"),
       actions: '<button class="btn" data-act="notify-run">' + L("Send now", "ส่งตอนนี้") + "</button>",
-      html: '<nav class="tabs"><a class="tab" href="#/inbox">' + L("Inbox", "กล่องแจ้งเตือน") + '</a><a class="tab" href="#/inbox?tab=prefs">' + L("My settings & LINE", "ตั้งค่าของฉันและ LINE") + '</a><a class="tab is-on" href="#/notify">' + L("Admin: notifications & LINE", "ผู้ดูแล: การแจ้งเตือนและ LINE") + "</a></nav>" +
+      html: '<nav class="tabs"><a class="tab" href="#/inbox">' + L("Inbox", "กล่องแจ้งเตือน") + '</a><a class="tab" href="#/inbox?tab=prefs">' + L("My settings & LINE", "ตั้งค่าของฉันและ LINE") + '</a><a class="tab is-on" href="#/notify">' + L("Admin: notifications & LINE", "ผู้ดูแล: การแจ้งเตือนและ LINE") + '</a><a class="tab" href="#/line">' + L("LINE contacts", "รายชื่อ LINE") + "</a></nav>" +
         '<div data-nadmin><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: function () { A.api("GET", "notify").then(renderAdmin).catch(function (e) { A.toast(e.message, "err"); }); }
     };
@@ -275,26 +277,76 @@
   document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("[data-lpsearch]")) { peopleFilter = e.target.value; filterPeople(); } });
 
   /* send a message: chosen people, a whole course, everyone connected, or every friend of the LINE account */
-  function sendDialog() {
+  /* ---------- pictures and PDFs on LINE: pick → shrink pictures in the browser → upload → private link ---------- */
+  function shrink(file, max, q) {
+    return new Promise(function (ok, bad) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", q).split(",")[1]);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); bad(new Error(L("This picture cannot be read", "เปิดรูปนี้ไม่ได้"))); };
+      img.src = url;
+    });
+  }
+  function b64(file) {
+    return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1]); }; r.onerror = bad; r.readAsDataURL(file); });
+  }
+  A.lineUpload = function (file) {
+    var isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!isPdf && !/^image\//.test(file.type)) return Promise.reject(new Error(L("Only pictures or PDF files", "ใช้ได้เฉพาะรูปภาพหรือไฟล์ PDF")));
+    if (isPdf && file.size > 10 * 1024 * 1024) return Promise.reject(new Error(L("PDF too large (max 10 MB)", "PDF ใหญ่เกินไป (ไม่เกิน 10 MB)")));
+    var name = file.name.replace(/\.(jpe?g|png|heic|webp|gif)$/i, "") || "photo";
+    var job = isPdf ? b64(file).then(function (d) { return { name: file.name, data: d }; })
+      : Promise.all([shrink(file, 1600, 0.85), shrink(file, 400, 0.7)]).then(function (x) { return { name: name + ".jpg", data: x[0], preview: x[1] }; });
+    return job.then(function (b) { return A.api("POST", "line/files", b); });
+  };
+  A.attachHtml = function (files, note) {
+    return '<div class="att" data-att>' + files.map(function (f, i) {
+      return '<span class="att__f">' + (f.kind === "pdf" ? "📄 " : "🖼️ ") + esc(f.name) + ' <button type="button" class="att__x" data-attrm="' + i + '" aria-label="' + esc(L("Remove", "เอาออก")) + '">✕</button></span>'; }).join("") +
+      (files.length < 4 ? '<button type="button" class="btn btn--sm" data-attadd>📎 ' + L("Add picture / PDF", "แนบรูป / PDF") + "</button>" : "") +
+      '<input type="file" hidden data-attin multiple accept="image/jpeg,image/png,image/heic,image/webp,application/pdf">' +
+      (note ? '<small class="muted att__note">' + note + "</small>" : "") + "</div>";
+  };
+  A.attachBind = function (root, files, redraw) {
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-attadd]"); if (b) { var i = root.querySelector("[data-attin]"); if (i) i.click(); return; }
+      b = e.target.closest("[data-attrm]"); if (b) { files.splice(+b.getAttribute("data-attrm"), 1); redraw(); }
+    });
+    root.addEventListener("change", function (e) {
+      if (!e.target.matches("[data-attin]")) return;
+      var list = Array.prototype.slice.call(e.target.files || [], 0, 4 - files.length); if (!list.length) return;
+      var add = root.querySelector("[data-attadd]"); if (add) { add.disabled = true; add.textContent = L("Uploading…", "กำลังอัปโหลด…"); }
+      list.reduce(function (p, f) { return p.then(function () { return A.lineUpload(f).then(function (r) { files.push({ token: r.token, name: r.name, kind: r.kind }); if (r.https === false) A.toast(L("Pictures show in LINE only when the back office runs on the website (https)", "รูปจะแสดงใน LINE ได้เมื่อใช้งานผ่านเว็บไซต์จริง (https)"), "err"); }); }); }, Promise.resolve())
+        .catch(function (x) { A.toast(x.message, "err"); }).then(redraw);
+    });
+  };
+
+  function sendDialog(preIds) {
     var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false; });
     var courses = {};
     (A.db.enrolments || []).forEach(function (e) { if (!A.isFinished(e)) (courses[e.courseCode] = courses[e.courseCode] || []).push(e); });
-    var sel = {};
+    var files = [], pre = preIds || [];
     var dlg = document.createElement("dialog"); dlg.className = "modal";
     dlg.innerHTML = '<form class="modal__box sd" method="dialog"><header><h2>💬 ' + L("Send a message", "ส่งข้อความ") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
       '<div class="seg sd__mode" role="radiogroup">' + [["pick", L("Choose people", "เลือกคน")], ["course", L("A course", "ทั้งคอร์ส")], ["all", L("Everyone connected", "ทุกคนที่เชื่อม LINE")], ["bc", L("All LINE friends", "เพื่อน LINE ทั้งหมด")]].map(function (m, i) {
         return '<button type="button" role="radio" data-mode="' + m[0] + '" aria-checked="' + (i === 0) + '"' + (i === 0 ? ' class="is-on"' : "") + ">" + m[1] + "</button>"; }).join("") + "</div>" +
       '<div data-pane="pick"><input type="search" class="lp-search" data-sdq placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '"><div class="sd__list">' + ppl.map(function (u) {
         var ok = lineState(u.id) === "ok";
-        return '<label data-sdname="' + esc(((u.name || "") + " " + (u.nick || "")).toLowerCase()) + '"><input type="checkbox" value="' + esc(u.id) + '"> ' + esc(u.name) + ' <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") : L("learner", "นักเรียน")) + "</span>" + (ok ? ' <span class="badge badge--done">LINE</span>' : "") + "</label>"; }).join("") + "</div></div>" +
+        return '<label data-sdname="' + esc(((u.name || "") + " " + (u.nick || "")).toLowerCase()) + '"><input type="checkbox" value="' + esc(u.id) + '"' + (pre.indexOf(u.id) !== -1 ? " checked" : "") + '> ' + esc(u.name) + ' <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") : L("learner", "นักเรียน")) + "</span>" + (ok ? ' <span class="badge badge--done">LINE</span>' : "") + "</label>"; }).join("") + "</div></div>" +
       '<div data-pane="course" hidden><select data-sdc>' + Object.keys(courses).sort().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c + " — " + A.courseName(c)) + " (" + courses[c].length + ")</option>"; }).join("") + "</select>" +
       '<div class="checks"><label><input type="checkbox" data-sdpar checked> ' + L("Parents", "ผู้ปกครอง") + '</label><label><input type="checkbox" data-sdstu> ' + L("Learners", "นักเรียน") + "</label></div></div>" +
       '<p data-pane="all" hidden class="muted">' + L("Everyone who connected LINE and agreed.", "ทุกคนที่เชื่อม LINE และกดยินยอมแล้ว") + "</p>" +
       '<p data-pane="bc" hidden class="note note--warn">' + L("Goes to every friend of the LINE account, also people not in DeepDistrict (news, closures). Counts once per friend against the monthly LINE quota.", "ส่งถึงทุกคนที่เพิ่มเพื่อนบัญชี LINE รวมถึงคนที่ไม่ได้อยู่ในระบบ (ข่าว วันหยุด) นับโควตา LINE ตามจำนวนเพื่อน") + "</p>" +
-      '<label class="sd__txt"><span>' + L("Message", "ข้อความ") + '</span><textarea rows="5" maxlength="1500" data-sdt required placeholder="' + esc(L("e.g. The centre is closed on Monday 21 Dec. Lessons move to …", "เช่น วันจันทร์ที่ 21 ธ.ค. ศูนย์ปิด คาบเรียนย้ายไปเป็น …")) + '"></textarea></label>' +
+      '<label class="sd__txt"><span>' + L("Message", "ข้อความ") + '</span><textarea rows="5" maxlength="1500" data-sdt placeholder="' + esc(L("e.g. The centre is closed on Monday 21 Dec. Lessons move to …", "เช่น วันจันทร์ที่ 21 ธ.ค. ศูนย์ปิด คาบเรียนย้ายไปเป็น …")) + '"></textarea></label>' +
+      A.attachHtml(files, L("Pictures show in the LINE chat; PDFs go as a private link (works 90 days).", "รูปจะแสดงในแชท LINE ส่วน PDF ส่งเป็นลิงก์ส่วนตัว (ใช้ได้ 90 วัน)")) +
       '<footer class="btnrow"><span class="muted small" data-sdn></span><span class="spacer"></span><button type="submit" class="btn btn--primary">' + L("Send", "ส่ง") + "</button></footer></form>";
     document.body.appendChild(dlg);
     var mode = "pick";
+    A.attachBind(dlg, files, function () { var a = $("[data-att]", dlg); if (a) a.outerHTML = A.attachHtml(files, L("Pictures show in the LINE chat; PDFs go as a private link (works 90 days).", "รูปจะแสดงในแชท LINE ส่วน PDF ส่งเป็นลิงก์ส่วนตัว (ใช้ได้ 90 วัน)")); });
+    if (pre.length) { var first = $(".sd__list input:checked", dlg); if (first) first.closest("label").scrollIntoView({ block: "nearest" }); }
     function ids() {
       if (mode === "pick") return $$(".sd__list input:checked", dlg).map(function (i) { return i.value; });
       if (mode === "all") return (A.db.lineLinked || []).slice();
@@ -322,10 +374,10 @@
     dlg.addEventListener("submit", function (e) {
       e.preventDefault();
       var text = $("[data-sdt]", dlg).value.trim(), x = ids();
-      if (!text) return;
+      if (!text && !files.length) return A.toast(L("Write a message or add a picture / PDF.", "เขียนข้อความหรือแนบรูป / PDF ก่อน"), "err");
       if (mode !== "bc" && !x.length) return A.toast(L("Choose who gets it.", "เลือกผู้รับก่อน"), "err");
       if (mode === "bc" && !confirm(L("Send to every friend of the LINE account?", "ส่งถึงเพื่อนทุกคนของบัญชี LINE?"))) return;
-      A.api("POST", "line/send", mode === "bc" ? { broadcast: true, text: text } : { ids: x, text: text }).then(function (r) {
+      A.api("POST", "line/send", mode === "bc" ? { broadcast: true, text: text, files: files.map(function (f) { return f.token; }) } : { ids: x, text: text, files: files.map(function (f) { return f.token; }) }).then(function (r) {
         dlg.close(); dlg.remove();
         A.toast(r.broadcast ? L("Sent to all LINE friends", "ส่งถึงเพื่อน LINE ทั้งหมดแล้ว") : L("Sent to " + r.queued + " people", "ส่งถึง " + r.queued + " คนแล้ว") + (r.notLinked.length ? L(" (" + r.notLinked.length + " without LINE: inbox / email)", " (" + r.notLinked.length + " คนไม่มี LINE: ส่งในระบบ / อีเมล)") : ""));
         setTimeout(A.route, 1500);
@@ -346,6 +398,7 @@
     }).catch(function (e) { A.toast(e.message, "err"); });
   }
   A.previewSummary = previewSummary;
+  A.lineSend = sendDialog;
 
   function editSettings() {
     var st = last.settings;
@@ -420,7 +473,7 @@
     else if (act === "notify-settings") { if (last) editSettings(); else A.api("GET", "notify").then(function (d) { last = d; editSettings(); }); }
     else if (act === "line-code-for") A.lineCodeFor(b.getAttribute("data-id"));
     else if (act === "line-unlink-for") { if (confirm(L("Disconnect LINE for this person? Messages stop; they can connect again with a new code.", "ยกเลิกการเชื่อม LINE ของคนนี้? จะหยุดส่งข้อความ และเชื่อมใหม่ได้ด้วยรหัสใหม่"))) A.api("POST", "line/unlink-for", { userId: b.getAttribute("data-id") }).then(A.load).then(function () { A.route(); }); }
-    else if (act === "line-send") sendDialog();
+    else if (act === "line-send") sendDialog(b && b.getAttribute("data-id") ? b.getAttribute("data-id").split(",") : null);
     else if (act === "line-later") { try { localStorage.setItem("dd-line-later", A.me.id); } catch (x) { /* private window */ } A.route(); }
     else if (act === "sum-preview") previewSummary(b.getAttribute("data-id"));
     else if (act === "sum-resend") A.api("POST", "line/summary/resend", { sessionId: b.getAttribute("data-id") }).then(function () { A.toast(L("Summary sent again", "ส่งสรุปอีกครั้งแล้ว")); setTimeout(A.route, 2000); }).catch(function (e) { A.toast(e.message, "err"); });

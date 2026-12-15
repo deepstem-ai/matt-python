@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 import urllib.error
@@ -21,6 +22,10 @@ from datetime import date, datetime, timedelta, timezone
 
 LINE_API = os.environ.get("DD_LINE_API", "https://api.line.me")
 TZ = timezone(timedelta(hours=7))  # Bangkok
+DATA_DIR = os.environ.get("DD_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+FILES_DIR = os.path.join(DATA_DIR, "line_files")     # pictures / PDFs sent to parents (never committed, never in a zip)
+FILE_DAYS = 90                                         # the private link works this long, then the file is removed
+IMAGE_MAX, PREVIEW_MAX, PDF_MAX = 5 * 1024 * 1024, 1024 * 1024, 10 * 1024 * 1024
 EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "lesson_summary", "reminder", "low_hours"]
 # lesson summary: sent `delayMin` minutes after the teacher logs a lesson (time to fix a typo); built from the lesson as
 # it is THEN, so a later edit inside the wait is what goes out. to: parent (or the learner when there is no parent) / student / both
@@ -49,6 +54,12 @@ def init(con):
     CREATE TABLE IF NOT EXISTS line_pending (line_user_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, at REAL NOT NULL);
     CREATE TABLE IF NOT EXISTS line_consents (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, line_user_id TEXT,
         at TEXT NOT NULL, action TEXT NOT NULL, version TEXT NOT NULL, via TEXT);
+    CREATE TABLE IF NOT EXISTS line_contacts (line_user_id TEXT PRIMARY KEY, display_name TEXT, picture TEXT, profile_at REAL,
+        first_at TEXT NOT NULL, last_at TEXT NOT NULL, last_text TEXT, followed INTEGER NOT NULL DEFAULT 1, hidden INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS line_files (token TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, size INTEGER NOT NULL,
+        at REAL NOT NULL, by TEXT, expires REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS notif_files (nid TEXT NOT NULL, token TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS notif_files_n ON notif_files(nid);
     CREATE TABLE IF NOT EXISTS lesson_summaries (session_id TEXT PRIMARY KEY, due REAL NOT NULL, state TEXT NOT NULL DEFAULT 'waiting',
         sent_at TEXT, n INTEGER NOT NULL DEFAULT 0, info TEXT);
     """)
@@ -114,7 +125,8 @@ def line_user(con, uid):
 # They stop any time: type "หยุด"/"stop", disconnect in the portal, or block the account. Under-10s are linked by a parent.
 CONSENT_VERSION = "line-1 (2026-12)"
 YES = ("ยินยอม", "ยอมรับ", "ตกลง", "agree", "yes", "ok")
-NO = ("ไม่ยินยอม", "ไม่ตกลง", "disagree", "no")
+NO = ("ไม่ยินยอม", "ไม่ใช่", "ไม่ตกลง", "disagree", "no", "not me")
+PENDING_SECS = 7 * 86400          # a code or a staff match waits up to 7 days for the person's "ยินยอม"
 STOP = ("หยุด", "หยุดส่ง", "ยกเลิก", "stop", "unsubscribe")
 
 
@@ -164,10 +176,62 @@ def notice(con, uid, site=""):
             "never sold or shared. Type \"stop\" any time. Tap \"ยินยอม\" (agree) to start.")
 
 
-def _ask(text):
+# ---------------------------------------------------------------- LINE contacts (people who added or wrote to the account)
+def touch_contact(con, src, ev):
+    """Remember who is in touch: LINE name (fetched later), when, and their last message (short). Returns the row."""
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    text = ((ev.get("message") or {}).get("text") or "").strip()[:200] if ev.get("type") == "message" else ""
+    label = {"follow": "(added as friend)", "unfollow": "(blocked the account)", "postback": "(tapped a button)"}.get(ev.get("type"), "")
+    if (ev.get("message") or {}).get("type") not in (None, "text"):
+        label = "(" + ev["message"]["type"] + ")"            # a sticker or photo: we keep only what it was
+    con.execute("""INSERT INTO line_contacts (line_user_id, first_at, last_at, last_text, followed) VALUES (?,?,?,?,?)
+                   ON CONFLICT(line_user_id) DO UPDATE SET last_at=excluded.last_at, last_text=excluded.last_text,
+                   followed=CASE WHEN ? = 'unfollow' THEN 0 WHEN ? IN ('follow', 'message') THEN 1 ELSE followed END""",
+                (src, now, now, text or label, 0 if ev.get("type") == "unfollow" else 1, ev.get("type"), ev.get("type")))
+    return con.execute("SELECT * FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+
+
+def needs_profile(con, src):
+    r = con.execute("SELECT profile_at, followed FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+    return bool(r and r["followed"] and (not r["profile_at"] or time.time() - r["profile_at"] > 7 * 86400))
+
+
+def save_profile(con, src, prof):
+    name = str(prof.get("displayName") or "")[:80]
+    pic = str(prof.get("pictureUrl") or "")
+    pic = pic if pic.startswith("https://") and len(pic) < 400 else ""
+    con.execute("UPDATE line_contacts SET display_name=COALESCE(NULLIF(?, ''), display_name), picture=?, profile_at=? WHERE line_user_id=?",
+                (name, pic, time.time(), src))
+
+
+def contacts(con):
+    linked = {}
+    for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
+        linked.setdefault(r["line_user_id"], []).append({"userId": r["user_id"], "agreed": consent(con, r["user_id"])})
+    pend = {r["line_user_id"]: {"userId": r["user_id"], "at": r["at"]} for r in con.execute("SELECT * FROM line_pending WHERE at > ?", (time.time() - PENDING_SECS,))}
+    out = []
+    for r in con.execute("SELECT * FROM line_contacts ORDER BY last_at DESC LIMIT 2000"):
+        out.append({"id": r["line_user_id"], "name": r["display_name"] or "", "picture": r["picture"] or "", "first": r["first_at"], "last": r["last_at"],
+                    "text": r["last_text"] or "", "followed": bool(r["followed"]), "hidden": bool(r["hidden"]),
+                    "linked": linked.get(r["line_user_id"], []), "waiting": pend.get(r["line_user_id"])})
+    return out
+
+
+def match_text(con, uid):
+    """The one message a staff match sends. It names only the parent/learner's short name (not the child's
+    details): if staff picked the wrong LINE account, a stranger learns nothing about the learner."""
+    u = _rec(con, "users", uid) or {}
+    who = u.get("nick") or (u.get("name") or "").split(" ")[0]
+    return (f"สวัสดีค่ะ จาก DeepDistrict 👋\nบัญชี LINE นี้เป็นของ {who} ใช่ไหมคะ?\n"
+            "ถ้าใช่ แตะ \"ยินยอม\" เพื่อรับข่าวการเรียน (สรุปการเรียน การเตือน ชั่วโมงคงเหลือ) — หยุดได้ทุกเมื่อโดยพิมพ์ \"หยุด\"\n"
+            "ถ้าไม่ใช่ แตะ \"ไม่ใช่\" ได้เลยค่ะ ขออภัยที่รบกวน\n\n"
+            f"Hello from DeepDistrict. Is this LINE account {who}'s? Tap \"ยินยอม\" (agree) to get lesson news, or \"ไม่ใช่\" (not me).")
+
+
+def _ask(text, no="ไม่ยินยอม"):
     """A reply with two one-tap answers (quick replies are free)."""
     btn = lambda label: {"type": "action", "action": {"type": "message", "label": label, "text": label}}
-    return {"type": "text", "text": text[:4900], "quickReply": {"items": [btn("ยินยอม"), btn("ไม่ยินยอม")]}}
+    return {"type": "text", "text": text[:4900], "quickReply": {"items": [btn("ยินยอม"), btn(no)]}}
 
 
 def month_key():
@@ -178,9 +242,101 @@ def line_used(con):
     return _kv(con, "line_usage", {}).get(month_key(), 0)
 
 
+# ---------------------------------------------------------------- pictures and PDFs for LINE
+# Stored under a long random token in <data>/line_files and served at /f/<token>.<ext> without signing in (LINE's servers
+# and the parent's phone must open it). Only someone given the link can open it; it stops working after FILE_DAYS.
+def _sniff(b):
+    if b[:3] == b"\xff\xd8\xff":
+        return "image", "jpg"
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image", "png"
+    if b[:5] == b"%PDF-":
+        return "pdf", "pdf"
+    return None, None
+
+
+def save_file(con, name, data, preview=None, by=None):
+    """Check and store one upload. Returns the file record or raises ValueError (message for staff)."""
+    kind, ext = _sniff(data)
+    if not kind:
+        raise ValueError("only JPG, PNG pictures or PDF files")
+    if (kind == "image" and len(data) > IMAGE_MAX) or (kind == "pdf" and len(data) > PDF_MAX):
+        raise ValueError("file too large (pictures 5 MB, PDF 10 MB)")
+    if kind == "image":
+        pk = _sniff(preview or b"")[0]
+        if pk != "image" or len(preview) > PREVIEW_MAX:
+            preview = data if len(data) <= PREVIEW_MAX else None
+        if not preview:
+            raise ValueError("picture preview missing")
+    name = re.sub(r"[\x00-\x1f/\\<>:\"|?*]+", " ", str(name or "file")).strip()[:80] or "file"
+    token = secrets.token_urlsafe(24)
+    os.makedirs(FILES_DIR, exist_ok=True)
+    with open(os.path.join(FILES_DIR, f"{token}.{ext}"), "wb") as fh:
+        fh.write(data)
+    if kind == "image":
+        with open(os.path.join(FILES_DIR, f"{token}.p.{_sniff(preview)[1]}"), "wb") as fh:
+            fh.write(preview)
+    now = time.time()
+    con.execute("INSERT INTO line_files (token, name, kind, size, at, by, expires) VALUES (?,?,?,?,?,?,?)",
+                (token, name, kind + ":" + ext, len(data), now, by, now + FILE_DAYS * 86400))
+    return {"token": token, "name": name, "kind": kind, "ext": ext, "size": len(data)}
+
+
+def file_list(con, tokens):
+    out = []
+    toks = [(x.get("token") if isinstance(x, dict) else x) for x in (tokens if isinstance(tokens, list) else [])]
+    for t in list(dict.fromkeys(str(x) for x in toks if x))[:4]:
+        r = con.execute("SELECT * FROM line_files WHERE token=? AND expires > ?", (t, time.time())).fetchone()
+        if r:
+            kind, ext = r["kind"].split(":")
+            out.append({"token": t, "name": r["name"], "kind": kind, "ext": ext})
+    return out
+
+
+def file_url(site, f, preview=False):
+    return f"{(site or '').rstrip('/')}/f/{f['token']}{'.p' if preview else ''}.{f['ext']}"
+
+
+def file_path(con, name):
+    """The stored file for /f/<name>, or None (unknown, expired or a bad name)."""
+    m = re.fullmatch(r"([A-Za-z0-9_-]{32})(\.p)?\.(jpg|png|pdf)", name or "")
+    if not m:
+        return None
+    r = con.execute("SELECT kind, expires FROM line_files WHERE token=?", (m.group(1),)).fetchone()
+    if not r or r["expires"] < time.time() or r["kind"].split(":")[1] != m.group(3):
+        return None
+    p = os.path.join(FILES_DIR, name if not m.group(2) else f"{m.group(1)}.p.{m.group(3)}")
+    if m.group(2) and not os.path.exists(p):
+        p = os.path.join(FILES_DIR, f"{m.group(1)}.{m.group(3)}")
+    return p if os.path.exists(p) else None
+
+
+def prune_files(con):
+    """Remove files whose link has expired (the file only; the message text stays)."""
+    for r in con.execute("SELECT token, kind FROM line_files WHERE expires < ?", (time.time(),)).fetchall():
+        ext = r["kind"].split(":")[1]
+        for fn in (f"{r['token']}.{ext}", f"{r['token']}.p.{ext}"):
+            try:
+                os.remove(os.path.join(FILES_DIR, fn))
+            except OSError:
+                pass
+        con.execute("DELETE FROM line_files WHERE token=?", (r["token"],))
+
+
+def _line_messages(text, files, site):
+    """A push: the text (without the links of pictures shown below it) + up to 4 pictures. PDFs stay as links."""
+    imgs = [f for f in files if f["kind"] == "image" and site.startswith("https://")][:4]
+    for f in imgs:
+        text = "\n".join(x for x in text.split("\n") if file_url(site, f) not in x)
+    msgs = [{"type": "text", "text": text[:4900]}]
+    msgs += [{"type": "image", "originalContentUrl": file_url(site, f), "previewImageUrl": file_url(site, f, True)} for f in imgs]
+    return msgs
+
+
 # ---------------------------------------------------------------- creating notifications
-def queue(con, uid, event, th, en, key=None, smtp_ready=False):
-    """Store one notification for a person and decide which channels will carry it."""
+def queue(con, uid, event, th, en, key=None, smtp_ready=False, files=None):
+    """Store one notification for a person and decide which channels will carry it.
+    files: tokens of pictures / PDFs (save_file) — LINE shows pictures in the chat; everyone also gets the private links."""
     user = _rec(con, "users", uid)
     if not user or user.get("active") is False:
         return
@@ -193,8 +349,17 @@ def queue(con, uid, event, th, en, key=None, smtp_ready=False):
     wants = pr["events"].get(event, True)
     email = "queued" if wants and pr["channels"]["email"] and user.get("email") and smtp_ready else "off"
     line = "queued" if wants and pr["channels"]["line"] and line_ok(con, uid) and line_config(con).get("token") else "off"
+    fl = file_list(con, files)
+    if fl:
+        site = _kv(con, "siteUrl", "")
+        th = th + "\n" + "\n".join(f"📎 {f['name']}: {file_url(site, f)}" for f in fl)
+        en = en + "\n" + "\n".join(f"📎 {f['name']}: {file_url(site, f)}" for f in fl)
+    nid = "n" + secrets.token_hex(8)
     con.execute("INSERT INTO notifications (id, key, at, user_id, event, text_th, text_en, email, line) VALUES (?,?,?,?,?,?,?,?,?)",
-                ("n" + secrets.token_hex(8), key, datetime.now(timezone.utc).isoformat(timespec="seconds"), uid, event, th, en, email, line))
+                (nid, key, datetime.now(timezone.utc).isoformat(timespec="seconds"), uid, event, th, en, email, line))
+    for f in fl:
+        con.execute("INSERT INTO notif_files (nid, token) VALUES (?,?)", (nid, f["token"]))
+    return nid
 
 
 def _learners(con, enr):
@@ -397,7 +562,7 @@ def due_summaries(con, smtp_ready, now=None):
         th, en = summary_text(con, s, site)
         to = summary_to(con, enr)
         for uid in to:
-            queue(con, uid, "lesson_summary", th, en, f"sum:{s['id']}:{r['n']}", smtp_ready)
+            queue(con, uid, "lesson_summary", th, en, f"sum:{s['id']}:{r['n']}", smtp_ready, s.get("summaryFiles"))
         con.execute("UPDATE lesson_summaries SET state='sent', sent_at=?, n=n+1, info=? WHERE session_id=?",
                     (datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(to), r["session_id"]))
         n += 1
@@ -441,6 +606,29 @@ def line_request(token, path, payload):
         return 0, str(e)[:300]
 
 
+def line_get(token, path):
+    req = urllib.request.Request(LINE_API + path, headers={"Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        return e.code, {}
+    except (urllib.error.URLError, OSError, ValueError):
+        return 0, {}
+
+
+def fetch_profiles(token, srcs):
+    """LINE name and picture of people in touch (outside the DB lock). Returns {src: profile}."""
+    out = {}
+    for src in list(srcs)[:20]:
+        if not re.fullmatch(r"U[0-9a-f]{32}", src or ""):
+            continue
+        code, prof = line_get(token, "/v2/bot/profile/" + src)
+        if code == 200:
+            out[src] = prof
+    return out
+
+
 def collect(con):
     """Pick queued work (inside the DB lock)."""
     rows = [dict(r) for r in con.execute("SELECT * FROM notifications WHERE email='queued' OR line='queued' ORDER BY at")]
@@ -452,6 +640,10 @@ def collect(con):
             j["email"].append(r)
         if r["line"] == "queued":
             j["line"].append(r)
+    for j in jobs.values():
+        toks = [r["token"] for x in j["line"] for r in con.execute("SELECT token FROM notif_files WHERE nid=?", (x["id"],))]
+        j["files"] = file_list(con, toks) if toks else []
+        j["site"] = _kv(con, "siteUrl", "")
     return jobs, line_config(con), settings(con), line_used(con)
 
 
@@ -473,7 +665,7 @@ def deliver(jobs, cfg, st, used, send_email):
                 updates += [(r["id"], "line", "quota", "monthly LINE quota used up") for r in j["line"]]
             else:
                 text = "\n\n".join(txt(r) for r in j["line"])[:4900]   # one push per person per run saves quota
-                code, resp = line_request(cfg["token"], "/v2/bot/message/push", {"to": j["line_id"], "messages": [{"type": "text", "text": text}]})
+                code, resp = line_request(cfg["token"], "/v2/bot/message/push", {"to": j["line_id"], "messages": _line_messages(text, j.get("files") or [], j.get("site") or "")})
                 ok = code == 200
                 pushes += 1 if ok else 0
                 updates += [(r["id"], "line", "sent" if ok else "failed", None if ok else f"{code} {resp}") for r in j["line"]]
@@ -536,6 +728,11 @@ def webhook(con, events, cfg, site=""):
     now = time.time()
     for ev in events:
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
+        if not src or (ev.get("source") or {}).get("type", "user") != "user":
+            continue                                     # groups and rooms are not people we link
+        c = touch_contact(con, src, ev)
+        if c["hidden"]:
+            continue                                     # hidden by the centre: no automatic replies at all
         if ev.get("type") == "unfollow" and src:          # blocked the account: stop, and record it
             for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():
                 disconnect(con, r["user_id"], "blocked in LINE")
@@ -548,7 +745,7 @@ def webhook(con, events, cfg, site=""):
         text = (ev["message"].get("text") or "").strip()
         low = text.lower()
         linked = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchone()
-        pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - 86400)).fetchone()
+        pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - PENDING_SECS)).fetchone()
         if text.isdigit() and len(text) == 6:
             t = _tries.get(src)
             if t and now - t[1] < 3600 and t[0] >= 5:      # no guessing other people's codes
@@ -577,8 +774,8 @@ def webhook(con, events, cfg, site=""):
                                    "✅ Connected. Lesson news will arrive here. Type \"stop\" any time."))
         elif low in NO and pend:
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
-            replies.append((token, "ไม่เป็นไรค่ะ ยังไม่ได้เชื่อม และไม่มีการเก็บข้อมูล LINE ของคุณ ถ้าเปลี่ยนใจ ขอรหัสใหม่ได้เสมอ\n"
-                                   "No problem — not connected, nothing kept. Ask for a new code any time."))
+            replies.append((token, "ไม่เป็นไรค่ะ ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ ถ้าเปลี่ยนใจ ขอรหัสจาก DeepDistrict ได้เสมอ\n"
+                                   "No problem — not connected, and no lesson news will be sent here. Ask us for a code any time."))
         elif low in STOP and linked:
             disconnect(con, linked["user_id"], "LINE chat")
             replies.append((token, "หยุดส่งข้อความแล้ว และยกเลิกการเชื่อมเรียบร้อย 🙏 ถ้าต้องการรับอีก ขอรหัสใหม่ได้เสมอ\n"

@@ -20,6 +20,7 @@ import webbrowser
 import os
 import secrets
 import base64
+import binascii
 import shutil
 import smtplib
 import ssl
@@ -1250,6 +1251,7 @@ def run_notifications(with_reminders=False, force=False):
             if with_reminders:
                 notify.reminders(con, bool(smtp.get("host")), force)
             notify.due_summaries(con, bool(smtp.get("host")))
+            notify.prune_files(con)
             jobs, cfg, st, used = notify.collect(con)
         if not jobs:
             return
@@ -1347,8 +1349,15 @@ def line_webhook(environ, start):
         except json.JSONDecodeError:
             return respond(start, "400 Bad Request", {"error": "bad json"})
         replies = notify.webhook(con, events, cfg, get_kv(con, "siteUrl", ""))
+        srcs = {(e.get("source") or {}).get("userId") for e in events}
+        want = [x for x in srcs if x and notify.needs_profile(con, x)]
     for token, msg in replies:   # reply messages are free on LINE OA
         notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}]})
+    if want and cfg.get("token"):   # the person's LINE name and picture, so staff can recognise them (free)
+        profs = notify.fetch_profiles(cfg["token"], want)
+        with _lock, db() as con:
+            for x in want:
+                notify.save_profile(con, x, profs.get(x, {}))
     return respond(start, "200 OK", {"ok": True})
 
 
@@ -1911,6 +1920,22 @@ def api(environ, start, path):
             audit(con, me, f"Sent the lesson summary again ({s.get('date')})")
             con.commit(); kick()
             return respond(start, "200 OK", {"ok": True})
+        # ---------- a picture or PDF to send on LINE (admin messages; teachers: with a lesson summary)
+        if path == "line/files" and method == "POST":
+            if me["role"] not in ("admin", "teacher"):
+                return respond(start, "403 Forbidden", {"error": "staff only"})
+            host = site_url(environ)
+            if host.startswith("https://") and get_kv(con, "siteUrl", "") != host:
+                set_kv(con, "siteUrl", host)
+            try:
+                data = base64.b64decode(str(body.get("data") or ""), validate=True)
+                prev = base64.b64decode(str(body.get("preview") or ""), validate=True) if body.get("preview") else None
+                f = notify.save_file(con, body.get("name"), data, prev, me["id"])
+            except (ValueError, binascii.Error) as e:
+                return respond(start, "400 Bad Request", {"error": str(e) if isinstance(e, ValueError) and not isinstance(e, binascii.Error) else "bad file"})
+            site = get_kv(con, "siteUrl", "")
+            audit(con, me, f"Uploaded a {f['kind']} for LINE: {f['name']}")
+            return respond(start, "200 OK", dict(f, url=notify.file_url(site, f) if site else "", https=site.startswith("https://")))
         if me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})
 
@@ -2066,10 +2091,68 @@ def api(environ, start, path):
             notify.disconnect(con, uid, "back office")
             audit(con, me, f"Disconnected LINE for {(get_rec(con, 'users', uid) or {}).get('name', uid)}")
             return respond(start, "200 OK", {"ok": True})
+        # ---------- LINE contacts: who added or wrote to the account; match to a parent (they confirm), hide, delete
+        if (path == "line/contacts" or path.startswith("line/contacts/")) and me["role"] != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path == "line/contacts" and method == "GET":
+            return respond(start, "200 OK", {"contacts": notify.contacts(con), "configured": bool(notify.line_config(con).get("token")),
+                                             "used": notify.line_used(con), "quota": notify.settings(con)["quota"]})
+        if path.startswith("line/contacts/") and method == "POST":
+            src = str(body.get("lineUserId") or "")
+            c = con.execute("SELECT * FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+            if not c:
+                return respond(start, "404 Not Found", {"error": "contact not found"})
+            label = c["display_name"] or "LINE contact"
+            act = path.split("/")[-1]
+            if act == "match":
+                uid = str(body.get("userId") or "")
+                u = get_rec(con, "users", uid)
+                lc = notify.line_config(con)
+                if not u or u.get("role") not in ("student", "parent") or u.get("active", True) is False:
+                    return respond(start, "400 Bad Request", {"error": "choose a learner or parent"})
+                if c["hidden"] or not c["followed"]:
+                    return respond(start, "400 Bad Request", {"error": "this LINE account has blocked us or is hidden"})
+                if u.get("role") == "student" and notify._age(u) is not None and notify._age(u) < 10:
+                    return respond(start, "400 Bad Request", {"error": "under 10: match the parent instead"})
+                if not lc.get("token"):
+                    return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
+                st = notify.settings(con)
+                if notify.line_used(con) >= int(st.get("quota") or 300):
+                    return respond(start, "400 Bad Request", {"error": "monthly LINE limit reached"})
+                con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
+                            (src, uid, time.time()))
+                text = notify.match_text(con, uid)
+                con.commit()
+                code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify._ask(text, "ไม่ใช่")]})
+                if code != 200:
+                    con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+                    return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept the message ({code})"})
+                notify.apply_updates(con, [], 1)
+                audit(con, me, f"Asked LINE contact \"{label}\" to confirm they are {u.get('name', uid)}")
+                return respond(start, "200 OK", {"ok": True})
+            if act == "cancel":
+                con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+                audit(con, me, f"Cancelled the LINE confirmation request to \"{label}\"")
+                return respond(start, "200 OK", {"ok": True})
+            if act in ("hide", "unhide", "delete"):
+                for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():
+                    if act != "unhide":
+                        notify.disconnect(con, r["user_id"], "back office: " + act)
+                con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,)) if act != "unhide" else None
+                if act == "delete":       # name, picture and last message go; consent records stay as proof
+                    con.execute("DELETE FROM line_contacts WHERE line_user_id=?", (src,))
+                else:
+                    con.execute("UPDATE line_contacts SET hidden=? WHERE line_user_id=?", (1 if act == "hide" else 0, src))
+                audit(con, me, {"hide": "Hid", "unhide": "Showed again", "delete": "Deleted"}[act] + f" LINE contact \"{label}\"")
+                return respond(start, "200 OK", {"ok": True})
+            return respond(start, "404 Not Found", {"error": "unknown action"})
         if path == "line/send" and method == "POST":           # a message from the centre: chosen people, or every LINE friend
             if me["role"] != "admin":
                 return respond(start, "403 Forbidden", {"error": "admin only"})
             text = str(body.get("text") or "").strip()[:1500]
+            files = notify.file_list(con, body.get("files"))
+            if not text and files:
+                text = "📎 DeepDistrict"
             if not text:
                 return respond(start, "400 Bad Request", {"error": "write a message"})
             lc = notify.line_config(con)
@@ -2078,7 +2161,8 @@ def api(environ, start, path):
                     return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
                 audit(con, me, "LINE message to every friend of the account: " + text[:80])
                 con.commit()
-                code, resp = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": [{"type": "text", "text": text}]})
+                code, resp = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": notify._line_messages(
+                    text + "".join(f"\n📎 {f['name']}: {notify.file_url(get_kv(con, 'siteUrl', ''), f)}" for f in files), files, get_kv(con, "siteUrl", ""))})
                 if code != 200:
                     return respond(start, "502 Bad Gateway", {"error": f"LINE: {code} {resp[:200]}"})
                 return respond(start, "200 OK", {"broadcast": True})
@@ -2090,7 +2174,7 @@ def api(environ, start, path):
                     continue
                 if not notify.line_ok(con, uid):
                     nolink.append(uid)
-                notify.queue(con, uid, "message", text, text, None, bool(get_kv(con, "smtp", {}).get("host")))
+                notify.queue(con, uid, "message", text, text, None, bool(get_kv(con, "smtp", {}).get("host")), [f["token"] for f in files])
                 sent += 1
             audit(con, me, f"Message to {sent} people: " + text[:80])
             con.commit(); kick()
@@ -2393,6 +2477,18 @@ def application(environ, start):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
+        if path.startswith("/f/"):                       # a picture / PDF sent on LINE (private link, expires)
+            with _lock, db() as con:
+                fp = notify.file_path(con, path[3:])
+            if not fp:
+                return respond(start, "404 Not Found", "This link has expired or does not exist.", "text/plain; charset=utf-8")
+            ext = fp.rsplit(".", 1)[-1]
+            ctype = {"jpg": "image/jpeg", "png": "image/png", "pdf": "application/pdf"}[ext]
+            with open(fp, "rb") as fh:
+                data = fh.read()
+            return respond(start, "200 OK", data, ctype, [("Cache-Control", "private, max-age=86400"), ("X-Robots-Tag", "noindex"),
+                                                          ("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"),
+                                                          ("Content-Disposition", "inline")])
         if path.rstrip("/") in ("/live", "/join"):      # short link for a live class: deepdistrict.si/live?code=ABC123
             code = re.sub(r"[^A-Za-z0-9]", "", parse_qs(environ.get("QUERY_STRING", "")).get("code", [""])[0])[:8].upper()
             start("302 Found", [("Location", "/admin/live.html" + ("?code=" + code if code else "")), ("Cache-Control", "no-cache"), ("Content-Length", "0")])
