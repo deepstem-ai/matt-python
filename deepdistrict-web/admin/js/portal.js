@@ -391,11 +391,52 @@
     return { title: L("Change requests", "คำขอเปลี่ยนแปลง"), actions: A.isStaff() ? "" : '<button class="btn btn--primary" data-act="req-new">+ ' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>", html: html };
   };
 
+  /* ------------------------------------------------------------ parent: every child's lessons in one timetable */
+  var KID_COLOURS = ["#2563eb", "#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2"];
+  var famDays = 28;
+  function familyAgenda(kids) {
+    var today = A.today(), end = A.addDays(today, famDays - 1), colour = {}, kidOf = {};
+    kids.forEach(function (u, i) { colour[u.id] = KID_COLOURS[i % KID_COLOURS.length]; });
+    var enrs = A.db.enrolments.filter(function (e) { return colour[e.studentId]; });
+    enrs.forEach(function (e) { kidOf[e.id] = e.studentId; });
+    var list = A.db.sessions.filter(function (s) {
+      return kidOf[s.enrolmentId] && s.date >= today && s.date <= end && (s.status === "scheduled" || s.status === "cancelled" || s.status === "done");
+    }).sort(function (a, b) { return (a.date + (a.start || "99")).localeCompare(b.date + (b.start || "99")); });
+    var byDay = {};
+    list.forEach(function (s) { (byDay[s.date] = byDay[s.date] || []).push(s); });
+    var name = function (u) { return u.nick || (u.name || "").split(" ")[0]; };
+    var legend = kids.length > 1 ? '<div class="fam__kids" role="group" aria-label="' + esc(L("Show", "แสดง")) + '"><button type="button" class="fam__kid is-on" data-fam="all" aria-pressed="true">' + L("Everyone", "ทุกคน") + "</button>" +
+      kids.map(function (u) { return '<button type="button" class="fam__kid" data-fam="' + esc(u.id) + '" aria-pressed="false" style="--kc:' + colour[u.id] + '"><i></i>' + esc(name(u)) + "</button>"; }).join("") + "</div>" : "";
+    var body = Object.keys(byDay).length ? Object.keys(byDay).map(function (d) {
+      return '<div class="fam__day"><h4>' + esc(A.fmtDate(d, { weekday: "long", day: "numeric", month: "short" })) + (d === today ? ' <span class="fam__today">' + L("Today", "วันนี้") + "</span>" : "") + "</h4><ul>" +
+        byDay[d].map(function (s) {
+          var e = A.byId("enrolments", s.enrolmentId) || {}, u = A.byId("users", e.studentId) || {}, off = s.status === "cancelled";
+          return '<li data-kid="' + esc(u.id || "") + '" style="--kc:' + colour[u.id] + '"' + (off ? ' class="is-off"' : "") + '><button type="button" class="fam__row" data-session="' + esc(s.id) + '">' +
+            '<span class="fam__who"><i></i>' + esc(name(u)) + "</span>" +
+            '<span class="fam__time">' + esc(A.span(s)) + "</span>" +
+            '<span class="fam__what">' + esc(A.courseName(s.courseCode || e.courseCode)) + ' <small class="muted">· ' + esc(A.userName(s.teacherId || e.teacherId)) + "</small></span>" +
+            (off ? '<span class="fam__tag">' + L("No class", "งดเรียน") + "</span>" : s.status === "done" ? '<span class="fam__tag fam__tag--ok">✓</span>' : (A.markHtml(s) ? '<span class="lm-list">' + A.markHtml(s, true) + "</span>" : "")) +
+            "</button></li>";
+        }).join("") + "</ul></div>";
+    }).join("") : '<p class="muted">' + L("No lessons in the next 4 weeks.", "ไม่มีคาบเรียนใน 4 สัปดาห์ข้างหน้า") + "</p>";
+    return '<section class="box fam" data-fam-box><header class="fam__head"><div><h2>📅 ' + (kids.length > 1 ? L("All my children's lessons", "ตารางเรียนของลูกทุกคน") : L("Lessons", "ตารางเรียน")) + "</h2>" +
+      '<p class="muted">' + L("Next 4 weeks, everyone together. Tap a lesson for details or to ask for a change.", "4 สัปดาห์ข้างหน้า รวมทุกคนในหน้าเดียว แตะคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง") + "</p></div>" +
+      '<a class="btn btn--sm" href="#/calendar?view=month">' + L("Month calendar", "ปฏิทินรายเดือน") + "</a></header>" + legend + '<div class="fam__list">' + body + "</div></section>";
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-fam]"); if (!b) return;
+    var box = b.closest("[data-fam-box]"), k = b.getAttribute("data-fam");
+    box.querySelectorAll("[data-fam]").forEach(function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    box.querySelectorAll("li[data-kid]").forEach(function (li) { li.hidden = k !== "all" && li.getAttribute("data-kid") !== k; });
+    box.querySelectorAll(".fam__day").forEach(function (d) { d.hidden = !d.querySelector("li[data-kid]:not([hidden])"); });
+  });
+
   /* ------------------------------------------------------------ learner / parent home */
   A.pages.home = function () {
     var learners = A.me.role === "parent" ? A.db.users.filter(function (u) { return u.guardianId === A.me.id; }) : [A.me];
     var html = '<p class="lead">' + esc(L("Hello " + (A.me.nick || A.me.name) + " 👋", "สวัสดี " + (A.me.nick || A.me.name) + " 👋")) + "</p>";
     if (!learners.length) html += A.empty("No learners are linked to your account yet. Please contact DeepDistrict.", "ยังไม่มีผู้เรียนที่ผูกกับบัญชีของคุณ กรุณาติดต่อ DeepDistrict");
+    if (A.me.role === "parent" && learners.length) html += familyAgenda(learners);
     learners.forEach(function (u) {
       var mineAll = A.db.enrolments.filter(function (e) { return e.studentId === u.id; });
       var enrs = mineAll.filter(function (e) { return !A.isFinished(e); }), fin = mineAll.filter(A.isFinished);   // finished courses: one short line, not mixed in

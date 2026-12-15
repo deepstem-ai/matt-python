@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r54
+
+- **Google Calendar updates within seconds.** With the instant update (⚡ Google Calendar) connected, a lesson change is written to Google about 4 seconds after saving. A box in the corner shows "Updating… / Updated / Failed — Try again". When automatic updates are off, it asks "Update Google Calendar now?". The calendar page shows a status bar with **Update Google Calendar now**, and a plain message when Google refuses (for example, a key that no longer works).
+- **No more duplicate copies from old calendar links.** A calendar link that was stopped or replaced now returns an empty calendar, so Google clears the old copy by itself. The link screen warns to add each link only once, and not together with the instant update.
+- **Parents see every child's lessons on one page.** The home page gets "All my children's lessons": the next 4 weeks, one colour per child, with a filter for each child.
+- **New logo.** The D and swoosh are redrawn as a sharp vector with depth (raised edge, bevel light, swoosh cut through cleanly) on a transparent background. Every logo file, app icon, favicon and the share image was rebuilt. The official stamp uses the new mark in one ink.
+- **Blog keeps only the 10 newest posts.** Older published and archived posts are removed automatically, along with their old copies in the history archive. Each news source keeps its 10 newest headlines. The database file shrinks once afterwards. Drafts, posts in review and scheduled posts are never touched; the centre's records stay protected as before.
+
 ## 6.5 r53 — 14 Dec 2026
 
 - **Many sign-ins at once no longer slow the site:** the password check now runs outside the site's shared lock

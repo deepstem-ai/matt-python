@@ -154,12 +154,13 @@
       '<div class="legend">' + Object.keys(all.reduce(function (m, x) { var c = courseOf(x); if (c) m[c] = 1; return m; }, {})).sort(function (a, b) { return A.db.enrolments.length && MARKS.indexOf(A.courseMark(a)) - MARKS.indexOf(A.courseMark(b)); }).map(function (c) { var mk = A.courseMark(c); return '<span class="lg-t" style="--tc:' + mk[1] + '" title="' + esc(A.courseName(c)) + '"><i></i>' + mk[0] + " " + esc(c) + "</span>"; }).join("") +
       '<span class="lg-s">✓ ' + A.statusName("done") + '</span><span class="lg-mk mk--cancelled">✕ ' + L("cancelled", "ยกเลิก") + '</span><span class="lg-mk mk--moved">↪ ' + L("moved away", "ย้ายออก") + '</span><span class="lg-mk mk--makeup">↺ ' + L("make-up / moved in", "คาบทดแทน") + '</span><span class="lg-mk mk--changed">✎ ' + L("time changed", "เปลี่ยนเวลา") + '</span><span class="lg-s is-clash-lg">⚠ ' + L("same teacher, same time", "ครูคนเดียวกันเวลาชน") + "</span>" + (A.db.sessions.some(function (x) { return x.example; }) ? '<span class="lg-s"><span class="tag-ex">' + L("Example", "ตัวอย่าง") + "</span> " + L("example data", "ข้อมูลตัวอย่าง") + "</span>" : "") + (A.isAdmin() ? '<span class="lg-pay"><i></i>' + L("Payment received", "รับชำระเงิน") + "</span>" : "") + '<span class="muted">' + (A.isStaff() ? L("Click a day to add a lesson, or a lesson to update or move it.", "คลิกวันที่เพื่อเพิ่มคาบ หรือคลิกคาบเพื่ออัปเดตหรือเลื่อน") : L("Click a lesson for details or to request a change.", "คลิกคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง")) + "</span></div>";
     A._calSessions = all;
+    if (A.isAdmin() && A.gcalBanner) setTimeout(A.gcalBanner, 0);
     return {
       title: L("Calendar", "ปฏิทิน"),
       actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="cal-links">📅 ' + L("Google Calendar (auto-updating link)", "Google Calendar (ลิงก์อัปเดตอัตโนมัติ)") + "</button>" +
-        '<button class="btn" data-act="gcal" title="' + esc(L("Advanced: direct update with a Google API key", "ขั้นสูง: อัปเดตตรงด้วยคีย์ Google API")) + '">⚙ ' + L("Google API (advanced)", "Google API (ขั้นสูง)") + "</button>" : "") +
+        '<button class="btn" data-act="gcal" title="' + esc(L("Instant update: writes lesson changes into Google Calendar within seconds", "อัปเดตทันที: เขียนการเปลี่ยนคาบเรียนลง Google Calendar ภายในไม่กี่วินาที")) + '">⚡ ' + L("Google Calendar (instant)", "Google Calendar (ทันที)") + "</button>" : "") +
         '<button class="btn" data-act="ics">' + L("Export .ics", "ส่งออก .ics") + "</button>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
-      html: bar + html
+      html: (A.isAdmin() ? '<div data-gc-banner hidden></div>' : "") + bar + html
     };
   };
 
@@ -248,6 +249,8 @@
           "เพิ่มลิงก์ใน Google Calendar ครั้งเดียว แล้วคาบใหม่และคาบที่เปลี่ยนจะขึ้นเองอัตโนมัติ ไม่ซ้ำ คาบที่ยกเลิกหรือย้ายออกจะหายไปเอง (Google ตรวจทุก ๆ ไม่กี่ชั่วโมง) ส่งลิงก์ของนักเรียนให้ผู้ปกครองเพิ่มในมือถือได้ ผู้ที่มีลิงก์จะเห็นตารางนั้น จึงส่งให้เฉพาะคนที่เกี่ยวข้อง และสร้างลิงก์ใหม่เมื่อต้องการยกเลิกลิงก์เดิม") + "</p>" +
         '<p class="note">' + L("Every lesson shows the teacher's name, and each course has its own coloured mark (🔵 🟢 🟠 🟣 …) at the start of the title. Google Calendar gives one colour per calendar: for a full colour per course, make one link per course (Course: …) and pick a colour for each in Google (⋮ next to the calendar → colour).",
           "ทุกคาบแสดงชื่อครู และแต่ละคอร์สมีสัญลักษณ์สีของตัวเอง (🔵 🟢 🟠 🟣 …) ที่หน้าชื่อ Google Calendar ใช้สีเดียวต่อปฏิทิน ถ้าต้องการสีเต็มทั้งคาบแยกตามคอร์ส ให้สร้างลิงก์ทีละคอร์ส (คอร์ส: …) แล้วเลือกสีให้แต่ละปฏิทินใน Google (กด ⋮ ข้างชื่อปฏิทิน → เลือกสี)") + "</p>" +
+        '<p class="note note--warn">⚠ ' + L("Add each link to Google <b>only once</b>. Adding the same link twice — or using this link and the instant update (⚡ Google Calendar) together — shows every lesson twice. To fix duplicates: Google Calendar → Settings → under “Other calendars” click the extra “DeepDistrict” calendar → <b>Unsubscribe</b>. A stopped or replaced link now turns empty, so Google clears its old copy by itself.",
+          "เพิ่มลิงก์แต่ละอันใน Google <b>เพียงครั้งเดียว</b> ถ้าเพิ่มลิงก์เดิมซ้ำ หรือใช้ลิงก์นี้พร้อมกับการอัปเดตทันที (⚡ Google Calendar) ทุกคาบจะขึ้นซ้ำสองชุด วิธีแก้ที่ซ้ำ: Google Calendar → การตั้งค่า → ใต้ “ปฏิทินอื่นๆ” คลิกปฏิทิน “DeepDistrict” ที่เกิน → <b>ยกเลิกการติดตาม</b> ลิงก์ที่หยุดหรือสร้างใหม่แทนจะกลายเป็นปฏิทินว่าง Google จะล้างชุดเก่าออกเอง") + "</p>" +
         '<ol class="cal-steps"><li>' + L("Choose <b>All lessons</b> (or a course / teacher / learner) and press <b>Make link</b>.", "เลือก <b>ทุกคาบเรียน</b> (หรือคอร์ส / ครู / นักเรียน) แล้วกด <b>สร้างลิงก์</b>") + "</li><li>" +
           L("Press <b>+ Add to Google Calendar</b> → Google opens → <b>Add</b>. (On a computer you can also: Google Calendar → Other calendars <b>+</b> → From URL → paste the copied link.)", "กด <b>+ เพิ่มใน Google Calendar</b> → Google เปิดขึ้นมา → กด <b>Add / เพิ่ม</b> (หรือบนคอมพิวเตอร์: Google Calendar → ปฏิทินอื่นๆ <b>+</b> → จาก URL → วางลิงก์ที่คัดลอก)") + "</li><li>" +
           L("Done. Changes made here appear in Google by themselves (Google refreshes every few hours) — no duplicates.", "เสร็จแล้ว การเปลี่ยนแปลงในระบบจะขึ้นใน Google เอง (Google ดึงข้อมูลใหม่ทุก ๆ ไม่กี่ชั่วโมง) และไม่มีนัดซ้ำ") + "</li></ol>" +
@@ -303,7 +306,7 @@
   function when(iso) { try { return new Date(iso).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso || ""; } }
   function result(last) {
     if (!last) return '<p class="muted">' + L("Not updated yet.", "ยังไม่เคยอัปเดต") + "</p>";
-    if (last.error) return '<p class="note note--warn">⚠ ' + esc(when(last.at)) + " — " + esc(last.error) + "</p>";
+    if (last.error) return '<p class="note note--warn">⚠ ' + esc(when(last.at)) + " — " + esc(A.gcalProblem ? A.gcalProblem(last.error) : last.error) + '<br><small class="muted">' + esc(last.error) + "</small></p>";
     var r = last.result || {};
     return '<p class="gc-last">✅ ' + esc(when(last.at)) + (last.by === "auto" ? L(" (automatic)", " (อัตโนมัติ)") : "") + "<br>" +
       L("Lessons: ", "คาบเรียน: ") + "<b>" + (r.lessons || 0) + "</b> · " + L("added ", "เพิ่ม ") + "<b>" + (r.added || 0) + "</b> · " +
@@ -331,7 +334,7 @@
           '<p class="muted">' + L("Checks every current lesson and makes the Google calendar match: missing lessons are added, changed ones are updated in place (time, teacher, lesson number, colour, reason), cancelled or moved-away ones are removed. Each lesson has one fixed event, so nothing is ever duplicated. Events you added yourself in that calendar are not touched.",
             "ตรวจทุกคาบเรียนปัจจุบันแล้วทำให้ Google Calendar ตรงกัน: คาบที่ยังไม่มีจะถูกเพิ่ม คาบที่เปลี่ยนจะแก้ที่นัดเดิม (เวลา ครู ครั้งที่ สี เหตุผล) คาบที่ยกเลิกหรือย้ายออกจะถูกลบ แต่ละคาบมีนัดเดียวตายตัว จึงไม่มีทางซ้ำ และนัดที่คุณสร้างเองในปฏิทินนั้นจะไม่ถูกแตะ") + "</p>" +
           '<div class="btnrow"><button type="button" class="btn btn--primary" data-gc="run"' + (g.running ? " disabled" : "") + ">" + (g.running ? "⏳ " + L("Updating… ", "กำลังอัปเดต… ") + (g.total ? g.done + "/" + g.total : "") : "🔄 " + L("Update now", "อัปเดตตอนนี้")) + "</button>" +
-          '<label class="gc-auto"><input type="checkbox" data-gc="auto"' + (g.auto ? " checked" : "") + "> " + L("Also update automatically about a minute after any lesson change", "อัปเดตอัตโนมัติประมาณ 1 นาทีหลังมีการเปลี่ยนคาบเรียน") + "</label></div>" +
+          '<label class="gc-auto"><input type="checkbox" data-gc="auto"' + (g.auto ? " checked" : "") + "> " + L("Update automatically a few seconds after any lesson change (recommended)", "อัปเดตอัตโนมัติภายในไม่กี่วินาทีหลังมีการเปลี่ยนคาบเรียน (แนะนำ)") + "</label></div>" +
           result(g.last) +
           '<p class="note">' + L("Titles look like: 🔵 SKB110 · Nick · lesson 3/12 · teacher name. Each course has its own Google colour (11 colours). If you also added the old “calendar link” of all lessons to the same Google account, remove that one, or every lesson shows twice (once from each).",
             "ชื่อนัดจะเป็นแบบ: 🔵 SKB110 · ชื่อเล่น · ครั้งที่ 3/12 · ครูชื่อครู แต่ละคอร์สมีสีของ Google เป็นของตัวเอง (11 สี) ถ้าเคยเพิ่ม “ลิงก์ปฏิทิน” แบบทุกคาบไว้ในบัญชี Google เดียวกัน ให้ลบลิงก์นั้นออก ไม่อย่างนั้นจะเห็นคาบซ้ำจากสองปฏิทิน") + "</p>" +
@@ -350,7 +353,7 @@
       var b = ev.target.closest("[data-gc]"); if (!b) return;
       var k = b.getAttribute("data-gc");
       if (k === "close") return close();
-      if (k === "run") { b.disabled = true; return A.api("POST", "gcal", { run: true }).then(function () { setTimeout(refresh, 400); }).catch(function (e) { A.toast(e.message, "err"); b.disabled = false; }); }
+      if (k === "run") { b.disabled = true; return A.api("POST", "gcal", { run: true }).then(function () { setTimeout(refresh, 400); setTimeout(function () { if (A.gcalBanner) A.gcalBanner(); }, 6000); }).catch(function (e) { A.toast(e.message, "err"); b.disabled = false; }); }
       if (k === "disconnect") { if (!confirm(L("Disconnect Google Calendar? Events already in Google stay there.", "ยกเลิกการเชื่อมต่อ? นัดที่อยู่ใน Google แล้วจะยังอยู่"))) return; return A.api("POST", "gcal", { disconnect: true }).then(refresh); }
     });
     dlg.addEventListener("change", function (ev) {
@@ -372,4 +375,115 @@
     dlg.addEventListener("cancel", function (ev) { ev.preventDefault(); close(); });
     refresh();
   };
+})();
+
+/* ==========================================================================
+   Google Calendar status after a change: when lessons are saved, the server updates the connected Google calendar a
+   few seconds later (or asks first when automatic updates are off). A small box shows "updating… / updated / failed"
+   with Try again, so staff can see that Google now matches. Admin only (the server answers only admins).
+   ========================================================================== */
+(function () {
+  "use strict";
+  var A = window.DDA, L = A.L, esc = A.esc;
+  var chip = null, poll = null, hideT = null;
+  A.gcalProblem = function (err) {
+    err = String(err || "");
+    if (/invalid_grant|account not found|invalid_client|Invalid JWT|unauthorized_client/i.test(err))
+      return L("The Google key file no longer works (the robot account was deleted or its key was removed). Make a new key and upload it: Google Calendar (instant) → Change the key.",
+        "ไฟล์กุญแจ Google ใช้ไม่ได้แล้ว (บัญชีระบบถูกลบหรือกุญแจถูกยกเลิก) ให้สร้างกุญแจใหม่แล้วอัปโหลด: Google Calendar (ทันที) → เปลี่ยนไฟล์กุญแจ");
+    if (/\b(403|404)\b|notFound|forbidden|requiredAccessLevel/i.test(err))
+      return L("Google refused: share the calendar with the robot account's email and choose “Make changes to events”.",
+        "Google ไม่อนุญาต: แชร์ปฏิทินให้อีเมลของบัญชีระบบ และเลือก “Make changes to events”");
+    if (/not connected/i.test(err)) return L("Google Calendar is not connected.", "ยังไม่ได้เชื่อมต่อ Google Calendar");
+    return L("Google Calendar was not updated: ", "อัปเดต Google Calendar ไม่สำเร็จ: ") + err;
+  };
+  function summary(r) {
+    r = r || {};
+    var n = (r.added || 0) + (r.updated || 0) + (r.removed || 0);
+    return n ? L("added ", "เพิ่ม ") + (r.added || 0) + " · " + L("changed ", "แก้ ") + (r.updated || 0) + " · " + L("removed ", "ลบ ") + (r.removed || 0)
+      : L("already up to date", "ตรงกันอยู่แล้ว");
+  }
+  function show(kind, html, keep) {
+    clearTimeout(hideT);
+    if (!chip) {
+      chip = document.createElement("div"); chip.className = "gc-chip"; chip.setAttribute("role", "status"); chip.setAttribute("aria-live", "polite");
+      document.body.appendChild(chip);
+      chip.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-gcchip]"); if (!b) return;
+        var k = b.getAttribute("data-gcchip");
+        if (k === "close") return hide();
+        if (k === "run") return A.gcalRunNow();
+        if (k === "open") { hide(); return A.gcalPanel(); }
+      });
+    }
+    chip.setAttribute("data-kind", kind);
+    chip.innerHTML = html + '<button type="button" class="gc-chip__x" data-gcchip="close" aria-label="' + esc(L("Close", "ปิด")) + '">✕</button>';
+    chip.hidden = false;
+    if (!keep) hideT = setTimeout(hide, 7000);
+  }
+  function hide() { clearTimeout(hideT); clearInterval(poll); poll = null; if (chip) chip.hidden = true; }
+  function watch(prevAt) {
+    var t0 = Date.now();
+    show("busy", '<span class="gc-chip__spin" aria-hidden="true"></span>' + L("Updating Google Calendar…", "กำลังอัปเดต Google Calendar…"), true);
+    clearInterval(poll);
+    poll = setInterval(function () {
+      A.api("GET", "gcal").then(function (g) {
+        var last = g.last || {};
+        if (g.running) {
+          if (g.total) show("busy", '<span class="gc-chip__spin" aria-hidden="true"></span>' + L("Updating Google Calendar… ", "กำลังอัปเดต Google Calendar… ") + g.done + "/" + g.total, true);
+          return;
+        }
+        if (last.at && last.at !== prevAt) {
+          clearInterval(poll); poll = null; A._gcal = g;
+          if (last.error) show("err", "⚠ " + esc(A.gcalProblem(last.error)) + ' <button type="button" class="btn btn--sm" data-gcchip="run">' + L("Try again", "ลองอีกครั้ง") + '</button> <button type="button" class="btn btn--sm" data-gcchip="open">' + L("Settings", "ตั้งค่า") + "</button>", true);
+          else show("ok", "✅ " + L("Google Calendar updated", "อัปเดต Google Calendar แล้ว") + " · " + esc(summary(last.result)));
+          A.gcalBanner();
+        } else if (Date.now() - t0 > 120000) {
+          clearInterval(poll); poll = null;
+          show("err", "⚠ " + L("No answer from Google yet.", "ยังไม่ได้คำตอบจาก Google") + ' <button type="button" class="btn btn--sm" data-gcchip="run">' + L("Try again", "ลองอีกครั้ง") + "</button>", true);
+        }
+      }).catch(function () { clearInterval(poll); poll = null; hide(); });
+    }, 1500);
+  }
+  /* after a save: "soon" = the server will update Google in a few seconds; "ask" = connected but automatic is off */
+  A.gcalAfterSave = function (mode) {
+    if (!A.isAdmin()) return;
+    if (mode === "ask") {
+      if (poll) return;
+      return show("ask", "📅 " + L("Lessons changed. Update Google Calendar now?", "มีการเปลี่ยนคาบเรียน อัปเดต Google Calendar ตอนนี้เลยไหม?") +
+        ' <button type="button" class="btn btn--primary btn--sm" data-gcchip="run">' + L("Update now", "อัปเดตเลย") + "</button>", true);
+    }
+    if (poll) return; // already watching; the server folds the new change into the same run
+    A.api("GET", "gcal").then(function (g) { watch((g.last || {}).at || ""); }).catch(function () {});
+  };
+  A.gcalRunNow = function () {
+    return A.api("GET", "gcal").then(function (g) {
+      var prev = (g.last || {}).at || "";
+      if (!g.connected) { hide(); return A.gcalPanel(); }
+      if (g.running) return watch(prev);
+      return A.api("POST", "gcal", { run: true }).then(function () { watch(prev); });
+    }).catch(function (e) { show("err", "⚠ " + esc(e.message), true); });
+  };
+  /* banner on the calendar page: connected / last update / a clear message when Google refused */
+  A.gcalBanner = function () {
+    var el = document.querySelector("[data-gc-banner]"); if (!el || !A.isAdmin()) return;
+    A.api("GET", "gcal").then(function (g) {
+      A._gcal = g;
+      el = document.querySelector("[data-gc-banner]"); if (!el) return;
+      if (!g.connected) { el.innerHTML = ""; el.hidden = true; return; }
+      var last = g.last || {}, when = last.at ? new Date(last.at).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+      el.hidden = false;
+      el.className = "gc-banner" + (last.error ? " gc-banner--err" : "");
+      el.innerHTML = (last.error ? "⚠ <b>" + L("Google Calendar is not up to date.", "Google Calendar ยังไม่ตรงกับระบบ") + "</b> " + esc(A.gcalProblem(last.error))
+          : "📅 " + L("Google Calendar", "Google Calendar") + " <b>" + esc(g.calendarName || "") + "</b> · " +
+            (g.auto ? L("updates by itself a few seconds after each change", "อัปเดตเองภายในไม่กี่วินาทีหลังมีการเปลี่ยน") : L("updates when you press Update", "อัปเดตเมื่อกดปุ่มอัปเดต")) +
+            (when ? " · " + L("last: ", "ล่าสุด: ") + esc(when) : "")) +
+        ' <span class="gc-banner__btns"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="run">🔄 ' + L("Update Google Calendar now", "อัปเดต Google Calendar ตอนนี้") + "</button>" +
+        ' <button type="button" class="btn btn--sm" data-gcbanner="open">' + L("Settings", "ตั้งค่า") + "</button></span>";
+    }).catch(function () {});
+  };
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-gcbanner]"); if (!b) return;
+    if (b.getAttribute("data-gcbanner") === "run") A.gcalRunNow(); else A.gcalPanel();
+  });
 })();

@@ -248,9 +248,20 @@ def refresh(db, lock, force=False, fetcher=fetch):
                     added += cur.rowcount
                 st[sid] = {"at": now, "ok": err is None, "error": err, "items": len(items), "added": added}
             _set(con, "feedStatus", st)
+            prune(con)
         return True
     finally:
         _running.release()
+
+
+KEEP_PER_SOURCE = 10   # only the newest headlines of each source are kept (saves space)
+
+
+def prune(con, keep=KEEP_PER_SOURCE):
+    """Remove older headlines: keep the newest `keep` of each source. -> rows removed."""
+    cur = con.execute("DELETE FROM feed_items WHERE link IN (SELECT link FROM (SELECT link, ROW_NUMBER() OVER "
+                      "(PARTITION BY source_id ORDER BY published DESC, fetched_at DESC) AS rn FROM feed_items) WHERE rn > ?)", (keep,))
+    return cur.rowcount or 0
 
 
 def refresh_in_background(db, lock, force=False):

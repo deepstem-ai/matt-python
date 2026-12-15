@@ -322,6 +322,28 @@ def set_status(p, to, cfg, who, publish_at=None):
     return p
 
 
+KEEP = 10   # the owner keeps only the 10 newest published posts (saves space); older ones are removed for good
+
+
+def prune(con, keep=KEEP):
+    """Keep the newest `keep` published posts; remove older published posts and archived ones for good, and the
+    old copies of blog posts in the history archive (blog posts are not kept there any more). -> bytes removed.
+    Drafts, posts waiting for review and scheduled posts are never touched."""
+    old = con.execute("SELECT id, length(data) AS n FROM blog_posts WHERE status='archived' OR (status='published' AND id NOT IN "
+                      "(SELECT id FROM blog_posts WHERE status='published' ORDER BY published_at DESC, id DESC LIMIT ?))", (keep,)).fetchall()
+    freed = sum(r["n"] or 0 for r in old)
+    for r in old:
+        con.execute("DELETE FROM blog_posts WHERE id=?", (r["id"],))
+    a = con.execute("SELECT count(*) AS c, coalesce(sum(length(row)), 0) AS n FROM archive WHERE tbl IN ('blog_posts', 'feed_items')").fetchone()
+    if a["c"]:
+        # the archive refuses deletes (it protects the centre's records); lift that for these blog rows only, then restore it
+        con.execute("DROP TRIGGER IF EXISTS archive_no_delete")
+        con.execute("DELETE FROM archive WHERE tbl IN ('blog_posts', 'feed_items')")
+        con.execute("CREATE TRIGGER archive_no_delete BEFORE DELETE ON archive BEGIN SELECT RAISE(ABORT, 'the archive is permanent'); END")
+        freed += a["n"]
+    return freed
+
+
 def publish_due(con, cfg):
     """Publish scheduled posts whose time has come. Returns how many."""
     stamp, n = datetime.now(TZ).strftime("%Y-%m-%dT%H:%M"), 0

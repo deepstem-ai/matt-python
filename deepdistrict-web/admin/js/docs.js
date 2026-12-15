@@ -12,11 +12,18 @@
   /* ------------------------------------------------------------ stamp & header
      The seal is drawn entirely in vector (the D mark included), in one ink colour, so it stays sharp on screen, in PDF,
      PNG and print. A.markSVG(cls) gives the same mark in full colour for headers and signatures. */
-  var MARK_D = "M84,10 H298 C392,10 446,64 446,140 C446,216 392,270 298,270 H54 L186,166 V210 H298 C337,210 358,182 358,140 C358,98 337,70 298,70 H132 Z", MARK_SW = "M10,258 C70,190 300,58 592,2 C330,60 128,170 50,268 C40,280 18,276 10,258 Z";
+  var MARK_D = "M84,10 H298 C392,10 446,64 446,140 C446,216 392,270 298,270 H54 L186,166 V210 H298 C337,210 358,182 358,140 C358,98 337,70 298,70 H132 Z",
+    MARK_SW = "M12,262 C80,186 310,56 594,4 C340,66 140,170 58,270 C46,284 20,282 12,262 Z",
+    MARK_TOP = "M100,22 H298 C380,22 432,70 436,132";   // engraved bevel line on the top bar (gives the one-ink mark its depth)
+  /* one-ink mark (r54 logo): the swoosh cuts a real gap through the D (a mask, not white paint), and a fine engraved
+     bevel line gives it depth, so it reads well on paper, PDF and any background */
   A.markMono = function (x, y, w) {
     var k = w / 600;
-    return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><path d="' + MARK_SW + '" fill="none" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>' +
-      '<path d="' + MARK_D + '" fill="currentColor"/><path d="' + MARK_SW + '" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/><path d="' + MARK_SW + '" fill="currentColor"/></g>';
+    return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')">' +
+      '<defs><mask id="dd-st-gap" maskUnits="userSpaceOnUse" x="-20" y="-20" width="640" height="330"><rect x="-20" y="-20" width="640" height="330" fill="#fff"/>' +
+      '<path d="' + MARK_SW + '" fill="#000" stroke="#000" stroke-width="22" stroke-linejoin="round"/><path d="' + MARK_TOP + '" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/></mask></defs>' +
+      '<g mask="url(#dd-st-gap)"><path d="' + MARK_D + '" fill="currentColor"/></g>' +
+      '<path d="' + MARK_SW + '" fill="currentColor"/></g>';
   };
   A.stampHTML = function (date) {
     var o = A.db.org, name = (o.name || "DeepDistrict.si").toUpperCase().slice(0, 24);
@@ -29,7 +36,7 @@
       '<text font-family="Helvetica, Arial, sans-serif" font-size="15.5" font-weight="800" letter-spacing="3" fill="currentColor"><textPath href="#st-top" startOffset="50%" text-anchor="middle">' + esc(name) + "</textPath></text>" +
       '<text font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.2" fill="currentColor"><textPath href="#st-bot" startOffset="50%" text-anchor="middle">' + "OFFICIAL SEAL" + " · " + esc(when) + "</textPath></text>" +
       '<text x="27" y="115" font-size="13" fill="currentColor" text-anchor="middle">★</text><text x="193" y="115" font-size="13" fill="currentColor" text-anchor="middle">★</text>' +
-      A.markMono(58, 68, 104) +
+      A.markMono(57, 70, 106) +
       '<path d="M 76 128 H 144" stroke="currentColor" stroke-width="1"/><text x="110" y="140" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" letter-spacing=".8" fill="currentColor" text-anchor="middle">BANGKOK · THAILAND</text>' +
       "</svg></div>";
   };

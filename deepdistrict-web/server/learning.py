@@ -336,11 +336,13 @@ def exam_auto(con):
 def tick():
     """Publish scheduled posts, run the automatic blog writer and the scheduled item drafting when due
     (called every 20 s locally and by /api/cron)."""
+    freed = 0
     try:
         with H["lock"], H["db"]() as con:
             cleanup_stale(con)
             bcfg = blog.settings(con)
             blog.publish_due(con, bcfg)
+            freed = blog.prune(con) + 300 * feeds.prune(con)     # only the 10 newest posts are kept (owner's choice)
             if feeds.due(con, feeds.settings(con)):          # headlines from other publishers, fetched outside the lock
                 feeds.refresh_in_background(H["db"], H["lock"])
             exam_auto(con)
@@ -352,6 +354,13 @@ def tick():
                     except (ai.AIError, ValueError) as e:
                         H["audit"](con, None, f"Blog automatic writer skipped ({cat}): {e}")
                         break
+        if freed > 1_000_000:                                 # give the space back to the disk (file gets smaller)
+            with H["lock"]:
+                c = H["db"]()
+                try:
+                    c.execute("VACUUM")
+                finally:
+                    c.close()
     except Exception as e:  # noqa: BLE001 — never stop the server loop
         print("blog tick error", repr(e), file=sys.stderr)
 

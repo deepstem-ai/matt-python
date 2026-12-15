@@ -107,7 +107,8 @@
     var d = diff();
     if (!d) return Promise.resolve(true);
     A.setSync("saving");
-    syncing = A.api("POST", "sync", d.body).then(function () {
+    syncing = A.api("POST", "sync", d.body).then(function (res) {
+      if (res && res.gcal && A.gcalAfterSave) setTimeout(function () { A.gcalAfterSave(res.gcal); }, 0);
       (d.body.upserts.users || []).forEach(function (u) { if (u.password) { var live = A.byId("users", u.id); if (live) delete live.password; } });
       d.after.forEach(function (f) { f(); });
       A.setSync("saved"); return true;

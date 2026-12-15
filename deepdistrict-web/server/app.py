@@ -1532,17 +1532,28 @@ def gcal_run(by="system"):
     return gcal.start(job)
 
 
+GCAL_DELAY = 4  # seconds: changes saved together (one dialog = several saves) go to Google in one run
+
+
 def gcal_soon(cfg):
-    """After lessons change: update Google Calendar about a minute later (changes made together go in one run).
-    Called inside a request (which already holds _lock), so it gets the settings from the caller."""
-    if not (cfg.get("auto") and cfg.get("calendarId") and gcal.key_path(DATA_DIR).exists()):
-        return
+    """After lessons change: update Google Calendar a few seconds later (changes made together go in one run).
+    Called inside a request (which already holds _lock), so it gets the settings from the caller.
+    -> "soon" when an update is on its way, "ask" when connected but automatic updates are off, "" otherwise."""
+    if not (cfg.get("calendarId") and gcal.key_path(DATA_DIR).exists()):
+        return ""
+    if not cfg.get("auto"):
+        return "ask"
     if _gcal_timer[0]:
         _gcal_timer[0].cancel()
-    t = threading.Timer(60, lambda: gcal_run("auto"))
+    t = threading.Timer(GCAL_DELAY, lambda: gcal_run("auto"))
     t.daemon = True
     _gcal_timer[0] = t
     t.start()
+    return "soon"
+
+
+EMPTY_FEED = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//DeepDistrict//Lessons//EN\r\nCALSCALE:GREGORIAN\r\n"
+              "X-WR-CALNAME:DeepDistrict (old link - remove this calendar)\r\nEND:VCALENDAR\r\n")
 
 
 def feed_request(environ, start, token):
@@ -1550,6 +1561,11 @@ def feed_request(environ, start, token):
         feeds = get_kv(con, "calFeeds", []) or []
         f = next((x for x in feeds if hmac.compare_digest(str(x.get("token", "")), token)), None)
         if not f:
+            # A link that was stopped or replaced answers with an EMPTY calendar (not "not found"), so Google
+            # clears the lessons it copied from it instead of keeping an old second copy of every lesson.
+            stopped = get_kv(con, "calFeedsStopped", []) or []
+            if any(hmac.compare_digest(str(t), token) for t in stopped):
+                return respond(start, "200 OK", EMPTY_FEED, "text/calendar; charset=utf-8", extra=[("Cache-Control", "no-cache")])
             return respond(start, "404 Not Found", "not found", "text/plain")
         body = calendar_feed(con, f)
     return respond(start, "200 OK", body, "text/calendar; charset=utf-8",
@@ -1705,9 +1721,10 @@ def api(environ, start, path):
                 con.rollback()
                 return respond(start, "403 Forbidden", {"error": str(e)})
             kick()
+            g = ""
             if n and any(body.get("upserts", {}).get(c) or body.get("deletes", {}).get(c) for c in ("sessions", "enrolments", "users", "customCourses")):
-                gcal_soon(get_kv(con, "gcal", {}) or {})
-            return respond(start, "200 OK", {"ok": True, "changed": n})
+                g = gcal_soon(get_kv(con, "gcal", {}) or {})
+            return respond(start, "200 OK", {"ok": True, "changed": n, "gcal": g if me["role"] == "admin" else ""})
 
         if path == "invite" and method == "POST":
             if me["role"] not in STAFF:
@@ -1840,7 +1857,13 @@ def api(environ, start, path):
             # {scope: "all" | "student:<id>" | "teacher:<id>", new: true} -> that feed (a new link when asked);
             # {token, revoke: true} -> the link stops working
             feeds = get_kv(con, "calFeeds", []) or []
+
+            def stop(tok):  # remember stopped links so they answer with an empty calendar (Google then clears them)
+                st = [t for t in (get_kv(con, "calFeedsStopped", []) or []) if t != tok]
+                set_kv(con, "calFeedsStopped", (st + [tok])[-300:])
             if body.get("revoke"):
+                if any(f.get("token") == body.get("token") for f in feeds):
+                    stop(body.get("token"))
                 feeds = [f for f in feeds if f.get("token") != body.get("token")]
                 set_kv(con, "calFeeds", feeds); audit(con, me, "Stopped a calendar link")
                 return respond(start, "200 OK", {"feeds": feeds})
@@ -1849,7 +1872,7 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": "bad scope"})
             f = next((x for x in feeds if x.get("scope") == scope), None)
             if f and body.get("new"):
-                feeds.remove(f); f = None
+                feeds.remove(f); stop(f.get("token")); f = None
             if not f:
                 f = {"token": secrets.token_urlsafe(24), "scope": scope, "createdAt": now_iso()}
                 feeds.append(f); set_kv(con, "calFeeds", feeds); audit(con, me, "Made a calendar link for " + scope)
