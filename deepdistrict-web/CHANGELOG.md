@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r58.2 — 15 Dec 2026, 21:24 (Bangkok)
+
+- LINE automatic replies are quieter and more formal: ordinary messages get **no** automatic answer (staff reply in
+  the LINE OA chat); only exact words get one — "เมนู/menu" (list of services), "ตาราง/schedule", "ชั่วโมง/hours", "หยุด/stop".
+  People not yet connected get a formal welcome at most once a week. "Lesson" or "hour" inside a normal sentence no
+  longer triggers a reply.
+- The LINE test-message error now says where Connect LINE is (Notifications → My settings & LINE), in Thai and English.
+
 ## 6.5 r58.1 — 15 Dec 2026, 20:58 (Bangkok)
 
 - LINE settings: the token is checked with LINE **before** it is saved (a wrong or expired token is refused with a clear

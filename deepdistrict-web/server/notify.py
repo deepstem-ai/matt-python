@@ -783,13 +783,39 @@ def _summary(con, uid, what):
 _tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only forgets the count)
 
 
+# Automatic replies: only exact command words get an answer; any other message is left for staff to answer in the
+# LINE OA chat. People not yet connected get the welcome at most once a week.
+SCHED_WORDS = ("ตาราง", "ตารางเรียน", "คาบถัดไป", "คาบเรียน", "schedule", "next lesson")
+HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลือ", "ชม", "hours", "hours left")
+HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
+HELP_EVERY = 7 * 86400
+WELCOME = ("สวัสดีค่ะ ขอบคุณที่ติดต่อ DeepDistrict\n"
+           "เราได้รับข้อความของท่านแล้ว เจ้าหน้าที่จะติดต่อกลับโดยเร็วที่สุดค่ะ\n\n"
+           "หากต้องการรับสรุปผลการเรียนทาง LINE กรุณาส่งรหัส 6 หลักที่ได้รับจากเจ้าหน้าที่ในช่องแชทนี้\n\n"
+           "Thank you for contacting DeepDistrict. We have received your message and will reply shortly.\n"
+           "To receive lesson summaries on LINE, please send the 6-digit code provided by our staff.")
+MENU = ("บริการทาง LINE ของ DeepDistrict\n"
+        "• พิมพ์ \"ตาราง\" — ดูคาบเรียนถัดไป\n"
+        "• พิมพ์ \"ชั่วโมง\" — ดูชั่วโมงเรียนคงเหลือ\n"
+        "• พิมพ์ \"หยุด\" — ยกเลิกการรับข้อความ\n"
+        "เรื่องอื่น ๆ พิมพ์ข้อความได้ตามปกติ เจ้าหน้าที่จะตอบกลับค่ะ\n\n"
+        "DeepDistrict on LINE: type \"schedule\" for your next lesson, \"hours\" for hours left, or \"stop\" to unsubscribe. "
+        "For anything else, simply write to us and our staff will reply.")
+
+
 def webhook(con, events, cfg, site=""):
     """Handle LINE events; returns replies to send: (token, text or a message dict)."""
     replies = []
-    help_text = ("พิมพ์ \"ตาราง\" ดูคาบเรียนถัดไป · \"ชั่วโมง\" ดูชั่วโมงคงเหลือ · \"หยุด\" หยุดรับข้อความ\n"
-                 "ยังไม่เชื่อม? ขอรหัส 6 หลักจาก DeepDistrict (ในระบบ: ตั้งค่า → เชื่อม LINE หรือขอจากครู) แล้วส่งรหัสที่นี่\n\n"
-                 "Type \"schedule\", \"hours\" or \"stop\". To connect, send the 6-digit code from DeepDistrict here.")
     now = time.time()
+    con.execute("CREATE TABLE IF NOT EXISTS line_help (line_user_id TEXT PRIMARY KEY, at REAL NOT NULL)")
+
+    def welcome_once(src):
+        """The welcome for people not yet connected: at most once a week, so normal chats with staff stay quiet."""
+        r = con.execute("SELECT at FROM line_help WHERE line_user_id=?", (src,)).fetchone()
+        if r and now - r["at"] < HELP_EVERY:
+            return None
+        con.execute("INSERT INTO line_help (line_user_id, at) VALUES (?,?) ON CONFLICT(line_user_id) DO UPDATE SET at=excluded.at", (src, now))
+        return WELCOME
     for ev in events:
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
         if not src or (ev.get("source") or {}).get("type", "user") != "user":
@@ -803,7 +829,9 @@ def webhook(con, events, cfg, site=""):
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
             continue
         if ev.get("type") == "follow" and token:
-            replies.append((token, "ยินดีต้อนรับสู่ DeepDistrict 👋\n" + help_text))
+            w = welcome_once(src)
+            if w:
+                replies.append((token, w))
         if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token or not src:
             continue
         text = (ev["message"].get("text") or "").strip()
@@ -834,8 +862,8 @@ def webhook(con, events, cfg, site=""):
                         (uid, src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
             consent_log(con, uid, "given", "LINE chat", src)
-            replies.append((token, f"✅ เชื่อมกับ {_name(con, uid)} แล้ว ขอบคุณค่ะ\nจะได้รับสรุปการเรียนและการแจ้งเตือนที่นี่ · พิมพ์ \"หยุด\" ได้ทุกเมื่อ\n\n"
-                                   "✅ Connected. Lesson news will arrive here. Type \"stop\" any time."))
+            replies.append((token, f"✅ เชื่อมต่อกับ {_name(con, uid)} เรียบร้อยแล้ว ขอบคุณค่ะ\nท่านจะได้รับสรุปผลการเรียนและการแจ้งเตือนทางช่องแชทนี้ พิมพ์ \"เมนู\" เพื่อดูบริการทั้งหมด\n\n"
+                                   "✅ Connected. Lesson news will arrive here. Type \"menu\" to see what you can do."))
         elif low in NO and pend:
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
             replies.append((token, "ไม่เป็นไรค่ะ ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ ถ้าเปลี่ยนใจ ขอรหัสจาก DeepDistrict ได้เสมอ\n"
@@ -844,12 +872,16 @@ def webhook(con, events, cfg, site=""):
             disconnect(con, linked["user_id"], "LINE chat")
             replies.append((token, "หยุดส่งข้อความแล้ว และยกเลิกการเชื่อมเรียบร้อย 🙏 ถ้าต้องการรับอีก ขอรหัสใหม่ได้เสมอ\n"
                                    "Stopped and disconnected. Ask for a new code to start again."))
-        elif linked and consent(con, linked["user_id"]) and any(k in low for k in ("ตาราง", "schedule", "คาบ")):
+        elif linked and consent(con, linked["user_id"]) and low in SCHED_WORDS:
             replies.append((token, _summary(con, linked["user_id"], "schedule")))
-        elif linked and consent(con, linked["user_id"]) and any(k in low for k in ("ชั่วโมง", "hours", "hour")):
+        elif linked and consent(con, linked["user_id"]) and low in HOURS_WORDS:
             replies.append((token, _summary(con, linked["user_id"], "hours")))
         elif linked and not consent(con, linked["user_id"]):
             replies.append((token, _ask(notice(con, linked["user_id"], site))))
-        else:
-            replies.append((token, help_text))
+        elif low in HELP_WORDS:
+            replies.append((token, MENU if linked else WELCOME))
+        elif not linked:
+            w = welcome_once(src)               # otherwise stay quiet: staff answer in the LINE OA chat
+            if w:
+                replies.append((token, w))
     return replies
