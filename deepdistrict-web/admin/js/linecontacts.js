@@ -52,6 +52,8 @@
           !r.tokenOk ? "–" : !r.hasSecret ? L("channel secret missing", "ยังไม่ได้ใส่ channel secret") : !r.webhookOk ? L("webhook not set", "ยังไม่ได้ตั้ง webhook") : !r.webhookActive ? L("\"Use webhook\" is off in LINE Developers", "ยังไม่ได้เปิด \"Use webhook\" ใน LINE Developers") : L("on", "เปิดอยู่"),
           r.tokenOk && (!r.webhookOk || !r.webhookActive) ? '<button type="button" class="btn btn--xs btn--primary" data-act="line-auto">⚡ ' + L("Fix automatically", "แก้ไขอัตโนมัติ") + "</button>" : ""],
         [null, L("Last message received", "ข้อความล่าสุดที่เข้ามา"), r.lastWebhook ? esc(new Date(r.lastWebhook * 1000).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" })) : L("none yet", "ยังไม่มี"), ""],
+        [r.tokenOk ? !!r.richMenu : null, L("Menu in LINE", "เมนูใน LINE"), r.richMenu ? L("set", "ตั้งแล้ว") : L("not set yet", "ยังไม่ได้ตั้ง"),
+          r.tokenOk && !r.richMenu ? '<button type="button" class="btn btn--xs btn--primary" data-act="line-richmenu">🧩 ' + L("Set it automatically", "ตั้งเมนูอัตโนมัติ") + "</button>" : ""],
         [r.used < r.quota, L("Messages this month", "ข้อความเดือนนี้"), r.used + " / " + r.quota, ""]
       ];
       var bad = rows.filter(function (x) { return x[0] === false; }).length;

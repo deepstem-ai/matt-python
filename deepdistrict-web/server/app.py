@@ -1363,7 +1363,7 @@ def line_webhook(environ, start):
     return respond(start, "200 OK", {"ok": True})
 
 
-def line_admin_request(environ, start, path):
+def line_admin_request(environ, start, path, body=None):
     """LINE set-up and loading friends' names: the calls to LINE run without holding the site lock."""
     with _lock, db() as con:
         me = session_user(con, environ)
@@ -1385,7 +1385,29 @@ def line_admin_request(environ, start, path):
                    "webhookOk": str(wh.get("endpoint", "")).startswith("https://") and str(wh.get("endpoint", "")).endswith("/api/line/webhook"),
                    "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0),
                    "used": notify.line_used(con), "quota": st.get("quota", 300), "toMatch": notify.to_match_count(con)}
+        out["richMenu"] = notify.richmenu_status(lc["token"])[0] if code == 200 else False
         return respond(start, "200 OK", out)
+    if path == "line/richmenu":        # the default menu at the bottom of the chat: make it, or take it away
+        body = body or {}
+        site = site_url(environ)
+        if body.get("remove"):
+            notify.remove_richmenu(lc["token"])
+            with _lock, db() as con:
+                audit(con, me, "LINE menu removed")
+            return respond(start, "200 OK", {"ok": True, "removed": True})
+        img = None
+        if body.get("image"):
+            try:
+                img = binascii.a2b_base64(str(body["image"]).split(",")[-1])
+            except (binascii.Error, ValueError):
+                return respond(start, "400 Bad Request", {"error": "picture not readable"})
+        if not site.startswith("https://"):
+            with _lock, db() as con:
+                site = get_kv(con, "siteUrl", "") or site
+        steps = notify.setup_richmenu(lc["token"], site, img)
+        with _lock, db() as con:
+            audit(con, me, "LINE menu: " + ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
+        return respond(start, "200 OK", {"steps": steps, "ok": all(x["ok"] for x in steps)})
     if path == "line/setup":
         site = site_url(environ)
         local = site.startswith("http://localhost") or site.startswith("http://127.")
@@ -1728,8 +1750,8 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if (path in ("line/setup", "line/friends/load") and method == "POST") or (path == "line/check" and method == "GET"):
-        return line_admin_request(environ, start, path)
+    if (path in ("line/setup", "line/friends/load", "line/richmenu") and method == "POST") or (path == "line/check" and method == "GET"):
+        return line_admin_request(environ, start, path, body)
     with _lock, db() as con:
         me = session_user(con, environ)
         has_admin = any(u.get("role") == "admin" for u in load_col(con, "users"))
@@ -2183,9 +2205,8 @@ def api(environ, start, path):
                     return respond(start, "400 Bad Request", {"error": "monthly LINE limit reached"})
                 con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                             (src, uid, time.time()))
-                text = notify.match_text(con, uid)
                 con.commit()
-                code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify._ask(text, "ไม่ใช่")]})
+                code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify.consent_card(con, uid, site_url(environ) if site_url(environ).startswith("https://") else get_kv(con, "siteUrl", ""), match=True)]})
                 if code != 200:
                     con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
                     return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept the message ({code})"})

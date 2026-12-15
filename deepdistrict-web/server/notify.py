@@ -22,6 +22,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 LINE_API = os.environ.get("DD_LINE_API", "https://api.line.me")
+LINE_DATA_API = os.environ.get("DD_LINE_DATA_API", os.environ.get("DD_LINE_API", "https://api-data.line.me"))
 TZ = timezone(timedelta(hours=7))  # Bangkok
 DATA_DIR = os.environ.get("DD_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 FILES_DIR = os.path.join(DATA_DIR, "line_files")     # pictures / PDFs sent to parents (never committed, never in a zip)
@@ -291,6 +292,149 @@ def match_text(con, uid):
             "ถ้าใช่ แตะ \"ยินยอม\" เพื่อรับข่าวการเรียน (สรุปการเรียน การเตือน ชั่วโมงคงเหลือ) — หยุดได้ทุกเมื่อโดยพิมพ์ \"หยุด\"\n"
             "ถ้าไม่ใช่ แตะ \"ไม่ใช่\" ได้เลยค่ะ ขออภัยที่รบกวน\n\n"
             f"Hello from DeepDistrict. Is this LINE account {who}'s? Tap \"ยินยอม\" (agree) to get lesson news, or \"ไม่ใช่\" (not me).")
+
+
+def _https(site):
+    return site.rstrip("/") if site and site.startswith("https://") else ""
+
+
+def consent_card(con, uid, site="", match=False):
+    """The consent invitation as a LINE card (Flex Message): what is sent, what is used, how to stop, two buttons.
+    The buttons send the same words as before ("ยินยอม" / "ไม่ใช่"), so the answer is handled exactly as typed text.
+    `match=True` is the staff-match question ("is this LINE account X's?"), which names only a short name."""
+    u = _rec(con, "users", uid) or {}
+    if match:
+        who = u.get("nick") or (u.get("name") or "").split(" ")[0]
+        title, sub, no = "บัญชี LINE นี้เป็นของ " + who + " ใช่ไหมคะ?", "Is this LINE account " + who + "'s?", "ไม่ใช่"
+        alt = f"DeepDistrict: บัญชี LINE นี้เป็นของ {who} ใช่ไหมคะ? แตะ ยินยอม หรือ ไม่ใช่"
+    else:
+        kids = [x for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [u]
+        names = ", ".join(x.get("nick") or x.get("name") or "" for x in kids) or (u.get("nick") or u.get("name") or "")
+        title, sub, no = "รับข่าวการเรียนทาง LINE", "สำหรับ " + names + " · Lesson news on LINE", "ไม่ยินยอม"
+        alt = f"DeepDistrict: ขอความยินยอมรับข่าวการเรียนของ {names} ทาง LINE — แตะ ยินยอม"
+    web = _https(site)
+    T = lambda text, **k: {"type": "text", "text": text, "wrap": True, **k}
+    row = lambda icon, th, en: {"type": "box", "layout": "horizontal", "spacing": "md", "contents": [
+        T(icon, flex=0, size="lg"), {"type": "box", "layout": "vertical", "contents": [T(th, size="sm", color="#14213d", weight="bold"), T(en, size="xxs", color="#6b7a99")]}]}
+    body = [T(title, weight="bold", size="lg", color="#0d2463"), T(sub[:110], size="xs", color="#4a5a7a", margin="xs"),
+            {"type": "separator", "margin": "lg", "color": "#e3e8f2"},
+            {"type": "box", "layout": "vertical", "spacing": "md", "margin": "lg", "contents": [
+                row("📘", "สรุปการเรียนทุกครั้ง", "A summary after each lesson"),
+                row("⏰", "เตือนก่อนเรียน · เลื่อน / ยกเลิกคาบ", "Reminders and lesson changes"),
+                row("⏳", "ชั่วโมงเรียนคงเหลือ", "Hours left in the course")]},
+            {"type": "box", "layout": "vertical", "margin": "lg", "paddingAll": "10px", "backgroundColor": "#f3f6fc", "cornerRadius": "8px", "contents": [
+                T("🔒 ใช้ชื่อเล่น คอร์ส วันเวลาเรียน และบันทึกจากครู เพื่อการเรียนเท่านั้น ไม่ขายหรือส่งต่อ · หยุดได้ทุกเมื่อ พิมพ์ \"หยุด\"", size="xxs", color="#3b4a66"),
+                T("Used only for lessons, never sold or shared. Type \"stop\" any time.", size="xxs", color="#6b7a99", margin="xs")]}]
+    foot = [{"type": "button", "style": "primary", "color": "#1d4ed8", "height": "sm", "action": {"type": "message", "label": "✅ ยินยอม (Agree)", "text": "ยินยอม"}},
+            {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": no + (" (Not me)" if no == "ไม่ใช่" else " (No)"), "text": no}}]
+    if web:
+        foot.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": "อ่านนโยบายความเป็นส่วนตัว", "uri": web + "/pages/legal.html#line"}})
+    bubble = {"type": "bubble", "size": "mega", "body": {"type": "box", "layout": "vertical", "paddingAll": "18px", "contents": body},
+              "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "14px", "contents": foot}}
+    if web:
+        bubble["hero"] = {"type": "image", "url": web + "/assets/images/line/consent-hero.jpg", "size": "full", "aspectRatio": "20:7", "aspectMode": "cover", "backgroundColor": "#0d1f4f"}
+    btn = lambda label: {"type": "action", "action": {"type": "message", "label": label, "text": label}}
+    return {"type": "flex", "altText": alt[:390], "contents": bubble, "quickReply": {"items": [btn("ยินยอม"), btn(no)]}}
+
+
+# ---------------------------------------------------------------- LINE default menu (rich menu)
+RICH_NAME = "DeepDistrict menu"
+RICH_IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "images", "line", "richmenu.jpg")
+RICH_W, RICH_H = 2500, 1686
+
+
+def richmenu_def(site):
+    """Six buttons, 3 x 2, the same layout as assets/images/line/richmenu.jpg."""
+    web = _https(site)
+    cells = [("message", "ตาราง"), ("message", "ชั่วโมง"), ("message", "สรุป"),
+             ("uri", web + "/pages/tests.html"), ("uri", web + "/"), ("message", "ติดต่อเจ้าหน้าที่")]
+    labels = ["ตารางเรียน", "ชั่วโมงคงเหลือ", "สรุปการเรียน", "แบบทดสอบฟรี", "เว็บไซต์", "ติดต่อเจ้าหน้าที่"]
+    areas = []
+    for i, (kind, val) in enumerate(cells):
+        x0, x1 = [0, 833, 1666, 2500][i % 3], [0, 833, 1666, 2500][i % 3 + 1]
+        y0 = 0 if i < 3 else 843
+        act = {"type": "message", "label": labels[i], "text": val} if kind == "message" else {"type": "uri", "label": labels[i], "uri": val}
+        areas.append({"bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": 843}, "action": act})
+    return {"size": {"width": RICH_W, "height": RICH_H}, "selected": True, "name": RICH_NAME, "chatBarText": "เมนู · Menu", "areas": areas}
+
+
+def image_size(data):
+    """(kind, width, height) of a PNG or JPEG, or None."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 24:
+        return "image/png", int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            m, n = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if m in (0xC0, 0xC1, 0xC2):
+                return "image/jpeg", int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+            i += 2 + n
+    return None
+
+
+def richmenu_status(token):
+    """(our default menu is set, its id). Read-only."""
+    code, d = line_call(token, "GET", "/v2/bot/user/all/richmenu")
+    rid = d.get("richMenuId") if code == 200 else None
+    if not rid:
+        return False, None
+    code, m = line_call(token, "GET", "/v2/bot/richmenu/" + rid)
+    return code == 200, rid
+
+
+def setup_richmenu(token, site, image=None):
+    """Create the DeepDistrict menu, upload its picture, make it the default for everyone. Earlier menus that
+    DeepDistrict made are removed (menus made by hand in LINE OA Manager are left alone). Returns steps."""
+    steps = []
+    if not _https(site):
+        return [{"step": "site", "ok": False, "info": "needs the https web address (Settings → Website address)"}]
+    data = image
+    if data is None:
+        try:
+            with open(RICH_IMG, "rb") as f:
+                data = f.read()
+        except OSError:
+            return [{"step": "image", "ok": False, "info": "menu picture missing"}]
+    kind = image_size(data)
+    if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:
+        return [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}]
+    code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
+    old = [m["richMenuId"] for m in (lst.get("richmenus") or []) if m.get("name") == RICH_NAME] if code == 200 else []
+    code, d = line_call(token, "POST", "/v2/bot/richmenu", richmenu_def(site))
+    rid = d.get("richMenuId")
+    steps.append({"step": "create", "ok": code == 200 and bool(rid), "info": "" if rid else (d.get("message") or f"LINE {code}")})
+    if not rid:
+        return steps
+    req = urllib.request.Request(LINE_DATA_API + "/v2/bot/richmenu/" + rid + "/content", data=data, method="POST",
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": kind[0]})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            ok, info = r.status == 200, ""
+    except urllib.error.HTTPError as e:
+        ok, info = False, f"LINE {e.code}"
+    except (urllib.error.URLError, OSError) as e:
+        ok, info = False, str(e)[:120]
+    steps.append({"step": "picture", "ok": ok, "info": info})
+    if not ok:
+        line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+        return steps
+    code, d = line_call(token, "POST", "/v2/bot/user/all/richmenu/" + rid)
+    steps.append({"step": "default", "ok": code == 200, "info": "" if code == 200 else (d.get("message") or f"LINE {code}")})
+    if code == 200:
+        for o in old:
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + o)
+    return steps
+
+
+def remove_richmenu(token):
+    line_call(token, "DELETE", "/v2/bot/user/all/richmenu")
+    code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
+    for m in (lst.get("richmenus") or []) if code == 200 else []:
+        if m.get("name") == RICH_NAME:
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + m["richMenuId"])
+    return True
 
 
 def _ask(text, no="ไม่ยินยอม"):
@@ -844,6 +988,21 @@ def _summary(con, uid, what):
     return "\n\n".join(lines)
 
 
+def last_summary(con, uid, site=""):
+    """The latest lesson summary for each course the person follows (asked for with "สรุป")."""
+    u = _rec(con, "users", uid) or {}
+    kids = [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")]
+    today = datetime.now(TZ).date().isoformat()
+    out = []
+    for e in enrs:
+        past = sorted((s for s in _col(con, "sessions") if s.get("enrolmentId") == e["id"] and s.get("status") in ("done", "noshow") and s.get("date", "") <= today),
+                      key=lambda s: s["date"] + s.get("start", ""))
+        if past:
+            out.append(summary_text(con, past[-1], site)[0])
+    return ("\n\n".join(out) if out else "ยังไม่มีสรุปการเรียนค่ะ / No lesson summary yet.")[:4900]
+
+
 _tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only forgets the count)
 
 
@@ -852,6 +1011,13 @@ _tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only 
 SCHED_WORDS = ("ตาราง", "ตารางเรียน", "คาบถัดไป", "คาบเรียน", "schedule", "next lesson")
 HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลือ", "ชม", "hours", "hours left")
 HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
+SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", "last lesson")
+STAFF_WORDS = ("ติดต่อเจ้าหน้าที่", "ติดต่อ", "เจ้าหน้าที่", "contact", "contact staff")
+STAFF = ("รับทราบค่ะ 🙏 พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ\n\n"
+         "Please type your question — our staff will reply in this chat as soon as possible.")
+NOT_LINKED = ("บัญชี LINE นี้ยังไม่ได้เชื่อมกับข้อมูลนักเรียนค่ะ\n"
+              "กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่\n\n"
+              "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
 HELP_EVERY = 7 * 86400
 WELCOME = ("สวัสดีค่ะ ขอบคุณที่ติดต่อ DeepDistrict\n"
            "เราได้รับข้อความของท่านแล้ว เจ้าหน้าที่จะติดต่อกลับโดยเร็วที่สุดค่ะ\n\n"
@@ -922,7 +1088,7 @@ def webhook(con, events, cfg, site=""):
                 con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                             (src, u["id"], now))
                 con.execute("DELETE FROM line_codes WHERE code=?", (text,))
-                replies.append((token, _ask(notice(con, u["id"], site))))
+                replies.append((token, consent_card(con, u["id"], site)))
         elif low in YES and (pend or (linked and not consent(con, linked["user_id"]))):
             uid = pend["user_id"] if pend else linked["user_id"]
             con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
@@ -943,8 +1109,14 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, _summary(con, linked["user_id"], "schedule")))
         elif linked and consent(con, linked["user_id"]) and low in HOURS_WORDS:
             replies.append((token, _summary(con, linked["user_id"], "hours")))
+        elif linked and consent(con, linked["user_id"]) and low in SUM_WORDS:
+            replies.append((token, last_summary(con, linked["user_id"], site)))
+        elif low in STAFF_WORDS:
+            replies.append((token, STAFF))
+        elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
+            replies.append((token, NOT_LINKED))
         elif linked and not consent(con, linked["user_id"]):
-            replies.append((token, _ask(notice(con, linked["user_id"], site))))
+            replies.append((token, consent_card(con, linked["user_id"], site)))
         elif low in HELP_WORDS:
             replies.append((token, MENU if linked else WELCOME))
         elif not linked:

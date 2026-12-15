@@ -1,8 +1,8 @@
 /* DeepDistrict.si — stylesheet entry point. Order matters. */
-@import url("fonts.css?v=6.5r60.1");
-@import url("tokens.css?v=6.5r60.1");
-@import url("base.css?v=6.5r60.1");
-@import url("layout.css?v=6.5r60.1");
-@import url("components.css?v=6.5r60.1");
-@import url("effects.css?v=6.5r60.1");
-@import url("finish.css?v=6.5r60.1");
+@import url("fonts.css?v=6.5r61");
+@import url("tokens.css?v=6.5r61");
+@import url("base.css?v=6.5r61");
+@import url("layout.css?v=6.5r61");
+@import url("components.css?v=6.5r61");
+@import url("effects.css?v=6.5r61");
+@import url("finish.css?v=6.5r61");

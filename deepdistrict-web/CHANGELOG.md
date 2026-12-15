@@ -1,5 +1,25 @@
 # Changelog
 
+## 6.5 r61 — 16 Dec 2026, 06:35 (Bangkok)
+
+- **LINE consent card**: the PDPA invitation is now a designed LINE card (Flex Message) instead of plain text — logo
+  picture, what is sent (summaries, reminders and changes, hours left), what is used and how to stop, and big buttons
+  "✅ ยินยอม" / "ไม่ยินยอม" (or "ไม่ใช่" for a staff match), plus a link to the privacy policy. The buttons send the same
+  words as before, so answers are handled exactly as typed ones. Quick-reply buttons stay as well.
+- **LINE menu (rich menu) built in**: a ready-made 6-button menu under the chat — Schedule, Hours left, Lesson summary,
+  Free practice tests, Website, Talk to our staff. One press in the back office (Lesson summaries & LINE settings →
+  Menu in LINE, or the ⚡ status box) creates it, uploads the picture and shows it to everyone; press again to replace,
+  or remove it. "Use my own picture…" accepts any picture (fitted to 2500 × 1686, under 1 MB), and a ready prompt is
+  included for making one with an AI image tool. Menus made by hand in LINE OA Manager are left alone.
+- New LINE words: "สรุป" (latest lesson summary for linked people), "ติดต่อเจ้าหน้าที่" (polite reply; staff answer in
+  the chat). People not linked yet who press Schedule / Hours / Summary are told how to connect.
+- The LINE status box also shows whether the menu is set (with a "set it automatically" button).
+- **Back-office menu regrouped by daily work**: Today's work · Students & courses · Payments & reports ·
+  LINE & notifications · Tests · Website · Settings & data, each with an icon and a line between groups.
+- **Seal**: back to the original D mark in the circle.
+- Pictures: `node tools/render_line_art.js` (assets/images/line/). New endpoint `POST /api/line/richmenu` (admin only).
+- No data is changed.
+
 ## 6.5 r60.1 — 16 Dec 2026, 06:04 (Bangkok)
 
 - **Logo put right everywhere**: the logo is the owner's "DEEP [D]ISTRICT" under the glowing horizon. The r54 file has

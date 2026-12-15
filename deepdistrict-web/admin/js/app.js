@@ -1043,29 +1043,30 @@
 
   /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
   var CATS = [
-    ["start", "", "", ["dashboard", "search"], true],
-    ["people", "Students & parents", "นักเรียนและผู้ปกครอง", ["people", "signups"], true],
-    ["teach", "Timetable & teaching", "ตารางเรียนและการสอน", ["calendar", "enrolments", "sessions", "requests", "history"], true],
-    ["money", "Payments & courses", "การเงินและหลักสูตร", ["payments", "courses"], true],
-    ["comms", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "inbox", "notify"], true],
-    ["tests", "Tests & online classes", "ข้อสอบและห้องเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
-    ["web", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
-    ["system", "Reports & system", "รายงานและระบบ", ["reports", "data", "rawdata", "updates", "settings"], false]
+    ["start", "", "", "", ["dashboard", "search"], true],
+    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], true],
+    ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], true],
+    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], true],
+    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "inbox", "notify"], true],
+    ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
+    ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
+    ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["data", "rawdata", "updates", "settings"], false]
   ];
-  function catOf(p) { var c = CATS.filter(function (x) { return x[3].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
-  A.navCat = function (p) { var c = catOf(p); return c[1] ? L(c[1], c[2]) : ""; };
+
+  function catOf(p) { var c = CATS.filter(function (x) { return x[4].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
+  A.navCat = function (p) { var c = catOf(p); return c[2] ? L(c[2], c[3]) : ""; };
   function catState() { try { return JSON.parse(localStorage.getItem("dd-nav-cats") || "{}"); } catch (e) { return {}; } }
   function staffNav() {
     var seen = {}, st = catState();
-    CATS.forEach(function (c) { c[3].forEach(function (id) { seen[id] = 1; }); });
+    CATS.forEach(function (c) { c[4].forEach(function (id) { seen[id] = 1; }); });
     var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
     return CATS.map(function (c, i) {
-      var ids = c[3].concat(i === CATS.length - 1 ? extra : []);
+      var ids = c[4].concat(i === CATS.length - 1 ? extra : []);
       var links = ids.map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navLink(n) : ""; }).join("");
       if (!links) return "";
-      if (!c[1]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
-      var open = st[c[0]] != null ? st[c[0]] : c[4];
-      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + "><summary>" + esc(L(c[1], c[2])) + '<b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
+      if (!c[2]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
+      var open = st[c[0]] != null ? st[c[0]] : c[5];
+      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + '><summary><span class="nav-cat__i" aria-hidden="true">' + c[1] + "</span>" + esc(L(c[2], c[3])) + '<b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
     }).join("");
   }
   document.addEventListener("toggle", function (e) {

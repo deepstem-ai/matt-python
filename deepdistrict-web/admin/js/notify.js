@@ -211,7 +211,7 @@
     var el = $("[data-nadmin]"); if (!el) return;
     var st = d.settings, ln = d.line, pct = Math.min(100, Math.round(100 * d.used / Math.max(1, st.quota)));
     var name = function (id) { var u = A.byId("users", id); return u ? u.name : id; };
-    el.innerHTML = summariesHtml(d) +
+    el.innerHTML = summariesHtml(d) + richHtml() +
       '<div class="grid2"><section class="box"><header><h2>LINE Official Account</h2><button class="btn" data-act="line-config">' + L("Set up", "ตั้งค่า") + "</button></header>" +
       (ln.configured
         ? '<dl class="dl"><dt>' + L("Status", "สถานะ") + "</dt><dd>✅ " + L("Connected", "เชื่อมต่อแล้ว") + (ln.hasSecret ? "" : " · ⚠ " + L("channel secret missing (needed for linking)", "ยังไม่ได้ใส่ channel secret (จำเป็นสำหรับการเชื่อมบัญชี)")) + "</dd>" +
@@ -443,6 +443,62 @@
   }
   A.lineAutoSetup = autoSetup;
 
+  /* ------------------------------------------------------------ LINE menu (rich menu) */
+  var RM_PROMPT = "Design a LINE Official Account rich menu image, exactly 2500 × 1686 pixels (landscape), for \"DeepDistrict\", a learning & research lab in Bangkok. " +
+    "Layout: a 3 × 2 grid of six equal buttons (each about 833 × 843 px) with small even gaps; keep every button's picture and words inside its own cell, because the tap areas are fixed. " +
+    "Top row, left to right: 1) \"ตารางเรียน\" (Schedule) with a calendar icon, 2) \"ชั่วโมงคงเหลือ\" (Hours left) with a clock icon, 3) \"สรุปการเรียน\" (Lesson summary) with an open-book icon. " +
+    "Bottom row: 4) \"แบบทดสอบฟรี\" (Free practice tests) with a checklist icon, 5) \"เว็บไซต์\" (Courses & website) with a globe icon, 6) \"ติดต่อเจ้าหน้าที่\" (Talk to our staff) with a chat-bubble icon. " +
+    "Style: deep navy-blue background with a soft glowing blue horizon light at the top, glassy rounded cards, one bright colour per icon tile (blue, cyan, violet, green, amber, pink), " +
+    "large bold white Thai words with smaller light-blue English underneath, modern, clean, high contrast, easy to read on a phone. No other text, no other brands' logos, no people. JPEG under 1 MB.";
+  var RM_BTNS = [["📅", "ตารางเรียน", "Schedule", "next lessons", "คาบเรียนถัดไป"], ["⏳", "ชั่วโมงคงเหลือ", "Hours left", "hours used and left", "ชั่วโมงที่เรียนแล้วและคงเหลือ"],
+    ["📘", "สรุปการเรียน", "Lesson summary", "the latest lesson summary", "สรุปการเรียนครั้งล่าสุด"], ["📝", "แบบทดสอบฟรี", "Free tests", "opens the practice tests page", "เปิดหน้าแบบทดสอบฟรี"],
+    ["🌐", "เว็บไซต์", "Website", "opens deepdistrict.si", "เปิดเว็บไซต์"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff", "a polite reply; staff answer in the chat", "ตอบรับสุภาพ แล้วเจ้าหน้าที่ตอบในแชท"]];
+  function richHtml() {
+    return '<section class="box rmx" id="line-menu"><header><h2>🧩 ' + L("Menu in LINE (bottom of the chat)", "เมนูใน LINE (ด้านล่างแชท)") + "</h2></header>" +
+      '<div class="rmx__grid"><figure class="rmx__pic"><img src="../assets/images/line/richmenu.jpg?v=61" alt="" data-rm-img><figcaption class="muted small" data-rm-cap>' + L("DeepDistrict's ready-made menu", "เมนูสำเร็จรูปของ DeepDistrict") + "</figcaption></figure>" +
+      '<div><p>' + L("Everyone who adds DeepDistrict on LINE sees these 6 buttons under the chat. Linked parents get their own answers; others are asked to type the learner's name first.",
+        "ทุกคนที่เพิ่มเพื่อน DeepDistrict จะเห็น 6 ปุ่มนี้ใต้แชท ผู้ปกครองที่เชื่อมแล้วได้คำตอบของลูกตัวเอง คนที่ยังไม่เชื่อมจะได้รับคำแนะนำให้พิมพ์ชื่อนักเรียนก่อน") + "</p>" +
+      '<ul class="rmx__list">' + RM_BTNS.map(function (b) { return "<li><span>" + b[0] + "</span><b>" + L(b[2], b[1]) + "</b> — " + L(b[3], b[4]) + "</li>"; }).join("") + "</ul>" +
+      '<div class="btnrow"><button type="button" class="btn btn--primary" data-act="line-richmenu">🧩 ' + L("Put this menu in LINE", "ตั้งเมนูนี้ใน LINE") + "</button>" +
+      '<label class="btn">🖼 ' + L("Use my own picture…", "ใช้รูปของฉันเอง…") + '<input type="file" accept="image/png,image/jpeg" hidden data-rm-file></label>' +
+      '<button type="button" class="btn btn--ghost" data-act="line-richmenu-off">' + L("Remove the menu", "เอาเมนูออก") + "</button></div>" +
+      '<details class="rmx__prompt"><summary>' + L("Make your own picture with an AI image tool (ready prompt)", "ทำรูปเมนูเองด้วย AI วาดรูป (มี prompt ให้พร้อม)") + "</summary>" +
+      '<p class="muted small">' + L("Paste this into an image tool, save the picture, then press \"Use my own picture\". The buttons stay in the same places.", "คัดลอกข้อความนี้ไปใช้กับเครื่องมือ AI วาดรูป บันทึกรูป แล้วกด \"ใช้รูปของฉันเอง\" ตำแหน่งปุ่มยังเหมือนเดิม") + "</p>" +
+      '<textarea readonly rows="7" class="rmx__text" data-rm-prompt>' + esc(RM_PROMPT) + '</textarea><button type="button" class="btn btn--xs" data-rm-copy>📋 ' + L("Copy", "คัดลอก") + "</button></details></div></div></section>";
+  }
+  function richMenu(image) {
+    A.toast(L("Setting the LINE menu…", "กำลังตั้งเมนู LINE…"));
+    return A.api("POST", "line/richmenu", image ? { image: image } : {}).then(function (r) {
+      if (r.ok) { A.toast("✅ " + L("The menu is now in LINE for everyone (open the chat again to see it).", "ตั้งเมนูใน LINE ให้ทุกคนแล้ว (ปิดแล้วเปิดแชทใหม่เพื่อดู)")); A.route(); return; }
+      var NAMES = { site: L("web address (https)", "ที่อยู่เว็บไซต์ (https)"), image: L("picture", "รูป"), create: L("create the menu", "สร้างเมนู"), picture: L("upload the picture", "อัปโหลดรูป"), "default": L("show it to everyone", "ตั้งให้ทุกคนเห็น") };
+      alert(L("The LINE menu was not set:", "ตั้งเมนู LINE ไม่สำเร็จ:") + "\n" + r.steps.map(function (x) { return (x.ok ? "✅ " : "❌ ") + (NAMES[x.step] || x.step) + (x.info ? " — " + x.info : ""); }).join("\n"));
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+  A.lineRichMenu = richMenu;
+  function ownPicture(file) {         // any picture → 2500 × 1686 JPEG (cover), shown first, then sent
+    if (!file) return;
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var r = img.width / img.height;
+      if (Math.abs(r - 2500 / 1686) > 0.08 && !confirm(L("This picture is not 2500 × 1686 (3:2). It will be cropped to fit — buttons may not match. Continue?", "รูปนี้ไม่ใช่ขนาด 2500 × 1686 (3:2) ระบบจะครอปให้พอดี ปุ่มอาจไม่ตรง ทำต่อไหม?"))) return;
+      var c = document.createElement("canvas"); c.width = 2500; c.height = 1686;
+      var k = Math.max(2500 / img.width, 1686 / img.height), w = img.width * k, h = img.height * k;
+      c.getContext("2d").drawImage(img, (2500 - w) / 2, (1686 - h) / 2, w, h);
+      var q = 0.88, data = c.toDataURL("image/jpeg", q);
+      while (data.length * 0.75 > 1000000 && q > 0.4) { q -= 0.08; data = c.toDataURL("image/jpeg", q); }
+      var pic = $("[data-rm-img]"); if (pic) { pic.src = data; $("[data-rm-cap]").textContent = L("Your picture (not sent yet)", "รูปของคุณ (ยังไม่ได้ส่ง)"); }
+      if (confirm(L("Use this picture as the LINE menu for everyone?", "ใช้รูปนี้เป็นเมนู LINE ให้ทุกคนไหม?"))) richMenu(data);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+  document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-rm-file]")) { ownPicture(e.target.files[0]); e.target.value = ""; } });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-rm-copy]")) return;
+    var t = $("[data-rm-prompt]"); t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { A.toast(L("Copied", "คัดลอกแล้ว")); }, function () { document.execCommand("copy"); A.toast(L("Copied", "คัดลอกแล้ว")); });
+  });
+
   function editLine() {
     var ln = last.line;
     A.form({
@@ -494,6 +550,8 @@
     else if (act === "line-unlink") { if (confirm(L("Stop LINE messages and disconnect?", "หยุดรับข้อความทาง LINE และยกเลิกการเชื่อม?"))) A.api("POST", "line/unlink").then(A.load).then(function () { A.route(); }); }
     else if (act === "line-config") editLine();
     else if (act === "line-auto") autoSetup();
+    else if (act === "line-richmenu") richMenu();
+    else if (act === "line-richmenu-off") { if (confirm(L("Remove the DeepDistrict menu from LINE for everyone?", "เอาเมนู DeepDistrict ออกจาก LINE ของทุกคน?"))) A.api("POST", "line/richmenu", { remove: true }).then(function () { A.toast(L("Menu removed", "เอาเมนูออกแล้ว")); A.route(); }).catch(function (e) { A.toast(e.message, "err"); }); }
     else if (act === "notify-settings") { if (last) editSettings(); else A.api("GET", "notify").then(function (d) { last = d; editSettings(); }); }
     else if (act === "line-code-for") A.lineCodeFor(b.getAttribute("data-id"));
     else if (act === "line-unlink-for") { if (confirm(L("Disconnect LINE for this person? Messages stop; they can connect again with a new code.", "ยกเลิกการเชื่อม LINE ของคนนี้? จะหยุดส่งข้อความ และเชื่อมใหม่ได้ด้วยรหัสใหม่"))) A.api("POST", "line/unlink-for", { userId: b.getAttribute("data-id") }).then(A.load).then(function () { A.route(); }); }
