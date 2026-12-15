@@ -255,14 +255,14 @@
   }
   var peopleFilter = "";
   function peopleHtml(d) {
-    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false && !u.example; });
+    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false; });
     ppl.sort(function (a, b) { return (lineState(a.id) ? 1 : 0) - (lineState(b.id) ? 1 : 0) || (a.name || "").localeCompare(b.name || ""); });
     var n = ppl.filter(function (u) { return lineState(u.id) === "ok"; }).length;
     return '<section class="box"><header><h2>👪 ' + L("People & LINE", "ผู้เรียน ผู้ปกครอง และ LINE") + " <small class=\"muted\">" + n + " / " + ppl.length + '</small></h2><button class="btn btn--primary" data-act="line-send">💬 ' + L("Send a message", "ส่งข้อความ") + "</button></header>" +
       '<input type="search" class="lp-search" data-lpsearch placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '" value="' + esc(peopleFilter) + '">' +
       '<ul class="lp" data-lplist>' + ppl.map(function (u) {
         var st = lineState(u.id), kid = u.role === "parent" ? (A.db.users || []).filter(function (x) { return x.guardianId === u.id; }).map(function (x) { return x.nick || x.name; }).join(", ") : "";
-        return '<li data-lpname="' + esc(((u.name || "") + " " + (u.nick || "") + " " + kid).toLowerCase()) + '"><span><b>' + esc(u.name) + '</b> <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") + (kid ? " · " + esc(kid) : "") : L("learner", "นักเรียน")) + "</span></span>" +
+        return '<li data-lpname="' + esc(((u.name || "") + " " + (u.nick || "") + " " + kid).toLowerCase()) + '"><span><b>' + esc(u.name) + "</b>" + (A.exTag ? A.exTag(u) : "") + ' <span class="muted">' + (u.role === "parent" ? L("parent", "ผู้ปกครอง") + (kid ? " · " + esc(kid) : "") : L("learner", "นักเรียน")) + "</span></span>" +
           (st === "ok" ? '<span class="badge badge--done">✓ ' + L("connected", "เชื่อมแล้ว") + (d.consents[u.id] ? " · " + esc(A.fmtDate(d.consents[u.id].slice(0, 10), { day: "numeric", month: "short" })) : "") + '</span><button class="btn btn--xs" data-act="line-unlink-for" data-id="' + esc(u.id) + '" title="' + esc(L("Disconnect", "ยกเลิกการเชื่อม")) + '">✕</button>'
             : st === "wait" ? '<span class="badge">' + L("waiting for OK in LINE", "รอกดยินยอมใน LINE") + "</span>"
             : '<button class="btn btn--xs" data-act="line-code-for" data-id="' + esc(u.id) + '">📲 ' + L("LINE code", "รหัส LINE") + "</button>") + "</li>";
@@ -276,7 +276,7 @@
 
   /* send a message: chosen people, a whole course, everyone connected, or every friend of the LINE account */
   function sendDialog() {
-    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false && !u.example; });
+    var ppl = (A.db.users || []).filter(function (u) { return (u.role === "student" || u.role === "parent") && u.active !== false; });
     var courses = {};
     (A.db.enrolments || []).forEach(function (e) { if (!A.isFinished(e)) (courses[e.courseCode] = courses[e.courseCode] || []).push(e); });
     var sel = {};

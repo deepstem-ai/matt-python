@@ -598,7 +598,7 @@ def make_invite(con, environ, me, uid):
     """A one-time sign-up link: the person sets their OWN password (staff never know it). Emailed when email is set up;
     otherwise the link is given to the staff member to send by LINE. Any older link for that person stops working."""
     u = get_rec(con, "users", uid)
-    if not u or u.get("example") or u.get("active", True) is False:
+    if not u or u.get("active", True) is False:      # example (test) people may sign in too, to try the portal
         raise ValueError("person not found")
     if u.get("role") == "admin":
         raise ValueError("admins set their own password with Forgot password")

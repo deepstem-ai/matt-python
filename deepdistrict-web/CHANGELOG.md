@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r56.1 — 15 Dec 2026, 13:53 (Bangkok)
+
+- **Test data for trying the system for real.** `tools/test_data/test-2-learners.json`: two fictional learners with
+  their parents and a test teacher — เตย (M.5, IELTS IEL200, Tue/Thu 17:00–18:30) and ภู (P.4, age 9, Scratch SCR090,
+  Sat 10:00–12:00) — with lessons from 1 Dec, some already logged with activities, and payments. Add it with
+  More menus → Data → Add records from a file; every record is tagged "Example", so More menus → Data →
+  Remove all example data takes it all out again. Nothing already in the system is changed.
+- Example (test) learners and parents can now get a sign-up link (to try the parent pages) and appear in the
+  People & LINE list with their "Example" tag. Example lessons still never go to the Google Calendar.
+
 ## 6.5 r56 — 15 Dec 2026, 13:50 (Bangkok)
 
 - **Lesson summaries on LINE, automatically.** When a teacher saves the lesson log (📝), DeepDistrict waits a few
