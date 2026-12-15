@@ -1348,6 +1348,7 @@ def line_webhook(environ, start):
             events = json.loads(raw or b"{}").get("events", [])
         except json.JSONDecodeError:
             return respond(start, "400 Bad Request", {"error": "bad json"})
+        set_kv(con, "line_last_webhook", time.time())
         replies = notify.webhook(con, events, cfg, get_kv(con, "siteUrl", ""))
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
@@ -1359,6 +1360,40 @@ def line_webhook(environ, start):
             for x in want:
                 notify.save_profile(con, x, profs.get(x, {}))
     return respond(start, "200 OK", {"ok": True})
+
+
+def line_admin_request(environ, start, path):
+    """LINE set-up and loading friends' names: the calls to LINE run without holding the site lock."""
+    with _lock, db() as con:
+        me = session_user(con, environ)
+        if not me or me.get("role") != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        lc = notify.line_config(con)
+        known = {r[0] for r in con.execute("SELECT line_user_id FROM line_contacts")}
+    if not lc.get("token"):
+        return respond(start, "400 Bad Request", {"error": "Save the Channel access token first"})
+    if path == "line/setup":
+        site = site_url(environ)
+        local = site.startswith("http://localhost") or site.startswith("http://127.")
+        steps, info = notify.setup_line(lc["token"], ("" if local else site) + "/api/line/webhook")
+        with _lock, db() as con:
+            lc = notify.line_config(con)
+            if info.get("basicId") and not lc.get("basicId"):
+                lc["basicId"] = info["basicId"]; set_kv(con, "line", lc)
+            if not local and site.startswith("https://"):
+                set_kv(con, "siteUrl", site)
+            audit(con, me, "LINE set-up: " + ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
+            last = get_kv(con, "line_last_webhook", 0)
+        return respond(start, "200 OK", {"steps": steps, "account": info, "hasSecret": bool(lc.get("secret")), "lastWebhook": last})
+    ids, why = notify.follower_ids(lc["token"])
+    if why:
+        return respond(start, "200 OK", {"added": 0, "total": 0, "reason": why})
+    new = [x for x in ids if x not in known][:150]          # at most 150 names per press (LINE calls take time)
+    profs = notify.fetch_profiles(lc["token"], new, limit=150)
+    with _lock, db() as con:
+        n = notify.add_friends(con, {x: profs.get(x, {}) for x in new})
+        audit(con, me, f"Loaded {n} LINE friends' names")
+    return respond(start, "200 OK", {"added": n, "total": len(ids), "more": len([x for x in ids if x not in known]) - len(new)})
 
 
 def cron(environ, start):
@@ -1679,6 +1714,8 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
+    if path in ("line/setup", "line/friends/load") and method == "POST":
+        return line_admin_request(environ, start, path)
     with _lock, db() as con:
         me = session_user(con, environ)
         has_admin = any(u.get("role") == "admin" for u in load_col(con, "users"))
@@ -2057,7 +2094,7 @@ def api(environ, start, path):
             linked = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users")]
             consents = {x: notify.consent(con, x) for x in linked}
             return respond(start, "200 OK", {"settings": notify.settings(con), "line": {"configured": bool(lc.get("token")), "hasSecret": bool(lc.get("secret")), "basicId": lc.get("basicId", ""), "liffId": lc.get("liffId", "")},
-                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "cron": host + "/api/cron?key=" + key, "log": log, "linked": linked,
+                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "lastWebhook": get_kv(con, "line_last_webhook", 0), "cron": host + "/api/cron?key=" + key, "log": log, "linked": linked,
                                              "consents": consents, "summaries": notify.summaries_log(con)})
         if path == "notify" and method == "POST":
             st = notify.settings(con)

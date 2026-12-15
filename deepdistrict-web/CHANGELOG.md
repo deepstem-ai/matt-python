@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r58 — 15 Dec 2026, 20:43 (Bangkok)
+
+- **⚡ Set up LINE automatically** (Notifications & LINE, admin): with the saved Channel access token the website
+  checks the token, fills in the LINE ID, sets its own webhook URL in LINE and reports whether "Use webhook" is on —
+  no copying of URLs. Runs automatically right after the LINE settings are saved. Must be pressed on the live website (https).
+- **LINE → website** status: shows when the last message from LINE arrived, so it is easy to see the webhook works.
+- **⬇️ Load all LINE friends** (LINE contacts): brings in the LINE name and picture of every current friend of the
+  account (150 per press). LINE allows this only for verified / premium accounts; otherwise a clear note explains that
+  people appear when they add or write to the account.
+- Calls to LINE for these run without holding the site lock. Admin only. No existing records are changed.
+
 ## 6.5 r57 — 15 Dec 2026, 20:29 (Bangkok)
 
 - **LINE contacts** (new menu, admin): everyone who added or wrote to the centre's LINE account, with their LINE name,

@@ -17,6 +17,7 @@ import re
 import secrets
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -617,10 +618,73 @@ def line_get(token, path):
         return 0, {}
 
 
-def fetch_profiles(token, srcs):
+def line_call(token, method, path, payload=None):
+    """Any LINE API call (GET / PUT / POST). Returns (status, parsed JSON or {})."""
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(LINE_API + path, data=data, method=method,
+                                 headers={"Authorization": "Bearer " + token, **({"Content-Type": "application/json"} if data else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            body = r.read().decode() or "{}"
+            return r.status, json.loads(body)
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode() or "{}")
+        except ValueError:
+            return e.code, {}
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return 0, {"message": str(e)[:200]}
+
+
+def setup_line(token, webhook):
+    """One-click set-up (outside the DB lock): read the account, set and test the webhook. Returns a checklist."""
+    steps, info = [], {}
+    code, bot = line_call(token, "GET", "/v2/bot/info")
+    steps.append({"step": "token", "ok": code == 200, "detail": bot.get("displayName", "") if code == 200 else f"{code} {bot.get('message', '')}"})
+    if code != 200:
+        return steps, info
+    info = {"basicId": bot.get("basicId", ""), "name": bot.get("displayName", ""), "picture": bot.get("pictureUrl", "")}
+    if not webhook.startswith("https://"):
+        steps.append({"step": "webhook", "ok": False, "detail": "needs the live website (https), not localhost"})
+        return steps, info
+    code, r = line_call(token, "PUT", "/v2/bot/channel/webhook/endpoint", {"endpoint": webhook})
+    steps.append({"step": "webhook", "ok": code == 200, "detail": webhook if code == 200 else f"{code} {r.get('message', '')}"})
+    code, r = line_call(token, "GET", "/v2/bot/channel/webhook/endpoint")
+    steps.append({"step": "active", "ok": code == 200 and bool(r.get("active")), "detail": ""})
+    return steps, info
+
+
+def follower_ids(token, limit=3000):
+    """Everyone who is a friend of the account now. LINE allows this only for verified / premium accounts:
+    returns (ids, None) or ([], reason)."""
+    ids, start = [], None
+    while len(ids) < limit:
+        code, r = line_call(token, "GET", "/v2/bot/followers/ids?limit=1000" + (f"&start={urllib.parse.quote(start)}" if start else ""))
+        if code != 200:
+            return ids, ("not_allowed" if code == 403 else f"{code} {r.get('message', '')}") if not ids else None
+        ids += [x for x in r.get("userIds", []) if re.fullmatch(r"U[0-9a-f]{32}", x or "")]
+        start = r.get("next")
+        if not start:
+            break
+    return ids[:limit], None
+
+
+def add_friends(con, profiles):
+    """New contact rows for friends loaded from LINE (existing contacts are left as they are). Returns how many were added."""
+    now, n = datetime.now(timezone.utc).isoformat(timespec="seconds"), 0
+    for src, prof in profiles.items():
+        cur = con.execute("INSERT OR IGNORE INTO line_contacts (line_user_id, first_at, last_at, last_text, followed) VALUES (?,?,?,?,1)",
+                          (src, now, now, "(friend — loaded from LINE)"))
+        n += cur.rowcount
+        if prof:
+            save_profile(con, src, prof)
+    return n
+
+
+def fetch_profiles(token, srcs, limit=20):
     """LINE name and picture of people in touch (outside the DB lock). Returns {src: profile}."""
     out = {}
-    for src in list(srcs)[:20]:
+    for src in list(srcs)[:limit]:
         if not re.fullmatch(r"U[0-9a-f]{32}", src or ""):
             continue
         code, prof = line_get(token, "/v2/bot/profile/" + src)

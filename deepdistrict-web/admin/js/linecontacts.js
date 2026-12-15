@@ -40,7 +40,7 @@
   A.pages.line = function () {
     return {
       title: L("LINE contacts", "รายชื่อผู้ติดต่อ LINE"),
-      actions: '<a class="btn" href="#/notify">⚙️ ' + L("Summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>",
+      actions: '<button type="button" class="btn" data-lcload>⬇️ ' + L("Load all LINE friends", "ดึงรายชื่อเพื่อน LINE ทั้งหมด") + "</button>" + '<a class="btn" href="#/notify">⚙️ ' + L("Summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>",
       html: '<section class="box lcx-help"><h2>' + L("How it works", "ใช้งานอย่างไร") + "</h2>" +
         '<ol class="lcx-steps"><li><b>' + L("Someone adds or writes to DeepDistrict on LINE", "มีคนเพิ่มเพื่อนหรือทักแชท DeepDistrict ใน LINE") + "</b><span>" + L("They appear here with their LINE name, picture and last message.", "จะขึ้นที่นี่ พร้อมชื่อ LINE รูป และข้อความล่าสุด") + "</span></li>" +
         "<li><b>" + L("Press \"Match\" and choose the parent or learner", "กด \"จับคู่\" แล้วเลือกผู้ปกครองหรือนักเรียน") + "</b><span>" + L("Choose the parent for children: one parent LINE covers all their children. Check in the chat first that it is really them.", "เลือกผู้ปกครองสำหรับเด็ก: LINE ผู้ปกครอง 1 บัญชีใช้กับลูกทุกคน ตรวจในแชทก่อนว่าเป็นคนนั้นจริง") + "</span></li>" +
@@ -129,7 +129,17 @@
     dlg.showModal();
   }
 
+  function loadFriends(btn) {
+    btn.disabled = true; var t = btn.textContent; btn.textContent = L("Loading from LINE…", "กำลังดึงจาก LINE…");
+    A.api("POST", "line/friends/load").then(function (r) {
+      if (r.reason === "not_allowed") alert(L("LINE gives the full friends list only to verified (blue / green badge) or premium accounts. Until then, people appear here when they add the account or send a message — ask parents to send \"hello\" once.",
+        "LINE ให้ดึงรายชื่อเพื่อนทั้งหมดได้เฉพาะบัญชีที่ยืนยันแล้ว (โล่สีน้ำเงิน / เขียว) หรือพรีเมียม ระหว่างนี้รายชื่อจะขึ้นเมื่อมีคนเพิ่มเพื่อนหรือทักมา — ขอให้ผู้ปกครองทัก \"สวัสดี\" มา 1 ครั้ง"));
+      else if (r.reason) A.toast("LINE: " + r.reason, "err");
+      else { A.toast(L(r.added + " new names loaded (" + r.total + " friends)", "ดึงชื่อใหม่ " + r.added + " คน (เพื่อนทั้งหมด " + r.total + " คน)") + (r.more > 0 ? L(" — press again for more", " — กดอีกครั้งเพื่อดึงต่อ") : "")); filter = "todo"; load(); }
+    }).catch(function (x) { A.toast(x.message, "err"); }).then(function () { btn.disabled = false; btn.textContent = t; });
+  }
   document.addEventListener("click", function (ev) {
+    var lb = ev.target.closest("[data-lcload]"); if (lb) return loadFriends(lb);
     var f = ev.target.closest("[data-lcf]"); if (f) { filter = f.getAttribute("data-lcf"); draw(); return; }
     var b = ev.target.closest("[data-lca]"); if (!b || !data) return;
     var li = b.closest(".lcx__item"), c = li && data.contacts.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0];

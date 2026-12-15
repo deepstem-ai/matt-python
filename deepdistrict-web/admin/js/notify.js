@@ -218,9 +218,10 @@
           "<dt>LINE ID</dt><dd>" + (ln.basicId ? '<a href="' + addFriendUrl(ln.basicId) + '" target="_blank" rel="noopener">' + esc(ln.basicId) + "</a>" : "–") + "</dd>" +
           "<dt>" + L("Pushes this month", "ข้อความ push เดือนนี้") + "</dt><dd>" + d.used + " / " + st.quota + ' <span class="meter"><i style="width:' + pct + '%"></i></span></dd>' +
           "<dt>" + L("People connected", "ผู้ที่เชื่อม LINE แล้ว") + "</dt><dd>" + d.linked.filter(function (id) { return d.consents[id]; }).length + (d.linked.some(function (id) { return !d.consents[id]; }) ? " · " + d.linked.filter(function (id) { return !d.consents[id]; }).length + L(" waiting for OK", " รอกดยินยอม") : "") + "</dd>" +
-          "<dt>Webhook URL</dt><dd><code>" + esc(d.webhook) + "</code></dd></dl>" +
-          '<div class="btnrow"><button class="btn" data-act="line-test">' + L("Send me a test message", "ส่งข้อความทดสอบถึงฉัน") + "</button></div>"
-        : '<p class="muted">' + L("Not set up. Free plan: about 300 push messages a month; replies in the chat are free. Steps: create a LINE Official Account → enable Messaging API → copy the Channel access token and Channel secret here → paste the webhook URL below into LINE Developers and turn on \"Use webhook\".", "ยังไม่ได้ตั้งค่า แพ็กเกจฟรีส่ง push ได้ประมาณ 300 ข้อความ/เดือน การตอบกลับในแชทไม่นับ ขั้นตอน: สร้าง LINE Official Account → เปิด Messaging API → คัดลอก Channel access token และ Channel secret มาใส่ที่นี่ → นำ Webhook URL ด้านล่างไปใส่ใน LINE Developers และเปิด \"Use webhook\"") +
+          "<dt>Webhook URL</dt><dd><code>" + esc(d.webhook) + "</code></dd>" +
+          "<dt>" + L("LINE → website", "LINE → เว็บไซต์") + "</dt><dd>" + (d.lastWebhook ? "✅ " + L("last message received ", "ได้รับข้อความล่าสุด ") + esc(new Date(d.lastWebhook * 1000).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB")) : "⏳ " + L("nothing received yet — press ⚡ Set up automatically, then send any message to the account in LINE", "ยังไม่ได้รับ — กด ⚡ ตั้งค่าอัตโนมัติ แล้วลองทักบัญชีใน LINE")) + "</dd></dl>" +
+          '<div class="btnrow"><button class="btn btn--primary" data-act="line-auto">⚡ ' + L("Set up automatically", "ตั้งค่าอัตโนมัติ") + '</button><button class="btn" data-act="line-test">' + L("Send me a test message", "ส่งข้อความทดสอบถึงฉัน") + "</button></div>"
+        : '<p class="muted">' + L("Not set up. Free plan: about 300 push messages a month; replies in the chat are free. Steps: create a LINE Official Account → enable Messaging API → press Set up and paste the Channel access token and Channel secret — the webhook is then set automatically.", "ยังไม่ได้ตั้งค่า แพ็กเกจฟรีส่ง push ได้ประมาณ 300 ข้อความ/เดือน การตอบกลับในแชทไม่นับ ขั้นตอน: สร้าง LINE Official Account → เปิด Messaging API → กด ตั้งค่า แล้ววาง Channel access token และ Channel secret — ระบบจะตั้ง Webhook ให้อัตโนมัติ") +
           "</p><p>Webhook URL: <code>" + esc(d.webhook) + "</code></p>") +
       "</section>" +
       '<section class="box"><header><h2>' + L("Rules", "กติกา") + '</h2><button class="btn" data-act="notify-settings">' + L("Edit", "แก้ไข") + "</button></header>" +
@@ -420,6 +421,28 @@
       }
     });
   }
+  var STEP = { token: ["Token works — account", "Token ใช้ได้ — บัญชี"], webhook: ["Webhook URL set in LINE", "ตั้ง Webhook URL ใน LINE แล้ว"], active: ["\"Use webhook\" is on", "เปิด \"Use webhook\" แล้ว"] };
+  function autoSetup() {
+    A.toast(L("Setting up LINE…", "กำลังตั้งค่า LINE…"));
+    return A.api("POST", "line/setup").then(function (r) {
+      var act = r.steps.filter(function (x) { return x.step === "active"; })[0];
+      var dlg = document.createElement("dialog"); dlg.className = "modal";
+      dlg.innerHTML = '<div class="modal__box"><header><h2>⚡ ' + L("LINE set-up", "ตั้งค่า LINE") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header><div class="lcm__body">' +
+        '<ul class="chk">' + r.steps.map(function (x) { return "<li>" + (x.ok ? "✅ " : "❌ ") + esc(L.apply(null, STEP[x.step] || [x.step, x.step])) + (x.detail ? ' <small class="muted">' + esc(/^needs the live website/.test(x.detail) ? L("open the back office on the live website (https://…) and press again — not on localhost", "เปิดระบบหลังบ้านจากเว็บไซต์จริง (https://…) แล้วกดอีกครั้ง — ใช้กับ localhost ไม่ได้") : x.detail) + "</small>" : "") + "</li>"; }).join("") +
+        "<li>" + (r.hasSecret ? "✅ " : "❌ ") + L("Channel secret saved", "บันทึก Channel secret แล้ว") + "</li></ul>" +
+        (act && !act.ok && r.steps.every(function (x) { return x.step === "active" || x.ok; })
+          ? '<p class="note note--warn">' + L("One switch LINE keeps for you: open LINE Developers → your channel → Messaging API → turn on \"Use webhook\". Also in LINE Official Account Manager → Response settings: turn on Webhook (auto-reply may stay as you like).", "เหลือ 1 สวิตช์ที่ LINE ให้กดเอง: LINE Developers → ช่องของคุณ → Messaging API → เปิด \"Use webhook\" และใน LINE Official Account Manager → ตั้งค่าการตอบกลับ → เปิด Webhook") + "</p>" : "") +
+        '<p class="muted small">' + L("To check: send any message to the account in LINE — it appears in LINE contacts within seconds.", "ตรวจสอบ: ลองทักบัญชีใน LINE — จะขึ้นในรายชื่อ LINE ภายในไม่กี่วินาที") + "</p></div>" +
+        '<footer class="btnrow" style="padding:12px 20px 18px"><a class="btn" href="#/line">' + L("Open LINE contacts", "เปิดรายชื่อ LINE") + '</a><span class="spacer"></span><button type="button" class="btn btn--primary" data-x>OK</button></footer></div>';
+      document.body.appendChild(dlg);
+      function close() { dlg.close(); dlg.remove(); A.route(); }
+      $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
+      dlg.addEventListener("click", function (e) { if (e.target.closest("a[href]")) { dlg.close(); dlg.remove(); } });
+      dlg.showModal();
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+  A.lineAutoSetup = autoSetup;
+
   function editLine() {
     var ln = last.line;
     A.form({
@@ -433,7 +456,7 @@
       ],
       extra: ln.configured ? '<button type="button" class="btn btn--danger" data-line-clear>' + L("Remove LINE", "ลบการตั้งค่า LINE") + "</button>" : "",
       onSave: function (v) {
-        return A.api("POST", "line/config", v).then(function () { A.toast(L("Saved", "บันทึกแล้ว")); A.load().then(function () { A.route(); }); }).catch(function (e) { A.toast(e.message, "err"); return false; });
+        return A.api("POST", "line/config", v).then(function () { A.toast(L("Saved", "บันทึกแล้ว")); return A.load(); }).then(function () { A.route(); setTimeout(autoSetup, 400); }).catch(function (e) { A.toast(e.message, "err"); return false; });
       }
     });
     var c = $("[data-line-clear]");
@@ -470,6 +493,7 @@
     else if (act === "line-link") linkLine();
     else if (act === "line-unlink") { if (confirm(L("Stop LINE messages and disconnect?", "หยุดรับข้อความทาง LINE และยกเลิกการเชื่อม?"))) A.api("POST", "line/unlink").then(A.load).then(function () { A.route(); }); }
     else if (act === "line-config") editLine();
+    else if (act === "line-auto") autoSetup();
     else if (act === "notify-settings") { if (last) editSettings(); else A.api("GET", "notify").then(function (d) { last = d; editSettings(); }); }
     else if (act === "line-code-for") A.lineCodeFor(b.getAttribute("data-id"));
     else if (act === "line-unlink-for") { if (confirm(L("Disconnect LINE for this person? Messages stop; they can connect again with a new code.", "ยกเลิกการเชื่อม LINE ของคนนี้? จะหยุดส่งข้อความ และเชื่อมใหม่ได้ด้วยรหัสใหม่"))) A.api("POST", "line/unlink-for", { userId: b.getAttribute("data-id") }).then(A.load).then(function () { A.route(); }); }
