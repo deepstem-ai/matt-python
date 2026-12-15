@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r58.1 — 15 Dec 2026, 20:58 (Bangkok)
+
+- LINE settings: the token is checked with LINE **before** it is saved (a wrong or expired token is refused with a clear
+  message), the channel secret must be 32 characters, and the browser can no longer fill a saved password into the token
+  field. The form says which LINE Developers tab each value is on.
+
 ## 6.5 r58 — 15 Dec 2026, 20:43 (Bangkok)
 
 - **⚡ Set up LINE automatically** (Notifications & LINE, admin): with the saved Channel access token the website

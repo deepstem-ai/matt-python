@@ -447,10 +447,10 @@
     var ln = last.line;
     A.form({
       title: "LINE Official Account",
-      intro: esc(L("From LINE Developers → your Messaging API channel. The token and secret are kept on the server and never shown again; leave them empty to keep the saved ones.", "จาก LINE Developers → ช่อง Messaging API ของคุณ ระบบเก็บ token และ secret ไว้บนเซิร์ฟเวอร์และจะไม่แสดงอีก เว้นว่างไว้หากต้องการใช้ค่าเดิม")),
+      intro: esc(L("From LINE Developers → your Messaging API channel. The token and secret are kept on the server and never shown again; leave them empty to keep the saved ones.", "จาก developers.line.biz/console → ช่อง Messaging API ของคุณ ระบบตรวจกับ LINE ก่อนบันทึก และเก็บ token และ secret ไว้บนเซิร์ฟเวอร์และจะไม่แสดงอีก เว้นว่างไว้หากต้องการใช้ค่าเดิม")),
       fields: [
-        { name: "token", label: "Channel access token (long-lived)", type: "password", autocomplete: "off", required: !ln.configured },
-        { name: "secret", label: "Channel secret", type: "password", autocomplete: "off", required: !ln.hasSecret },
+        { name: "token", label: "Channel access token (long-lived) — " + L("Messaging API tab, bottom", "แท็บ Messaging API ล่างสุด"), type: "password", autocomplete: "new-password", required: !ln.configured },
+        { name: "secret", label: "Channel secret — " + L("Basic settings tab", "แท็บ Basic settings"), type: "password", autocomplete: "new-password", required: !ln.hasSecret },
         { name: "basicId", label: L("LINE ID of the account (e.g. @123abcde)", "LINE ID ของบัญชี (เช่น @123abcde)"), value: ln.basicId },
         { name: "liffId", label: L("LIFF ID (optional, for opening the portal inside LINE)", "LIFF ID (ไม่บังคับ สำหรับเปิดระบบใน LINE)"), value: ln.liffId }
       ],

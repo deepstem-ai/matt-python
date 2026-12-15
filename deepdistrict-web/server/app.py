@@ -2111,9 +2111,20 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"ok": True})
         if path == "line/config" and method == "POST":
             lc = notify.line_config(con)
-            for k in ("token", "secret"):
-                if body.get(k):
-                    lc[k] = body[k].strip()
+            tok, sec = str(body.get("token") or "").strip(), str(body.get("secret") or "").strip()
+            if sec and not re.fullmatch(r"[0-9a-f]{32}", sec):
+                return respond(start, "400 Bad Request", {"error": "Channel secret ไม่ถูกต้อง — ต้องเป็นตัวอักษร 32 ตัว (a-f, 0-9) จากแท็บ Basic settings / The channel secret is 32 characters (Basic settings tab)"})
+            if tok:
+                if len(tok) < 100 or not re.fullmatch(r"[A-Za-z0-9+/=._-]+", tok):
+                    return respond(start, "400 Bad Request", {"error": "Channel access token ไม่ถูกต้อง — token จริงยาวมาก (ประมาณ 170 ตัว) จากแท็บ Messaging API ด้านล่างสุด อย่าให้เบราว์เซอร์ใส่รหัสผ่านให้ / Not a channel access token (it is ~170 characters, Messaging API tab)"})
+                code, bot = notify.line_call(tok, "GET", "/v2/bot/info")     # check with LINE before saving
+                if code in (401, 403):
+                    return respond(start, "400 Bad Request", {"error": "LINE ไม่รับ token นี้ — กด Issue ที่ Channel access token (long-lived) แล้วคัดลอกใหม่ทั้งหมด / LINE rejected this token: issue a new one and copy all of it"})
+                if code == 200 and bot.get("basicId") and not (body.get("basicId") or lc.get("basicId")):
+                    body["basicId"] = bot["basicId"]
+            for k, v in (("token", tok), ("secret", sec)):
+                if v:
+                    lc[k] = v
             for k in ("basicId", "liffId"):
                 if k in body:
                     lc[k] = (body[k] or "").strip()
