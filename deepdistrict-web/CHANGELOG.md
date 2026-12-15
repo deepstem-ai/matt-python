@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r55.3 — 15 Dec 2026, 12:13 (Bangkok)
+
+- **Full version number everywhere.** The back office (side menu, sign-in screen, Update log) cut the dot
+  number off — "v6.5 r55" instead of "v6.5 r55.2". It now always shows the full number, and the Update log
+  reads "Release 55.3 (v6.5 r55.3)".
+- Windows tools (Fix-All, Cleanup, the kit menu's clean-up) now understand dot numbers, so
+  "…r55.2.zip" counts as newer than "…r55.zip" and the newest download is always the one kept and used.
+
 ## 6.5 r55.2 — 15 Dec 2026, 12:02 (Bangkok)
 
 - **Lesson log: ready-made picks.** Two one-tap buttons at the top: **↺ Same as last lesson** (copies what was

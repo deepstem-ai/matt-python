@@ -25,9 +25,11 @@
   A.pages.updates = function () {
     if (!A.isAdmin()) return A.pages.dashboard(new URLSearchParams());
     var cache = null;
+    /* "6.5 r55.2" → "Release 55.2 (v6.5 r55.2)" — always the full number */
+    function relName(v) { var m = /r([\d.]+)$/.exec(v || ""); return v ? (m ? L("Release ", "รุ่นที่ ") + m[1] + " (v" + v + ")" : "v" + v) : ""; }
     A.api("GET", "changelog").then(function (d) {
       cache = d;
-      var v = document.querySelector("[data-upd-ver]"); if (v) v.textContent = "v" + d.version;
+      var v = document.querySelector("[data-upd-ver]"); if (v) v.textContent = relName(d.version);
       var n = document.querySelector("[data-upd-n]"); if (n) n.textContent = (d.releases || []).length;
       fill(d, "");
       var s = document.querySelector("[data-upd-search]");
@@ -35,7 +37,7 @@
     }).catch(function (e) { var el = document.querySelector("[data-updates]"); if (el) el.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
     return {
       title: L("Update log", "บันทึกการอัปเดต"),
-      html: '<section class="box upd-top"><p>' + L("Installed version: ", "เวอร์ชันที่ใช้อยู่: ") + '<b data-upd-ver>v' + esc(A.appVersion || "") + "</b> · " +
+      html: '<section class="box upd-top"><p>' + L("Installed version: ", "เวอร์ชันที่ใช้อยู่: ") + '<b data-upd-ver>' + esc(relName(A.appVersion || "")) + "</b> · " +
         L("releases: ", "จำนวนการอัปเดต: ") + "<b data-upd-n>…</b></p>" +
         '<p class="muted">' + L("Release 55 = an update with new features · Release 55.1, 55.2 … = minor updates on top of it. Times are Bangkok time.",
           "รุ่นที่ 55 = อัปเดตที่มีความสามารถใหม่ · รุ่นที่ 55.1, 55.2 … = อัปเดตย่อยต่อจากนั้น · เวลาเป็นเวลาไทย") + "</p>" +

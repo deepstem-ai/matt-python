@@ -60,8 +60,8 @@ def newest_zip():
     d = HERE / "deepdistrict-web"
     if (d / "server" / "app.py").exists() and (d / "VERSION").exists() and not (d / "server" / "data").exists():
         return d
-    rx = re.compile(r"^deepdistrict-web-v(\d+)\.(\d+)r(\d+)\.zip$")
-    zs = [(tuple(map(int, rx.match(p.name).groups())), p) for p in HERE.iterdir() if p.is_file() and rx.match(p.name)]
+    rx = re.compile(r"^deepdistrict-web-v(\d+)\.(\d+)r(\d+)(?:\.(\d+))?\.zip$")       # small fixes: ...r55.2.zip
+    zs = [(tuple(int(g or 0) for g in rx.match(p.name).groups()), p) for p in HERE.iterdir() if p.is_file() and rx.match(p.name)]
     return max(zs)[1] if zs else None
 
 
@@ -107,7 +107,7 @@ def server_running():
 def zip_version(zpath):
     if zpath.is_dir():
         return (zpath / "VERSION").read_text(encoding="utf-8").strip()
-    m = re.search(r"v(\d+)\.(\d+)r(\d+)\.zip$", zpath.name)
+    m = re.search(r"v(\d+)\.(\d+)r(\d+(?:\.\d+)?)\.zip$", zpath.name)
     return f"{m.group(1)}.{m.group(2)} r{m.group(3)}" if m else ""
 
 

@@ -138,11 +138,11 @@ function Do-Cleanup {
   # old downloads only: release zips, old kit zips, old kit folders — never a folder that holds data, never this kit
   Say "Looking in: $Base" Cyan
   $items = @()
-  Get-ChildItem -Path $Base -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(deepdistrict-web-v\d+\.\d+r\d+|DeepDistrict-Kit-v\d+\.\d+r\d+)\.zip$' } | ForEach-Object {
+  Get-ChildItem -Path $Base -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(deepdistrict-web-v\d+\.\d+r\d+(\.\d+)?|DeepDistrict-Kit-v\d+\.\d+r\d+(\.\d+)?)\.zip$' } | ForEach-Object {
     if ($NewVer -and $_.Name -match ('v' + ($NewVer -replace ' ', '') -replace '\.', '\.') + '\.zip$') { return }   # keep this version's download
     $items += $_
   }
-  Get-ChildItem -Path $Base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^DeepDistrict-Kit-v\d+\.\d+r\d+$' -and $_.FullName -ne $Kit } | ForEach-Object {
+  Get-ChildItem -Path $Base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^DeepDistrict-Kit-v\d+\.\d+r\d+(\.\d+)?$' -and $_.FullName -ne $Kit } | ForEach-Object {
     $db = Get-ChildItem -Path $_.FullName -Recurse -Filter 'deepdistrict.db*' -File -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($db) { Say ("  kept (holds data): " + $_.Name) Green } else { $items += $_ }
   }

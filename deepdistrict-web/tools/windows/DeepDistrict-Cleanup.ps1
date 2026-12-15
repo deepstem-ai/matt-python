@@ -4,7 +4,7 @@
   Put next to the release zips (normally Downloads) and double-click DeepDistrict-Cleanup.bat.
 
   Safety:
-    - Only FILES named exactly  deepdistrict-web-v<major>.<minor>r<n>.zip  in this folder are considered.
+    - Only FILES named exactly  deepdistrict-web-v<major>.<minor>r<n>[.<fix>].zip  in this folder are considered.
     - The newest version (by version number) is always kept.
     - Folders are never touched: not deepdistrict-web, not server\data, not any backup folder.
     - Files go to the Recycle Bin (you can restore them), and you see the list and confirm first.
@@ -17,10 +17,10 @@ function Say($t, $c = "Gray") { Write-Host $t -ForegroundColor $c }
 Say "DeepDistrict - clean up old release zips" Cyan
 Say "Folder: $Folder"
 
-$rx = '^deepdistrict-web-v(\d+)\.(\d+)r(\d+)\.zip$'
+$rx = '^deepdistrict-web-v(\d+)\.(\d+)r(\d+)(?:\.(\d+))?\.zip$'
 $zips = @(Get-ChildItem -Path $Folder -File | Where-Object { $_.Name -match $rx } | ForEach-Object {
   $m = [regex]::Match($_.Name, $rx)
-  [pscustomobject]@{ File = $_; Key = ([int]$m.Groups[1].Value * 1000000) + ([int]$m.Groups[2].Value * 1000) + [int]$m.Groups[3].Value }
+  [pscustomobject]@{ File = $_; Key = ([long]$m.Groups[1].Value * 1000000000) + ([long]$m.Groups[2].Value * 1000000) + ([long]$m.Groups[3].Value * 1000) + $(if ($m.Groups[4].Success) { [long]$m.Groups[4].Value } else { 0 }) }
 } | Sort-Object Key -Descending)
 
 if ($zips.Count -le 1) { Say "Nothing to clean: $($zips.Count) release zip found." Green; if (-not $Yes) { Read-Host "Press Enter to close" }; exit 0 }

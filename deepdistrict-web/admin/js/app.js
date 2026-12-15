@@ -1329,7 +1329,7 @@
   }
 
   /* the program version, read from this page's own script links (?v=6.5r28) — shown so anyone can see which version runs */
-  A.appVersion = (function () { var sc = document.querySelector('script[src*="js/app.js?v="]'); var m = sc && /v=([0-9.]+)r(\d+)/.exec(sc.getAttribute("src")); return m ? m[1] + " r" + m[2] : ""; })();
+  A.appVersion = (function () { var sc = document.querySelector('script[src*="js/app.js?v="]'); var m = sc && /v=([0-9.]+)r(\d+(?:\.\d+)?)/.exec(sc.getAttribute("src")); return m ? m[1] + " r" + m[2] : ""; })();
 
   /* LINE Official Account (assets/js/config.js → contact.lineUrl): shown on the sign-in and sign-up screens */
   function lineContact() {
