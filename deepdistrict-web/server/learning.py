@@ -53,7 +53,11 @@ def init(con):
     history.init(con)                                # keep-forever triggers before anything is replaced
     if os.environ.get("DD_SEED", "1") != "0":       # DD_SEED=0: start empty (no ready-made sets or starter news)
         autoload_sets(con)
-        blog_seed.seed(con)
+        try:
+            with con:                                # all or nothing; a broken starter file never stops the site
+                blog_seed.seed(con)
+        except Exception as e:  # noqa: BLE001
+            print("starter news skipped:", repr(e), file=sys.stderr)
         start_photo_thread()
 
 

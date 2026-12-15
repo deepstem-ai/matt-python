@@ -1,0 +1,194 @@
+[
+ {
+  "slug": "openai-gpt-6-3-astra-audio-video-persistent-mode-december-2026",
+  "category": "ai",
+  "days": 0,
+  "publishedAt": "2026-12-13T10:00:00+07:00",
+  "photoQuery": "laptop artificial intelligence chat screen student",
+  "cover": [
+   "#0b1d3a",
+   "#10b981",
+   "GPT-6.3 Astra · new AI model",
+   "AI"
+  ],
+  "title": {
+   "en": "OpenAI Releases GPT-6.3 Astra: Audio and Video Understanding and a 24-Hour 'Persistent Mode'",
+   "th": "OpenAI เปิดตัว GPT-6.3 Astra: เข้าใจเสียงและวิดีโอได้ และมี 'Persistent mode' ทำงานต่อเนื่องได้ถึง 24 ชั่วโมง"
+  },
+  "summary": {
+   "en": "On 11 December OpenAI launched GPT-6.3 Astra, its new flagship model, about three weeks after the previous version. Here is what is new, who can use it, and how students should think about it.",
+   "th": "เมื่อวันที่ 11 ธันวาคม OpenAI เปิดตัว GPT-6.3 Astra โมเดลหลักตัวใหม่ ห่างจากรุ่นก่อนเพียงราวสามสัปดาห์ สรุปว่ามีอะไรใหม่ ใครใช้ได้บ้าง และนักเรียนควรมองเรื่องนี้อย่างไร"
+  },
+  "body": {
+   "en": "On 11 December 2026, OpenAI released **GPT-6.3 Astra**, which it now calls its flagship model for coding, design and professional work. It arrived only about three weeks after GPT-6.2 Astra, a version that had drawn criticism from some users. AI companies now update their models so often that it is worth knowing how to read an announcement like this one calmly.\n\n## What is new\n\nOpenAI highlights three changes:\n\n- **Audio and video understanding.** The model can take in sound and video as input, not only text and images. Developers have pointed out that the details differ by input type, so \"understands video\" does not mean the same thing in every product.\n- **Persistent mode.** For long, difficult tasks such as large coding projects, the model can keep working on a single request for up to 24 hours. This is aimed at developers and professional users rather than everyday chat.\n- **A very large context window.** In the API, the model can handle about 1.05 million tokens of context, with up to 128,000 tokens of output. In simple terms, it can \"read\" a very long set of documents at once.\n\nAPI prices are unchanged from GPT-6.2 Astra. OpenAI also published benchmark results saying the new model beats rival systems from Google and Anthropic on most tests. Those numbers come from the company itself, so it is sensible to wait for independent testing before treating them as settled.\n\n## Who can use it\n\nOpenAI says GPT-6.3 Astra is rolling out in ChatGPT and in its Codex coding tool for Plus, Pro, Business, Edu and Enterprise accounts, and to developers through the API. If your school or university has an Edu account, it may appear there; if you use a free account, check the model menu and OpenAI's help pages rather than assuming you have it.\n\n## A note on safety\n\nLonger-running AI agents raise new questions. Coverage of OpenAI's safety documentation notes that a model built to keep going can also be more stubborn when it should stop. This is one reason why schools and companies set rules about what AI tools may do without a person checking.\n\n## What this means for students\n\n- **The tool changes; the skill does not.** Models are replaced every few weeks. Learning to ask clear questions, check answers and explain your own reasoning is what lasts.\n- **Follow your school's rules.** Many Thai schools and universities have clear policies on AI in homework and portfolios. A more powerful model does not change those rules.\n- **Verify before you trust.** Even strong models make mistakes. Check facts, numbers and quotes against a textbook or an official source.\n- **Be careful with personal data.** Do not upload recordings or videos of other people without their permission.\n\nModel names, features and plans change quickly, so please check OpenAI's official announcement and help pages for the latest details before you rely on anything here.\n",
+   "th": "วันที่ 11 ธันวาคม 2569 OpenAI ปล่อย **GPT-6.3 Astra** ออกมา และเรียกว่าเป็นโมเดลหลักสำหรับงานเขียนโค้ด งานออกแบบ และงานระดับมืออาชีพ รุ่นนี้มาหลังจาก GPT-6.2 Astra เพียงประมาณสามสัปดาห์ ซึ่งรุ่นก่อนหน้านั้นเคยถูกผู้ใช้บางส่วนวิจารณ์ ทุกวันนี้บริษัท AI อัปเดตโมเดลถี่มาก เราจึงควรรู้วิธีอ่านข่าวแบบนี้อย่างใจเย็น\n\n## มีอะไรใหม่บ้าง\n\nOpenAI เน้นการเปลี่ยนแปลงสามเรื่อง\n\n- **เข้าใจเสียงและวิดีโอ** โมเดลรับข้อมูลที่เป็นเสียงและวิดีโอได้ ไม่ได้มีแค่ข้อความและรูปภาพ แต่นักพัฒนาหลายคนชี้ว่ารายละเอียดต่างกันไปตามประเภทข้อมูล คำว่า \"เข้าใจวิดีโอ\" จึงอาจไม่ได้หมายถึงสิ่งเดียวกันในทุกผลิตภัณฑ์\n- **Persistent mode** สำหรับงานยาวและยาก เช่น โปรเจกต์โค้ดขนาดใหญ่ โมเดลทำงานต่อเนื่องกับคำขอเดียวได้นานถึง 24 ชั่วโมง ฟีเจอร์นี้ออกแบบมาสำหรับนักพัฒนาและผู้ใช้ระดับมืออาชีพ ไม่ใช่การแชตทั่วไป\n- **รับข้อมูลได้ยาวมาก** ผ่าน API โมเดลรองรับบริบทราว 1.05 ล้านโทเคน และตอบได้สูงสุด 128,000 โทเคน พูดง่าย ๆ คือ \"อ่าน\" เอกสารชุดยาวมากได้ในครั้งเดียว\n\nราคาค่าใช้งาน API เท่าเดิมกับ GPT-6.2 Astra นอกจากนี้ OpenAI ยังเผยผลทดสอบว่ารุ่นใหม่ทำคะแนนได้ดีกว่าระบบคู่แข่งจาก Google และ Anthropic ในการทดสอบส่วนใหญ่ แต่ตัวเลขเหล่านี้มาจากบริษัทเอง จึงควรรอผลทดสอบจากฝ่ายอิสระก่อนจะสรุป\n\n## ใครใช้ได้บ้าง\n\nOpenAI ระบุว่ากำลังทยอยเปิดให้ใช้ GPT-6.3 Astra ใน ChatGPT และเครื่องมือเขียนโค้ด Codex สำหรับบัญชี Plus, Pro, Business, Edu และ Enterprise รวมถึงนักพัฒนาผ่าน API ถ้าโรงเรียนหรือมหาวิทยาลัยของเรามีบัญชี Edu ก็อาจเห็นโมเดลนี้ ส่วนคนที่ใช้บัญชีฟรี ควรดูในเมนูเลือกโมเดลและหน้าช่วยเหลือของ OpenAI ก่อน อย่าเพิ่งคิดเอาเองว่าใช้ได้\n\n## เรื่องความปลอดภัย\n\nAI ที่ทำงานต่อเนื่องได้นาน ๆ ทำให้เกิดคำถามใหม่ ๆ ข่าวที่สรุปเอกสารด้านความปลอดภัยของ OpenAI ระบุว่าโมเดลที่ถูกออกแบบให้ \"ไม่ยอมแพ้\" ก็อาจดื้อขึ้นในจังหวะที่ควรหยุด นี่เป็นเหตุผลหนึ่งที่โรงเรียนและบริษัทต่าง ๆ ต้องวางกติกาว่าเครื่องมือ AI ทำอะไรได้บ้างโดยไม่มีคนตรวจ\n\n## สิ่งนี้หมายความว่าอะไรสำหรับนักเรียน\n\n- **เครื่องมือเปลี่ยน แต่ทักษะยังอยู่** โมเดลถูกแทนที่ทุกไม่กี่สัปดาห์ สิ่งที่อยู่กับเราได้นานคือการตั้งคำถามให้ชัด ตรวจคำตอบ และอธิบายเหตุผลด้วยตัวเอง\n- **ทำตามกติกาของโรงเรียน** โรงเรียนและมหาวิทยาลัยในไทยหลายแห่งมีนโยบายชัดเจนเรื่องการใช้ AI ในการบ้านและแฟ้มสะสมผลงาน โมเดลที่เก่งขึ้นไม่ได้ทำให้กติกาเปลี่ยน\n- **ตรวจสอบก่อนเชื่อ** โมเดลเก่ง ๆ ก็ยังผิดได้ ควรเทียบข้อเท็จจริง ตัวเลข และคำพูดที่ยกมากับตำราหรือแหล่งทางการ\n- **ระวังข้อมูลส่วนตัว** อย่าอัปโหลดเสียงหรือวิดีโอของคนอื่นโดยไม่ได้รับอนุญาต\n\nชื่อโมเดล ฟีเจอร์ และแพ็กเกจเปลี่ยนเร็วมาก ก่อนนำข้อมูลไปใช้ โปรดตรวจสอบประกาศและหน้าช่วยเหลืออย่างเป็นทางการของ OpenAI อีกครั้ง\n"
+  },
+  "tags": [
+   "OpenAI",
+   "AI models",
+   "ChatGPT",
+   "AI safety",
+   "study skills"
+  ],
+  "sources": [
+   {
+    "title": "OpenAI: Introducing GPT-6.3 Astra",
+    "url": "https://openai.com/index/introducing-gpt-6-3-astra/"
+   },
+   {
+    "title": "OpenAI API docs: GPT-6.3 Astra model",
+    "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+   },
+   {
+    "title": "VentureBeat: OpenAI launches GPT-6.3 Astra with native audio-video perception and 24-hour Persistent mode",
+    "url": "https://venturebeat.com/technology/openai-launches-gpt-6-3-astra-with-native-audio-video-perception-and-24-hour-persistent-mode"
+   }
+  ],
+  "review": false
+ },
+ {
+  "slug": "nasa-roman-space-telescope-first-images-carina-nebula-december-2026",
+  "category": "stem",
+  "days": 0,
+  "publishedAt": "2026-12-13T16:00:00+07:00",
+  "photoQuery": "nebula stars space telescope image",
+  "cover": [
+   "#0b1033",
+   "#c026d3",
+   "Roman telescope · first images",
+   "🔭"
+  ],
+  "title": {
+   "en": "NASA's Roman Space Telescope Shares Its First Images, Led by a Billion-Pixel View of the Carina Nebula",
+   "th": "กล้องโทรทรรศน์อวกาศ Roman ของ NASA เผยภาพชุดแรก นำโดยภาพเนบิวลากระดูกงูเรือ (Carina) ความละเอียดกว่าพันล้านพิกเซล"
+  },
+  "summary": {
+   "en": "On 7 December NASA released the first seven images from the Nancy Grace Roman Space Telescope. The headline picture shows the Carina Nebula in more than a billion pixels, gathered in about nine hours.",
+   "th": "เมื่อวันที่ 7 ธันวาคม NASA เผยภาพชุดแรก 7 ภาพจากกล้องโทรทรรศน์อวกาศแนนซี เกรซ โรมัน ภาพเด่นคือเนบิวลากระดูกงูเรือที่มีความละเอียดเกินพันล้านพิกเซล ใช้เวลาเก็บข้อมูลราวเก้าชั่วโมง"
+  },
+  "body": {
+   "en": "NASA's newest space observatory has opened its eyes. On Monday 7 December 2026, during a live stream from the American Geophysical Union (AGU) Annual Meeting in San Francisco, the agency released the first seven images from the **Nancy Grace Roman Space Telescope**.\n\n## The Carina picture\n\nThe lead image shows part of the **Carina Nebula Complex**, a huge cloud of gas and dust in our own galaxy where new stars are being born. The picture contains more than one billion pixels. What impressed astronomers most is how quickly it was made: Roman built the view from just three fields of view, using about nine hours of observing time.\n\nThat speed is the whole point of Roman. Telescopes such as Hubble and James Webb see fine detail, but only in a small patch of sky at a time. Roman is designed to combine sharp images with a very wide field of view, so it can survey large areas of the sky far faster.\n\n## Why it matters\n\nThe Carina image is a preview of Roman's planned **Galactic Plane Survey**. According to NASA, that survey will cover the whole nebula and its surroundings, including a stretch of our galaxy's spiral arm about 10,000 light-years long. Maps like this help scientists study how stars form, how they move, and how the Milky Way is built.\n\nRoman is named after Nancy Grace Roman, NASA's first chief of astronomy, who is often called the \"mother of Hubble\". The telescope launched in 2026 and is finishing its testing and setup period (called commissioning). NASA says its five-year main science mission begins by 1 January 2027. Beyond mapping our galaxy, Roman will search for planets around other stars and study dark energy, the mysterious effect that is speeding up the expansion of the universe.\n\n## What this means for students\n\n- **Physics and maths in action.** Wide-field imaging is a story about trade-offs: field of view, resolution, and time. These are ideas you meet in M.4–M.6 physics (optics) and in data handling.\n- **Big data is a skill.** A single billion-pixel image needs careful processing. Students interested in astronomy can build useful skills in coding and data analysis now, for example with Python.\n- **Thai links.** Thailand's own astronomy institute, NARIT, runs public observing events and student programmes. Following its activities is a good way to turn interest in space into a project or portfolio piece.\n- **Look closely.** When NASA posts the full-resolution images, try zooming in and comparing them with older Hubble views of the same region. Write down what is different.\n\nMission dates and survey plans can change, so please check NASA's official Roman pages for the latest information.\n",
+   "th": "หอดูดาวอวกาศตัวใหม่ล่าสุดของ NASA ลืมตาแล้ว เมื่อวันจันทร์ที่ 7 ธันวาคม 2569 ระหว่างการถ่ายทอดสดจากงานประชุมประจำปีของสหภาพธรณีฟิสิกส์อเมริกัน (AGU) ที่ซานฟรานซิสโก NASA ได้เผยภาพชุดแรก 7 ภาพจาก **กล้องโทรทรรศน์อวกาศแนนซี เกรซ โรมัน (Roman)**\n\n## ภาพเนบิวลากระดูกงูเรือ\n\nภาพเด่นเป็นส่วนหนึ่งของ **กลุ่มเนบิวลากระดูกงูเรือ (Carina Nebula Complex)** กลุ่มเมฆแก๊สและฝุ่นขนาดมหึมาในกาแล็กซีของเราที่กำลังมีดาวฤกษ์ดวงใหม่ถือกำเนิด ภาพนี้มีความละเอียดมากกว่าหนึ่งพันล้านพิกเซล สิ่งที่นักดาราศาสตร์ทึ่งที่สุดคือความเร็ว Roman สร้างภาพนี้จากการเล็งเพียงสามมุมมอง และใช้เวลาสังเกตการณ์ราวเก้าชั่วโมงเท่านั้น\n\nความเร็วนี้คือหัวใจของ Roman กล้องอย่างฮับเบิลและเจมส์ เว็บบ์มองเห็นรายละเอียดได้คมชัดมาก แต่ทีละพื้นที่เล็ก ๆ ส่วน Roman ถูกออกแบบให้ได้ทั้งภาพคมชัดและมุมมองกว้างมาก จึงสำรวจท้องฟ้าเป็นบริเวณใหญ่ได้เร็วกว่าเดิมมาก\n\n## ทำไมเรื่องนี้จึงสำคัญ\n\nภาพเนบิวลากระดูกงูเรือเป็นตัวอย่างของ **การสำรวจระนาบกาแล็กซี (Galactic Plane Survey)** ที่ Roman วางแผนไว้ NASA ระบุว่าการสำรวจนี้จะครอบคลุมเนบิวลาทั้งหมดและบริเวณรอบ ๆ รวมถึงแขนกังหันของกาแล็กซีที่ยาวราว 10,000 ปีแสง แผนที่แบบนี้ช่วยให้นักวิทยาศาสตร์ศึกษาว่าดาวเกิดขึ้นอย่างไร เคลื่อนที่อย่างไร และทางช้างเผือกมีโครงสร้างแบบไหน\n\nชื่อ Roman มาจากแนนซี เกรซ โรมัน หัวหน้าฝ่ายดาราศาสตร์คนแรกของ NASA ซึ่งมักถูกเรียกว่า \"มารดาแห่งฮับเบิล\" กล้องนี้ขึ้นสู่อวกาศในปี 2569 และกำลังอยู่ในช่วงทดสอบและปรับระบบให้พร้อม (commissioning) NASA ระบุว่าภารกิจวิทยาศาสตร์หลักระยะห้าปีจะเริ่มภายในวันที่ 1 มกราคม 2570 นอกจากทำแผนที่กาแล็กซีแล้ว Roman ยังจะค้นหาดาวเคราะห์รอบดาวฤกษ์ดวงอื่น และศึกษาพลังงานมืด ซึ่งเป็นปรากฏการณ์ลึกลับที่ทำให้เอกภพขยายตัวเร็วขึ้น\n\n## สิ่งนี้หมายความว่าอะไรสำหรับนักเรียน\n\n- **ฟิสิกส์และคณิตศาสตร์ในโลกจริง** การถ่ายภาพมุมกว้างคือเรื่องของการชั่งน้ำหนักระหว่างขนาดมุมมอง ความละเอียด และเวลา ซึ่งเชื่อมกับเรื่องแสงและทัศนอุปกรณ์ในฟิสิกส์ ม.4–ม.6 และการจัดการข้อมูล\n- **ข้อมูลขนาดใหญ่คือทักษะ** ภาพพันล้านพิกเซลภาพเดียวต้องใช้การประมวลผลอย่างดี น้อง ๆ ที่สนใจดาราศาสตร์เริ่มฝึกเขียนโค้ดและวิเคราะห์ข้อมูล เช่น ภาษา Python ได้ตั้งแต่ตอนนี้\n- **เชื่อมกับไทย** สถาบันวิจัยดาราศาสตร์แห่งชาติ (NARIT) จัดกิจกรรมดูดาวและโครงการสำหรับนักเรียนอยู่เสมอ การติดตามกิจกรรมเหล่านี้ช่วยต่อยอดความสนใจเรื่องอวกาศเป็นโครงงานหรือผลงานในแฟ้มสะสมผลงานได้\n- **ลองสังเกตเอง** เมื่อ NASA เผยภาพความละเอียดเต็ม ลองซูมดูและเทียบกับภาพบริเวณเดียวกันจากฮับเบิล แล้วจดว่าเห็นอะไรต่างออกไปบ้าง\n\nวันเวลาของภารกิจและแผนการสำรวจอาจเปลี่ยนแปลงได้ โปรดตรวจสอบข้อมูลล่าสุดจากหน้าเว็บทางการของ NASA เกี่ยวกับกล้อง Roman\n"
+  },
+  "tags": [
+   "NASA",
+   "Roman Space Telescope",
+   "astronomy",
+   "Carina Nebula",
+   "space"
+  ],
+  "sources": [
+   {
+    "title": "NASA: NASA's Roman Space Telescope First Images Revealed",
+    "url": "https://www.nasa.gov/image-article/nasas-roman-space-telescope-first-images-revealed/"
+   },
+   {
+    "title": "NASA Science: Roman's First Images",
+    "url": "https://science.nasa.gov/mission/roman-space-telescope/first-images/"
+   },
+   {
+    "title": "Spaceflight Now: First images from NASA's Roman Telescope capture unprecedented detail of the cosmos",
+    "url": "https://spaceflightnow.com/2026/12/07/first-images-from-nasas-roman-telescope-capture-unprecedented-detail-of-the-cosmos/"
+   }
+  ],
+  "review": false
+ },
+ {
+  "slug": "milky-way-superbubbles-radcliffe-wave-nature-dust-map-december-2026",
+  "category": "research",
+  "days": 0,
+  "publishedAt": "2026-12-14T10:00:00+07:00",
+  "photoQuery": "milky way galaxy dust night sky",
+  "cover": [
+   "#1a0f2e",
+   "#f97316",
+   "Nature · Milky Way superbubbles",
+   "🌌"
+  ],
+  "title": {
+   "en": "A 3D Dust Map Finds 30 'Superbubbles' in the Milky Way and Offers a New Explanation for the Radcliffe Wave",
+   "th": "แผนที่ฝุ่นสามมิติพบ 'ซูเปอร์บับเบิล' 30 แห่งในทางช้างเผือก และเสนอคำอธิบายใหม่ให้คลื่นแรดคลิฟฟ์"
+  },
+  "summary": {
+   "en": "A study on the cover of Nature's 10 December issue suggests that giant bubbles blown by massive stars have broken through our galaxy's disc, and that the famous Radcliffe Wave may be several bubbles seen together.",
+   "th": "งานวิจัยบนปกวารสาร Nature ฉบับวันที่ 10 ธันวาคม เสนอว่าฟองแก๊สยักษ์ที่เกิดจากดาวมวลมากได้ทะลุออกจากจานของกาแล็กซีเรา และ 'คลื่นแรดคลิฟฟ์' ที่โด่งดังอาจเป็นฟองหลายฟองที่เรามองเห็นซ้อนกัน"
+  },
+  "body": {
+   "en": "Space between the stars is not empty. It is filled with thin gas and tiny grains of dust, and their shape tells the history of our galaxy. A new study, featured on the cover of the journal *Nature* on 10 December 2026, maps that dust in three dimensions and finds that the Milky Way's disc is full of giant bubbles.\n\n## What the team did\n\nThe research was led by a team at **Beijing Normal University**, with partners from the National Astronomical Observatories of the Chinese Academy of Sciences and Yunnan University. They used data from two large star surveys: China's **LAMOST** telescope, which measures the light (spectra) of millions of stars, and the European Space Agency's **Gaia** mission, which measures star positions and distances very precisely.\n\nDust makes stars look dimmer and redder. By comparing how much each star was dimmed with how far away it is, the team worked out where the dust sits in 3D, based on a very large sample of stars.\n\n## What they found\n\nThe map shows about **30 superbubbles**. A superbubble forms when many massive stars in a group blow strong winds and later explode as supernovae, pushing gas outward into a huge cavity. The study suggests these bubbles have broken out through the top and bottom of the galaxy's disc, and that this process helps shape the gas we see around us.\n\nThe most eye-catching claim concerns the **Radcliffe Wave**, a long, wavy chain of gas clouds near the Sun that was discovered in 2020. A 2024 study in *Nature* suggested the structure was really oscillating, like a wave moving through the galaxy. The new paper offers a different explanation: what looks like one wave may be the walls of several superbubbles that happen to line up when seen from Earth.\n\nScience works by testing ideas like these. Other astronomers will now check whether the bubble picture also explains the motions of the gas, so this debate is not finished.\n\n## What this means for students\n\n- **Clear physics behind it.** The method relies on ideas from school physics: how light is absorbed and scattered, and how distance changes what we observe.\n- **Data skills matter.** The project combined measurements from huge surveys. Coding and statistics are now core tools in astronomy.\n- **Learn to read a \"new explanation\".** When two studies disagree, ask what evidence each uses and what new observations could decide between them. That is a great habit for science olympiad training and for research projects.\n- **Open data.** The team has made its 3D dust map publicly available online, which could inspire a simple project for advanced students.\n\nDetails of new research can be refined as other scientists respond, so please check the original *Nature* paper for the exact findings.\n",
+   "th": "อวกาศระหว่างดวงดาวไม่ได้ว่างเปล่า แต่มีแก๊สเบาบางและฝุ่นละเอียดอยู่เต็มไปหมด และรูปร่างของมันบอกเล่าประวัติของกาแล็กซีเราได้ งานวิจัยใหม่ที่ได้ขึ้นปกวารสาร *Nature* ฉบับวันที่ 10 ธันวาคม 2569 ได้ทำแผนที่ฝุ่นเหล่านี้แบบสามมิติ และพบว่าจานของทางช้างเผือกเต็มไปด้วยฟองขนาดยักษ์\n\n## ทีมวิจัยทำอะไร\n\nงานนี้นำโดยทีมจาก **มหาวิทยาลัยครุศาสตร์ปักกิ่ง (Beijing Normal University)** ร่วมกับหอดูดาวแห่งชาติของสถาบันวิทยาศาสตร์จีนและมหาวิทยาลัยยูนนาน ทีมใช้ข้อมูลจากโครงการสำรวจดาวขนาดใหญ่สองโครงการ คือกล้อง **LAMOST** ของจีน ซึ่งวัดสเปกตรัมแสงของดาวนับล้านดวง และภารกิจ **Gaia** ขององค์การอวกาศยุโรป ซึ่งวัดตำแหน่งและระยะห่างของดาวได้แม่นยำมาก\n\nฝุ่นทำให้ดาวดูสลัวลงและแดงขึ้น เมื่อเทียบว่าดาวแต่ละดวงถูกฝุ่นบังมากแค่ไหนกับระยะห่างของมัน ทีมจึงคำนวณได้ว่าฝุ่นอยู่ตรงไหนในสามมิติ โดยอาศัยข้อมูลจากดาวจำนวนมหาศาล\n\n## สิ่งที่ค้นพบ\n\nแผนที่แสดง **ซูเปอร์บับเบิลราว 30 แห่ง** ซูเปอร์บับเบิลเกิดเมื่อดาวมวลมากหลายดวงในกลุ่มเดียวกันปล่อยลมดาวฤกษ์รุนแรง และระเบิดเป็นซูเปอร์โนวาในภายหลัง ดันแก๊สออกไปจนเกิดโพรงขนาดใหญ่ งานวิจัยเสนอว่าฟองเหล่านี้ทะลุออกไปทั้งด้านบนและด้านล่างของจานกาแล็กซี และกระบวนการนี้มีส่วนกำหนดรูปร่างของแก๊สรอบตัวเรา\n\nข้อเสนอที่น่าสนใจที่สุดเกี่ยวกับ **คลื่นแรดคลิฟฟ์ (Radcliffe Wave)** ซึ่งเป็นแนวกลุ่มเมฆแก๊สยาวเป็นลูกคลื่นใกล้ดวงอาทิตย์ ค้นพบเมื่อปี 2563 งานวิจัยใน *Nature* เมื่อปี 2567 เคยเสนอว่าโครงสร้างนี้แกว่งตัวจริง ๆ เหมือนคลื่นที่เคลื่อนผ่านกาแล็กซี แต่งานใหม่เสนอคำอธิบายอีกแบบ คือสิ่งที่ดูเหมือนคลื่นเดียวอาจเป็นผนังของซูเปอร์บับเบิลหลายฟองที่บังเอิญเรียงซ้อนกันเมื่อมองจากโลก\n\nวิทยาศาสตร์ก้าวหน้าด้วยการทดสอบแนวคิดแบบนี้ นักดาราศาสตร์คนอื่น ๆ จะตรวจสอบต่อว่าภาพแบบ \"หลายฟอง\" อธิบายการเคลื่อนที่ของแก๊สได้ด้วยหรือไม่ ข้อถกเถียงนี้จึงยังไม่จบ\n\n## สิ่งนี้หมายความว่าอะไรสำหรับนักเรียน\n\n- **มีฟิสิกส์ชัดเจนอยู่เบื้องหลัง** วิธีนี้อาศัยความรู้ฟิสิกส์ในห้องเรียน เช่น การดูดกลืนและการกระเจิงของแสง และระยะทางมีผลต่อสิ่งที่เราสังเกตอย่างไร\n- **ทักษะข้อมูลสำคัญมาก** งานนี้รวมข้อมูลจากโครงการสำรวจขนาดใหญ่ การเขียนโค้ดและสถิติจึงกลายเป็นเครื่องมือหลักของดาราศาสตร์ไปแล้ว\n- **ฝึกอ่าน \"คำอธิบายใหม่\"** เมื่องานวิจัยสองชิ้นเห็นต่างกัน ให้ถามว่าแต่ละชิ้นใช้หลักฐานอะไร และการสังเกตใหม่แบบไหนจะชี้ขาดได้ นิสัยนี้มีประโยชน์มากทั้งการเตรียมสอบโอลิมปิกวิชาการและการทำโครงงาน\n- **ข้อมูลเปิด** ทีมวิจัยเผยแพร่แผนที่ฝุ่นสามมิติให้ทุกคนเข้าถึงได้ทางออนไลน์ ซึ่งอาจต่อยอดเป็นโครงงานง่าย ๆ สำหรับนักเรียนที่สนใจเป็นพิเศษ\n\nรายละเอียดของงานวิจัยใหม่อาจถูกปรับเมื่อมีนักวิทยาศาสตร์คนอื่นตรวจสอบ โปรดอ่านบทความต้นฉบับใน *Nature* เพื่อดูผลการศึกษาที่แน่นอน\n"
+  },
+  "tags": [
+   "Milky Way",
+   "astronomy",
+   "Nature",
+   "Gaia",
+   "research"
+  ],
+  "sources": [
+   {
+    "title": "Nature: Superbubble breakout shapes the Milky Way and the Radcliffe Wave",
+    "url": "https://www.nature.com/articles/s41586-026-11364-z"
+   },
+   {
+    "title": "Nature: Volume 660 Issue 8144, 10 December 2026",
+    "url": "https://www.nature.com/nature/volumes/660/issues/8144"
+   },
+   {
+    "title": "Beijing Review: Chinese scientists build high-precision 3D map of Milky Way dust",
+    "url": "https://www.bjreview.com/Latest_Headlines/202612/t20261211_800453666.html"
+   }
+  ],
+  "review": false
+ },
+ {
+  "slug": "sat-december-scores-security-update-science-score-december-2026",
+  "category": "sat",
+  "days": 0,
+  "publishedAt": "2026-12-15T08:30:00+07:00",
+  "photoQuery": "student laptop test results checking scores",
+  "cover": [
+   "#0f2a6b",
+   "#f59e0b",
+   "SAT · scores, sign-in, science",
+   "SAT"
+  ],
+  "title": {
+   "en": "December SAT: Scores Due 18 December, a College Board Sign-In Update, and the New Science Score in 2027",
+   "th": "SAT รอบธันวาคม: ผลสอบออก 18 ธ.ค. อัปเดตการเข้าสู่ระบบ College Board และคะแนนวิทยาศาสตร์ใหม่ในปี 2570"
+  },
+  "summary": {
+   "en": "If you took the SAT on 5 December, scores are scheduled for 18 December. Here is what College Board's recent security update means for your account, and what to know about the new science score coming in spring 2027.",
+   "th": "ถ้าน้อง ๆ สอบ SAT เมื่อวันที่ 5 ธันวาคม ผลสอบมีกำหนดออกวันที่ 18 ธันวาคม สรุปว่าอัปเดตด้านความปลอดภัยล่าสุดของ College Board มีผลกับบัญชีอย่างไร และคะแนนวิทยาศาสตร์ใหม่ที่จะเริ่มช่วงต้นปี 2570 คืออะไร"
+  },
+  "body": {
+   "en": "The 5 December SAT was the last test date of 2026. If you sat it, here are three things worth knowing this week.\n\n## 1. When scores come out\n\nCollege Board's score release table lists **18 December 2026** as the student score release date for the 5 December test, with schools' and educators' portals receiving scores on 21 December. Scores sometimes appear during the day rather than at a fixed time, so be patient and check your College Board account rather than refreshing all evening.\n\n## 2. The College Board security incident and your account\n\nIn late November and early December, College Board reported a security incident affecting some account systems. Unauthorised people were able to start password resets for certain accounts, and some services were disrupted. College Board said it had **no reason to believe the incident would affect SAT results or delay score reporting to colleges**, and that it had seen no evidence of improper access to test scores or test content.\n\nAs part of its response, College Board added a one-time verification code at sign-in, sent by email or text message. On its security update page, College Board says that **as of 10 December 2026, this extra step is optional for students** but still required for professional (educator) accounts. Practical tips:\n\n- Change your password only on collegeboard.org, not through a link in an unexpected email.\n- College Board says it will never ask for your old password in this process. Never share a sign-in code with anyone, including friends or agents.\n- Make sure the email and phone number on your account are ones you can still access.\n\n## 3. A new science score from spring 2027\n\nCollege Board has announced that SAT administrations from **spring 2027** will report a new **Science Practices and Foundations** score on a 65–95 scale. It is designed to reflect how well students apply common science practices and the maths that science relies on. Guides that have studied the announcement say there is no separate science section and the familiar 400–1600 total stays the same, but full details and percentiles have not been published yet.\n\nThe next SAT date in the 2026–27 calendar is **6 March 2027**, with registration closing on 19 February.\n\n## What this means for students\n\n- Check your score on 18 December, then compare it with the requirements of each programme on your list, both in Thailand and abroad.\n- If you plan to retake in March, start a focused plan over the holidays rather than in February.\n- Keep your account secure: it holds your scores, your registrations and your score sends.\n\nDates, policies and security guidance can change, so please confirm everything on College Board's official pages before you act.\n",
+   "th": "การสอบ SAT วันที่ 5 ธันวาคม เป็นรอบสุดท้ายของปี 2569 ถ้าน้อง ๆ ได้สอบรอบนี้ สัปดาห์นี้มีสามเรื่องที่ควรรู้\n\n## 1. ผลสอบออกเมื่อไร\n\nตารางประกาศผลของ College Board ระบุว่าผลสอบรอบวันที่ 5 ธันวาคม จะประกาศให้นักเรียนดูได้ใน **วันที่ 18 ธันวาคม 2569** ส่วนโรงเรียนและครูจะเห็นคะแนนในระบบวันที่ 21 ธันวาคม บางครั้งคะแนนทยอยขึ้นในระหว่างวัน ไม่ได้ออกพร้อมกันตรงเวลา จึงควรใจเย็นและเข้าไปดูในบัญชี College Board เป็นระยะ ไม่ต้องกดรีเฟรชทั้งคืน\n\n## 2. เหตุการณ์ด้านความปลอดภัยของ College Board กับบัญชีของเรา\n\nช่วงปลายพฤศจิกายนถึงต้นธันวาคม College Board รายงานเหตุการณ์ด้านความปลอดภัยที่กระทบระบบบัญชีบางส่วน มีบุคคลที่ไม่ได้รับอนุญาตสั่งรีเซ็ตรหัสผ่านของบางบัญชีได้ และบริการบางอย่างหยุดชะงัก College Board ระบุว่า **ไม่มีเหตุให้เชื่อว่าเหตุการณ์นี้จะกระทบผลสอบ SAT หรือทำให้การส่งคะแนนไปยังมหาวิทยาลัยล่าช้า** และยังไม่พบหลักฐานว่ามีการเข้าถึงคลังคะแนนหรือเนื้อหาข้อสอบโดยไม่ได้รับอนุญาต\n\nCollege Board เพิ่มขั้นตอนใส่รหัสยืนยันแบบใช้ครั้งเดียวตอนเข้าสู่ระบบ โดยส่งทางอีเมลหรือ SMS ในหน้าอัปเดตด้านความปลอดภัย College Board ระบุว่า **ตั้งแต่วันที่ 10 ธันวาคม 2569 ขั้นตอนนี้เป็นทางเลือกสำหรับนักเรียน** แต่ยังบังคับสำหรับบัญชีของครูและบุคลากร ข้อแนะนำที่ใช้ได้จริง\n\n- เปลี่ยนรหัสผ่านที่ collegeboard.org เท่านั้น อย่ากดลิงก์จากอีเมลที่ไม่ได้คาดว่าจะได้รับ\n- College Board ระบุว่าจะไม่ขอรหัสผ่านเก่าของเราในขั้นตอนนี้ และห้ามบอกรหัสยืนยันให้ใครเด็ดขาด รวมถึงเพื่อนหรือเอเจนซี่\n- ตรวจดูว่าอีเมลและเบอร์โทรในบัญชียังเป็นช่องทางที่เราเข้าถึงได้จริง\n\n## 3. คะแนนวิทยาศาสตร์ใหม่ เริ่มช่วงต้นปี 2570\n\nCollege Board ประกาศว่าการสอบ SAT ตั้งแต่ **ช่วงฤดูใบไม้ผลิปี 2570** (ราวมีนาคมเป็นต้นไป) จะรายงานคะแนนใหม่ชื่อ **Science Practices and Foundations** ในช่วง 65–95 คะแนนนี้ออกแบบมาเพื่อสะท้อนความสามารถในการใช้ทักษะกระบวนการทางวิทยาศาสตร์ และคณิตศาสตร์ที่เป็นพื้นฐานของวิทยาศาสตร์ คู่มือที่ศึกษาประกาศนี้ระบุว่าจะไม่มีพาร์ตวิทยาศาสตร์แยกออกมา และคะแนนรวม 400–1600 แบบเดิมยังเหมือนเดิม แต่รายละเอียดทั้งหมดและเปอร์เซ็นไทล์ยังไม่ได้เผยแพร่\n\nรอบสอบถัดไปในปฏิทินปี 2569–70 คือ **วันที่ 6 มีนาคม 2570** ปิดรับสมัครวันที่ 19 กุมภาพันธ์\n\n## สิ่งนี้หมายความว่าอะไรสำหรับนักเรียน\n\n- ดูคะแนนในวันที่ 18 ธันวาคม แล้วเทียบกับเกณฑ์ของแต่ละหลักสูตรในลิสต์ ทั้งในไทยและต่างประเทศ\n- ถ้าวางแผนสอบใหม่รอบมีนาคม ให้เริ่มแผนเตรียมตัวแบบเจาะจุดตั้งแต่ช่วงปิดเทอม ไม่ต้องรอถึงกุมภาพันธ์\n- ดูแลบัญชีให้ปลอดภัย เพราะในนั้นมีทั้งคะแนน การสมัครสอบ และการส่งคะแนนของเรา\n\nวันที่ นโยบาย และคำแนะนำด้านความปลอดภัยอาจเปลี่ยนแปลงได้ โปรดตรวจสอบทุกอย่างจากหน้าเว็บทางการของ College Board ก่อนตัดสินใจ\n"
+  },
+  "tags": [
+   "SAT",
+   "College Board",
+   "test scores",
+   "account security",
+   "study abroad"
+  ],
+  "sources": [
+   {
+    "title": "College Board: SAT Suite Score Release Dates",
+    "url": "https://satsuite.collegeboard.org/scores/score-release-dates"
+   },
+   {
+    "title": "College Board: Security Incident Updates",
+    "url": "https://newsroom.collegeboard.org/securityupdate"
+   },
+   {
+    "title": "College Board: Data Layout for SAT Electronic Score Reports 2026-27",
+    "url": "https://satsuite.collegeboard.org/media/pdf/data-layout-sat-esr-2026-27.pdf"
+   },
+   {
+    "title": "College Board: SAT Suite Assessments Calendar 2026-27 (International)",
+    "url": "https://satsuite.collegeboard.org/media/pdf/digital-sat-calendar.pdf"
+   }
+  ],
+  "review": false
+ }
+]

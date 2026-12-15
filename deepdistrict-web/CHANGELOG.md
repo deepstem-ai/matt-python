@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r55 — 15 Dec 2026, 11:44 (Bangkok)
+
+- **Lesson notes are right.** A lesson that was moved or cancelled no longer shows "Regular lesson (recorded automatically)". Every lesson marked as learned shows "Regular lesson" (or "… (recorded automatically)"). Stored records are not changed; a future move also clears the automatic text.
+- **New tabs.** The website's sign-in buttons open the back office in a new tab, and the back office's website links open the website in a new tab.
+- **Update log.** A new admin menu, "Update log", lists every version with its full number, date and time (Bangkok) and what changed, with search. Past entries got their exact release time. Small fixes from now on get a dot number (e.g. r55.1).
+- **Student record.** New fields: photo, date of birth (age shown), contact number, school, grade and expected goal. Parent details on the student form create and link a parent account automatically, so the parent can see the timetable. Without parent details, the screen and the log say so, and a parent can be linked later.
+- **A colour for every learner's course.** The calendar gives each student + course its own colour, the same as Google Calendar's event colours, in the order each one started. The colour key shows nickname · course code.
+- **Fresh news.** Four new posts (13–15 Dec 2026) and only the 10 newest published posts are kept. A starter post that is not ready is kept for review and never stops the site from starting.
+
 ## 6.5 r54 — 15 Dec 2026, 10:20 (Bangkok)
 
 - **Google Calendar updates within seconds.** With the instant update (⚡ Google Calendar) connected, a lesson change is written to Google about 4 seconds after saving. A box in the corner shows "Updating… / Updated / Failed — Try again". When automatic updates are off, it asks "Update Google Calendar now?". The calendar page shows a status bar with **Update Google Calendar now**, and a plain message when Google refuses (for example, a key that no longer works).

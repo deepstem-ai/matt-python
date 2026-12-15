@@ -11,7 +11,7 @@ import re
 
 import images
 
-V = 9        # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
+V = 10       # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
 
 
 def _cover(c1, c2, label, glyph):
@@ -243,7 +243,11 @@ def seed(con):
         if x.get("review"):                       # a claim we could not confirm: staff check it before it goes live
             blog.set_status(p, "review", cfg, "DeepDistrict")
         else:
-            blog.set_status(p, "published", cfg, "DeepDistrict")
+            try:
+                blog.set_status(p, "published", cfg, "DeepDistrict")
+            except ValueError as e:               # a post that is not ready never stops the server: staff check it
+                blog.set_status(p, "review", cfg, "DeepDistrict")
+                blog.log(p, "system", "starter post kept for review: " + str(e)[:200])
         p["seed"] = True
         p["seedHash"] = _hash(p)
         blog.put(con, p)
