@@ -1372,7 +1372,20 @@ def line_admin_request(environ, start, path):
         lc = notify.line_config(con)
         known = {r[0] for r in con.execute("SELECT line_user_id FROM line_contacts")}
     if not lc.get("token"):
+        if path == "line/check":
+            return respond(start, "200 OK", {"configured": False})
         return respond(start, "400 Bad Request", {"error": "Save the Channel access token first"})
+    if path == "line/check":           # opened the LINE page: is everything connected? (read-only)
+        code, bot = notify.line_call(lc["token"], "GET", "/v2/bot/info")
+        wcode, wh = notify.line_call(lc["token"], "GET", "/v2/bot/channel/webhook/endpoint") if code == 200 else (0, {})
+        with _lock, db() as con:
+            st = notify.settings(con)
+            out = {"configured": True, "tokenOk": code == 200, "tokenCode": code, "account": {"name": bot.get("displayName", ""), "basicId": bot.get("basicId", "")} if code == 200 else {},
+                   "webhookUrl": wh.get("endpoint", ""), "webhookActive": bool(wh.get("active")),
+                   "webhookOk": str(wh.get("endpoint", "")).startswith("https://") and str(wh.get("endpoint", "")).endswith("/api/line/webhook"),
+                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0),
+                   "used": notify.line_used(con), "quota": st.get("quota", 300), "toMatch": notify.to_match_count(con)}
+        return respond(start, "200 OK", out)
     if path == "line/setup":
         site = site_url(environ)
         local = site.startswith("http://localhost") or site.startswith("http://127.")
@@ -1715,7 +1728,7 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if path in ("line/setup", "line/friends/load") and method == "POST":
+    if (path in ("line/setup", "line/friends/load") and method == "POST") or (path == "line/check" and method == "GET"):
         return line_admin_request(environ, start, path)
     with _lock, db() as con:
         me = session_user(con, environ)

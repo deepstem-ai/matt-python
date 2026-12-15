@@ -198,11 +198,11 @@
   A.pages.notify = function () {
     if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
     return {
-      title: L("Notifications & LINE", "การแจ้งเตือนและ LINE"),
+      title: L("Lesson summaries & LINE settings", "สรุปการเรียนและตั้งค่า LINE"),
       actions: '<button class="btn" data-act="notify-run">' + L("Send now", "ส่งตอนนี้") + "</button>",
-      html: '<nav class="tabs"><a class="tab" href="#/inbox">' + L("Inbox", "กล่องแจ้งเตือน") + '</a><a class="tab" href="#/inbox?tab=prefs">' + L("My settings & LINE", "ตั้งค่าของฉันและ LINE") + '</a><a class="tab is-on" href="#/notify">' + L("Admin: notifications & LINE", "ผู้ดูแล: การแจ้งเตือนและ LINE") + '</a><a class="tab" href="#/line">' + L("LINE contacts", "รายชื่อ LINE") + "</a></nav>" +
+      html: A.lineTabs("notify") + '<section class="box lst-box" data-lst></section>' +
         '<div data-nadmin><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
-      after: function () { A.api("GET", "notify").then(renderAdmin).catch(function (e) { A.toast(e.message, "err"); }); }
+      after: function () { A.lineStatus($("[data-lst]")); A.api("GET", "notify").then(renderAdmin).catch(function (e) { A.toast(e.message, "err"); }); }
     };
   };
   var last;
@@ -211,7 +211,7 @@
     var el = $("[data-nadmin]"); if (!el) return;
     var st = d.settings, ln = d.line, pct = Math.min(100, Math.round(100 * d.used / Math.max(1, st.quota)));
     var name = function (id) { var u = A.byId("users", id); return u ? u.name : id; };
-    el.innerHTML =
+    el.innerHTML = summariesHtml(d) +
       '<div class="grid2"><section class="box"><header><h2>LINE Official Account</h2><button class="btn" data-act="line-config">' + L("Set up", "ตั้งค่า") + "</button></header>" +
       (ln.configured
         ? '<dl class="dl"><dt>' + L("Status", "สถานะ") + "</dt><dd>✅ " + L("Connected", "เชื่อมต่อแล้ว") + (ln.hasSecret ? "" : " · ⚠ " + L("channel secret missing (needed for linking)", "ยังไม่ได้ใส่ channel secret (จำเป็นสำหรับการเชื่อมบัญชี)")) + "</dd>" +
@@ -230,7 +230,7 @@
       "<dt>" + L("LINE monthly limit", "จำกัด LINE ต่อเดือน") + "</dt><dd>" + st.quota + " " + L("pushes (then email / inbox only)", "ข้อความ (เกินแล้วส่งอีเมล / ในระบบเท่านั้น)") + "</dd>" +
       "<dt>" + L("Email", "อีเมล") + "</dt><dd>" + (A.db.notify && A.db.notify.smtp ? "✅" : L("not set up (Settings → Email)", "ยังไม่ได้ตั้งค่า (ตั้งค่า → อีเมล)")) + "</dd>" +
       "<dt>" + L("Online hosting timer", "ตัวตั้งเวลาเมื่อขึ้นโฮสต์") + "</dt><dd><code>" + esc(d.cron) + "</code><br><small class=\"muted\">" + L("Only needed if the host stops background work (e.g. PythonAnywhere free): call this address every 10–15 minutes from a free cron service.", "ใช้เฉพาะเมื่อโฮสต์ไม่รันงานเบื้องหลัง (เช่น PythonAnywhere ฟรี): ให้บริการ cron ฟรีเรียกลิงก์นี้ทุก 10–15 นาที") + "</small></dd></dl></section></div>" +
-      summariesHtml(d) + peopleHtml(d) +
+      peopleHtml(d) +
       '<section class="box"><header><h2>' + L("Sent log", "ประวัติการส่ง") + '</h2></header><p class="muted">' + L("✓ sent · ✗ failed · ⛔ monthly LINE limit · … waiting · – not sent on this channel", "✓ ส่งแล้ว · ✗ ไม่สำเร็จ · ⛔ เกินโควตา LINE · … รอส่ง · – ไม่ได้ส่งทางนี้") + "</p>" +
       (d.log.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + L("When", "เวลา") + "</th><th>" + L("To", "ถึง") + "</th><th>" + L("Message", "ข้อความ") + "</th><th>" + L("Email", "อีเมล") + "</th><th>LINE</th></tr></thead><tbody>" +
         d.log.map(function (n) {

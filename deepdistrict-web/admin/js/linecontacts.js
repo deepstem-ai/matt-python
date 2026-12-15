@@ -37,20 +37,55 @@
       : '<span class="lcx__pic lcx__pic--txt" aria-hidden="true">' + esc((c.name || "?").slice(0, 1).toUpperCase()) + "</span>";
   }
 
+  /* ---------- automatic check when the LINE pages open: is LINE really connected? ---------- */
+  A.lineStatus = function (el) {
+    if (!el) return;
+    el.innerHTML = '<p class="lst__head">⏳ ' + L("Checking the LINE connection…", "กำลังตรวจการเชื่อมต่อ LINE…") + "</p>";
+    A.api("GET", "line/check").then(function (r) {
+      if (!r.configured) {
+        el.innerHTML = '<p class="lst__head lst__head--bad">⚠️ ' + L("LINE is not connected yet", "ยังไม่ได้เชื่อม LINE") + '</p><p class="muted">' + L("Paste the Channel access token and Channel secret once — everything else is set up automatically.", "วาง Channel access token และ Channel secret ครั้งเดียว ที่เหลือระบบตั้งค่าให้อัตโนมัติ") +
+          '</p><a class="btn btn--primary" href="#/notify">' + L("Connect LINE", "เชื่อม LINE") + "</a>"; return;
+      }
+      var rows = [
+        [r.tokenOk, L("LINE account", "บัญชี LINE"), r.tokenOk ? esc(r.account.name) + " (" + esc(r.account.basicId) + ")" : L("the saved token does not work", "token ที่บันทึกไว้ใช้ไม่ได้"), r.tokenOk ? "" : '<a class="btn btn--xs btn--primary" href="#/notify">' + L("Paste a new token", "ใส่ token ใหม่") + "</a>"],
+        [r.tokenOk && r.webhookOk && r.webhookActive && r.hasSecret, L("Messages from LINE reach DeepDistrict", "LINE ส่งข้อความเข้าระบบได้"),
+          !r.tokenOk ? "–" : !r.hasSecret ? L("channel secret missing", "ยังไม่ได้ใส่ channel secret") : !r.webhookOk ? L("webhook not set", "ยังไม่ได้ตั้ง webhook") : !r.webhookActive ? L("\"Use webhook\" is off in LINE Developers", "ยังไม่ได้เปิด \"Use webhook\" ใน LINE Developers") : L("on", "เปิดอยู่"),
+          r.tokenOk && (!r.webhookOk || !r.webhookActive) ? '<button type="button" class="btn btn--xs btn--primary" data-act="line-auto">⚡ ' + L("Fix automatically", "แก้ไขอัตโนมัติ") + "</button>" : ""],
+        [null, L("Last message received", "ข้อความล่าสุดที่เข้ามา"), r.lastWebhook ? esc(new Date(r.lastWebhook * 1000).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" })) : L("none yet", "ยังไม่มี"), ""],
+        [r.used < r.quota, L("Messages this month", "ข้อความเดือนนี้"), r.used + " / " + r.quota, ""]
+      ];
+      var bad = rows.filter(function (x) { return x[0] === false; }).length;
+      el.innerHTML = '<p class="lst__head ' + (bad ? "lst__head--bad" : "lst__head--ok") + '">' + (bad ? "⚠️ " + L(bad + " thing(s) to fix", "ต้องแก้ไข " + bad + " รายการ") : "✅ " + L("LINE is connected and working", "LINE เชื่อมต่อและพร้อมใช้งาน")) +
+        ' <button type="button" class="btn btn--xs" data-lst-again>↻ ' + L("Check again", "ตรวจอีกครั้ง") + "</button></p>" +
+        '<ul class="lst">' + rows.map(function (x) { return "<li>" + (x[0] === true ? "✅" : x[0] === false ? "❌" : "ℹ️") + " <span>" + x[1] + '</span> <b>' + x[2] + "</b> " + x[3] + "</li>"; }).join("") + "</ul>";
+    }).catch(function (e) { el.innerHTML = '<p class="lst__head lst__head--bad">⚠️ ' + esc(e.message) + "</p>"; });
+  };
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-lst-again]"); if (b) A.lineStatus(b.closest("[data-lst]")); });
+
+  A.lineTabs = function (on) {
+    return '<nav class="tabs lst-tabs"><a class="tab' + (on === "line" ? " is-on" : "") + '" href="#/line">👪 ' + L("Parents on LINE", "ผู้ปกครองใน LINE") + "</a>" +
+      '<a class="tab' + (on === "notify" ? " is-on" : "") + '" href="#/notify">📘 ' + L("Lesson summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>" +
+      '<a class="tab' + (on === "inbox" ? " is-on" : "") + '" href="#/inbox">🔔 ' + L("My notifications", "การแจ้งเตือนของฉัน") + "</a></nav>";
+  };
+
   A.pages.line = function () {
     return {
-      title: L("LINE contacts", "รายชื่อผู้ติดต่อ LINE"),
-      actions: '<button type="button" class="btn" data-lcload>⬇️ ' + L("Load all LINE friends", "ดึงรายชื่อเพื่อน LINE ทั้งหมด") + "</button>" + '<a class="btn" href="#/notify">⚙️ ' + L("Summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>",
-      html: '<section class="box lcx-help"><h2>' + L("How it works", "ใช้งานอย่างไร") + "</h2>" +
+      title: L("Parents on LINE", "ผู้ปกครองใน LINE"),
+      actions: '<button type="button" class="btn btn--primary" data-act="line-send">💬 ' + L("Send a message", "ส่งข้อความ") + "</button>" +
+        '<button type="button" class="btn" data-lcload>⬇️ ' + L("Load LINE friends", "ดึงรายชื่อเพื่อน LINE") + "</button>",
+      html: A.lineTabs("line") + '<section class="box lst-box" data-lst></section>' +
+        '<section class="box"><div data-lcx><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>" +
+        '<details class="box lcx-howto"><summary>❓ ' + L("How does it work? (3 steps)", "ใช้งานอย่างไร? (3 ขั้นตอน)") + "</summary>" +
+        
         '<ol class="lcx-steps"><li><b>' + L("A parent adds or writes to DeepDistrict on LINE", "ผู้ปกครองเพิ่มเพื่อนหรือทักแชท DeepDistrict ใน LINE") + "</b><span>" + L("They appear here. LINE asks them once to type the learner's name — then 💡 shows who it probably is.", "จะขึ้นที่นี่ ระบบขอให้เขาพิมพ์ชื่อนักเรียน 1 ครั้ง แล้วจะขึ้น 💡 ว่าน่าจะเป็นใคร") + "</span></li>" +
         "<li><b>" + L("Press \"✓ Yes\" (or \"Match\" and choose)", "กด \"✓ ใช่\" (หรือ \"จับคู่\" แล้วเลือกเอง)") + "</b><span>" + L("Choose the parent for children: one parent LINE covers all their children. Check in the chat first that it is really them.", "เลือกผู้ปกครองสำหรับเด็ก: LINE ผู้ปกครอง 1 บัญชีใช้กับลูกทุกคน ตรวจในแชทก่อนว่าเป็นคนนั้นจริง") + "</span></li>" +
         "<li><b>" + L("They tap \"ยินยอม\" in LINE — done", "เขาแตะ \"ยินยอม\" ใน LINE — เสร็จ") + "</b><span>" + L("Nothing about the learner is sent before that. Then lesson summaries go automatically, and you can send messages, pictures and PDFs (💬 Send).", "ก่อนเขากดยินยอม จะไม่มีข้อมูลนักเรียนถูกส่งไป หลังจากนั้นสรุปการเรียนจะส่งอัตโนมัติ และส่งข้อความ รูป หรือ PDF ได้ (💬 ส่ง)") + "</span></li></ol>" +
         '<details class="lcx-more"><summary>' + L("Hide, delete, block — what is the difference?", "ซ่อน ลบ บล็อก ต่างกันอย่างไร?") + "</summary><ul>" +
         "<li><b>" + L("Hide", "ซ่อน") + "</b> — " + L("not shown in the list, no automatic replies, no messages (any connection is stopped). Can be shown again.", "ไม่แสดงในรายการ ไม่ตอบอัตโนมัติ ไม่ส่งข้อความ (ยกเลิกการเชื่อมด้วย) แสดงกลับได้") + "</li>" +
         "<li><b>" + L("Delete", "ลบ") + "</b> — " + L("removes their LINE name, picture and last message from DeepDistrict and stops messages. Consent records stay (legal proof). If they write again they come back.", "ลบชื่อ LINE รูป และข้อความล่าสุดออกจากระบบ และหยุดส่งข้อความ บันทึกความยินยอมยังเก็บไว้เป็นหลักฐาน ถ้าเขาทักมาอีกจะกลับมาในรายการ") + "</li>" +
-        "<li><b>" + L("Block", "บล็อก") + "</b> — " + L("done in the LINE Official Account app (LINE does not allow other systems to block): Chats → open the person → menu (⋮) → Block. Then also Hide them here.", "ทำในแอป LINE Official Account (LINE ไม่อนุญาตให้ระบบอื่นบล็อก): แชท → เปิดแชทของคนนั้น → เมนู (⋮) → บล็อก แล้วกด ซ่อน ที่นี่ด้วย") + "</li></ul></details></section>" +
-        '<section class="box"><div data-lcx><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>",
-      after: load
+        "<li><b>" + L("Block", "บล็อก") + "</b> — " + L("done in the LINE Official Account app (LINE does not allow other systems to block): Chats → open the person → menu (⋮) → Block. Then also Hide them here.", "ทำในแอป LINE Official Account (LINE ไม่อนุญาตให้ระบบอื่นบล็อก): แชท → เปิดแชทของคนนั้น → เมนู (⋮) → บล็อก แล้วกด ซ่อน ที่นี่ด้วย") + "</li></ul></details>" +
+        "</details>",
+      after: function () { A.lineStatus($("[data-lst]")); load(); }
     };
   };
 

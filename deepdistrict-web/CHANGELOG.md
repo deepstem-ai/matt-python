@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.5 r60 — 15 Dec 2026, 21:48 (Bangkok)
+
+- **Clearer back-office menu**: the staff menu is now grouped by job — Students & parents · Timetable & teaching ·
+  Payments & courses · LINE & notifications · Tests & online classes · Website · Reports & system. Rarely used groups
+  start folded; each group remembers open/closed, and a folded group shows the total of its badges. The heading above
+  each page says which group it is in. Learners' and parents' menus are unchanged.
+- **LINE connection is checked automatically** whenever "Parents on LINE" or "Lesson summaries & LINE settings" opens:
+  account and token, webhook on and pointing here, channel secret, last message received, messages this month.
+  Each problem has a fix button (⚡ Fix automatically / paste a new token). New read-only endpoint `GET /api/line/check` (admin only).
+- **LINE pages joined by tabs**: Parents on LINE · Lesson summaries & settings · My notifications. "How it works" is
+  folded at the bottom; lesson summaries are now at the top of the settings page.
+- No data is changed.
+
 ## 6.5 r59 — 15 Dec 2026, 21:29 (Bangkok)
 
 - **Connecting LINE without codes**: the LINE welcome now asks parents to type the learner's full name (no 6-digit

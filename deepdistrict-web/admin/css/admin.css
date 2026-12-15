@@ -1407,3 +1407,26 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .modal .sd > .sd__txt textarea { width: 100%; }
 .chk { list-style: none; padding: 0; margin: 4px 0 10px; } .chk li { margin: 6px 0; }
 .lcx__sug { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px; padding: 6px 8px; }
+/* staff menu by category (r60) */
+.nav-cat { margin: 2px 0; }
+.nav-cat--top { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.nav-cat > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 11px 5px; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); border-radius: 8px; }
+.nav-cat > summary::-webkit-details-marker { display: none; }
+.nav-cat > summary::before { content: "▸"; font-size: .8rem; transition: transform .15s; }
+.nav-cat[open] > summary::before { transform: rotate(90deg); }
+.nav-cat > summary:hover { color: var(--text); background: var(--surface-2); }
+.nav-cat:has(a.is-on) > summary { color: var(--accent); }
+.nav-cat__n { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--amber, #f59e0b); color: #111; font-size: .72rem; text-align: center; }
+
+/* LINE connection status (checked automatically when the LINE pages open) */
+.lst-box { padding: 12px 16px; }
+.lst__head { margin: 0 0 6px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lst__head--ok { color: var(--ok, #157347); }
+.lst__head--bad { color: var(--err, #b42318); }
+.lst__head .btn { margin-left: auto; }
+.lst { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lst li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .92rem; }
+.lst li span { color: var(--text-dim); }
+.lst li .btn { margin-left: auto; }
+.lcx-howto summary { cursor: pointer; font-weight: 700; }
+.lst-tabs .tab { white-space: nowrap; }

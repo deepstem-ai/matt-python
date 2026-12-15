@@ -50,7 +50,7 @@
     ["sessions", "Lessons log", "บันทึกการสอน", "staff"],
     ["people", "Students", "นักเรียน", "staff"],
     ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
-    ["line", "LINE contacts", "รายชื่อ LINE", "admin", "bell"],
+    ["line", "Parents on LINE", "ผู้ปกครองใน LINE", "admin", "bell"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],
     ["content", "Website content", "เนื้อหาเว็บไซต์", "admin", "reports"],
@@ -1041,6 +1041,40 @@
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
+  /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
+  var CATS = [
+    ["start", "", "", ["dashboard", "search"], true],
+    ["people", "Students & parents", "นักเรียนและผู้ปกครอง", ["people", "signups"], true],
+    ["teach", "Timetable & teaching", "ตารางเรียนและการสอน", ["calendar", "enrolments", "sessions", "requests", "history"], true],
+    ["money", "Payments & courses", "การเงินและหลักสูตร", ["payments", "courses"], true],
+    ["comms", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "inbox", "notify"], true],
+    ["tests", "Tests & online classes", "ข้อสอบและห้องเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
+    ["web", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
+    ["system", "Reports & system", "รายงานและระบบ", ["reports", "data", "rawdata", "updates", "settings"], false]
+  ];
+  function catOf(p) { var c = CATS.filter(function (x) { return x[3].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
+  A.navCat = function (p) { var c = catOf(p); return c[1] ? L(c[1], c[2]) : ""; };
+  function catState() { try { return JSON.parse(localStorage.getItem("dd-nav-cats") || "{}"); } catch (e) { return {}; } }
+  function staffNav() {
+    var seen = {}, st = catState();
+    CATS.forEach(function (c) { c[3].forEach(function (id) { seen[id] = 1; }); });
+    var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
+    return CATS.map(function (c, i) {
+      var ids = c[3].concat(i === CATS.length - 1 ? extra : []);
+      var links = ids.map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navLink(n) : ""; }).join("");
+      if (!links) return "";
+      if (!c[1]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
+      var open = st[c[0]] != null ? st[c[0]] : c[4];
+      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + "><summary>" + esc(L(c[1], c[2])) + '<b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
+    }).join("");
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains("nav-cat") || !d.getAttribute("data-cat")) return;
+    var st = catState(); st[d.getAttribute("data-cat")] = d.open; try { localStorage.setItem("dd-nav-cats", JSON.stringify(st)); } catch (x) {}
+    var n = d.querySelector(".nav-cat__n"), sum = 0; $$(".nav-badge", d).forEach(function (b) { sum += +b.textContent || 0; });
+    if (n) { n.hidden = d.open || !sum; n.textContent = sum; }
+  }, true);
+
   function navLinks(ids) { return ids.map(function (id) { return NAV.filter(function (n) { return n[0] === id; })[0]; }).filter(Boolean).map(navLink).join(""); }
   function navGroupHtml(g, skip) {
     var links = NAV.filter(function (n) { return A.navGroup(n[0]) === g[0] && skip.indexOf(n[0]) === -1 && !(n[0] === "home" && A.isStaff()); }).map(navLink).join("");
@@ -1067,13 +1101,13 @@
   function shell() {
     root.innerHTML =
       '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
-      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []).concat(A.me.role === "admin" && A.db.signupsPending ? ["signups"] : []).concat(A.me.role === "admin" && A.db.lineToMatch ? ["line"] : []), true) +
-      (function () {
+      (A.isStaff() ? staffNav() : '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []), true)) +
+      (A.isStaff() ? "" : function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
         if (!rest) return "";
         var open = (function () { try { return localStorage.getItem("dd-nav-more") === "1"; } catch (e) { return false; } })();
         return '<details class="nav-more"' + (open ? " open" : "") + '><summary>' + L("More menus", "เมนูเพิ่มเติม") + '<small>' + esc(NAV_GROUPS.filter(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).map(function (g) { return L(g[1], g[2]); }).join(" · ")) + "</small></summary>" + rest + "</details>";
-      })() +
+      }()) +
       '</nav><div class="side__foot"><button class="btn btn--sm" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + '</button><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></aside>" +
       '<div class="main"><header class="top"><button class="ibtn menu" type="button" data-act="menu" aria-label="Menu">☰</button><div class="top__where"><p class="crumb" id="page-crumb"></p><h1 id="page-title"></h1></div><div class="top__act" id="page-actions"></div>' +
       '<div class="top__tools"><div class="seg"><button type="button" data-lang="th"' + (A.lang === "th" ? ' aria-pressed="true"' : "") + '>TH</button><button type="button" data-lang="en"' + (A.lang === "en" ? ' aria-pressed="true"' : "") + ">EN</button></div>" +
@@ -1108,7 +1142,7 @@
       var parent = { enrolment: "enrolments", student: "people", person: "people" }[name] || name;
       var main = (MAIN[A.me.role] || []).indexOf(parent) !== -1;
       var g = NAV_GROUPS.filter(function (x) { return x[0] === A.navGroup(parent); })[0];
-      var sec = main ? L("Everyday", "งานประจำวัน") : g ? L("More menus", "เมนูเพิ่มเติม") + " › " + L(g[1], g[2]) : "";
+      var sec = A.isStaff() ? A.navCat(parent) : main ? L("Everyday", "งานประจำวัน") : g ? L("More menus", "เมนูเพิ่มเติม") + " › " + L(g[1], g[2]) : "";
       var crumb = $("#page-crumb");
       if (crumb) crumb.innerHTML = sec ? esc(sec) + (parent !== name && P[parent] ? ' › <a href="#/' + parent + '">' + esc(A.navLabel(parent)) + "</a>" : "") : "";
     })();
@@ -1121,6 +1155,8 @@
     $$("[data-nav]").forEach(function (a) { if (a.classList.contains("is-on")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$(".nav-sec").forEach(function (sec) { sec.classList.toggle("is-here", !!sec.querySelector("a.is-on")); });
     var onMore = $(".nav-more a.is-on"); if (onMore) onMore.closest("details").open = true;   // the page you are on is never hidden
+    var onCat = $(".nav-cat a.is-on"); if (onCat && onCat.closest("details")) onCat.closest("details").open = true;
+    $$("details.nav-cat").forEach(function (d) { var n = d.querySelector(".nav-cat__n"), sum = 0; $$(".nav-badge", d).forEach(function (b) { sum += +b.textContent || 0; }); if (n) { n.hidden = d.open || !sum; n.textContent = sum; } });
     document.body.classList.remove("nav-open");
     if (out.after) out.after();
   };
