@@ -845,7 +845,7 @@
         return { attrs: ' data-session="' + s.id + '"', cells: [esc(A.fmtDate(s.date, { weekday: "short", day: "numeric", month: "short", year: "2-digit" })) + "<br><span class=muted>" + esc(s.start || "") + "</span>", A.num(s.hours), A.badge(s.status), A.lessonNote(s),
           s.status === "scheduled" ? '<button type="button" class="btn btn--xs" data-done="' + s.id + '">' + L("Mark done", "เรียนแล้ว") + "</button>"
             : s.autoDone && s.status === "done" && A.isStaff() ? '<span class="badge">' + L("auto", "อัตโนมัติ") + '</span> <button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + L("Log", "บันทึก") + '</button> <button type="button" class="btn btn--xs" data-undo="' + s.id + '">' + L("Not learned", "ยังไม่ได้เรียน") + "</button>"
-            : (s.status === "done" || s.status === "noshow") && A.isStaff() ? '<button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + ((s.activities || []).length ? L("Edit log", "แก้บันทึก") : L("Log", "บันทึก")) + "</button>" : ""] };
+            : (s.status === "done" || s.status === "noshow") && A.isStaff() ? '<button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + ((s.activities || []).length || s.loggedAt ? L("Edit log", "แก้บันทึก") : L("Log", "บันทึก")) + "</button>" : ""] };
       }), "tbl--click") : A.empty("No lessons yet. Add one or schedule weekly lessons.", "ยังไม่มีคาบเรียน เพิ่มคาบเรียนหรือนัดรายสัปดาห์ได้เลย")) + "</section>" +
       (A.isAdmin() ? '<section class="box"><header><h2>' + L("Payments", "การชำระเงิน") + "</h2></header>" +
         (A.paymentsOf(e.id).length ? table([L("Date", "วันที่"), L("Amount", "จำนวนเงิน"), L("Method", "ช่องทาง"), L("Receipt no.", "เลขที่ใบเสร็จ"), ""], A.paymentsOf(e.id).map(function (p) {
@@ -881,7 +881,7 @@
         return { attrs: ' data-session="' + s.id + '"', cells: [esc(A.fmtDate(s.date)) + "<br><span class=muted>" + esc(s.start || "") + "</span>", esc(A.userName(e.studentId)) + A.exTag(s) + "<br><span class=muted>" + esc(e.courseCode) + "</span>", A.num(s.hours), A.badge(s.status), A.lessonNote(s),
           s.status === "scheduled" ? '<button type="button" class="btn btn--xs" data-done="' + s.id + '">' + L("Mark done", "เรียนแล้ว") + "</button>"
             : s.autoDone && s.status === "done" && A.isStaff() ? '<span class="badge">' + L("auto", "อัตโนมัติ") + '</span> <button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + L("Log", "บันทึก") + '</button> <button type="button" class="btn btn--xs" data-undo="' + s.id + '">' + L("Not learned", "ยังไม่ได้เรียน") + "</button>"
-            : (s.status === "done" || s.status === "noshow") && A.isStaff() ? '<button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + ((s.activities || []).length ? L("Edit log", "แก้บันทึก") : L("Log", "บันทึก")) + "</button>" : ""] };
+            : (s.status === "done" || s.status === "noshow") && A.isStaff() ? '<button type="button" class="btn btn--xs" data-log="' + s.id + '">📝 ' + ((s.activities || []).length || s.loggedAt ? L("Edit log", "แก้บันทึก") : L("Log", "บันทึก")) + "</button>" : ""] };
       }), "tbl--click") : A.empty("No lessons match.", "ไม่พบคาบเรียนที่ตรงเงื่อนไข"));
     A._sessionsList = list;
     return { title: L("Lessons log", "บันทึกการสอน"), actions: '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>", html: html };

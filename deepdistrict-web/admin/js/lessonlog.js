@@ -40,12 +40,30 @@
     return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || a.localeCompare(b); }).slice(0, 16);
   }
 
+  /* ready-made picks: what this teacher usually does (most used, or a sensible default) and the previous lesson's log */
+  var DEFAULT_USUAL = ["a:review", "a:new", "a:exercises", "a:hw"];
+  function myUsual() {
+    var n = {};
+    (A.db.sessions || []).forEach(function (s) {
+      if (!s.activities || !s.activities.length || (s.loggedBy && s.loggedBy !== A.me.id)) return;
+      s.activities.forEach(function (x) { n[x] = (n[x] || 0) + 1; });
+    });
+    var top = Object.keys(n).filter(function (x) { return n[x] >= 2; }).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 5);
+    return top.length >= 2 ? top : DEFAULT_USUAL;
+  }
+  function lastLog(s) {
+    var prev = (A.db.sessions || []).filter(function (x) {
+      return x.enrolmentId === s.enrolmentId && x.id !== s.id && x.activities && x.activities.length && (x.date + (x.start || "")) < (s.date + (s.start || ""));
+    }).sort(function (a, b) { return (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")); })[0];
+    return prev ? prev.activities.slice() : null;
+  }
+
   A.logLesson = function (s) {
     if (!s) return;
     var e = A.byId("enrolments", s.enrolmentId);
     if (!e || !A.canEditEnrolment(e)) return A.toast(L("You can only log your own students' lessons.", "บันทึกได้เฉพาะคาบของนักเรียนที่คุณสอน"), "err");
     var u = A.byId("users", e.studentId) || {};
-    var sel = (s.activities || []).slice(), extras = myExtras();
+    var sel = (s.activities || []).slice(), extras = myExtras(), usual = myUsual(), last = lastLog(s);
     sel.forEach(function (x) { if (!BY[x] && extras.indexOf(x) === -1) extras.unshift(x); });
     var status = s.status === "noshow" ? "noshow" : "done";
     var note = s.topic === A.AUTO_TOPIC ? "" : (s.topic || "");
@@ -62,7 +80,11 @@
         '<div class="ll-status" role="radiogroup" aria-label="' + esc(L("Attendance", "การเข้าเรียน")) + '">' +
         '<button type="button" role="radio" class="ll-st' + (status === "done" ? " is-on" : "") + '" data-st="done" aria-checked="' + (status === "done") + '">✓ ' + L("Learned", "เรียนแล้ว") + "</button>" +
         '<button type="button" role="radio" class="ll-st ll-st--no' + (status === "noshow" ? " is-on" : "") + '" data-st="noshow" aria-checked="' + (status === "noshow") + '">🚫 ' + L("Did not come", "ไม่มาเรียน") + "</button></div>" +
-        '<p class="ll-lbl">' + L("What did you do? (tap all that apply)", "ทำอะไรบ้าง? (แตะได้หลายข้อ)") + "</p>" +
+        '<p class="ll-lbl">' + L("What did you do? (tap all that apply — or leave empty)", "ทำอะไรบ้าง? (แตะได้หลายข้อ — ไม่เลือกก็ได้)") + "</p>" +
+        '<div class="ll-quick">' +
+        (last ? '<button type="button" class="ll-q" data-llq="last" title="' + esc(last.map(A.activityLabel).join(" · ")) + '">↺ ' + L("Same as last lesson", "เหมือนครั้งก่อน") + "</button>" : "") +
+        '<button type="button" class="ll-q" data-llq="usual" title="' + esc(usual.map(A.activityLabel).join(" · ")) + '">⚡ ' + L("My usual", "ที่ทำประจำ") + " <small>(" + usual.length + ")</small></button>" +
+        '<button type="button" class="ll-q ll-q--clear" data-llq="clear">✕ ' + L("Clear", "ล้าง") + "</button>" + "</div>" +
         '<div class="ll-chips">' + A.ACTIVITIES.map(function (a) { return chip("a:" + a[0], a[3] + " " + L(a[1], a[2])); }).join("") +
         extras.map(function (x) { return chip(x, "★ " + x); }).join("") + "</div>" +
         '<div class="ll-add"><input type="text" maxlength="60" data-lladd placeholder="' + esc(L("+ Add your own (e.g. Past paper 2024) — Enter", "+ เพิ่มเอง (เช่น ข้อสอบเก่าปี 2024) แล้วกด Enter")) + '" aria-label="' + esc(L("Add your own activity", "เพิ่มกิจกรรมเอง")) + '">' +
@@ -97,6 +119,15 @@
         status = b.getAttribute("data-st");
         dlg.querySelectorAll("[data-st]").forEach(function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-checked", String(on)); });
         return;
+      }
+      if ((b = ev.target.closest("[data-llq]"))) {
+        var q = b.getAttribute("data-llq");
+        if (q === "clear") sel = [];
+        else (q === "last" ? last : usual).forEach(function (x) {
+          if (!BY[x] && extras.indexOf(x) === -1) extras.push(x);
+          if (sel.indexOf(x) === -1) sel.push(x);
+        });
+        keepNote(); draw(); return;
       }
       if (ev.target.closest("[data-lladdbtn]")) return addOwn();
     });

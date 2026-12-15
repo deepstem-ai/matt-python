@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r55.2 — 15 Dec 2026, 12:02 (Bangkok)
+
+- **Lesson log: ready-made picks.** Two one-tap buttons at the top: **↺ Same as last lesson** (copies what was
+  logged for this learner's previous lesson) and **⚡ My usual** (the teacher's most-used activities; at first:
+  review, new content, exercises, homework given). **✕ Clear** empties the choices.
+- Choosing nothing is fine — the lesson is still saved as learned / did not come. The button then reads
+  "📝 Edit log", so the teacher can come back and fill it in or change it any time.
+- Checked as a teacher on a copy of the data: sign-in ~0.4 s, the log opens in under 0.1 s, saving takes
+  under 0.2 s (phone and computer).
+
 ## 6.5 r55.1 — 15 Dec 2026, 11:54 (Bangkok)
 
 - **Quick lesson log for teachers.** "Mark done" and the new "📝 Log" button open one small window: tap
