@@ -1168,6 +1168,7 @@ def bootstrap(con, me):
         data["lineWaiting"] = [x for x in ids if not notify.consent(con, x)]     # linked before consent existed: one tap in LINE
     data["access"] = access.matrix(access.settings(con))
     data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
+    data["lineToMatch"] = notify.to_match_count(con) if me["role"] == "admin" else 0
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
     data["v"] = 1
     data["serverTime"] = now_iso()
@@ -2189,6 +2190,7 @@ def api(environ, start, path):
                 con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,)) if act != "unhide" else None
                 if act == "delete":       # name, picture and last message go; consent records stay as proof
                     con.execute("DELETE FROM line_contacts WHERE line_user_id=?", (src,))
+                    con.execute("DELETE FROM line_suggest WHERE line_user_id=?", (src,)) if con.execute("SELECT 1 FROM sqlite_master WHERE name='line_suggest'").fetchone() else None
                 else:
                     con.execute("UPDATE line_contacts SET hidden=? WHERE line_user_id=?", (1 if act == "hide" else 0, src))
                 audit(con, me, {"hide": "Hid", "unhide": "Showed again", "delete": "Deleted"}[act] + f" LINE contact \"{label}\"")

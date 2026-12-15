@@ -1037,7 +1037,7 @@
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
@@ -1067,7 +1067,7 @@
   function shell() {
     root.innerHTML =
       '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
-      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []).concat(A.me.role === "admin" && A.db.signupsPending ? ["signups"] : []), true) +
+      '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []).concat(A.me.role === "admin" && A.db.signupsPending ? ["signups"] : []).concat(A.me.role === "admin" && A.db.lineToMatch ? ["line"] : []), true) +
       (function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
         if (!rest) return "";

@@ -1406,3 +1406,4 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .modal .sd > .seg, .modal .sd > [data-pane], .modal .sd > .sd__txt { margin-left: 20px; margin-right: 20px; }
 .modal .sd > .sd__txt textarea { width: 100%; }
 .chk { list-style: none; padding: 0; margin: 4px 0 10px; } .chk li { margin: 6px 0; }
+.lcx__sug { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px; padding: 6px 8px; }

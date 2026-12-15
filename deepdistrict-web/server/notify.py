@@ -205,16 +205,80 @@ def save_profile(con, src, prof):
                 (name, pic, time.time(), src))
 
 
+# ---------------------------------------------------------------- who is this LINE contact? (a suggestion for staff)
+# Parents write the learner's name or their phone number in the chat; we suggest the matching parent / learner.
+# Staff still confirm with one click and the person still taps "ยินยอม" — nothing is linked automatically.
+def _digits(x):
+    return re.sub(r"\D", "", str(x or ""))
+
+
+def suggest_for(con, text, display=""):
+    text = (text or "").strip()
+    if len(text) < 3 and not display:
+        return []
+    blob = (text + " " + (display or "")).lower()
+    phones = {d[-9:] for d in re.findall(r"0\d{8,9}", _digits(text.replace("+66", "0"))) if len(d) >= 9}
+    users = [u for u in _col(con, "users") if u.get("role") in ("student", "parent") and u.get("active", True) is not False and not u.get("example")]
+    by_id = {u["id"]: u for u in users}
+    found = {}
+
+    def add(u, why, score):
+        if u.get("role") == "student" and u.get("guardianId") in by_id:
+            u, why = by_id[u["guardianId"]], why + " → parent"
+        if score > found.get(u["id"], ("", 0))[1]:
+            found[u["id"]] = (why, score)
+
+    for u in users:
+        for ph in (u.get("phone"), u.get("parentPhone")):
+            d = _digits(ph)
+            if len(d) >= 9 and d[-9:] in phones:
+                add(by_id.get(u.get("guardianId")) or u if ph == u.get("parentPhone") else u, "phone", 3)
+        name = (u.get("name") or "").lower().strip()
+        parts = [p for p in re.split(r"\s+", name) if len(p) >= 3]
+        if name and len(name) >= 5 and name in blob:
+            add(u, "name", 2)
+        elif parts and parts[0] in blob and (len(parts) < 2 or parts[1] in blob):
+            add(u, "name", 2)
+        elif parts and parts[0] in blob:
+            add(u, "first name", 1)
+        nick = (u.get("nick") or "").lower().strip()
+        if len(nick) >= 3 and re.search(r"(น้อง\s*)" + re.escape(nick), blob):
+            add(u, "nickname", 1)
+    best = sorted(found.items(), key=lambda kv: -kv[1][1])
+    if best and best[0][1][1] >= 2:
+        best = [b for b in best if b[1][1] >= 2]
+    return [{"userId": k, "why": v[0]} for k, v in best[:3]]
+
+
+def remember_suggestion(con, src, text, display=""):
+    con.execute("CREATE TABLE IF NOT EXISTS line_suggest (line_user_id TEXT PRIMARY KEY, data TEXT NOT NULL, at REAL NOT NULL)")
+    sug = suggest_for(con, text, display)
+    if sug:
+        con.execute("INSERT INTO line_suggest (line_user_id, data, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET data=excluded.data, at=excluded.at",
+                    (src, json.dumps(sug), time.time()))
+
+
+def to_match_count(con):
+    """New people in the LINE contacts waiting for staff (shown as a badge in the menu)."""
+    return con.execute("""SELECT COUNT(*) FROM line_contacts c WHERE c.hidden=0 AND c.followed=1
+                          AND c.line_user_id NOT IN (SELECT line_user_id FROM line_users)
+                          AND c.line_user_id NOT IN (SELECT line_user_id FROM line_pending)
+                          AND c.last_at > ?""", ((datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds"),)).fetchone()[0]
+
+
 def contacts(con):
     linked = {}
     for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
         linked.setdefault(r["line_user_id"], []).append({"userId": r["user_id"], "agreed": consent(con, r["user_id"])})
     pend = {r["line_user_id"]: {"userId": r["user_id"], "at": r["at"]} for r in con.execute("SELECT * FROM line_pending WHERE at > ?", (time.time() - PENDING_SECS,))}
+    con.execute("CREATE TABLE IF NOT EXISTS line_suggest (line_user_id TEXT PRIMARY KEY, data TEXT NOT NULL, at REAL NOT NULL)")
+    sug = {r["line_user_id"]: json.loads(r["data"]) for r in con.execute("SELECT * FROM line_suggest")}
     out = []
     for r in con.execute("SELECT * FROM line_contacts ORDER BY last_at DESC LIMIT 2000"):
         out.append({"id": r["line_user_id"], "name": r["display_name"] or "", "picture": r["picture"] or "", "first": r["first_at"], "last": r["last_at"],
                     "text": r["last_text"] or "", "followed": bool(r["followed"]), "hidden": bool(r["hidden"]),
-                    "linked": linked.get(r["line_user_id"], []), "waiting": pend.get(r["line_user_id"])})
+                    "linked": linked.get(r["line_user_id"], []), "waiting": pend.get(r["line_user_id"]),
+                    "suggest": [x for x in sug.get(r["line_user_id"], []) if _rec(con, "users", x["userId"])]})
     return out
 
 
@@ -791,9 +855,10 @@ HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลื
 HELP_EVERY = 7 * 86400
 WELCOME = ("สวัสดีค่ะ ขอบคุณที่ติดต่อ DeepDistrict\n"
            "เราได้รับข้อความของท่านแล้ว เจ้าหน้าที่จะติดต่อกลับโดยเร็วที่สุดค่ะ\n\n"
-           "หากต้องการรับสรุปผลการเรียนทาง LINE กรุณาส่งรหัส 6 หลักที่ได้รับจากเจ้าหน้าที่ในช่องแชทนี้\n\n"
+           "ผู้ปกครองหรือนักเรียนของศูนย์ที่ต้องการรับสรุปผลการเรียนทาง LINE กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน "
+           "เจ้าหน้าที่จะส่งข้อความให้ท่านกด \"ยินยอม\" เพียงครั้งเดียวค่ะ\n\n"
            "Thank you for contacting DeepDistrict. We have received your message and will reply shortly.\n"
-           "To receive lesson summaries on LINE, please send the 6-digit code provided by our staff.")
+           "To receive lesson summaries on LINE, please type the learner's full name; we will send you one message to confirm.")
 MENU = ("บริการทาง LINE ของ DeepDistrict\n"
         "• พิมพ์ \"ตาราง\" — ดูคาบเรียนถัดไป\n"
         "• พิมพ์ \"ชั่วโมง\" — ดูชั่วโมงเรียนคงเหลือ\n"
@@ -837,6 +902,8 @@ def webhook(con, events, cfg, site=""):
         text = (ev["message"].get("text") or "").strip()
         low = text.lower()
         linked = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchone()
+        if not linked and not (text.isdigit() and len(text) == 6):
+            remember_suggestion(con, src, text, c["display_name"] or "")
         pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - PENDING_SECS)).fetchone()
         if text.isdigit() and len(text) == 6:
             t = _tries.get(src)

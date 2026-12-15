@@ -42,8 +42,8 @@
       title: L("LINE contacts", "รายชื่อผู้ติดต่อ LINE"),
       actions: '<button type="button" class="btn" data-lcload>⬇️ ' + L("Load all LINE friends", "ดึงรายชื่อเพื่อน LINE ทั้งหมด") + "</button>" + '<a class="btn" href="#/notify">⚙️ ' + L("Summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>",
       html: '<section class="box lcx-help"><h2>' + L("How it works", "ใช้งานอย่างไร") + "</h2>" +
-        '<ol class="lcx-steps"><li><b>' + L("Someone adds or writes to DeepDistrict on LINE", "มีคนเพิ่มเพื่อนหรือทักแชท DeepDistrict ใน LINE") + "</b><span>" + L("They appear here with their LINE name, picture and last message.", "จะขึ้นที่นี่ พร้อมชื่อ LINE รูป และข้อความล่าสุด") + "</span></li>" +
-        "<li><b>" + L("Press \"Match\" and choose the parent or learner", "กด \"จับคู่\" แล้วเลือกผู้ปกครองหรือนักเรียน") + "</b><span>" + L("Choose the parent for children: one parent LINE covers all their children. Check in the chat first that it is really them.", "เลือกผู้ปกครองสำหรับเด็ก: LINE ผู้ปกครอง 1 บัญชีใช้กับลูกทุกคน ตรวจในแชทก่อนว่าเป็นคนนั้นจริง") + "</span></li>" +
+        '<ol class="lcx-steps"><li><b>' + L("A parent adds or writes to DeepDistrict on LINE", "ผู้ปกครองเพิ่มเพื่อนหรือทักแชท DeepDistrict ใน LINE") + "</b><span>" + L("They appear here. LINE asks them once to type the learner's name — then 💡 shows who it probably is.", "จะขึ้นที่นี่ ระบบขอให้เขาพิมพ์ชื่อนักเรียน 1 ครั้ง แล้วจะขึ้น 💡 ว่าน่าจะเป็นใคร") + "</span></li>" +
+        "<li><b>" + L("Press \"✓ Yes\" (or \"Match\" and choose)", "กด \"✓ ใช่\" (หรือ \"จับคู่\" แล้วเลือกเอง)") + "</b><span>" + L("Choose the parent for children: one parent LINE covers all their children. Check in the chat first that it is really them.", "เลือกผู้ปกครองสำหรับเด็ก: LINE ผู้ปกครอง 1 บัญชีใช้กับลูกทุกคน ตรวจในแชทก่อนว่าเป็นคนนั้นจริง") + "</span></li>" +
         "<li><b>" + L("They tap \"ยินยอม\" in LINE — done", "เขาแตะ \"ยินยอม\" ใน LINE — เสร็จ") + "</b><span>" + L("Nothing about the learner is sent before that. Then lesson summaries go automatically, and you can send messages, pictures and PDFs (💬 Send).", "ก่อนเขากดยินยอม จะไม่มีข้อมูลนักเรียนถูกส่งไป หลังจากนั้นสรุปการเรียนจะส่งอัตโนมัติ และส่งข้อความ รูป หรือ PDF ได้ (💬 ส่ง)") + "</span></li></ol>" +
         '<details class="lcx-more"><summary>' + L("Hide, delete, block — what is the difference?", "ซ่อน ลบ บล็อก ต่างกันอย่างไร?") + "</summary><ul>" +
         "<li><b>" + L("Hide", "ซ่อน") + "</b> — " + L("not shown in the list, no automatic replies, no messages (any connection is stopped). Can be shown again.", "ไม่แสดงในรายการ ไม่ตอบอัตโนมัติ ไม่ส่งข้อความ (ยกเลิกการเชื่อมด้วย) แสดงกลับได้") + "</li>" +
@@ -87,6 +87,12 @@
     var acts = s === "hidden" ? btn("unhide", L("Show again", "แสดงอีกครั้ง")) + btn("delete", L("Delete", "ลบ"), "danger")
       : s === "blocked" ? btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger")
       : (s === "linked" ? "" : btn("match", "🔗 " + (s === "waiting" ? L("Match again", "จับคู่ใหม่") : L("Match", "จับคู่")), "primary")) + btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger");
+    var why = { phone: L("phone number matches", "เบอร์โทรตรงกัน"), name: L("wrote the name", "พิมพ์ชื่อมา"), "first name": L("wrote the first name", "พิมพ์ชื่อจริงมา"), nickname: L("wrote the nickname", "พิมพ์ชื่อเล่นมา") };
+    var sug = (s === "todo" || s === "waiting") && !c.waiting ? (c.suggest || []).map(function (x) {
+      var w = x.why.replace(" → parent", ""), par = x.why.indexOf("→ parent") !== -1;
+      return '<li class="lcx__sug">💡 ' + L("Looks like ", "น่าจะเป็น ") + "<b>" + esc(who(x.userId)) + '</b> <span class="muted">(' + esc(why[w] || w) + (par ? L(", so the parent", " จึงเลือกผู้ปกครอง") : "") + ")</span> " +
+        '<button type="button" class="btn btn--xs btn--primary" data-lca="match" data-uid="' + esc(x.userId) + '">✓ ' + L("Yes — send confirmation", "ใช่ — ส่งคำยืนยัน") + "</button></li>"; }).join("") : "";
+    link += sug;
     return '<li class="lcx__item" data-id="' + esc(c.id) + '">' + avatar(c) + '<div class="lcx__body"><p class="lcx__name"><b>' + esc(c.name || L("(name not loaded yet)", "(ยังไม่ได้ชื่อ LINE)")) + '</b> <span class="badge ' + st[2] + '">' + L(st[0], st[1]) + "</span></p>" +
       '<p class="lcx__msg muted">💬 ' + esc(c.text || "–") + " · " + esc(ago(c.last)) + "</p>" + (link || wait ? '<ul class="lcx__links">' + link + wait + "</ul>" : "") + "</div>" +
       '<div class="lcx__act">' + acts + "</div></li>";
@@ -94,7 +100,7 @@
   function btn(a, label, kind) { return '<button type="button" class="btn btn--sm' + (kind ? " btn--" + kind : "") + '" data-lca="' + a + '">' + label + "</button>"; }
 
   /* match: pick the person, confirm you checked, one message goes out */
-  function matchDialog(c) {
+  function matchDialog(c, pre) {
     var ppl = (A.db.users || []).filter(function (u) { return (u.role === "parent" || u.role === "student") && u.active !== false; })
       .sort(function (a, b) { return (a.role === "parent" ? 0 : 1) - (b.role === "parent" ? 0 : 1) || (a.name || "").localeCompare(b.name || ""); });
     var dlg = document.createElement("dialog"); dlg.className = "modal";
@@ -105,7 +111,7 @@
       '<div class="lcm__list" role="radiogroup">' + ppl.map(function (u) {
         var age = u.role === "student" && u.dob && A.ageOf ? A.ageOf(u.dob) : null, small = age !== null && age < 10;
         var on = A.lineState && A.lineState(u.id) === "ok";
-        return '<label data-lcmn="' + esc((who(u.id) + " " + (u.name || "")).toLowerCase()) + '"' + (small ? ' class="is-off"' : "") + '><input type="radio" name="uid" value="' + esc(u.id) + '"' + (small ? " disabled" : "") + "> <span>" + esc(u.name) + (A.exTag ? A.exTag(u) : "") + '<small class="muted">' + esc(who(u.id).replace(/^[^—]*— /, "")) + (age !== null ? " · " + age + L(" y", " ปี") : "") +
+        return '<label data-lcmn="' + esc((who(u.id) + " " + (u.name || "")).toLowerCase()) + '"' + (small ? ' class="is-off"' : "") + '><input type="radio" name="uid" value="' + esc(u.id) + '"' + (small ? " disabled" : u.id === pre ? " checked" : "") + "> <span>" + esc(u.name) + (A.exTag ? A.exTag(u) : "") + '<small class="muted">' + esc(who(u.id).replace(/^[^—]*— /, "")) + (age !== null ? " · " + age + L(" y", " ปี") : "") +
           (small ? " · " + L("under 10: match the parent", "ต่ำกว่า 10 ปี: จับคู่กับผู้ปกครอง") : "") + (on ? " · ✓ LINE" : "") + "</small></span></label>";
       }).join("") + "</div>" +
       '<p class="lcm__lbl"><b>2.</b> ' + L("Check", "ตรวจสอบ") + '</p><label class="lcm__chk"><input type="checkbox" data-lcmok required> ' + L("I checked in the LINE chat that this really is them (for example, they told us the learner's name).", "ฉันตรวจในแชท LINE แล้วว่าเป็นคนนี้จริง (เช่น เขาบอกชื่อนักเรียนมาแล้ว)") + "</label>" +
@@ -127,6 +133,7 @@
       }).catch(function (x) { sb.disabled = false; A.toast(x.message, "err"); });
     });
     dlg.showModal();
+    var on = $("input[name=uid]:checked", dlg); if (on) on.closest("label").scrollIntoView({ block: "nearest" });
   }
 
   function loadFriends(btn) {
@@ -146,7 +153,7 @@
     if (!c) return;
     var a = b.getAttribute("data-lca"), nm = c.name || "LINE";
     var post = function (path, body, msg) { return A.api("POST", path, body).then(function () { A.toast(msg); return A.load(); }).then(load).catch(function (x) { A.toast(x.message, "err"); }); };
-    if (a === "match") return matchDialog(c);
+    if (a === "match") return matchDialog(c, b.getAttribute("data-uid"));
     if (a === "cancel") return post("line/contacts/cancel", { lineUserId: c.id }, L("Request cancelled", "ยกเลิกคำขอแล้ว"));
     if (a === "unlink") { if (confirm(L("Disconnect " + who(b.getAttribute("data-uid")) + " from this LINE? Messages stop.", "ยกเลิกการเชื่อม " + who(b.getAttribute("data-uid")) + " กับ LINE นี้? จะหยุดส่งข้อความ"))) post("line/unlink-for", { userId: b.getAttribute("data-uid") }, L("Disconnected", "ยกเลิกการเชื่อมแล้ว")); return; }
     if (a === "hide") { if (confirm(L("Hide \"" + nm + "\"? No automatic replies and no messages; any connection stops. You can show them again.", "ซ่อน \"" + nm + "\"? จะไม่ตอบอัตโนมัติและไม่ส่งข้อความ (ยกเลิกการเชื่อมด้วย) แสดงกลับได้"))) post("line/contacts/hide", { lineUserId: c.id }, L("Hidden", "ซ่อนแล้ว")); return; }

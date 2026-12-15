@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r59 — 15 Dec 2026, 21:29 (Bangkok)
+
+- **Connecting LINE without codes**: the LINE welcome now asks parents to type the learner's full name (no 6-digit
+  code). When someone writes a learner's name or a phone number that is on file, LINE contacts shows
+  "💡 Looks like … — ✓ Yes, send confirmation" (a learner with a parent suggests the parent). One click, then the parent
+  taps ยินยอม. Nothing is linked automatically.
+- **Menu badge**: "LINE contacts" shows how many new people are waiting to be matched and appears under Everyday when
+  there are any.
+- 6-digit codes still work (portal "Connect LINE", the learner page) but are now only a backup.
+
 ## 6.5 r58.2 — 15 Dec 2026, 21:24 (Bangkok)
 
 - LINE automatic replies are quieter and more formal: ordinary messages get **no** automatic answer (staff reply in
