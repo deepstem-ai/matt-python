@@ -2109,3 +2109,8 @@ body.nav-mini .side .nav-cat[data-cat] { padding: 2px 0; border-left-width: 3px;
 .lcm__sum { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, transparent); min-height: 0; }
 .lcm__sum:empty { display: none; }
 .lcm .btnrow .linkbtn { font-size: .82rem; font-weight: 500; color: var(--text-dim, var(--muted)); }
+/* r77.005 — everyone on LINE: counts + ask to connect */
+.lcx-sum { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.08)); }
+.lcx-sum p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.lcx-sum p b { font-size: 16px; }
+.lcx-sum p span { color: var(--muted, #667); font-size: 13px; }

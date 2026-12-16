@@ -52,7 +52,7 @@
     ["people", "Students", "นักเรียน", "staff"],
     ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
     ["linechat", "LINE chat", "แชท LINE", "admin", "chat"],
-    ["line", "Parents on LINE", "ผู้ปกครองใน LINE", "admin", "bell"],
+    ["line", "Everyone on LINE", "ทุกคนใน LINE", "admin", "bell"],
     ["linekit", "LINE menu & course cards", "เมนูและคอร์สในแชท LINE", "admin", "promo"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],

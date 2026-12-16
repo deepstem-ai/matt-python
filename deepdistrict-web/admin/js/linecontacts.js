@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
-  var data = null, filter = "todo", term = "", friendsNote = false;
+  var data = null, filter = "all", term = "", friendsNote = false;
 
   function ago(iso) {
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -67,7 +67,7 @@
 
   A.lineTabs = function (on) {
     var n = A.db && A.db.enquiriesNew || 0;
-    var T = [["linechat", "#/linechat", "💬", "Chat", "แชท"], ["line", "#/line", "👪", "Parents on LINE", "ผู้ปกครองใน LINE"], ["linekit", "#/linekit", "📲", "Menu & course cards", "เมนูและคอร์สในแชท"],
+    var T = [["linechat", "#/linechat", "💬", "Chat", "แชท"], ["line", "#/line", "👥", "Everyone on LINE", "ทุกคนใน LINE"], ["linekit", "#/linekit", "📲", "Menu & course cards", "เมนูและคอร์สในแชท"],
       ["notify", "#/notify", "⚙️", "Lesson summaries & settings", "สรุปการเรียนและตั้งค่า"], ["inbox", "#/inbox", "🔔", "My notifications", "การแจ้งเตือนของฉัน"]];
     return '<nav class="tabs lst-tabs">' + T.map(function (t) {
       return '<a class="tab' + (on === t[0] ? " is-on" : "") + '" href="' + t[1] + '">' + t[2] + " " + L(t[3], t[4]) + (t[0] === "linekit" && n ? ' <b class="nav-badge">' + n + "</b>" : "") + (t[0] === "linechat" && A.db && A.db.lineChatUnread ? ' <b class="nav-badge">' + A.db.lineChatUnread + "</b>" : "") + "</a>";
@@ -76,7 +76,7 @@
 
   A.pages.line = function () {
     return {
-      title: L("Parents on LINE", "ผู้ปกครองใน LINE"),
+      title: L("Everyone on LINE", "ทุกคนใน LINE"),
       actions: '<button type="button" class="btn btn--primary" data-act="line-send">💬 ' + L("Send a message", "ส่งข้อความ") + "</button>" +
         '<button type="button" class="btn" data-lcload>⬇️ ' + L("Load LINE friends", "ดึงรายชื่อเพื่อน LINE") + "</button>",
       html: A.lineTabs("line") + '<section class="box lst-box" data-lst></section>' +
@@ -110,15 +110,18 @@
       if (!q) return true;
       return ((c.name || "") + " " + c.text + " " + c.linked.map(function (l) { return who(l.userId); }).join(" ")).toLowerCase().indexOf(q) !== -1;
     });
-    var tabs = [["todo", L("To match", "รอจับคู่")], ["waiting", L("Waiting", "รอยืนยัน")], ["linked", "💚 " + L("Connected", "เชื่อมแล้ว")], ["stopped", "⏸ " + L("Stopped", "หยุดรับแล้ว")], ["all", L("All", "ทั้งหมด")], ["blocked", L("Blocked us", "บล็อกเรา")], ["hidden", L("Hidden", "ซ่อน")]];
-    el.innerHTML = '<div class="lcx-bar"><div class="seg lcx-tabs" role="tablist">' + tabs.map(function (t) {
+    var tabs = [["all", "👥 " + L("Everyone", "ทั้งหมด")], ["todo", L("Not connected", "ยังไม่เชื่อม")], ["waiting", L("Waiting", "รอยืนยัน")], ["linked", "💚 " + L("Connected", "เชื่อมแล้ว")], ["stopped", "⏸ " + L("Stopped", "หยุดรับแล้ว")], ["blocked", L("Blocked us", "บล็อกเรา")], ["hidden", L("Hidden", "ซ่อน")]];
+    var ask = n.todo, sum = '<div class="lcx-sum"><p><b>👥 ' + L("Everyone on LINE: ", "ทุกคนใน LINE: ") + n.all + L("", " คน") + "</b>" +
+      '<span>💚 ' + L("connected ", "เชื่อมแล้ว ") + n.linked + "</span><span>🔗 " + L("not connected ", "ยังไม่เชื่อม ") + (n.todo + n.waiting) + "</span></p>" +
+      (ask ? '<button type="button" class="btn btn--primary" data-lcinvite>📨 ' + L("Ask them to connect (" + ask + ")", "ขอให้เชื่อมต่อ (" + ask + " คน)") + "</button>" : "") + "</div>";
+    el.innerHTML = sum + '<div class="lcx-bar"><div class="seg lcx-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" data-lcf="' + t[0] + '" aria-selected="' + (filter === t[0]) + '"' + (filter === t[0] ? ' class="is-on"' : "") + ">" + t[1] + " <small>" + n[t[0]] + "</small></button>"; }).join("") + "</div>" +
       '<input type="search" data-lcq placeholder="' + esc(L("Search name or message…", "ค้นหาชื่อหรือข้อความ…")) + '" value="' + esc(term) + '"></div>' +
       (friendsNote ? '<p class="muted small">ℹ️ ' + L("LINE lets DeepDistrict load the whole friends list only for verified (blue/green badge) accounts — until then people appear here as soon as they add or write to the account.",
         "LINE ให้ดึงรายชื่อเพื่อนทั้งหมดได้เฉพาะบัญชีที่ยืนยันแล้ว (โล่น้ำเงิน/เขียว) — ระหว่างนี้คนจะขึ้นที่นี่ทันทีที่เพิ่มเพื่อนหรือทักแชท") + "</p>" : "") +
       '<p class="muted small">' + L("LINE messages this month: ", "ข้อความ LINE เดือนนี้: ") + data.used + " / " + data.quota + L(" · connecting uses none", " · การเชื่อมไม่ใช้ข้อความ") + "</p>" +
       (list.length ? '<ul class="lcx">' + list.map(card).join("") + "</ul>"
-        : A.empty(filter === "todo" ? L("Nobody waiting to be matched. New people appear here when they add or write to DeepDistrict on LINE.", "ไม่มีใครรอจับคู่ คนใหม่จะขึ้นที่นี่เมื่อเพิ่มเพื่อนหรือทัก DeepDistrict ใน LINE") : L("Nobody here.", "ไม่มีรายการ")));
+        : A.empty(filter === "todo" ? L("Everyone is connected. New people appear here when they add or write to DeepDistrict on LINE.", "เชื่อมครบทุกคนแล้ว คนใหม่จะขึ้นที่นี่เมื่อเพิ่มเพื่อนหรือทัก DeepDistrict ใน LINE") : filter === "all" ? L("Nobody on LINE yet. People appear here when they add or write to DeepDistrict on LINE.", "ยังไม่มีใครใน LINE คนจะขึ้นที่นี่เมื่อเพิ่มเพื่อนหรือทัก DeepDistrict ใน LINE") : L("Nobody here.", "ไม่มีรายการ")));
   }
   function card(c) {
     var s = state(c), st = ST[s];
@@ -237,17 +240,30 @@
       }).catch(function () {});
     })(0);
   }
+  /* one LINE message to everyone not connected yet: "reply with your child's name" — staff then press 🔗 Connect */
+  function invite(btn) {
+    var k = data.contacts.filter(function (c) { return state(c) === "todo"; }).length, left = data.quota - data.used;
+    if (!k) return;
+    if (k > left) return alert(L("Not enough LINE messages left this month: " + k + " needed, " + Math.max(left, 0) + " left.", "ข้อความ LINE เดือนนี้เหลือไม่พอ: ต้องใช้ " + k + " เหลือ " + Math.max(left, 0)));
+    if (!confirm(L("Send " + k + " people a short LINE message asking them to reply with the learner's name?\n\nUses " + k + " of the " + left + " LINE messages left this month. When they reply, they appear here with 💡 — press 🔗 Connect.",
+      "ส่งข้อความ LINE สั้น ๆ ถึง " + k + " คน ขอให้พิมพ์ชื่อนักเรียนตอบกลับ?\n\nใช้ข้อความ " + k + " จากที่เหลือ " + left + " ของเดือนนี้ เมื่อเขาตอบ ชื่อจะขึ้นที่นี่พร้อม 💡 แล้วกด 🔗 เชื่อม"))) return;
+    btn.disabled = true;
+    A.api("POST", "line/contacts/invite", { ids: data.contacts.filter(function (c) { return state(c) === "todo"; }).map(function (c) { return c.id; }) }).then(function (r) {
+      A.toast("📨 " + L("Sent to " + r.sent + " people", "ส่งคำขอแล้ว " + r.sent + " คน")); load();
+    }).catch(function (x) { A.toast(x.message, "err"); btn.disabled = false; });
+  }
   function loadFriends(btn) {
     btn.disabled = true; var t = btn.textContent; btn.textContent = L("Loading from LINE…", "กำลังดึงจาก LINE…");
     A.api("POST", "line/friends/load").then(function (r) {
       if (r.reason === "not_allowed") alert(L("LINE gives the full friends list only to verified (blue / green badge) or premium accounts. Until then, people appear here when they add the account or send a message — ask parents to send \"hello\" once.",
         "LINE ให้ดึงรายชื่อเพื่อนทั้งหมดได้เฉพาะบัญชีที่ยืนยันแล้ว (โล่สีน้ำเงิน / เขียว) หรือพรีเมียม ระหว่างนี้รายชื่อจะขึ้นเมื่อมีคนเพิ่มเพื่อนหรือทักมา — ขอให้ผู้ปกครองทัก \"สวัสดี\" มา 1 ครั้ง"));
       else if (r.reason) A.toast("LINE: " + r.reason, "err");
-      else { A.toast(L(r.added + " new names loaded (" + r.total + " friends)", "ดึงชื่อใหม่ " + r.added + " คน (เพื่อนทั้งหมด " + r.total + " คน)") + (r.more > 0 ? L(" — press again for more", " — กดอีกครั้งเพื่อดึงต่อ") : "")); filter = "todo"; load(); }
+      else { A.toast(L(r.added + " new names loaded (" + r.total + " friends)", "ดึงชื่อใหม่ " + r.added + " คน (เพื่อนทั้งหมด " + r.total + " คน)") + (r.more > 0 ? L(" — press again for more", " — กดอีกครั้งเพื่อดึงต่อ") : "")); filter = "all"; load(); }
     }).catch(function (x) { A.toast(x.message, "err"); }).then(function () { btn.disabled = false; btn.textContent = t; });
   }
   document.addEventListener("click", function (ev) {
     var lb = ev.target.closest("[data-lcload]"); if (lb) return loadFriends(lb);
+    var iv = ev.target.closest("[data-lcinvite]"); if (iv) return invite(iv);
     var f = ev.target.closest("[data-lcf]"); if (f) { filter = f.getAttribute("data-lcf"); draw(); return; }
     var b = ev.target.closest("[data-lca]"); if (!b || !data) return;
     var li = b.closest(".lcx__item"), c = li && data.contacts.filter(function (x) { return x.id === li.getAttribute("data-id"); })[0];

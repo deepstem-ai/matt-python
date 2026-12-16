@@ -488,8 +488,8 @@ def richmenu_def(site):
     """Six buttons, 3 x 2, the same layout as assets/images/line/richmenu.jpg."""
     web = _https(site)
     cells = [("message", "ตาราง"), ("message", "ชั่วโมง"), ("message", "สรุป"),
-             ("uri", web + "/pages/tests.html"), ("uri", web + "/"), ("message", "ติดต่อเจ้าหน้าที่")]
-    labels = ["ตารางเรียน", "ชั่วโมงคงเหลือ", "สรุปการเรียน", "แบบทดสอบฟรี", "เว็บไซต์", "ติดต่อเจ้าหน้าที่"]
+             ("uri", web + "/pages/tests.html"), ("message", "เมนู"), ("message", "ติดต่อเจ้าหน้าที่")]
+    labels = ["ตารางเรียน", "ชั่วโมงคงเหลือ", "สรุปการเรียน", "แบบทดสอบฟรี", "เมนูทั้งหมด", "ติดต่อเจ้าหน้าที่"]
     areas = []
     for i, (kind, val) in enumerate(cells):
         x0, x1 = [0, 833, 1666, 2500][i % 3], [0, 833, 1666, 2500][i % 3 + 1]
@@ -505,7 +505,7 @@ RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
 EN_TEXT = {"ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
            "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
 EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
-            "เว็บไซต์": "Website", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
+            "เว็บไซต์": "Website", "เมนูทั้งหมด": "All menus", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
 
 
 def en_text(t):
@@ -621,7 +621,8 @@ def setup_richmenu(token, site, image=None):
     if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:
         return [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}]
     code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
-    old = [m["richMenuId"] for m in (lst.get("richmenus") or []) if m.get("name") == RICH_NAME] if code == 200 else []
+    # r77.005: the English twin is remade too (new buttons / picture); English users are given it again by the caller
+    old = [m["richMenuId"] for m in (lst.get("richmenus") or []) if m.get("name") in (RICH_NAME, RICH_NAME_EN)] if code == 200 else []
     code, d = line_call(token, "POST", "/v2/bot/richmenu", richmenu_def(site))
     rid = d.get("richMenuId")
     steps.append({"step": "create", "ok": code == 200 and bool(rid), "info": "" if rid else line_err(code, d)})
@@ -1582,6 +1583,21 @@ def apply_updates(con, updates, pushes):
         _set_kv(con, "line_usage", usage)
 
 
+def invite_card():
+    """Sent by staff to people on LINE who are not connected yet: please type the learner's name — staff connect it."""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    bub = {"type": "bubble", "size": "kilo",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "16px", "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#7C3AED"},
+                      "contents": [T("DeepDistrict", size="xs", color="#C7D2FE", weight="bold"), T(tr("🔗 รับข่าวการเรียนทาง LINE", "🔗 Lesson news on LINE"), size="lg", weight="bold", color="#FFFFFF")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "16px", "contents": [
+               T(tr("ให้ LINE นี้รับสรุปการเรียน ตารางเรียน และการแจ้งเตือนของน้องไหมคะ?", "Would you like this LINE to get the learner's lesson summaries, schedule and reminders?"), size="sm", color="#0F172A"),
+               T(tr("พิมพ์ ชื่อ-นามสกุล หรือชื่อเล่นของนักเรียน ตอบกลับมาได้เลย เจ้าหน้าที่จะเชื่อมให้ค่ะ", "Just reply with the learner's full name or nickname — our staff will connect it."), size="sm", color="#475569"),
+               T(tr("ใช้เพื่อการเรียนเท่านั้น หยุดรับได้ทุกเมื่อที่ ⚙️ ตั้งค่า", "Used only for lessons. Stop any time in ⚙️ Settings."), size="xxs", color="#94A3B8", margin="md")]},
+           "footer": {"type": "box", "layout": "vertical", "paddingAll": "12px", "contents": [
+               {"type": "button", "style": "primary", "color": "#1C3FAE", "height": "sm", "action": {"type": "message", "label": tr("🔗 วิธีเชื่อม", "🔗 How to connect"), "text": wd("เชื่อมต่อ")}}]}}
+    return {"type": "flex", "altText": tr("DeepDistrict: พิมพ์ชื่อนักเรียนตอบกลับ เพื่อรับสรุปการเรียนทาง LINE", "DeepDistrict: reply with the learner's name to get lesson news on LINE"), "contents": bub}
+
+
 # ---------------------------------------------------------------- LINE webhook (replies are free)
 def verify_signature(secret, body, signature):
     mac = hmac.new(secret.encode(), body, hashlib.sha256).digest()
@@ -1712,9 +1728,9 @@ NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุล�
               "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
 RECONNECT_WORDS = ("เชื่อมอีกครั้ง", "เชื่อมใหม่", "เชื่อมต่อใหม่", "reconnect")
 LINK_HOW_WORDS = ("เชื่อมต่อ", "เชื่อมข้อมูล", "เชื่อม line", "connect")
-LINK_HOW = ("พิมพ์ชื่อ-นามสกุลของนักเรียนในแชทนี้ เจ้าหน้าที่จะส่งข้อความให้แตะ \"ยินยอม\" ครั้งเดียว เสร็จแล้วค่ะ\n"
-            "หรือขอรหัส 6 หลักจากเจ้าหน้าที่ แล้วพิมพ์รหัสนั้นในแชทนี้",
-            "Type the learner's full name in this chat and we will send one message to confirm — or type the 6-digit code from our staff.")
+LINK_HOW = ("พิมพ์ชื่อ-นามสกุล หรือชื่อเล่นของนักเรียนในแชทนี้ได้เลยค่ะ เจ้าหน้าที่จะเชื่อมข้อมูลให้ แล้วสรุปการเรียน ตาราง และการแจ้งเตือนจะเริ่มส่งมาที่นี่\n"
+            "(หรือพิมพ์รหัส 6 หลักที่ได้จากเจ้าหน้าที่)",
+            "Type the learner's full name or nickname in this chat — our staff will connect it, then lesson summaries, schedule and reminders come here. (Or type the 6-digit code from our staff.)")
 
 
 def _q(label, text):

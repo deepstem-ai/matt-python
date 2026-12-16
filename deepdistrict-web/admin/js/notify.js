@@ -455,7 +455,7 @@
     ["🌐", "เว็บไซต์", "Website", "opens deepdistrict.si", "เปิดเว็บไซต์"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff", "a polite reply; staff answer in the chat", "ตอบรับสุภาพ แล้วเจ้าหน้าที่ตอบในแชท"]];
   function richHtml() {
     return '<section class="box rmx" id="line-menu"><header><h2>🧩 ' + L("Menu in LINE (bottom of the chat)", "เมนูใน LINE (ด้านล่างแชท)") + "</h2></header>" +
-      '<div class="rmx__grid"><figure class="rmx__pic"><img src="../assets/images/line/richmenu.jpg?v=61" alt="" data-rm-img><figcaption class="muted small" data-rm-cap>' + L("DeepDistrict's ready-made menu", "เมนูสำเร็จรูปของ DeepDistrict") + "</figcaption></figure>" +
+      '<div class="rmx__grid"><figure class="rmx__pic"><img src="../assets/images/line/richmenu.jpg?v=77005" alt="" data-rm-img><figcaption class="muted small" data-rm-cap>' + L("DeepDistrict's ready-made menu", "เมนูสำเร็จรูปของ DeepDistrict") + "</figcaption></figure>" +
       '<div><p>' + L("Everyone who adds DeepDistrict on LINE sees these 6 buttons under the chat. Linked parents get their own answers; others are asked to type the learner's name first.",
         "ทุกคนที่เพิ่มเพื่อน DeepDistrict จะเห็น 6 ปุ่มนี้ใต้แชท ผู้ปกครองที่เชื่อมแล้วได้คำตอบของลูกตัวเอง คนที่ยังไม่เชื่อมจะได้รับคำแนะนำให้พิมพ์ชื่อนักเรียนก่อน") + "</p>" +
       '<ul class="rmx__list">' + RM_BTNS.map(function (b) { return "<li><span>" + b[0] + "</span><b>" + L(b[2], b[1]) + "</b> — " + L(b[3], b[4]) + "</li>"; }).join("") + "</ul>" +

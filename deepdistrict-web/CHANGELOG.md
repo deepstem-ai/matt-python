@@ -1,5 +1,24 @@
 # Changelog
 
+## 6.5 r77.005 — 16 Dec 2026, 16:09 (Bangkok)
+
+- **LINE bottom menu has a new look.** Bright pastel cards with big, clear words, made for young learners and their parents.
+  - The middle button is now **☰ เมนูทั้งหมด / All menus**. It opens the full chat menu, so nobody has to type "เมนู".
+  - The website is still one tap away inside that menu.
+  - The English menu has the same look.
+  - To show it in LINE, press **ตั้งเมนูนี้ใน LINE** once (LINE → Lesson summaries & settings). People who chose English get the new English menu at the same time.
+- **"Everyone on LINE" (was "Parents on LINE").** The page opens on everyone and shows the counts at the top (everyone · connected · not connected).
+  - **📨 Ask them to connect** sends one short LINE message to everyone not connected yet, asking them to reply with the learner's name. Staff then press 🔗 Connect.
+  - People who stopped the news, or already have a request waiting, are not asked.
+  - Before sending, it shows how many LINE messages it uses and how many are left.
+- **Display button (Aa) on the website and in the back office:**
+  - brightness slider;
+  - text-size slider;
+  - font choice (standard · rounded · the device's own);
+  - "Back to normal".
+  - In the back office it is remembered on that computer. On the website it is remembered only if the visitor allowed preferences in the cookie settings.
+- No stored record is changed.
+
 ## 6.5 r77.004 — 16 Dec 2026, 14:36 (Bangkok)
 
 - **Urgent fix: the website opens again.**

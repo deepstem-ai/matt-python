@@ -24,7 +24,7 @@
     { id: "custom", e: "✨", th: "กำหนดเอง", en: "Your own", h: "", s: "", bg: ["#0d2463", "#1c3fae"], ac: "#a8d2ff", deco: "stars" }
   ];
   var TILES = [["📅", "ตารางเรียน", "Schedule"], ["⏳", "ชั่วโมงคงเหลือ", "Hours left"], ["📘", "สรุปการเรียน", "Lesson summary"],
-    ["📝", "แบบทดสอบฟรี", "Free tests"], ["🌐", "เว็บไซต์", "Website"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff"]];
+    ["📝", "แบบทดสอบฟรี", "Free tests"], ["☰", "เมนูทั้งหมด", "All menus"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff"]];
   var GROUP_E = { programming: "💻", software: "📱", ai: "🧠", hardware: "🤖", research: "🔬", tests: "🎯", custom: "📘" };
   var TESTS = [["", "แบบทดสอบฟรีทั้งหมด", "All free tests"], ["sk1", "สอบเข้า ม.1 สวนกุหลาบ", "Suankularb M.1"], ["sp1", "สอบเข้า ม.1 สาธิตประสานมิตร", "Satit Prasarnmit M.1"],
     ["sk4", "สอบเข้า ม.4 สวนกุหลาบ", "Suankularb M.4"], ["tu4", "สอบเข้า ม.4 เตรียมอุดม", "Triam Udom M.4"], ["sp4", "สอบเข้า ม.4 สาธิตประสานมิตร", "Satit Prasarnmit M.4"],
@@ -353,7 +353,7 @@
     return "Design a LINE Official Account rich menu image, exactly 2500 × 1686 pixels, for \"DeepDistrict\", a learning lab in Bangkok, for " + t.en + " (" + t.th + "). " +
       "Top band 2500 × 330 px: the headline \"" + (st.headline || t.h) + "\"" + (st.promoLabel ? " and a button-like label \"" + st.promoLabel + "\" on the right" : "") + ", festive " + t.en + " decorations. " +
       "Below it, a 3 × 2 grid of six equal buttons (each about 833 × 678 px), keep each icon and words inside its cell: top row 1) \"ตารางเรียน\" calendar, 2) \"ชั่วโมงคงเหลือ\" clock, 3) \"สรุปการเรียน\" open book; " +
-      "bottom row 4) \"แบบทดสอบฟรี\" checklist, 5) \"เว็บไซต์\" globe, 6) \"ติดต่อเจ้าหน้าที่\" chat bubble. Large bold Thai words with small English underneath, high contrast, easy to read on a phone. " +
+      "bottom row 4) \"แบบทดสอบฟรี\" checklist, 5) \"เมนูทั้งหมด\" four-squares menu icon, 6) \"ติดต่อเจ้าหน้าที่\" chat bubble. Large bold Thai words with small English underneath, high contrast, easy to read on a phone. " +
       "No other text, no other brands' logos, no people. JPEG under 1 MB.";
   }
 
@@ -407,7 +407,7 @@
       // 2 · buttons
       '<div class="wz__step" data-st="2" hidden><p class="wz__lead">' + L("How many buttons, and what do they do?", "กี่ปุ่ม และแต่ละปุ่มทำอะไร?") + "</p>" +
       '<div class="sea__layouts">' + LAYOUTS.map(function (l) { return '<button type="button" class="sea__lay' + ((state.layout || "g6") === l[0] ? " is-on" : "") + '" data-sea-layout="' + l[0] + '"><span class="sea__mini">' + l[3].map(function (f) { return '<i style="left:' + f[0] * 100 + "%;top:" + f[1] * 100 + "%;width:" + f[2] * 100 + "%;height:" + f[3] * 100 + '%"></i>'; }).join("") + "</span>" + esc(L(l[2], l[1])) + "</button>"; }).join("") + "</div>" +
-      '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="sea-mode" value="std" checked><span><b>🏠 ' + L("Normal buttons", "ปุ่มบริการปกติ") + "</b><small>" + L("Schedule, hours left, summary, tests, website, staff", "ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน แบบทดสอบ เว็บไซต์ ติดต่อเจ้าหน้าที่") + "</small></span></label>" +
+      '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="sea-mode" value="std" checked><span><b>🏠 ' + L("Normal buttons", "ปุ่มบริการปกติ") + "</b><small>" + L("Schedule, hours left, summary, tests, all menus, staff", "ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน แบบทดสอบ เมนูทั้งหมด ติดต่อเจ้าหน้าที่") + "</small></span></label>" +
       '<label class="wz__opt"><input type="radio" name="sea-mode" value="pick"><span><b>📚 ' + L("Courses I choose", "คอร์สที่ฉันเลือก") + "</b><small>" + L("Tap a course = its page; the 6th button asks staff", "แตะคอร์ส = เปิดหน้าคอร์ส ปุ่มที่ 6 = สอบถามเจ้าหน้าที่") + "</small></span></label></div>" +
       '<div class="sea__tabsbox" data-sea-tabsbox hidden><label class="sea__ann"><input type="checkbox" data-sea-tabs> <span><b>🗂 ' + L("Two tabs", "แบ่งเป็น 2 แท็บ") + "</b> — " + L("tab A = these courses, tab B = the normal buttons. People tap the tab to switch.", "แท็บ A = คอร์สเหล่านี้ แท็บ B = ปุ่มบริการปกติ ลูกค้าแตะแท็บเพื่อสลับ") + "</span></label>" +
         '<div class="grid2" data-sea-tabnames hidden><label class="field"><span>' + L("Tab A name", "ชื่อแท็บ A") + '</span><input data-sea-tl="0" maxlength="20" value="' + esc(state.tabLabels[0]) + '"></label>' +

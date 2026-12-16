@@ -1521,6 +1521,13 @@ def line_admin_request(environ, start, path, body=None):
             with _lock, db() as con:
                 site = notify.public_site(get_kv(con, "siteUrl", "")) or site
         steps = notify.setup_richmenu(lc["token"], site, img)
+        if all(x["ok"] for x in steps):     # people who chose English get the new English menu at once
+            with _lock, db() as con:
+                en, season = [(x, "en") for x in notify.english_users(con)], get_kv(con, "lineSeason", None)
+            try:
+                notify.relink_menus(lc["token"], site, season, en)
+            except Exception:
+                pass
         with _lock, db() as con:
             audit(con, me, "LINE menu: " + ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
         return respond(start, "200 OK", {"steps": steps, "ok": all(x["ok"] for x in steps)})
@@ -2679,6 +2686,38 @@ def api(environ, start, path):
         if path == "line/contacts" and method == "GET":
             return respond(start, "200 OK", {"contacts": notify.contacts(con), "configured": bool(notify.line_config(con).get("token")),
                                              "used": notify.line_used(con), "quota": notify.settings(con)["quota"]})
+        if path == "line/contacts/invite" and method == "POST":   # ask everyone not connected yet to reply with the learner's name
+            lc = notify.line_config(con)
+            if not lc.get("token"):
+                return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
+            linked = {r["line_user_id"] for r in con.execute("SELECT line_user_id FROM line_users")}
+            # people who stopped the news themselves, or already have a request waiting, are not asked again
+            linked |= {c["id"] for c in notify.contacts(con) if c["stopped"] or c["waiting"]}
+            want = {str(x) for x in (body.get("ids") or []) if isinstance(x, str)}
+            ids = [r["line_user_id"] for r in con.execute("SELECT line_user_id FROM line_contacts WHERE followed=1 AND hidden=0 ORDER BY last_at DESC")
+                   if r["line_user_id"] not in linked and (not want or r["line_user_id"] in want)]
+            left = int(notify.settings(con).get("quota") or 300) - notify.line_used(con)
+            if not ids:
+                return respond(start, "200 OK", {"ok": True, "sent": 0})
+            if left < len(ids):
+                return respond(start, "400 Bad Request", {"error": f"not enough LINE messages left this month ({max(left, 0)} left, {len(ids)} needed)"})
+            groups = {}
+            for x in ids:
+                groups.setdefault(notify.lang_of(con, x), []).append(x)
+            sent = 0
+            for lg, xs in groups.items():
+                tok = notify.use_lang(lg)
+                try:
+                    card = notify.invite_card()
+                finally:
+                    notify.reset_lang(tok)
+                for i in range(0, len(xs), 500):
+                    code, _r = notify.line_request(lc["token"], "/v2/bot/message/multicast", {"to": xs[i:i + 500], "messages": [card]})
+                    if code == 200:
+                        sent += len(xs[i:i + 500])
+            notify.apply_updates(con, [], sent)
+            audit(con, me, f"Asked {sent} LINE contact(s) to connect (reply with the learner's name)")
+            return respond(start, "200 OK", {"ok": sent == len(ids), "sent": sent, "asked": len(ids)})
         if path.startswith("line/contacts/") and method == "POST":
             src = str(body.get("lineUserId") or "")
             c = con.execute("SELECT * FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
