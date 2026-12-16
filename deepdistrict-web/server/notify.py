@@ -1005,6 +1005,80 @@ def summary_text(con, s, site=""):
     return out[0], out[1]
 
 
+def summary_card(con, s, site="", lang="th"):
+    """One lesson's summary as a LINE card (the same facts as summary_text, laid out as a picture-like card)."""
+    T = lambda t, **k: {"type": "text", "text": str(t), "wrap": True, **k}
+    th = lang != "en"
+    L = lambda a, b: a if th else b
+    enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
+    st = stats(con, enr)
+    who, code = _name(con, enr.get("studentId")) or "–", enr.get("courseCode", "")
+    w = _when(s)
+    acts = [a for a in (s.get("activities") or []) if isinstance(a, str)]
+    note = "" if s.get("topic") == AUTO_TOPIC else (s.get("topic") or "").strip()
+    teacher = _name(con, enr.get("teacherId")) or _name(con, s.get("loggedBy"))
+    today = datetime.now(TZ).date().isoformat()
+    nxt = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == enr.get("id") and x.get("status") == "scheduled" and x.get("date", "") >= today
+                  and x.get("id") != s.get("id")), key=lambda x: x["date"] + x.get("start", ""))
+    came = s.get("status") == "done"
+    tot, used, left = float(st["total"] or 0), float(st["used"] or 0), float(st["remaining"] or 0)
+    pct = max(2, min(100, round(used * 100 / tot))) if tot > 0 else 2
+
+    def section(icon, title, body, bg):
+        return {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "12px", "cornerRadius": "12px", "backgroundColor": bg,
+                "contents": [T(icon + " " + title, size="xs", weight="bold", color="#475569"), body if isinstance(body, dict) else T(body, size="sm", color="#0F172A")]}
+    parts = []
+    if acts:
+        chips = [{"type": "box", "layout": "vertical", "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "4px", "paddingBottom": "4px",
+                  "cornerRadius": "999px", "backgroundColor": "#FFFFFF", "contents": [T(_act(a, lang), size="xs", color="#1D4ED8")]} for a in acts[:8]]
+        rows = [chips[i:i + 2] for i in range(0, len(chips), 2)]
+        parts.append(section("✏️", L("เรียนอะไรวันนี้", "What we did"),
+                             {"type": "box", "layout": "vertical", "spacing": "xs", "contents": [{"type": "box", "layout": "horizontal", "spacing": "xs", "contents": r + ([{"type": "box", "layout": "vertical", "contents": []}] if len(r) == 1 else [])} for r in rows]},
+                             "#EFF6FF"))
+    if note:
+        parts.append(section("📌", L("บันทึก / การบ้าน", "Note / homework"), note[:900], "#FEF9C3"))
+    parts.append(section("⏳", L("ชั่วโมงเรียน", "Hours"), {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+        {"type": "box", "layout": "horizontal", "contents": [
+            {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(left), size="xxl", weight="bold", color="#D97706"), T(L("ชม. คงเหลือ", "h left"), size="xxs", color="#64748B")]},
+            {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(used), size="lg", weight="bold", color="#334155"), T(L("เรียนแล้ว", "used"), size="xxs", color="#64748B")]},
+            {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(tot), size="lg", weight="bold", color="#334155"), T(L("ทั้งหมด", "total"), size="xxs", color="#64748B")]}]},
+        {"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": "#E2E8F0",
+         "contents": [{"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": "#D97706", "width": f"{pct}%", "contents": []}]}]},
+        "#FFF7ED"))
+    if nxt:
+        parts.append(section("📅", L("คาบถัดไป", "Next lesson"), (_when(nxt[0])[0] if th else _when(nxt[0])[1]) or "–", "#ECFDF5"))
+    head_col = ("#059669", "#0EA5E9") if came else ("#DC2626", "#F59E0B")
+    header = [T("DeepDistrict · " + L("สรุปการเรียน", "Lesson summary"), size="xs", weight="bold", color="#FFFFFFCC"),
+              T(who, size="xl", weight="bold", color="#FFFFFF")]
+    if code:
+        header.append(T(code, size="xs", color="#FFFFFFCC"))
+    header.append({"type": "box", "layout": "horizontal", "spacing": "sm", "margin": "md", "contents": [
+        {"type": "box", "layout": "vertical", "flex": 0, "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "3px", "paddingBottom": "3px", "cornerRadius": "999px",
+         "backgroundColor": "#FFFFFF33", "contents": [T(L("✓ มาเรียน", "✓ Attended") if came else L("🚫 ไม่มาเรียน", "🚫 Did not come"), size="xs", weight="bold", color="#FFFFFF")]},
+        T((w[0] if th else w[1]) or "–", size="xs", color="#FFFFFF", gravity="center")]})
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": head_col[0], "endColor": head_col[1]}, "contents": header},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": parts}}
+    foot = []
+    if teacher:
+        foot.append(T(L("ครู ", "Teacher ") + teacher, size="xxs", color="#94A3B8", align="center"))
+    foot.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+        {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("📅 ตารางเรียน", "📅 Schedule"), "text": "ตาราง"}},
+        {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("⏳ ชั่วโมง", "⏳ Hours"), "text": "ชั่วโมง"}}]})
+    if site.startswith("https://"):
+        foot.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": L("ดูรายละเอียดในระบบ", "Open DeepDistrict"), "uri": site.rstrip("/") + "/admin/"}})
+    bub["footer"] = {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "10px", "contents": foot}
+    alt = (L("📘 สรุปการเรียน ", "📘 Lesson summary ") + who + " · " + (w[0] if th else w[1]))[:390]
+    return {"type": "flex", "altText": alt, "contents": bub}
+
+
+def _summary_session(key):
+    """The lesson a queued lesson-summary notification is about (its key is sum:<session>:<n>@<person>)."""
+    m = re.match(r"sum:([^:@]+):", key or "")
+    return m.group(1) if m else None
+
+
 def due_summaries(con, smtp_ready, now=None):
     """Queue the summaries whose wait is over (inside the DB lock). Returns how many went out."""
     now = now or time.time()
@@ -1166,6 +1240,14 @@ def collect(con):
         toks = [r["token"] for x in j["line"] for r in con.execute("SELECT token FROM notif_files WHERE nid=?", (x["id"],))]
         j["files"] = file_list(con, toks) if toks else []
         j["site"] = public_site(_kv(con, "siteUrl", ""))
+        for x in j["line"]:                       # lesson summaries go out as a card (the text stays for e-mail and as a fallback)
+            sid = _summary_session(x.get("key")) if x.get("event") == "lesson_summary" else None
+            s = _rec(con, "sessions", sid) if sid else None
+            if s:
+                try:
+                    x["card"] = with_buttons(con, summary_card(con, s, j["site"], j["prefs"]["lang"]), True, j["site"])
+                except Exception:                 # never lose a summary because of the card: the text still goes
+                    x.pop("card", None)
     return jobs, line_config(con), settings(con), line_used(con)
 
 
@@ -1186,8 +1268,13 @@ def deliver(jobs, cfg, st, used, send_email):
             elif used + pushes >= int(st.get("quota") or 300):
                 updates += [(r["id"], "line", "quota", "monthly LINE quota used up") for r in j["line"]]
             else:
-                text = "\n\n".join(txt(r) for r in j["line"])[:4900]   # one push per person per run saves quota
-                code, resp = line_request(cfg["token"], "/v2/bot/message/push", {"to": j["line_id"], "messages": _line_messages(text, j.get("files") or [], j.get("site") or "")})
+                cards = [r["card"] for r in j["line"] if r.get("card")][:3]
+                rest = [r for r in j["line"] if not r.get("card")] + [r for r in j["line"] if r.get("card")][3:]
+                clips = [ln for r in j["line"] if r.get("card") and r not in rest for ln in txt(r).split("\n") if ln.startswith("📎")]   # PDF / file links of a summary
+                text = "\n\n".join([txt(r) for r in rest] + (["\n".join(clips)] if clips else []))[:4900]   # one push per person per run saves quota
+                msgs = cards + (_line_messages(text, j.get("files") or [], j.get("site") or "") if text else
+                                _line_messages("", j.get("files") or [], j.get("site") or "")[1:])
+                code, resp = line_request(cfg["token"], "/v2/bot/message/push", {"to": j["line_id"], "messages": msgs[:5]})
                 ok = code == 200
                 pushes += 1 if ok else 0
                 updates += [(r["id"], "line", "sent" if ok else "failed", None if ok else f"{code} {resp}") for r in j["line"]]
@@ -1306,8 +1393,13 @@ def last_summary(con, uid, site=""):
         past = sorted((s for s in _col(con, "sessions") if s.get("enrolmentId") == e["id"] and s.get("status") in ("done", "noshow") and s.get("date", "") <= today),
                       key=lambda s: s["date"] + s.get("start", ""))
         if past:
-            out.append(summary_text(con, past[-1], site)[0])
-    return ("\n\n".join(out) if out else "ยังไม่มีสรุปการเรียนค่ะ / No lesson summary yet.")[:4900]
+            out.append(past[-1])
+    if not out:
+        return "ยังไม่มีสรุปการเรียนค่ะ / No lesson summary yet."
+    cards = [summary_card(con, x, site) for x in out[:10]]
+    if len(cards) == 1:
+        return cards[0]
+    return {"type": "flex", "altText": cards[0]["altText"], "contents": {"type": "carousel", "contents": [c["contents"] for c in cards]}}
 
 
 _tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only forgets the count)

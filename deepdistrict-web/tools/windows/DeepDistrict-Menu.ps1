@@ -232,6 +232,27 @@ $Host.UI.RawUI.WindowTitle = "DeepDistrict $NewVer"
 try { $Host.UI.RawUI.BackgroundColor = 'Black'; $Host.UI.RawUI.ForegroundColor = 'Gray' } catch { }
 Clear-Host
 Unblock $Kit
+function Install-Opener {   # a Desktop icon that opens the next kit from Downloads with no "Security Warning" and no Extract All
+  try {
+    $src = Join-Path $Files 'Open-New-Kit.ps1'; if (-not (Test-Path $src)) { return }
+    $home2 = Join-Path $env:USERPROFILE 'DeepDistrict\Kit-Opener'
+    New-Item -ItemType Directory -Force -Path $home2 | Out-Null
+    $dst = Join-Path $home2 'Open-New-Kit.ps1'
+    Copy-Item $src $dst -Force; Unblock-File $dst -ErrorAction SilentlyContinue
+    $desk = [Environment]::GetFolderPath('Desktop'); if (-not $desk) { return }
+    $lnk = Join-Path $desk 'อัปเดต DeepDistrict.lnk'
+    if (Test-Path $lnk) { return }
+    $sh = New-Object -ComObject WScript.Shell; $s = $sh.CreateShortcut($lnk)
+    $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $dst + '"'
+    $s.WorkingDirectory = $home2
+    $s.Description = 'Open the newest DeepDistrict kit from Downloads (no Extract All, no warning)'
+    $ico = Join-Path $Files 'deepdistrict-web\assets\images\brand\deepdistrict.ico'
+    if (Test-Path $ico) { Copy-Item $ico (Join-Path $home2 'deepdistrict.ico') -Force; $s.IconLocation = (Join-Path $home2 'deepdistrict.ico') }
+    $s.Save()
+  } catch { }
+}
+Install-Opener
 while ($true) {
   Clear-Host
   if (-not $script:Quick -or $null -eq $web) { $up = LocalUp; $web = WebConf }   # moving the highlight redraws without re-checking
@@ -264,6 +285,8 @@ while ($true) {
   Item '0' 'Close' 'ปิด' 'DarkGray'
   Write-Host ''
   Write-Host '   New version? Choose 2 once, then 1 every day.  ·  มีเวอร์ชันใหม่: เลือก 2 ครั้งเดียว แล้วใช้ 1 ทุกวัน' -ForegroundColor DarkGray
+  Write-Host '   Next kit: download the zip, then double-click "อัปเดต DeepDistrict" on the Desktop (no Extract All, no warning).' -ForegroundColor DarkGray
+  Write-Host '   ชุดถัดไป: ดาวน์โหลด zip แล้วดับเบิลคลิกไอคอน "อัปเดต DeepDistrict" บนหน้าจอ (ไม่ต้อง Extract ไม่มีหน้าต่างเตือน)' -ForegroundColor DarkGray
   Write-Host ''
   Write-Host '   Press a number, or move with ↑ ↓ and press Enter · กดหมายเลข หรือเลื่อนด้วยลูกศร ↑ ↓ แล้วกด Enter ' -ForegroundColor Black -BackgroundColor Cyan
   $c = Ask-Choice

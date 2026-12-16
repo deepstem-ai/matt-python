@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r76 — 16 Dec 2026, 12:08 (Bangkok)
+
+- **Lesson summaries on LINE are a graphic card.** Applies to the automatic summary after each lesson and to the `สรุป` reply.
+  - Coloured header with the learner, course, date and a "came / did not come" badge.
+  - Blocks for what was done, notes / homework, hours left with a progress bar, and the next lesson.
+  - Buttons: ตารางเรียน · ชั่วโมง · open DeepDistrict.
+  - Pictures still follow the card, and PDF links follow as a short text.
+  - E-mail keeps the text version.
+- **No more Windows "Security Warning" for new kits.** The kit menu adds a Desktop icon **อัปเดต DeepDistrict**. After downloading a new kit zip, double-click the icon: it finds the newest kit in Downloads, marks it as yours, unpacks it and opens the menu. No Extract All, no warning.
+- No stored record is changed.
+
 ## 6.5 r75 — 16 Dec 2026, 12:01 (Bangkok)
 
 - **Every automatic LINE reply is now a graphic card with buttons** — no more plain-text lists of words to type:
