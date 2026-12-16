@@ -19,6 +19,7 @@
   ];
   var THAI = [{ f: "CM", n: "Charmonman", s: .8, k: .7 }, { f: "CH", n: "Charm", s: .9, k: .8 }, { f: "SK", n: "Srisakdi", s: .85, k: .7 }, { f: "SR", n: "Sriracha", s: .72, k: .8 }];
   var THAI_FOR = { HV: "CM", MS: "CH", ML: "SK", MD: "SR", KR: "CM", LB: "CH", CC: "SK", HA: "SR", MW: "CM", WH: "CH", YT: "SR", QW: "SK", SC: "CM", ZY: "CH", GV: "CM", AL: "SR" };
+  var QUICK = ["ครูหนุ่ม", "KruNuum", "แอดมิน", "Admin"];   // ready-made words to sign, one tap
   var INKS = [["#1b2d84", L("Dark blue", "น้ำเงินเข้ม")], ["#14171f", L("Black", "ดำ")], ["#1d4ed8", L("Blue", "น้ำเงิน")]];
 
   /* ---------- on documents */
@@ -119,6 +120,7 @@
       '<label class="field"><span>' + L("Position", "ตำแหน่ง") + '</span><input data-s-title maxlength="80" placeholder="' + esc(L("e.g. Director", "เช่น ผู้อำนวยการ")) + '" value="' + esc(cur.title || "") + '"></label></div>' +
       '<nav class="tabs sigd__tabs"><button type="button" class="tab is-on" data-s-mode="type">✨ ' + L("From the name", "สร้างจากชื่อ") + '</button><button type="button" class="tab" data-s-mode="draw">✍️ ' + L("Sign on screen", "เซ็นบนหน้าจอ") + '</button><button type="button" class="tab" data-s-mode="photo">🖼 ' + L("Photo of a signature", "รูปถ่ายลายเซ็น") + "</button></nav>" +
       '<div data-s-pane="type"><label class="field"><span>' + L("Words to sign (your name as you sign it)", "คำที่ใช้เซ็น (ชื่อตามที่เซ็นจริง)") + '</span><input data-s-text maxlength="40" value="' + esc(cur.text || (cur.name || A.me.name || "").split(" ")[0]) + '"></label>' +
+      '<div class="sigd__quick"><span class="muted small">' + L("Quick pick:", "เลือกเร็ว:") + "</span>" + QUICK.map(function (q) { return '<button type="button" class="chip" data-s-quick="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
       '<div class="sigd__bar"><span class="muted small">' + L("Pick the one you like · press 🎲 for new ones, as many times as you want", "เลือกแบบที่ชอบ · กด 🎲 เพื่อดูแบบใหม่ได้เรื่อย ๆ (แบบที่เลือกไว้จะอยู่ช่องแรก)") + '</span><button type="button" class="btn btn--xs" data-s-roll>🎲 ' + L("New styles", "สุ่มแบบใหม่") + "</button></div>" +
       '<div class="sigd__styles" data-s-styles></div></div>' +
       '<div data-s-pane="draw" hidden><p class="muted small">' + L("Sign with a finger, pen or mouse inside the box.", "เซ็นด้วยนิ้ว ปากกา หรือเมาส์ในกรอบ") + '</p><canvas class="sigd__pad" width="1200" height="400" data-s-pad></canvas><button type="button" class="btn btn--xs" data-s-clear>↺ ' + L("Clear", "ล้าง") + "</button></div>" +
@@ -175,13 +177,19 @@
     $("[data-s-clear]", dlg).addEventListener("click", function () { strokes = []; paint(); preview(); });
 
     dlg.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-s-mode],[data-s-style],[data-s-ink],[data-s-roll]");
+      var t = e.target.closest("[data-s-mode],[data-s-style],[data-s-ink],[data-s-roll],[data-s-quick]");
       if (!t) return;
       if (t.hasAttribute("data-s-mode")) {
         mode = t.getAttribute("data-s-mode");
         $$("[data-s-mode]", dlg).forEach(function (b) { b.classList.toggle("is-on", b === t); });
         $$("[data-s-pane]", dlg).forEach(function (p) { p.hidden = p.getAttribute("data-s-pane") !== mode; });
         preview();
+      } else if (t.hasAttribute("data-s-quick")) {
+        var q = t.getAttribute("data-s-quick"), nm = $("[data-s-name]", dlg);
+        $("[data-s-text]", dlg).value = q; textEdited = true;
+        if (!nm.value.trim()) nm.value = q;
+        $$("[data-s-quick]", dlg).forEach(function (x) { x.classList.toggle("is-on", x === t); });
+        styles();
       } else if (t.hasAttribute("data-s-roll")) { roll++; newPlan(true); styles(); }
       else if (t.hasAttribute("data-s-style")) { sel = +t.getAttribute("data-s-style"); $$("[data-s-style]", dlg).forEach(function (b) { b.classList.toggle("is-on", b === t); }); preview(); }
       else { ink = t.getAttribute("data-s-ink"); $$("[data-s-ink]", dlg).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(); styles(); }

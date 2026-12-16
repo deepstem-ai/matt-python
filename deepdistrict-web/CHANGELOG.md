@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r64 — 16 Dec 2026, 07:50 (Bangkok)
+
+- Signature → "From the name": **quick-pick buttons** ครูหนุ่ม · KruNuum · แอดมิน · Admin. One tap puts the words
+  in the box and draws all the handwriting styles for them (Thai words get the Thai handwriting fonts).
+  If the signer's name is still empty, it is filled in too.
+
 ## 6.5 r63 — 16 Dec 2026, 07:46 (Bangkok)
 
 - **Signatures that look truly handwritten.** "From the name" now offers 16 handwriting styles at once
