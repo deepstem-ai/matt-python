@@ -9,6 +9,7 @@
 """
 
 import base64
+import contextvars
 import hashlib
 import hmac
 import json
@@ -124,6 +125,85 @@ def settings(con):
     return out
 
 
+# ---------------------------------------------------------------- Thai or English, chosen by each LINE customer
+# The choice lives in its own small table (line_lang), never in the centre's records. Order: what the person chose in
+# the chat > a linked family's language setting (if English) > the language of their LINE app > Thai.
+_LANG = contextvars.ContextVar("dd_line_lang", default="th")
+LANG_EN_WORDS = ("🌐 english", "english please", "in english", "switch to english", "language english", "lang en", "en")
+LANG_TH_WORDS = ("🌐 ภาษาไทย", "ภาษาไทย", "ไทย", "thai", "th", "เป็นภาษาไทย", "lang th")
+LANG_TOGGLE = ("language", "lang", "🌐", "เปลี่ยนภาษา", "ภาษา", "change language")
+
+
+def wd(text):
+    """The words a button sends, in the reply's language (both languages are understood)."""
+    return en_text(text) if _LANG.get() == "en" else text
+
+
+def tr(th, en):
+    """The text in the language of the reply being built."""
+    return en if _LANG.get() == "en" else th
+
+
+def cur_lang():
+    return _LANG.get()
+
+
+def use_lang(lang):
+    """Build what follows in this language; returns a token for reset_lang."""
+    return _LANG.set("en" if lang == "en" else "th")
+
+
+def reset_lang(tok):
+    try:
+        _LANG.reset(tok)
+    except (ValueError, LookupError):
+        _LANG.set("th")
+
+
+def _lang_table(con):
+    con.execute("CREATE TABLE IF NOT EXISTS line_lang (line_user_id TEXT PRIMARY KEY, lang TEXT NOT NULL, chosen INTEGER NOT NULL DEFAULT 0, at REAL)")
+
+
+def lang_of(con, src):
+    """'th' or 'en' for a LINE user."""
+    if not src:
+        return "th"
+    _lang_table(con)
+    r = con.execute("SELECT lang, chosen FROM line_lang WHERE line_user_id=?", (src,)).fetchone()
+    if r and r["chosen"]:
+        return "en" if r["lang"] == "en" else "th"
+    for u in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():
+        if prefs(con, u["user_id"]).get("lang") == "en":
+            return "en"
+    return "en" if r and r["lang"] == "en" else "th"
+
+
+def set_lang(con, src, lang, chosen=True):
+    _lang_table(con)
+    lang = "en" if lang == "en" else "th"
+    if not chosen and con.execute("SELECT 1 FROM line_lang WHERE line_user_id=? AND chosen=1", (src,)).fetchone():
+        return                                    # the person's own choice always wins over their phone's language
+    con.execute("INSERT INTO line_lang (line_user_id, lang, chosen, at) VALUES (?,?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET lang=excluded.lang, chosen=excluded.chosen, at=excluded.at",
+                (src, lang, 1 if chosen else 0, time.time()))
+
+
+def english_users(con):
+    """LINE users whose replies (and menu) are in English."""
+    _lang_table(con)
+    ids = [r["line_user_id"] for r in con.execute("SELECT line_user_id FROM line_lang WHERE lang='en'")]
+    ids += [r["line_user_id"] for r in con.execute("SELECT user_id, line_user_id FROM line_users") if prefs(con, r["user_id"]).get("lang") == "en"]
+    return [x for x in dict.fromkeys(ids) if lang_of(con, x) == "en"]
+
+
+_menu_jobs = []          # (LINE user, language): their menu at the bottom of the chat follows the language (done outside the lock)
+
+
+def take_menu_jobs():
+    out = list(_menu_jobs)
+    del _menu_jobs[:]
+    return out
+
+
 def line_config(con):
     return _kv(con, "line", {})
 
@@ -234,6 +314,9 @@ def save_profile(con, src, prof):
     pic = pic if pic.startswith("https://") and len(pic) < 400 else ""
     con.execute("UPDATE line_contacts SET display_name=COALESCE(NULLIF(?, ''), display_name), picture=?, profile_at=? WHERE line_user_id=?",
                 (name, pic, time.time(), src))
+    lg = str(prof.get("language") or "").lower()
+    if lg:
+        set_lang(con, src, "th" if lg.startswith("th") else "en", chosen=False)
 
 
 # ---------------------------------------------------------------- who is this LINE contact? (a suggestion for staff)
@@ -390,6 +473,85 @@ def richmenu_def(site):
         act = {"type": "message", "label": labels[i], "text": val} if kind == "message" else {"type": "uri", "label": labels[i], "uri": val}
         areas.append({"bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": 843}, "action": act})
     return {"size": {"width": RICH_W, "height": RICH_H}, "selected": True, "name": RICH_NAME, "chatBarText": "เมนู · Menu", "areas": areas}
+
+
+RICH_NAME_EN = "DeepDistrict menu EN"
+SEASON_NAME_EN = "DeepDistrict season EN"
+RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
+EN_TEXT = {"ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
+           "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
+EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
+            "เว็บไซต์": "Website", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
+
+
+def en_text(t):
+    """The English words that do the same as a Thai button text (the reply follows the person's language anyway)."""
+    return EN_TEXT.get(t, t)
+
+
+def en_menu(d, name, bar="Menu"):
+    """An English twin of a menu definition: same areas, English labels and words."""
+    d = json.loads(json.dumps(d))
+    d["name"], d["chatBarText"] = name, bar[:14]
+    for a in d["areas"]:
+        act = a["action"]
+        if act.get("label") in EN_LABEL:
+            act["label"] = EN_LABEL[act["label"]]
+        if act.get("type") == "message":
+            act["text"] = en_text(act["text"])
+            if act.get("label") in EN_TEXT.values() or not act.get("label"):
+                act["label"] = act["text"][:20]
+    return d
+
+
+def _menu_names(token):
+    code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
+    return {m["richMenuId"]: m.get("name", "") for m in (lst.get("richmenus") or [])} if code == 200 else None
+
+
+def _ensure_en_normal(token, site, names):
+    for rid, n in names.items():
+        if n == RICH_NAME_EN:
+            return rid
+    try:
+        with open(RICH_IMG_EN, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    rid, _ = _make_menu(token, en_menu(richmenu_def(site), RICH_NAME_EN), data)
+    if rid:
+        names[rid] = RICH_NAME_EN
+    return rid
+
+
+def relink_menus(token, site, season, people):
+    """people = [(LINE user, 'th' | 'en')]: give each the menu of their language.
+    English: the English twin of what they would see (festival menu or the normal menu) — only for DeepDistrict's own
+    menus; Thai: what the centre set (chosen people keep the festival menu, others the default)."""
+    if not people or not token:
+        return 0
+    names = _menu_names(token)
+    if names is None:
+        return 0
+    code, d = line_call(token, "GET", "/v2/bot/user/all/richmenu")
+    default_name = names.get(d.get("richMenuId")) if code == 200 else None
+    season = season or {}
+    groups = {}
+    for src, lang in people:
+        in_season = bool(season.get("id")) and (season.get("mode") == "all" or src in (season.get("lineIds") or []))
+        rid = None
+        if lang == "en":
+            if in_season:
+                rid = season.get("enId") if season.get("enId") in names else (season.get("id") if season.get("mode") == "some" else None)
+            elif default_name == RICH_NAME:
+                rid = _ensure_en_normal(token, site, names)
+        elif in_season and season.get("mode") == "some":
+            rid = season.get("id")
+        groups.setdefault(rid, []).append(src)
+    done = 0
+    for rid, ids in groups.items():
+        done += _bulk(token, "link", ids, rid) if rid else _bulk(token, "unlink", ids)
+    return done
 
 
 def image_size(data):
@@ -600,7 +762,7 @@ def season_end(token, season):
         else:
             line_call(token, "DELETE", "/v2/bot/user/all/richmenu")
     for m in menus:
-        if m.get("name") == SEASON_NAME:
+        if m.get("name") in (SEASON_NAME, SEASON_NAME_EN):
             line_call(token, "DELETE", "/v2/bot/richmenu/" + m["richMenuId"])
     return True
 
@@ -630,7 +792,7 @@ def _alias(token, alias, rid):
     return {"step": "alias", "ok": code == 200, "info": "" if code == 200 else line_err(code, d)}
 
 
-def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None, tabs=None, layout="g6"):
+def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None, tabs=None, layout="g6", image_en=None, bar_en=""):
     """Make the festival menu and give it to everyone (line_ids None) or to the given LINE users.
     tabs = None, or {"labels": [a, b], "image": bytes, "tiles": actions or None}: a second menu behind tab B.
     An earlier festival menu is ended first. Returns (ok, steps, rich menu id)."""
@@ -676,14 +838,19 @@ def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None
     ok = all(x["ok"] for x in steps)
     if not ok:
         season_end(token, {"mode": "none"})          # removes this menu (and tab B, and the aliases)
-    return ok, steps, rid
+        return ok, steps, rid, None
+    rid_en = None
+    if image_en and not tabs:                          # the English twin, for people who chose English (never stops the send)
+        rid_en, st3 = _make_menu(token, en_menu(season_def(site, title, promo, tiles, None, layout), SEASON_NAME_EN, bar_en or "Menu"), image_en)
+        steps.append({"step": "english", "ok": bool(rid_en), "info": "" if rid_en else "; ".join(x.get("info", "") for x in st3 if not x["ok"])[:120]})
+    return ok, steps, rid, rid_en
 
 
 def remove_richmenu(token):
     line_call(token, "DELETE", "/v2/bot/user/all/richmenu")
     code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
     for m in (lst.get("richmenus") or []) if code == 200 else []:
-        if m.get("name") == RICH_NAME:
+        if m.get("name") in (RICH_NAME, RICH_NAME_EN):
             line_call(token, "DELETE", "/v2/bot/richmenu/" + m["richMenuId"])
     return True
 
@@ -1330,7 +1497,12 @@ def collect(con):
             s = _rec(con, "sessions", sid) if sid else None
             if s:
                 try:
-                    x["card"] = with_buttons(con, make(con, s, j["site"], j["prefs"]["lang"]), True, j["site"])
+                    lg = lang_of(con, j["line_id"]) if j.get("line_id") else j["prefs"]["lang"]
+                    tok = use_lang(lg)
+                    try:
+                        x["card"] = with_buttons(con, make(con, s, j["site"], lg), True, j["site"])
+                    finally:
+                        reset_lang(tok)
                 except Exception:                 # never lose a summary because of the card: the text still goes
                     x.pop("card", None)
     return jobs, line_config(con), settings(con), line_used(con)
@@ -1440,39 +1612,38 @@ def info_card(con, uid, what, site=""):
             bar = {"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": "#E2E8F0", "margin": "sm",
                    "contents": [{"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": col, "width": f"{max(pct, 2)}%", "contents": []}]}
             nums = {"type": "box", "layout": "horizontal", "margin": "md", "contents": [
-                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(left), size="xxl", weight="bold", color=col), T("ชม. คงเหลือ", size="xxs", color="#64748B")]},
-                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(used), size="lg", weight="bold", color="#334155"), T("เรียนแล้ว", size="xxs", color="#64748B")]},
-                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(tot), size="lg", weight="bold", color="#334155"), T("ทั้งหมด", size="xxs", color="#64748B")]}]}
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(left), size="xxl", weight="bold", color=col), T(tr("ชม. คงเหลือ", "hours left"), size="xxs", color="#64748B")]},
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(used), size="lg", weight="bold", color="#334155"), T(tr("เรียนแล้ว", "done"), size="xxs", color="#64748B")]},
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(tot), size="lg", weight="bold", color="#334155"), T(tr("ทั้งหมด", "total"), size="xxs", color="#64748B")]}]}
             inner = head + [nums, bar]
         else:
             nxt = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == e["id"] and x.get("status") == "scheduled" and x.get("date", "") >= today),
                          key=lambda x: x["date"] + x.get("start", ""))[:3]
             rows = []
             for k, x in enumerate(nxt):
-                w = _when(x)[0] or x.get("date") or "–"
+                w = _when(x)[1 if cur_lang() == "en" else 0] or x.get("date") or "–"
                 day, _, tm = w.rpartition(" ")
                 day, tm = (day or w), (tm if day else "")
                 rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "margin": "sm", "paddingAll": "8px", "cornerRadius": "10px",
                              "backgroundColor": light if k == 0 else "#F8FAFC", "contents": [
-                                 T("ถัดไป" if k == 0 else "•", size="xxs", weight="bold", color=col, flex=0, gravity="center"),
+                                 T(tr("ถัดไป", "Next") if k == 0 else "•", size="xxs", weight="bold", color=col, flex=0, gravity="center"),
                                  T(day, size="sm", weight="bold" if k == 0 else "regular", color="#0F172A", flex=5)] +
                                  ([T(tm, size="sm", color="#475569", align="end", flex=3)] if tm else [])})
-            inner = head + (rows or [T("ยังไม่มีการนัดเรียน", size="sm", color="#94A3B8", margin="sm")])
+            inner = head + (rows or [T(tr("ยังไม่มีการนัดเรียน", "No lesson booked yet"), size="sm", color="#94A3B8", margin="sm")])
         blocks.append({"type": "box", "layout": "vertical", "paddingAll": "12px", "cornerRadius": "14px", "backgroundColor": "#FFFFFF",
                        "borderWidth": "1px", "borderColor": "#E2E8F0", "contents": inner})
     if not blocks:
-        blocks = [T("ยังไม่มีคอร์สที่กำลังเรียนค่ะ\nNo active course.", size="sm", color="#475569")]
-    other = [("⏳ ชั่วโมงคงเหลือ", "ชั่วโมง"), ("📝 สรุปการเรียน", "สรุป")] if not hours else [("📅 ตารางเรียน", "ตาราง"), ("📝 สรุปการเรียน", "สรุป")]
+        blocks = [T(tr("ยังไม่มีคอร์สที่กำลังเรียนค่ะ", "No active course yet."), size="sm", color="#475569")]
+    other = [(tr("⏳ ชั่วโมงคงเหลือ", "⏳ Hours left"), wd("ชั่วโมง")), (tr("📝 สรุปการเรียน", "📝 Lesson summary"), wd("สรุป"))] if not hours else [(tr("📅 ตารางเรียน", "📅 Schedule"), wd("ตาราง")), (tr("📝 สรุปการเรียน", "📝 Lesson summary"), wd("สรุป"))]
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": "#7C3AED"},
                       "contents": [T("DeepDistrict", size="xs", color="#FFFFFFCC", weight="bold"),
-                                   T(("⏳ ชั่วโมงเรียนคงเหลือ" if hours else "📅 คาบเรียนถัดไป"), size="xl", weight="bold", color="#FFFFFF"),
-                                   T(("Hours left" if hours else "Next lessons"), size="xs", color="#FFFFFFCC")]},
+                                   T((tr("⏳ ชั่วโมงเรียนคงเหลือ", "⏳ Hours left") if hours else tr("📅 คาบเรียนถัดไป", "📅 Next lessons")), size="xl", weight="bold", color="#FFFFFF")]},
            "body": {"type": "box", "layout": "vertical", "spacing": "md", "paddingAll": "12px", "backgroundColor": "#F1F5F9", "contents": blocks},
            "footer": {"type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "10px", "contents": [
                {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": _lab(a), "text": b}} for a, b in other]}}
-    alt = ("ชั่วโมงคงเหลือ: " if hours else "คาบเรียนถัดไป: ") + _summary(con, uid, what).replace("\n", " ")
+    alt = (tr("ชั่วโมงคงเหลือ: ", "Hours left: ") if hours else tr("คาบเรียนถัดไป: ", "Next lessons: ")) + _summary(con, uid, what).replace("\n", " ")
     return with_buttons(con, {"type": "flex", "altText": alt[:390], "contents": bub}, True, site)
 
 
@@ -1489,8 +1660,8 @@ def last_summary(con, uid, site=""):
         if past:
             out.append(past[-1])
     if not out:
-        return "ยังไม่มีสรุปการเรียนค่ะ / No lesson summary yet."
-    cards = [summary_card(con, x, site) for x in out[:10]]
+        return tr("ยังไม่มีสรุปการเรียนค่ะ", "No lesson summary yet.")
+    cards = [summary_card(con, x, site, cur_lang()) for x in out[:10]]
     if len(cards) == 1:
         return cards[0]
     return {"type": "flex", "altText": cards[0]["altText"], "contents": {"type": "carousel", "contents": [c["contents"] for c in cards]}}
@@ -1506,45 +1677,50 @@ HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลื
 HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
 SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", "last lesson")
 STAFF_WORDS = ("ติดต่อเจ้าหน้าที่", "ติดต่อ", "เจ้าหน้าที่", "contact", "contact staff")
-STAFF_TEXT = ("พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ\n\n"
-         "Please type your question — our staff will reply in this chat as soon as possible.")
+STAFF_TEXT = ("พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ",
+              "Please type your question — our staff will reply in this chat as soon as possible.")
 COURSE = ("เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
-          "ถ้าสะดวก พิมพ์ชั้นเรียนของนักเรียน วัน/เวลาที่สะดวก และสิ่งที่อยากเน้นไว้ได้เลยค่ะ\n\n"
+          "ถ้าสะดวก พิมพ์ชั้นเรียนของนักเรียน วัน/เวลาที่สะดวก และสิ่งที่อยากเน้นไว้ได้เลยค่ะ",
           "Thank you for your interest! Our staff will reply here soon — feel free to add the learner's grade and the days that suit you.")
-NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่\n\n"
+NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่",
               "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
 RECONNECT_WORDS = ("เชื่อมอีกครั้ง", "เชื่อมใหม่", "เชื่อมต่อใหม่", "reconnect")
 LINK_HOW_WORDS = ("เชื่อมต่อ", "เชื่อมข้อมูล", "เชื่อม line", "connect")
-LINK_HOW = ("วิธีเชื่อม LINE กับข้อมูลนักเรียน 🔗\n"
-            "พิมพ์ชื่อ-นามสกุลของนักเรียนในแชทนี้ เจ้าหน้าที่จะส่งข้อความให้แตะ \"ยินยอม\" ครั้งเดียว เสร็จแล้วค่ะ\n"
-            "หรือขอรหัส 6 หลักจากเจ้าหน้าที่ แล้วพิมพ์รหัสนั้นในแชทนี้\n\n"
-            "To connect: type the learner's full name here, or type the 6-digit code from our staff.")
+LINK_HOW = ("พิมพ์ชื่อ-นามสกุลของนักเรียนในแชทนี้ เจ้าหน้าที่จะส่งข้อความให้แตะ \"ยินยอม\" ครั้งเดียว เสร็จแล้วค่ะ\n"
+            "หรือขอรหัส 6 หลักจากเจ้าหน้าที่ แล้วพิมพ์รหัสนั้นในแชทนี้",
+            "Type the learner's full name in this chat and we will send one message to confirm — or type the 6-digit code from our staff.")
 
 
 def _q(label, text):
     return {"type": "action", "action": {"type": "message", "label": _lab(label), "text": text}}
 
 
+def lang_button():
+    """Always under the replies: switch the chat (and the menu at the bottom) to the other language."""
+    return _q("🌐 English", "🌐 English") if cur_lang() != "en" else _q("🌐 ภาษาไทย", "🌐 ภาษาไทย")
+
+
 def chat_quick(con, linked, site):
     """Buttons under every automatic reply, so people tap instead of typing."""
-    items = ([_q("📅 ตารางเรียน", "ตาราง"), _q("⏳ ชั่วโมงคงเหลือ", "ชั่วโมง"), _q("📝 สรุปการเรียน", "สรุป")] if linked
-             else [_q("🔗 เชื่อมข้อมูลนักเรียน", "เชื่อมต่อ")])
+    items = ([_q(tr("📅 ตารางเรียน", "📅 Schedule"), wd("ตาราง")), _q(tr("⏳ ชั่วโมงคงเหลือ", "⏳ Hours left"), wd("ชั่วโมง")), _q(tr("📝 สรุปการเรียน", "📝 Summary"), wd("สรุป"))] if linked
+             else [_q(tr("🔗 เชื่อมข้อมูลนักเรียน", "🔗 Connect learner"), wd("เชื่อมต่อ"))])
     try:
         import linelib
-        items += [x for x in linelib.list_quick(con, site) if x["action"]["text"] != "สมัครเรียน"][:6]
+        items += [x for x in linelib.list_quick(con, site) if x["action"]["text"] not in ("สมัครเรียน", "enrol", "ติดต่อเจ้าหน้าที่", "contact staff", "🌐 English", "🌐 ภาษาไทย")][:5]
     except Exception:            # the library is optional: the chat still works without it
         pass
     if linekit.config(con)["cards"] and not any(x["action"]["text"] == linekit.ALL_TEXT for x in items):
-        items.append(_q("📚 คอร์สแนะนำ", linekit.ALL_TEXT))
+        items.append(_q(tr("📚 คอร์สแนะนำ", "📚 Courses"), wd(linekit.ALL_TEXT)))
     if linekit.config(con)["form"]["on"] and _https(site):
-        items.append(_q("📝 สมัครเรียน", "สมัครเรียน"))
-    items.append(_q("💬 คุยกับเจ้าหน้าที่", "ติดต่อเจ้าหน้าที่"))
-    items.append(_q("☰ เมนู", "เมนู"))
+        items.append(_q(tr("📝 สมัครเรียน", "📝 Enrol"), wd("สมัครเรียน")))
+    items.append(_q(tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่")))
+    items.append(_q(tr("☰ เมนู", "☰ Menu"), wd("เมนู")))
+    items.append(lang_button())
     seen, out = set(), []
     for x in items:
         if x["action"]["text"] not in seen:
             seen.add(x["action"]["text"]); out.append(x)
-    return out[:13]
+    return out[:12] + [out[-1]] if len(out) > 13 else out
 
 
 def with_buttons(con, msg, linked, site):
@@ -1570,8 +1746,8 @@ def chat_menu(con, linked, site, name="", sub=""):
 
     def tile(icon, th, en, text, bg):
         return {"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "14px", "paddingAll": "12px", "backgroundColor": bg, "spacing": "xs",
-                "action": {"type": "message", "label": _lab(th), "text": text},
-                "contents": [T(icon, size="xl"), T(th, size="sm", weight="bold", color="#0F172A"), T(en, size="xxs", color="#475569")]}
+                "action": {"type": "message", "label": _lab(tr(th, en)), "text": wd(text)},
+                "contents": [T(icon, size="xl"), T(tr(th, en), size="sm", weight="bold", color="#0F172A")] + ([T(en, size="xxs", color="#475569")] if cur_lang() != "en" else [])}
     try:
         import linelib
         pick = linelib.PICK_TEXT if linelib.has_picker(con) else ""
@@ -1589,9 +1765,9 @@ def chat_menu(con, linked, site, name="", sub=""):
     else:
         rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
-    hello = ("สวัสดีค่ะ " + name + " 👋") if name else "สวัสดีค่ะ 👋"
+    hello = (tr("สวัสดีค่ะ ", "Hello ") + name + " 👋") if name else tr("สวัสดีค่ะ 👋", "Hello 👋")
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
-            T(sub or ("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์" if linked else "เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ"), size="sm", color="#E0E7FF")]
+            T(sub or (tr("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์", "Tap a button below — no need to type") if linked else tr("เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ", "Choose what you need — just tap")), size="sm", color="#E0E7FF")]
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#7C3AED"},
@@ -1599,14 +1775,22 @@ def chat_menu(con, linked, site, name="", sub=""):
                                     ([T(ver_label(), size="xxs", color="#A5B4FC", align="end", gravity="center", flex=0)] if ver_label() else [])}] + body},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px",
                     "contents": [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": r} for r in rows]}}
+    lb = lang_button()["action"]
+    langrow = {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": lb["label"], "text": lb["text"]}}
     if linked:
-        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
-            {"type": "button", "style": "link", "height": "sm", "color": "#94A3B8", "action": {"type": "message", "label": "หยุดรับข้อความ", "text": "หยุด"}}]}
+        bub["footer"] = {"type": "box", "layout": "horizontal", "paddingAll": "8px", "contents": [langrow,
+            {"type": "button", "style": "link", "height": "sm", "color": "#94A3B8", "action": {"type": "message", "label": tr("หยุดรับข้อความ", "Stop messages"), "text": tr("หยุด", "stop")}}]}
     elif guide:
         bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
-            {"type": "text", "text": "เป็นนักเรียน / ผู้ปกครองของศูนย์อยู่แล้ว?", "size": "xxs", "color": "#94A3B8", "align": "center"},
-            {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "🔗 เชื่อมข้อมูลนักเรียน", "text": "เชื่อมต่อ"}}]}
-    return with_buttons(con, {"type": "flex", "altText": ("เมนู DeepDistrict: ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน" if linked else "ยินดีต้อนรับสู่ DeepDistrict 🎉 ช่วยเลือกคอร์ส · ดูหมวดคอร์ส · สมัครเรียน · คุยกับเจ้าหน้าที่" if guide else "DeepDistrict: คอร์สแนะนำ · สมัครเรียน · คุยกับเจ้าหน้าที่"), "contents": bub}, linked, site)
+            {"type": "text", "text": tr("เป็นนักเรียน / ผู้ปกครองของศูนย์อยู่แล้ว?", "Already a DeepDistrict family?"), "size": "xxs", "color": "#94A3B8", "align": "center"},
+            {"type": "box", "layout": "horizontal", "contents": [
+                {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": tr("🔗 เชื่อมข้อมูลนักเรียน", "🔗 Connect learner"), "text": wd("เชื่อมต่อ")}}, langrow]}]}
+    else:
+        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [langrow]}
+    alt = (tr("เมนู DeepDistrict: ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน", "DeepDistrict menu: schedule, hours left, lesson summary") if linked
+           else tr("ยินดีต้อนรับสู่ DeepDistrict 🎉 ช่วยเลือกคอร์ส · ดูหมวดคอร์ส · สมัครเรียน · คุยกับเจ้าหน้าที่", "Welcome to DeepDistrict 🎉 Help me choose · Browse courses · Enrol · Talk to staff") if guide
+           else tr("DeepDistrict: คอร์สแนะนำ · สมัครเรียน · คุยกับเจ้าหน้าที่", "DeepDistrict: courses · enrol · talk to staff"))
+    return with_buttons(con, {"type": "flex", "altText": alt, "contents": bub}, linked, site)
 
 
 def note_card(con, linked, site, icon, title, text, color="#1C3FAE", button=None):
@@ -1656,43 +1840,54 @@ def webhook(con, events, cfg, site=""):
         if r and now - r["at"] < HELP_EVERY:
             return None
         con.execute("INSERT INTO line_help (line_user_id, at) VALUES (?,?) ON CONFLICT(line_user_id) DO UPDATE SET at=excluded.at", (src, now))
-        return chat_menu(con, False, site, sub="ยินดีต้อนรับสู่ DeepDistrict 🎉 ยังไม่รู้จะเริ่มตรงไหน แตะ 🧭 ช่วยเลือกคอร์ส ได้เลย หรือพิมพ์คุยกับเจ้าหน้าที่ได้ทุกเมื่อ")
-    for ev in events:
+        return chat_menu(con, False, site, sub=tr("ยินดีต้อนรับสู่ DeepDistrict 🎉 ยังไม่รู้จะเริ่มตรงไหน แตะ 🧭 ช่วยเลือกคอร์ส ได้เลย หรือพิมพ์คุยกับเจ้าหน้าที่ได้ทุกเมื่อ",
+                                                    "Welcome to DeepDistrict 🎉 Not sure where to start? Tap 🧭 Help me choose, or type to chat with our staff any time."))
+    def _event(ev):
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
         if not src or (ev.get("source") or {}).get("type", "user") != "user":
-            continue                                     # groups and rooms are not people we link
+            return                                     # groups and rooms are not people we link
         c = touch_contact(con, src, ev)
         if c["hidden"]:
-            continue                                     # hidden by the centre: no automatic replies at all
+            return                                     # hidden by the centre: no automatic replies at all
         if ev.get("type") == "unfollow" and src:          # blocked the account: stop, and record it
             for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():
                 disconnect(con, r["user_id"], "blocked in LINE")
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
-            continue
+            return
         if ev.get("type") == "follow" and token:
             w = welcome_once(src)
             if w:
                 replies.append((token, w))
         if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token or not src:
-            continue
+            return
         text = (ev["message"].get("text") or "").strip()
         low = text.lower()
         linked = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchone()
+        to = "en" if low in LANG_EN_WORDS else "th" if low in LANG_TH_WORDS else ("th" if cur_lang() == "en" else "en") if low in LANG_TOGGLE else ""
+        if to:                                       # Thai or English, any time: the replies and the menu follow
+            set_lang(con, src, to)
+            use_lang(to)
+            _menu_jobs.append((src, to))
+            ok = bool(linked and consent(con, linked["user_id"]))
+            replies.append((token, chat_menu(con, ok, site, _name(con, linked["user_id"]) if ok else "",
+                                             sub=tr("เปลี่ยนเป็นภาษาไทยแล้วค่ะ ✓ เมนูด้านล่างก็เปลี่ยนตาม · แตะ 🌐 เพื่อเปลี่ยนได้ทุกเมื่อ",
+                                                    "Now in English ✓ The menu below changes too · tap 🌐 to switch any time"))))
+            return
         if not linked and not (text.isdigit() and len(text) == 6):
             remember_suggestion(con, src, text, c["display_name"] or "")
         pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - PENDING_SECS)).fetchone()
         if text.isdigit() and len(text) == 6:
             t = _tries.get(src)
             if t and now - t[1] < 3600 and t[0] >= 5:      # no guessing other people's codes
-                replies.append((token, note_card(con, False, site, "⏳", "ลองหลายครั้งเกินไป", "กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่จากเจ้าหน้าที่ค่ะ\nToo many wrong codes — please wait an hour.", "#DC2626", ("💬 คุยกับเจ้าหน้าที่", "ติดต่อเจ้าหน้าที่"))))
-                continue
+                replies.append((token, note_card(con, False, site, "⏳", tr("ลองหลายครั้งเกินไป", "Too many tries"), tr("กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่จากเจ้าหน้าที่ค่ะ", "Too many wrong codes — please wait an hour, then ask our staff for a new one."), "#DC2626", (tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่")))))
+                return
             r = con.execute("SELECT user_id FROM line_codes WHERE code=? AND expires > ?", (text, now)).fetchone()
             u = _rec(con, "users", r["user_id"]) if r else None
             if not u:
                 _tries[src] = [(t[0] + 1) if t and now - t[1] < 3600 else 1, t[1] if t and now - t[1] < 3600 else now]
-                replies.append((token, note_card(con, False, site, "⚠️", "รหัสไม่ถูกต้อง", "รหัสผิดหรือหมดอายุแล้ว ลองพิมพ์ใหม่ หรือขอรหัสใหม่จากเจ้าหน้าที่ค่ะ\nCode invalid or expired.", "#DC2626", ("💬 ขอรหัสใหม่", "ติดต่อเจ้าหน้าที่"))))
+                replies.append((token, note_card(con, False, site, "⚠️", tr("รหัสไม่ถูกต้อง", "Code not valid"), tr("รหัสผิดหรือหมดอายุแล้ว ลองพิมพ์ใหม่ หรือขอรหัสใหม่จากเจ้าหน้าที่ค่ะ", "The code is wrong or has expired. Type it again, or ask our staff for a new one."), "#DC2626", (tr("💬 ขอรหัสใหม่", "💬 Ask for a new code"), wd("ติดต่อเจ้าหน้าที่")))))
             elif u.get("role") == "student" and (_age(u) is not None and _age(u) < 10):
-                replies.append((token, note_card(con, False, site, "👨‍👩‍👧", "ให้ผู้ปกครองเชื่อมแทน", "นักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE นะคะ 🙏\nFor learners under 10, a parent connects LINE instead.", "#7C3AED", ("🔗 วิธีเชื่อม", "เชื่อมต่อ"))))
+                replies.append((token, note_card(con, False, site, "👨‍👩‍👧", tr("ให้ผู้ปกครองเชื่อมแทน", "A parent connects instead"), tr("นักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE นะคะ 🙏", "For learners under 10, a parent connects LINE instead 🙏"), "#7C3AED", (tr("🔗 วิธีเชื่อม", "🔗 How to connect"), wd("เชื่อมต่อ")))))
             else:
                 con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                             (src, u["id"], now))
@@ -1704,22 +1899,22 @@ def webhook(con, events, cfg, site=""):
                         (uid, src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
             consent_log(con, uid, "given", "LINE chat", src)
-            replies.append((token, [note_card(con, True, site, "✅", "เชื่อมต่อเรียบร้อยแล้ว", f"เชื่อมกับ {_name(con, uid)} แล้ว ขอบคุณค่ะ สรุปผลการเรียนและการแจ้งเตือนจะส่งมาที่แชทนี้\nConnected — lesson news will arrive here.", "#059669"),
+            replies.append((token, [note_card(con, True, site, "✅", tr("เชื่อมต่อเรียบร้อยแล้ว", "Connected"), tr(f"เชื่อมกับ {_name(con, uid)} แล้ว ขอบคุณค่ะ สรุปผลการเรียนและการแจ้งเตือนจะส่งมาที่แชทนี้", f"Connected to {_name(con, uid)} — thank you. Lesson summaries and reminders will arrive in this chat."), "#059669"),
                                    chat_menu(con, True, site)]))
         elif low in NO and pend:
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
-            replies.append((token, note_card(con, False, site, "👌", "ไม่เป็นไรค่ะ", "ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ เปลี่ยนใจเมื่อไรแตะปุ่มด้านล่างได้เลย\nNo problem — not connected.", "#64748B", ("🔗 เชื่อมภายหลัง", "เชื่อมต่อ"))))
+            replies.append((token, note_card(con, False, site, "👌", tr("ไม่เป็นไรค่ะ", "No problem"), tr("ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ เปลี่ยนใจเมื่อไรแตะปุ่มด้านล่างได้เลย", "Not connected — no lesson news will be sent here. Tap below if you change your mind."), "#64748B", (tr("🔗 เชื่อมภายหลัง", "🔗 Connect later"), wd("เชื่อมต่อ")))))
         elif low in STOP and linked:
             for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():   # everyone on this LINE stops
                 disconnect(con, r["user_id"], "LINE chat")
-            replies.append((token, note_card(con, False, site, "⏸", "หยุดส่งข้อความแล้ว", "ยกเลิกการเชื่อมเรียบร้อย จะไม่มีข่าวการเรียนส่งมาอีก ถ้าต้องการรับอีก แตะปุ่มด้านล่างได้ทุกเมื่อ\nStopped. Tap below to connect again any time.", "#64748B", ("🔄 เชื่อมอีกครั้ง", "เชื่อมอีกครั้ง"))))
+            replies.append((token, note_card(con, False, site, "⏸", tr("หยุดส่งข้อความแล้ว", "Messages stopped"), tr("ยกเลิกการเชื่อมเรียบร้อย จะไม่มีข่าวการเรียนส่งมาอีก ถ้าต้องการรับอีก แตะปุ่มด้านล่างได้ทุกเมื่อ", "Disconnected — no more lesson news. Tap below to connect again any time."), "#64748B", (tr("🔄 เชื่อมอีกครั้ง", "🔄 Connect again"), tr("เชื่อมอีกครั้ง", "reconnect")))))
         elif low in RECONNECT_WORDS and not linked and last_stopped(con, src):
             uid = last_stopped(con, src)
             con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                         (src, uid, now))
             replies.append((token, consent_card(con, uid, site)))
         elif low in LINK_HOW_WORDS and not linked:
-            replies.append((token, note_card(con, False, site, "🔗", "เชื่อมข้อมูลนักเรียน", LINK_HOW)))
+            replies.append((token, note_card(con, False, site, "🔗", tr("เชื่อมข้อมูลนักเรียน", "Connect the learner"), tr(*LINK_HOW))))
         elif linked and consent(con, linked["user_id"]) and low in SCHED_WORDS:
             replies.append((token, info_card(con, linked["user_id"], "schedule", site)))
         elif linked and consent(con, linked["user_id"]) and low in HOURS_WORDS:
@@ -1727,17 +1922,17 @@ def webhook(con, events, cfg, site=""):
         elif linked and consent(con, linked["user_id"]) and low in SUM_WORDS:
             replies.append((token, with_buttons(con, last_summary(con, linked["user_id"], site), True, site)))
         elif low in STAFF_WORDS:
-            replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", "เจ้าหน้าที่พร้อมตอบค่ะ", STAFF_TEXT, "#7C3AED")))
+            replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", tr("เจ้าหน้าที่พร้อมตอบค่ะ", "Our staff will answer"), tr(*STAFF_TEXT), "#7C3AED")))
         elif (en := linekit.enrol_reply(con, text, site, src)):                # "สมัครเรียน [CODE]": a personal form link
             replies.append((token, with_buttons(con, en, bool(linked), site) if isinstance(en, dict) else en))
         elif (lib := _lib_reply(con, text, site)):                            # a saved menu or card set by its word
             replies.append((token, linekit.personalize(con, lib, src)))
-        elif text.startswith("สนใจ") and len(text) < 200:      # a course button of a special menu or a course card
-            replies.append((token, linekit.personalize(con, linekit.interest_reply(con, text, site) or note_card(con, bool(linked), site, "🙏", "ขอบคุณที่สนใจค่ะ", COURSE, "#059669", ("📝 สมัครเรียน", "สมัครเรียน")), src)))
+        elif (text.startswith("สนใจ") or low.startswith("interested in")) and len(text) < 200:      # a course button of a special menu or a course card
+            replies.append((token, linekit.personalize(con, linekit.interest_reply(con, text, site) or note_card(con, bool(linked), site, "🙏", tr("ขอบคุณที่สนใจค่ะ", "Thank you for your interest"), tr(*COURSE), "#059669", (tr("📝 สมัครเรียน", "📝 Enrol"), wd("สมัครเรียน"))), src)))
         elif (kit := linekit.chat_reply(con, text, site)):   # course cards and quick replies (free replies)
             replies.append((token, linekit.personalize(con, kit, src)))
         elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
-            replies.append((token, note_card(con, False, site, "🔗", "ยังไม่ได้เชื่อมข้อมูลนักเรียน", NOT_LINKED, "#D97706", ("🔗 วิธีเชื่อม", "เชื่อมต่อ"))))
+            replies.append((token, note_card(con, False, site, "🔗", tr("ยังไม่ได้เชื่อมข้อมูลนักเรียน", "Not connected yet"), tr(*NOT_LINKED), "#D97706", (tr("🔗 วิธีเชื่อม", "🔗 How to connect"), wd("เชื่อมต่อ")))))
         elif linked and not consent(con, linked["user_id"]):
             replies.append((token, consent_card(con, linked["user_id"], site)))
         elif low in HELP_WORDS:
@@ -1747,4 +1942,12 @@ def webhook(con, events, cfg, site=""):
             w = welcome_once(src)               # otherwise stay quiet: staff answer in the LINE OA chat
             if w:
                 replies.append((token, w))
+
+    for ev in events:
+        tok = use_lang(lang_of(con, (ev.get("source") or {}).get("userId")))
+        try:
+            _event(ev)
+        finally:
+            reset_lang(tok)
     return replies
+

@@ -31,6 +31,16 @@ PICK_ALSO = ("คอร์ส", "course", "courses", "class")      # these show 
 IM_W, IM_H = 1040, 701                                     # 2500 x 1686 scaled to LINE's imagemap width
 
 
+def tr(th, en):
+    return notify.tr(th, en)
+
+
+def nm(it):
+    """An item's name, in English when the reply is English and staff gave one."""
+    e = (it.get("data") or {}).get("en") or {}
+    return (e.get("name") if notify.cur_lang() == "en" and e.get("name") else it["name"])
+
+
 def _now():
     return int(time.time())
 
@@ -121,7 +131,9 @@ def save(con, body, site):
             if card["code"] not in seen:
                 seen.add(card["code"]); cards.append(card)
         look = data.get("look") if isinstance(data.get("look"), dict) else {}
-        data = {"cards": cards, "intro": str(data.get("intro") or "").strip()[:300],
+        en = data.get("en") if isinstance(data.get("en"), dict) else {}
+        en = {"name": re.sub(r"\s+", " ", str(en.get("name") or "")).strip()[:60], "intro": str(en.get("intro") or "").strip()[:300]}
+        data = {"cards": cards, "intro": str(data.get("intro") or "").strip()[:300], **({"en": {k: v for k, v in en.items() if v}} if any(en.values()) else {}),
                 "look": {"tpl": look.get("tpl") if look.get("tpl") in linekit.TEMPLATES else "gradient",
                          "size": look.get("size") if look.get("size") in linekit.SIZES else "lg", "btn": "soft" if look.get("btn") == "soft" else "fill"}}
     else:
@@ -266,15 +278,16 @@ def quick(lib, site, form_on=True):
     """One button per item that has a word (at most 13), for the list after "เมนู"."""
     items = []
     if len(pick_sets(lib)) >= 2:
-        items.append({"type": "action", "action": {"type": "message", "label": "📚 เลือกหมวดคอร์ส", "text": PICK_TEXT}})
+        items.append({"type": "action", "action": {"type": "message", "label": tr("📚 เลือกหมวดคอร์ส", "📚 Categories"), "text": notify.wd(PICK_TEXT)}})
     for it in lib["items"]:
         if it.get("keyword") and len(items) < 12:
             e = "📲" if it["kind"] == "menu" else "🃏"
-            items.append({"type": "action", "action": {"type": "message", "label": notify._lab(e + " " + it["name"]), "text": it["keyword"]}})
-    items = items[:11]
+            items.append({"type": "action", "action": {"type": "message", "label": notify._lab(e + " " + nm(it)), "text": it["keyword"]}})
+    items = items[:10]
     if form_on and linekit._https(site):
-        items.append({"type": "action", "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน"}})
-    items.append({"type": "action", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})   # always a way to a person
+        items.append({"type": "action", "action": {"type": "message", "label": tr("📝 สมัครเรียน", "📝 Enrol"), "text": notify.wd("สมัครเรียน")}})
+    items.append({"type": "action", "action": {"type": "message", "label": tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), "text": notify.wd("ติดต่อเจ้าหน้าที่")}})   # always a way to a person
+    items.append(notify.lang_button())
     return items
 
 
@@ -360,10 +373,12 @@ def pick_sets(lib):
     return [x for x in lib["items"] if x["kind"] == "cards" and x.get("keyword") and x["data"].get("cards")][:13]
 
 
-def picker(con, site, lib=None, only=None, title="📚 เลือกคอร์สที่สนใจ", sub="แตะหมวดที่ต้องการ · Tap a category"):
+def picker(con, site, lib=None, only=None, title=None, sub=None):
     """A tile menu: one colourful tile per card set that has a word — customers tap a tile (or type its word) to get those cards.
     only = the English words of the sets to show (the step-by-step guide); None = every set, with the guide tile first."""
     lib = lib or load(con)
+    title = title or tr("📚 เลือกคอร์สที่สนใจ", "📚 Choose a course")
+    sub = sub or tr("แตะหมวดที่ต้องการ", "Tap a category")
     sets = pick_sets(lib)
     if only is not None:
         sets = sorted([x for x in sets if fold(x["keyword"]) in only], key=lambda x: only.index(fold(x["keyword"])))
@@ -381,36 +396,36 @@ def picker(con, site, lib=None, only=None, title="📚 เลือกคอร�
         n = len(it["data"]["cards"])
         return {"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "16px", "paddingAll": "12px", "spacing": "xs",
                 "background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": _dark(col)},
-                "action": {"type": "message", "label": notify._lab(it["name"]), "text": it["keyword"]},
-                "contents": [T(emoji(it), size="xxl"), T(it["name"], size="sm", weight="bold", color="#FFFFFF", maxLines=2),
-                             T(f"{n} คอร์ส · แตะดู ›", size="xxs", color="#FFFFFFCC")]}
+                "action": {"type": "message", "label": notify._lab(nm(it)), "text": it["keyword"]},
+                "contents": [T(emoji(it), size="xxl"), T(nm(it), size="sm", weight="bold", color="#FFFFFF", maxLines=2),
+                             T(tr(f"{n} คอร์ส · แตะดู ›", f"{n} courses · tap ›"), size="xxs", color="#FFFFFFCC")]}
     tiles = [tile(it) for it in sets]
     cfg = linekit.config(con)
     if cfg.get("cards") and only is None:
         tiles.append({"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "16px", "paddingAll": "12px", "spacing": "xs", "backgroundColor": "#F1F5F9",
-                      "action": {"type": "message", "label": "⭐ คอร์สแนะนำ", "text": linekit.ALL_TEXT},
-                      "contents": [T("⭐", size="xxl"), T("คอร์สแนะนำ", size="sm", weight="bold", color="#0F172A"), T("Recommended", size="xxs", color="#64748B")]})
+                      "action": {"type": "message", "label": tr("⭐ คอร์สแนะนำ", "⭐ Recommended"), "text": notify.wd(linekit.ALL_TEXT)},
+                      "contents": [T("⭐", size="xxl"), T(tr("คอร์สแนะนำ", "Recommended"), size="sm", weight="bold", color="#0F172A"), T(tr("Recommended", "Our picks"), size="xxs", color="#64748B")]})
     if len(tiles) % 2:
         tiles.append({"type": "box", "layout": "vertical", "flex": 1, "contents": []})
     rows = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": tiles[i:i + 2]} for i in range(0, len(tiles), 2)]
     top = []
     if only is None and len(sets) >= 3:      # not sure? one question, then only what fits
         top.append({"type": "box", "layout": "horizontal", "spacing": "md", "cornerRadius": "16px", "paddingAll": "12px", "backgroundColor": "#FEF3C7",
-                    "borderWidth": "2px", "borderColor": "#F59E0B", "action": {"type": "message", "label": "🧭 ช่วยเลือกให้", "text": GUIDE_TEXT},
+                    "borderWidth": "2px", "borderColor": "#F59E0B", "action": {"type": "message", "label": tr("🧭 ช่วยเลือกให้", "🧭 Help me choose"), "text": notify.wd(GUIDE_TEXT)},
                     "contents": [T("🧭", size="xxl", flex=0, gravity="center"),
-                                 {"type": "box", "layout": "vertical", "contents": [T("ไม่แน่ใจ? ให้เราช่วยเลือก", size="md", weight="bold", color="#92400E"),
-                                                                                    T("ตอบ 1 คำถาม เห็นเฉพาะคอร์สที่เหมาะ ›", size="xs", color="#B45309")]}]})
+                                 {"type": "box", "layout": "vertical", "contents": [T(tr("ไม่แน่ใจ? ให้เราช่วยเลือก", "Not sure? We'll help you choose"), size="md", weight="bold", color="#92400E"),
+                                                                                    T(tr("ตอบ 1 คำถาม เห็นเฉพาะคอร์สที่เหมาะ ›", "Answer 1 question, see only what fits ›"), size="xs", color="#B45309")]}]})
     foot = []
     if cfg["form"]["on"] and linekit._https(site):
-        foot.append({"type": "button", "style": "primary", "color": "#059669", "height": "sm", "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน"}})
-    foot.append({"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "💬 ปรึกษาเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})
+        foot.append({"type": "button", "style": "primary", "color": "#059669", "height": "sm", "action": {"type": "message", "label": tr("📝 สมัครเรียน", "📝 Enrol"), "text": notify.wd("สมัครเรียน")}})
+    foot.append({"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": tr("💬 ปรึกษาเจ้าหน้าที่", "💬 Talk to staff"), "text": notify.wd("ติดต่อเจ้าหน้าที่")}})
     fbox = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": foot}]
     web = linekit._https(site)
     if only is not None:
-        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "📚 ดูหมวดอื่น", "text": PICK_TEXT}})
+        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": tr("📚 ดูหมวดอื่น", "📚 Other categories"), "text": notify.wd(PICK_TEXT)}})
     elif web:
-        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": "🌐 ดูคอร์สทั้งหมดบนเว็บไซต์", "uri": web + "/pages/programs.html#catalog"}})
-    hint = ("⌨️ หรือพิมพ์สั้น ๆ ไทย/อังกฤษก็ได้ เช่น " + " · ".join(it["keyword"] + (f" / {ALIASES[fold(it['keyword'])][0]}" if fold(it["keyword"]) in ALIASES else "") for it in sets[:3]))
+        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": tr("🌐 ดูคอร์สทั้งหมดบนเว็บไซต์", "🌐 All courses on our website"), "uri": web + "/pages/programs.html#catalog"}})
+    hint = (tr("⌨️ หรือพิมพ์สั้น ๆ ไทย/อังกฤษก็ได้ เช่น ", "⌨️ Or type a short word, e.g. ") + " · ".join(it["keyword"] + (f" / {ALIASES[fold(it['keyword'])][0]}" if fold(it["keyword"]) in ALIASES and notify.cur_lang() != "en" else "") for it in sets[:3]))
     bub = {"type": "bubble", "size": "giga",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#DB2777"},
@@ -418,7 +433,7 @@ def picker(con, site, lib=None, only=None, title="📚 เลือกคอร�
                                    T(sub, size="xs", color="#FFFFFFDD")]},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": top + rows + [T(hint, size="xxs", color="#64748B", margin="md")]},
            "footer": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": fbox}}
-    msg = {"type": "flex", "altText": (title + ": " + " · ".join(it["name"] for it in sets))[:390], "contents": bub}
+    msg = {"type": "flex", "altText": (title + ": " + " · ".join(nm(it) for it in sets))[:390], "contents": bub}
     q = quick(lib, site, cfg["form"]["on"])
     if q:
         msg["quickReply"] = {"items": q}
@@ -434,6 +449,8 @@ STAGES = [   # (button, its text, colour, the sets that fit, in order)
     ("📘", "ม.ปลาย ม.4–ม.6", "ระดับ ม.4–ม.6", "#1C3FAE", ["coach", "senior", "tcas", "test", "research", "ai"]),
     ("🎓", "เตรียมเข้ามหาวิทยาลัย / เรียนต่อต่างประเทศ", "ระดับ มหาวิทยาลัย", "#7C3AED", ["coach", "test", "tcas", "research", "eng"]),
 ]
+STAGES_EN = [("Primary (Grades 4–6)", "level primary"), ("Lower secondary (M.1–M.3)", "level lower secondary"),
+             ("Upper secondary (M.4–M.6)", "level upper secondary"), ("University entry / study abroad", "level university")]
 
 
 def guide_card(con, site, lib=None):
@@ -441,21 +458,21 @@ def guide_card(con, site, lib=None):
     lib = lib or load(con)
     T = lambda t, **k: {"type": "text", "text": str(t), "wrap": True, **k}
     btns = [{"type": "box", "layout": "horizontal", "spacing": "md", "cornerRadius": "14px", "paddingAll": "14px", "backgroundColor": col + "1A",
-             "borderWidth": "1px", "borderColor": col + "55", "action": {"type": "message", "label": notify._lab(name), "text": text},
-             "contents": [T(e, size="xl", flex=0, gravity="center"), T(name, size="md", weight="bold", color=col, gravity="center"), T("›", size="xl", color=col, flex=0, gravity="center")]}
-            for e, name, text, col, _ in STAGES]
+             "borderWidth": "1px", "borderColor": col + "55", "action": {"type": "message", "label": notify._lab(tr(name, STAGES_EN[i][0])), "text": tr(text, STAGES_EN[i][1])},
+             "contents": [T(e, size="xl", flex=0, gravity="center"), T(tr(name, STAGES_EN[i][0]), size="md", weight="bold", color=col, gravity="center"), T("›", size="xl", color=col, flex=0, gravity="center")]}
+            for i, (e, name, text, col, _) in enumerate(STAGES)]
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#F59E0B", "endColor": "#DB2777"},
-                      "contents": [T("🧭 ช่วยเลือกคอร์ส", size="xs", weight="bold", color="#FFFFFFDD"),
-                                   T("ผู้เรียนอยู่ระดับไหนคะ?", size="xl", weight="bold", color="#FFFFFF"),
-                                   T("แตะ 1 ข้อ แล้วเราจะแสดงเฉพาะคอร์สที่เหมาะ", size="xs", color="#FFFFFFDD")]},
+                      "contents": [T(tr("🧭 ช่วยเลือกคอร์ส", "🧭 Help me choose"), size="xs", weight="bold", color="#FFFFFFDD"),
+                                   T(tr("ผู้เรียนอยู่ระดับไหนคะ?", "What level is the learner?"), size="xl", weight="bold", color="#FFFFFF"),
+                                   T(tr("แตะ 1 ข้อ แล้วเราจะแสดงเฉพาะคอร์สที่เหมาะ", "Tap one — we'll show only the courses that fit"), size="xs", color="#FFFFFFDD")]},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": btns},
            "footer": {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
                {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
-                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "📚 ดูทุกหมวดเอง", "text": PICK_TEXT}},
-                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}}]}]}}
-    msg = {"type": "flex", "altText": "🧭 ผู้เรียนอยู่ระดับไหนคะ? ป.4–ป.6 / ม.1–ม.3 / ม.4–ม.6 / มหาวิทยาลัย", "contents": bub}
+                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": tr("📚 ดูทุกหมวดเอง", "📚 All categories"), "text": notify.wd(PICK_TEXT)}},
+                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), "text": notify.wd("ติดต่อเจ้าหน้าที่")}}]}]}}
+    msg = {"type": "flex", "altText": tr("🧭 ผู้เรียนอยู่ระดับไหนคะ? ป.4–ป.6 / ม.1–ม.3 / ม.4–ม.6 / มหาวิทยาลัย", "🧭 What level is the learner? Primary / lower secondary / upper secondary / university"), "contents": bub}
     q = quick(lib, site, linekit.config(con)["form"]["on"])
     if q:
         msg["quickReply"] = {"items": q}
@@ -464,7 +481,7 @@ def guide_card(con, site, lib=None):
 
 def stage_card(con, site, lib, k):
     e, name, _, _, only = STAGES[k]
-    return picker(con, site, lib, only=only, title=f"{e} เหมาะกับ {name}", sub="เลือกได้เลย · แตะเพื่อดูคอร์ส") or picker(con, site, lib)
+    return picker(con, site, lib, only=only, title=tr(f"{e} เหมาะกับ {name}", f"{e} For {STAGES_EN[k][0]}"), sub=tr("เลือกได้เลย · แตะเพื่อดูคอร์ส", "Tap a category to see its courses")) or picker(con, site, lib)
 
 def reply(con, text, site, uid=""):
     """The answer when a customer types an item's word, or "เมนู" (the list). None otherwise."""
@@ -483,6 +500,7 @@ def reply(con, text, site, uid=""):
             words.setdefault(k, "GUIDE")
         for i, st in enumerate(STAGES):
             words.setdefault(st[2], ("STAGE", i))
+            words.setdefault(STAGES_EN[i][1], ("STAGE", i))
     hit = resolve(text, words)
     if hit == pick:
         return picker(con, site, lib)
@@ -501,7 +519,7 @@ def reply(con, text, site, uid=""):
     if it and it["kind"] == "menu":
         msg = imagemap(site, it)
         if msg:
-            return [msg, {"type": "text", "text": "แตะที่รูปเมนูด้านบนได้เลยค่ะ 👆 Tap the menu above.", **({"quickReply": {"items": q}} if q else {})}]
+            return [msg, {"type": "text", "text": tr("แตะที่รูปเมนูด้านบนได้เลยค่ะ 👆", "Tap the menu picture above 👆"), **({"quickReply": {"items": q}} if q else {})}]
     return None
 
 

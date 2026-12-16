@@ -2,7 +2,9 @@
 /* Pictures for LINE (r61):
      assets/images/line/richmenu.jpg       the menu at the bottom of the chat, 2500 x 1686, six buttons (3 x 2)
      assets/images/line/consent-hero.jpg   the picture at the top of the consent card, 2000 x 700
-   The button layout must match notify.richmenu_def(). Usage (needs Playwright): node tools/render_line_art.js */
+     assets/images/line/richmenu-en.jpg    the same menu in English (r77.002), for people who choose English in the chat
+   The button layout must match notify.richmenu_def(). Usage (needs Playwright): node tools/render_line_art.js [en]
+   ("en" makes only the English menu picture). */
 const { chromium } = require("playwright");
 const path = require("path"), fs = require("fs"), os = require("os");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "assets", "images", "line");
@@ -18,8 +20,10 @@ const I = {   // simple line icons (24 x 24)
 };
 const CELLS = [["cal", "ตารางเรียน", "Schedule", "#3b82f6"], ["clock", "ชั่วโมงคงเหลือ", "Hours left", "#06b6d4"], ["book", "สรุปการเรียน", "Lesson summary", "#8b5cf6"],
                ["test", "แบบทดสอบฟรี", "Free practice tests", "#22c55e"], ["globe", "เว็บไซต์", "Courses & website", "#f59e0b"], ["chat", "ติดต่อเจ้าหน้าที่", "Talk to our staff", "#ec4899"]];
+const CELLS_EN = [["cal", "Schedule", "Your next lessons", "#3b82f6"], ["clock", "Hours left", "Hours in the course", "#06b6d4"], ["book", "Summary", "After each lesson", "#8b5cf6"],
+                  ["test", "Free tests", "Practise for entrance exams", "#22c55e"], ["globe", "Website", "All our courses", "#f59e0b"], ["chat", "Talk to staff", "Questions · enrol", "#ec4899"]];
 const cell = ([ic, th, en, c]) => `<div class="c"><div class="ic" style="--c:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[ic]}</svg></div><b>${th}</b><span>${en}</span></div>`;
-const MENU = `<html><head><style>${font(600)}${font(700)}
+const menu = (cells) => `<html><head><style>${font(600)}${font(700)}
 *{box-sizing:border-box;margin:0}body{width:2500px;height:1686px;font-family:A,sans-serif;color:#fff;
 background:radial-gradient(ellipse 70% 40% at 50% -8%,rgba(64,140,255,.55),transparent 70%),linear-gradient(160deg,#0f2a6b 0%,#0a1a46 55%,#060f2c 100%);
 display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);padding:34px;gap:30px}
@@ -27,8 +31,9 @@ display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)}
 .ic{width:250px;height:250px;border-radius:70px;display:grid;place-items:center;color:#fff;
 background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 18px 40px color-mix(in srgb,var(--c) 45%,transparent)}
-.ic svg{width:150px;height:150px}b{font-size:104px;font-weight:700;line-height:1.1;margin-top:8px}span{font-size:54px;font-weight:600;color:#b9cdf5}
-</style></head><body>${CELLS.map(cell).join("")}</body></html>`;
+.ic svg{width:150px;height:150px}b{font-size:104px;font-weight:700;line-height:1.1;margin-top:8px;text-align:center;white-space:nowrap}span{font-size:54px;font-weight:600;color:#b9cdf5}
+</style></head><body>${cells.map(cell).join("")}</body></html>`;
+const MENU = menu(CELLS);
 const HERO = `<html><head><style>${font(600)}${font(700)}*{margin:0}body{width:2000px;height:700px;font-family:A,sans-serif;color:#fff;overflow:hidden;
 background:radial-gradient(ellipse 60% 55% at 50% 20%,#24499e 0%,#102a6b 45%,#071434 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
 img{width:1700px}p{font-size:76px;font-weight:700;letter-spacing:1px}small{display:block;font-size:44px;font-weight:600;color:#b9cdf5;text-align:center;margin-top:6px}
@@ -39,6 +44,11 @@ async function show(p, html) {     // from a file, so the page may load the loca
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage();
+  if (process.argv[2] === "en") {
+    await p.setViewportSize({ width: 2500, height: 1686 }); await show(p, menu(CELLS_EN)); await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(OUT, "richmenu-en.jpg"), type: "jpeg", quality: 86 });
+    await b.close(); console.log("richmenu-en.jpg", Math.round(fs.statSync(path.join(OUT, "richmenu-en.jpg")).size / 1024) + " KB"); return;
+  }
   await p.setViewportSize({ width: 2500, height: 1686 }); await show(p, MENU); await p.waitForTimeout(400);
   await p.screenshot({ path: path.join(OUT, "richmenu.jpg"), type: "jpeg", quality: 86 });
   await p.setViewportSize({ width: 2000, height: 700 }); await show(p, HERO); await p.waitForTimeout(400);

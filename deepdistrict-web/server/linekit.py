@@ -24,8 +24,24 @@ QUESTION = "สนใจคอร์สไหนคะ? แตะเลือก
 ALL_TEXT = "ดูคอร์สทั้งหมด"
 GRADES = ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6", "ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6", "มหาวิทยาลัย", "ทำงานแล้ว", "อื่น ๆ"]
 INTEREST = ("ขอบคุณที่สนใจค่ะ 🙏 เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
-            "ถ้าสะดวก กรอกใบสมัครสั้น ๆ (1 นาที) ได้จากปุ่มด้านล่าง หรือพิมพ์ชั้นเรียนและวัน/เวลาที่สะดวกไว้ได้เลยค่ะ\n\n"
-            "Thank you! Our staff will reply here soon. You can also fill in the short form below (1 minute).")
+            "ถ้าสะดวก กรอกใบสมัครสั้น ๆ (1 นาที) ได้จากปุ่มด้านล่าง หรือพิมพ์ชั้นเรียนและวัน/เวลาที่สะดวกไว้ได้เลยค่ะ",
+            "Thank you! 🙏 Our staff will reply here soon. You can also fill in the short form below (1 minute), or type the learner's grade and the days that suit you.")
+
+
+def tr(th, en):
+    import notify                      # late: notify imports this file
+    return notify.tr(th, en)
+
+
+def is_en():
+    import notify
+    return notify.cur_lang() == "en"
+
+
+def en_card(c):
+    """The card in English when the reply is English and the card has English words."""
+    e = c.get("en") if isinstance(c.get("en"), dict) else None
+    return dict(c, **{k: v for k, v in e.items() if v}) if e and is_en() else c
 
 
 def notify_lab(s, n=20):
@@ -98,6 +114,10 @@ def clean_card(c):
     out = {"code": code, "emoji": _txt(c.get("emoji"), 8) or "📘", "color": color, "title": _txt(c.get("title"), 60) or code,
            "line": _txt(c.get("line"), 80), "desc": _txt(c.get("desc"), 220), "hours": _txt(c.get("hours"), 24),
            "price": _txt(c.get("price"), 30), "tag": _txt(c.get("tag"), 16), "img": img}
+    e = c.get("en") if isinstance(c.get("en"), dict) else {}
+    en = {"title": _txt(e.get("title"), 60), "line": _txt(e.get("line"), 80), "desc": _txt(e.get("desc"), 220), "tag": _txt(e.get("tag"), 16)}
+    if any(en.values()):
+        out["en"] = {k: v for k, v in en.items() if v}       # optional English words (shown to people who chose English)
     return out, ""
 
 
@@ -152,6 +172,7 @@ def enrol_url(site, code=""):
 def bubble(site, c, form_on=True, look=None):
     """One course card. Only checked fields (see clean_card) go in. look = {"tpl", "size", "btn"} (see TEMPLATES)."""
     web = _https(site)
+    c = en_card(c)
     look = look or {}
     tpl, size = look.get("tpl") if look.get("tpl") in TEMPLATES else "gradient", SIZES.get(look.get("size"), "lg")
     col = c["color"]
@@ -195,12 +216,12 @@ def bubble(site, c, form_on=True, look=None):
     fill = look.get("btn") != "soft"
     if form_on and web:
         buttons.append(dict({"type": "button", "style": "primary" if fill else "secondary", "height": "sm",
-                             "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน " + c["code"]}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
+                             "action": {"type": "message", "label": tr("📝 สมัครเรียน", "📝 Enrol"), "text": tr("สมัครเรียน ", "enrol ") + c["code"]}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
     if web:
         buttons.append({"type": "button", "style": "secondary" if tpl != "dark" else "primary", "height": "sm", **({"color": "#334155"} if tpl == "dark" else {}),
-                        "action": {"type": "uri", "label": "รายละเอียดคอร์ส", "uri": web + "/pages/programs.html#course-" + c["code"]}})
+                        "action": {"type": "uri", "label": tr("รายละเอียดคอร์ส", "Course details"), "uri": web + "/pages/programs.html#course-" + c["code"]}})
     buttons.append({"type": "button", "style": "link", "height": "sm", **({"color": _tint(col, .5)} if tpl == "dark" else {"color": _darker(col, .85)}),
-                    "action": {"type": "message", "label": "💬 สอบถาม", "text": ("สนใจคอร์ส " + _short(c["title"], 60) + " (" + c["code"] + ")")[:300]}})
+                    "action": {"type": "message", "label": tr("💬 สอบถาม", "💬 Ask"), "text": (tr("สนใจคอร์ส ", "Interested in ") + _short(c["title"], 60) + " (" + c["code"] + ")")[:300]}})
     b = {"type": "bubble", "size": "kilo", "header": head, "body": body,
          "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "backgroundColor": body_bg, "contents": buttons}}
     if c.get("img"):
@@ -210,24 +231,26 @@ def bubble(site, c, form_on=True, look=None):
 
 def carousel(site, cards, form_on=True, alt="", look=None):
     cards = cards[:12]
-    return {"type": "flex", "altText": (alt or "คอร์สแนะนำจาก DeepDistrict: " + ", ".join(_short(c["title"]) for c in cards))[:400],
+    return {"type": "flex", "altText": (alt or tr("คอร์สแนะนำจาก DeepDistrict: ", "Courses from DeepDistrict: ") + ", ".join(_short(en_card(c)["title"]) for c in cards))[:400],
             "contents": {"type": "carousel", "contents": [bubble(site, c, form_on, look) for c in cards]}}
 
 
 def single(site, c, form_on=True, look=None):
-    return {"type": "flex", "altText": ("คอร์ส " + c["title"])[:400], "contents": bubble(site, c, form_on, look)}
+    return {"type": "flex", "altText": (tr("คอร์ส ", "Course ") + en_card(c)["title"])[:400], "contents": bubble(site, c, form_on, look)}
 
 
 def quick_items(site, cfg):
     """Buttons under a chat message (at most 13): each course, all courses, the form, talk to staff."""
-    items = [{"type": "action", "action": {"type": "message", "label": notify_lab(c["emoji"] + " " + _short(c["title"], 15)), "text": "คอร์ส " + c["code"]}}
-             for c in cfg["cards"][:MAX_CARDS]]
+    items = [{"type": "action", "action": {"type": "message", "label": notify_lab(c["emoji"] + " " + _short(en_card(c)["title"], 15)), "text": tr("คอร์ส ", "course ") + c["code"]}}
+             for c in cfg["cards"][:MAX_CARDS - 1]]
     if len(cfg["cards"]) > 1:
-        items.append({"type": "action", "action": {"type": "message", "label": "📚 ดูทั้งหมด", "text": ALL_TEXT}})
-    if cfg["form"]["on"] and _https(site) and len(items) < 12:
-        items.append({"type": "action", "action": {"type": "uri", "label": "📝 กรอกใบสมัคร", "uri": enrol_url(site)}})
-    if len(items) < 13:
-        items.append({"type": "action", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})
+        items.append({"type": "action", "action": {"type": "message", "label": tr("📚 ดูทั้งหมด", "📚 See all"), "text": tr(ALL_TEXT, "all courses")}})
+    if cfg["form"]["on"] and _https(site) and len(items) < 11:
+        items.append({"type": "action", "action": {"type": "uri", "label": tr("📝 กรอกใบสมัคร", "📝 Enrol form"), "uri": enrol_url(site)}})
+    items = items[:11]
+    items.append({"type": "action", "action": {"type": "message", "label": tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), "text": tr("ติดต่อเจ้าหน้าที่", "contact staff")}})
+    import notify
+    items.append(notify.lang_button())
     return items[:13]
 
 
@@ -265,10 +288,11 @@ def interest_reply(con, text, site):
         return None
     m = re.search(r"\(([A-Z0-9][A-Z0-9_-]{1,15})\)\s*$", text)
     code = m.group(1) if m else ""
-    items = [{"type": "action", "action": {"type": "uri", "label": "📝 กรอกใบสมัคร", "uri": enrol_url(site, code)}}]
+    items = [{"type": "action", "action": {"type": "uri", "label": tr("📝 กรอกใบสมัคร", "📝 Enrol form"), "uri": enrol_url(site, code)}}]
     if len(cfg["cards"]) > 1:
-        items.append({"type": "action", "action": {"type": "message", "label": "📚 ดูคอร์สอื่น", "text": ALL_TEXT}})
-    return {"type": "text", "text": INTEREST, "quickReply": {"items": items}}
+        items.append({"type": "action", "action": {"type": "message", "label": tr("📚 ดูคอร์สอื่น", "📚 Other courses"), "text": tr(ALL_TEXT, "all courses")}})
+    items.append({"type": "action", "action": {"type": "message", "label": tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), "text": tr("ติดต่อเจ้าหน้าที่", "contact staff")}})
+    return {"type": "text", "text": tr(*INTEREST), "quickReply": {"items": items}}
 
 
 # ---------------------------------------------------------------- the enrolment form
@@ -328,21 +352,20 @@ def enrol_reply(con, text, site, uid):
     if not web:
         return None
     if not cfg["form"]["on"]:
-        return INTEREST.split("\n\n")[0].split("\n")[0] + "\nพิมพ์ชื่อผู้เรียน ชั้นเรียน และวัน/เวลาที่สะดวกไว้ในแชทนี้ได้เลยค่ะ"
+        return tr(INTEREST[0].split("\n")[0] + "\nพิมพ์ชื่อผู้เรียน ชั้นเรียน และวัน/เวลาที่สะดวกไว้ในแชทนี้ได้เลยค่ะ", "Thank you! 🙏 Please type the learner's name, grade and the days that suit you — our staff will reply here.")
     code = (m.group(1) or "").upper()
     card = next((c for c in cfg["cards"] if c["code"] == code), None)
-    title = card["title"] if card else ""
+    title = en_card(card)["title"] if card else ""
     T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
     bub = {"type": "bubble", "size": "kilo",
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "18px", "contents": [
-               T("📝 ใบสมัครเรียน", weight="bold", size="lg", color="#0F172A"),
-               *([T("คอร์ส " + title, size="sm", color="#1C3FAE", weight="bold")] if title else []),
-               T("กรอกสั้น ๆ 1 นาที ใบสมัครจะผูกกับ LINE นี้ เจ้าหน้าที่ตอบกลับในแชทนี้ ไม่ต้องพิมพ์ LINE ID", size="sm", color="#475569"),
-               T("Fill in the 1-minute form — we reply in this chat.", size="xxs", color="#94A3B8")]},
+               T(tr("📝 ใบสมัครเรียน", "📝 Enrolment form"), weight="bold", size="lg", color="#0F172A"),
+               *([T(tr("คอร์ส ", "Course: ") + title, size="sm", color="#1C3FAE", weight="bold")] if title else []),
+               T(tr("กรอกสั้น ๆ 1 นาที ใบสมัครจะผูกกับ LINE นี้ เจ้าหน้าที่ตอบกลับในแชทนี้ ไม่ต้องพิมพ์ LINE ID", "A 1-minute form, linked to this LINE chat — our staff reply here. No LINE ID to type."), size="sm", color="#475569")]},
            "footer": {"type": "box", "layout": "vertical", "paddingAll": "12px", "contents": [
                {"type": "button", "style": "primary", "color": "#1C3FAE", "height": "sm",
-                "action": {"type": "uri", "label": "เปิดใบสมัคร", "uri": enrol_url(site, code)}}]}}
-    return personalize(con, {"type": "flex", "altText": "ใบสมัครเรียน DeepDistrict", "contents": bub}, uid)
+                "action": {"type": "uri", "label": tr("เปิดใบสมัคร", "Open the form"), "uri": enrol_url(site, code)}}]}}
+    return personalize(con, {"type": "flex", "altText": tr("ใบสมัครเรียน DeepDistrict", "DeepDistrict enrolment form"), "contents": bub}, uid)
 
 
 FIELDS = {"course": 120, "courseCode": 16, "learner": 120, "nick": 40, "grade": 40, "school": 120, "parent": 120,

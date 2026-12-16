@@ -1342,6 +1342,28 @@ def read_json(environ, limit=MAX_BODY):
     return json.loads(raw or b"{}")
 
 
+def _chat_card(con, what, text, site, src, linked):
+    """What staff send from the chat page, built in the customer's language (set by the caller). A list of messages or None."""
+    if what == "picker":
+        msg = linelib.picker(con, site)
+    elif what == "guide":
+        msg = linelib.guide_card(con, site)
+    elif what == "form":
+        msg = linekit.enrol_reply(con, "สมัครเรียน", site, src)
+    elif what == "menu":
+        msg = notify.chat_menu(con, linked, site)
+    else:
+        msg = {"type": "text", "text": text} if text else None
+    if not msg:
+        return None
+    if isinstance(msg, str):
+        msg = {"type": "text", "text": msg[:4900]}
+    msgs = msg if isinstance(msg, list) else [msg]
+    if what != "menu":                            # buttons under it, so they can answer with a tap
+        msgs[-1] = notify.with_buttons(con, msgs[-1], linked, site)
+    return [linekit.personalize(con, m, src) for m in msgs][:5]
+
+
 def line_webhook(environ, start):
     try:
         n = min(int(environ.get("CONTENT_LENGTH") or 0), MAX_BODY)
@@ -1370,13 +1392,30 @@ def line_webhook(environ, start):
             pass
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
+        menu_jobs = notify.take_menu_jobs()
+        season = get_kv(con, "lineSeason", None) if menu_jobs else None
+        msite = notify.public_site(get_kv(con, "siteUrl", "")) if menu_jobs else ""
     for token, msg in replies:   # reply messages are free on LINE OA
         notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
+    if menu_jobs and cfg.get("token"):   # Thai / English chosen in the chat: the menu at the bottom follows (free)
+        try:
+            notify.relink_menus(cfg["token"], msite, season, menu_jobs)
+        except Exception:
+            pass
     if want and cfg.get("token"):   # the person's LINE name and picture, so staff can recognise them (free)
         profs = notify.fetch_profiles(cfg["token"], want)
         with _lock, db() as con:
+            first = {x for x in want if notify.lang_of(con, x) == "th"}
             for x in want:
                 notify.save_profile(con, x, profs.get(x, {}))
+            newly = [(x, "en") for x in first if notify.lang_of(con, x) == "en"]       # their LINE app is in English
+            season = get_kv(con, "lineSeason", None) if newly else None
+            msite = notify.public_site(get_kv(con, "siteUrl", "")) if newly else ""
+        if newly:
+            try:
+                notify.relink_menus(cfg["token"], msite, season, newly)
+            except Exception:
+                pass
     return respond(start, "200 OK", {"ok": True})
 
 
@@ -1423,6 +1462,11 @@ def season_tick():
         token = notify.line_config(con).get("token")
     if token:
         notify.season_end(token, season)
+    with _lock, db() as con:
+        en = [(x, "en") for x in notify.english_users(con)]
+        site = notify.public_site(get_kv(con, "siteUrl", ""))
+    if token and en:
+        notify.relink_menus(token, site, None, en)
     with _lock, db() as con:
         if (get_kv(con, "lineSeason", None) or {}).get("id") == season.get("id"):
             set_kv(con, "lineSeason", None)
@@ -1505,6 +1549,9 @@ def line_admin_request(environ, start, path, body=None):
             if old:
                 notify.season_end(lc["token"], old)
             with _lock, db() as con:
+                en = [(x, "en") for x in notify.english_users(con)]
+            notify.relink_menus(lc["token"], site, None, en)
+            with _lock, db() as con:
                 set_kv(con, "lineSeason", None)
                 audit(con, me, "LINE festival menu ended" + (f": {old.get('title')}" if old else ""))
             return respond(start, "200 OK", {"ok": True})
@@ -1539,10 +1586,23 @@ def line_admin_request(environ, start, path, body=None):
             if why:
                 return respond(start, "400 Bad Request", {"error": "tab B: " + why})
             tabs = {"labels": labels, "image": img2, "tiles": tiles2}
-        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles, tabs, layout)
+        img_en = None
+        if body.get("imageEn") and not tabs:
+            try:
+                img_en = binascii.a2b_base64(str(body.get("imageEn") or "").split(",")[-1])
+            except (binascii.Error, ValueError):
+                img_en = None
+        ok, steps, rid, rid_en = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles, tabs, layout,
+                                                     image_en=img_en, bar_en=str(body.get("barEn") or "Menu")[:14])
+        if ok:
+            new_season = {"id": rid, "enId": rid_en, "mode": "all" if ids is None else "some", "lineIds": ids or []}
+            with _lock, db() as con:
+                en = [(x, "en") for x in notify.english_users(con)]
+            if en:
+                notify.relink_menus(lc["token"], site, new_season, en)
         with _lock, db() as con:
             if ok:
-                set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo, "libId": re.sub(r"[^A-Za-z0-9]", "", str(body.get("libId") or ""))[:20],
+                set_kv(con, "lineSeason", {"id": rid, "enId": rid_en, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo, "libId": re.sub(r"[^A-Za-z0-9]", "", str(body.get("libId") or ""))[:20],
                                            "mode": "all" if ids is None else "some", "lineIds": ids or [], "count": len(ids or []),
                                            "until": until, "at": time.time(), "by": me.get("name", ""),
                                            "buttons": [str((x or {}).get("label") or "")[:20] for x in tiles] if tiles else [],
@@ -2180,7 +2240,7 @@ def api(environ, start, path):
         if path == "line/lib" and method == "GET":
             lib = linelib.with_current_cards(con)
             se = get_kv(con, "lineSeason", None)
-            return respond(start, "200 OK", {"items": [linelib.public(x) for x in lib["items"]], "main": lib["main"], "people": season_people(con),
+            return respond(start, "200 OK", {"items": [linelib.public(x) for x in lib["items"]], "main": lib["main"], "people": season_people(con), "autoPacks": get_kv(con, "lineLibAuto", []) or [],
                                              "season": season_public(se), "config": linekit.config(con), "newEnquiries": linekit.count_new(con),
                                              "site": notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))},
                            extra=[("Cache-Control", "no-store")])
@@ -2193,6 +2253,24 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": why})
             audit(con, me, f"LINE library: saved {it['kind']} “{it['name']}”")
             return respond(start, "200 OK", {"item": linelib.public(it), "main": linelib.load(con)["main"]})
+        if path == "line/lib/autopack" and method == "POST":     # a new ready-made set goes in by itself — once; deleted stays deleted
+            pid = re.sub(r"[^a-z0-9]", "", str(body.get("pack") or ""))[:20]
+            done = get_kv(con, "lineLibAuto", []) or []
+            if not pid or pid in done:
+                return respond(start, "200 OK", {"item": None, "autoPacks": done})
+            site = notify.public_site(get_kv(con, "siteUrl", "")) or "https://deepdistrict.si"
+            item = body.get("item") if isinstance(body.get("item"), dict) else {}
+            it = None
+            if not any(x["kind"] == "cards" and x["name"] == str(item.get("name") or "") for x in linelib.load(con)["items"]):
+                req = {"id": "", "kind": "cards", "name": item.get("name"), "keyword": item.get("keyword"), "data": item.get("data")}
+                it, why = linelib.save(con, req, site)
+                if why and "word" in why:
+                    it, why = linelib.save(con, dict(req, keyword=""), site)
+                if why:
+                    return respond(start, "400 Bad Request", {"error": why})
+                audit(con, me, f"LINE library: ready-made set “{it['name']}” added by itself (new set)")
+            set_kv(con, "lineLibAuto", done + [pid])
+            return respond(start, "200 OK", {"item": linelib.public(it) if it else None, "autoPacks": done + [pid]})
         if path == "line/lib/copy" and method == "POST":
             it, why = linelib.copy(con, str(body.get("id") or "")[:20])
             if why:
@@ -2545,7 +2623,7 @@ def api(environ, start, path):
                 u = get_rec(con, "users", r["user_id"])
                 if u:
                     people.append({"id": u["id"], "name": u.get("name") or "", "nick": u.get("nick") or "", "role": u.get("role", "")})
-            return respond(start, "200 OK", {"messages": msgs, "name": k["display_name"] or "", "picture": k["picture"] or "", "followed": bool(k["followed"]),
+            return respond(start, "200 OK", {"messages": msgs, "name": k["display_name"] or "", "picture": k["picture"] or "", "followed": bool(k["followed"]), "lang": notify.lang_of(con, src),
                                              "people": people, "used": notify.line_used(con), "quota": notify.settings(con)["quota"]})
         if path == "line/chat/send" and method == "POST":
             src = str(body.get("lineUserId") or "")
@@ -2563,24 +2641,13 @@ def api(environ, start, path):
             site = notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))
             what, text = str(body.get("card") or ""), str(body.get("text") or "").strip()[:4900]
             linked = bool(con.execute("SELECT 1 FROM line_users WHERE line_user_id=?", (src,)).fetchone())
-            if what == "picker":
-                msg = linelib.picker(con, site)
-            elif what == "guide":
-                msg = linelib.guide_card(con, site)
-            elif what == "form":
-                msg = linekit.enrol_reply(con, "สมัครเรียน", site, src)
-            elif what == "menu":
-                msg = notify.chat_menu(con, linked, site)
-            else:
-                msg = {"type": "text", "text": text} if text else None
-            if not msg:
+            ltok = notify.use_lang(notify.lang_of(con, src))
+            try:
+                msgs = _chat_card(con, what, text, site, src, linked)
+            finally:
+                notify.reset_lang(ltok)
+            if not msgs:
                 return respond(start, "400 Bad Request", {"error": "nothing to send" if not what else "not available — add the ready-made card sets first"})
-            if isinstance(msg, str):
-                msg = {"type": "text", "text": msg[:4900]}
-            msgs = msg if isinstance(msg, list) else [msg]
-            if what != "menu":                            # buttons under it, so they can answer with a tap
-                msgs[-1] = notify.with_buttons(con, msgs[-1], linked, site)
-            msgs = [linekit.personalize(con, m, src) for m in msgs][:5]
             code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": msgs})
             if code != 200:
                 return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept it ({code})"})
@@ -2588,6 +2655,20 @@ def api(environ, start, path):
             linechat.log_out(con, src, msgs, "out", me.get("nick") or me.get("name") or "staff")
             linechat.mark_seen(con, src)
             return respond(start, "200 OK", {"ok": True, "messages": linechat.thread(con, src), "used": notify.line_used(con)})
+        if path == "line/chat/lang" and method == "POST":         # staff switch a customer's language (replies + menu)
+            src = str(body.get("lineUserId") or "")
+            if not con.execute("SELECT 1 FROM line_contacts WHERE line_user_id=?", (src,)).fetchone():
+                return respond(start, "404 Not Found", {"error": "contact not found"})
+            lg = "en" if body.get("lang") == "en" else "th"
+            notify.set_lang(con, src, lg)
+            lc = notify.line_config(con)
+            if lc.get("token"):
+                try:
+                    notify.relink_menus(lc["token"], notify.public_site(get_kv(con, "siteUrl", "")), get_kv(con, "lineSeason", None), [(src, lg)])
+                except Exception:
+                    pass
+            audit(con, me, "LINE chat: language set to " + ("English" if lg == "en" else "Thai"))
+            return respond(start, "200 OK", {"ok": True, "lang": lg})
         if path == "line/chat/delete" and method == "POST":
             src = str(body.get("lineUserId") or "")
             n = linechat.delete(con, src)

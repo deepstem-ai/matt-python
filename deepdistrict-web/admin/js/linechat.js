@@ -81,6 +81,7 @@
       var c = e.target.closest("[data-lcc-card]"); if (c) { send({ card: c.getAttribute("data-lcc-card") }, c); return; }
       if (e.target.closest("[data-lcc-send]")) { var v = $("[data-lcc-text]").value.trim(); if (v) send({ text: v }, e.target.closest("[data-lcc-send]")); return; }
       if (e.target.closest("[data-lcc-del]")) { delHistory(); return; }
+      var lg = e.target.closest("[data-lcc-lang]"); if (lg && S.thread) { setLang(lg); return; }
     };
   }
   function emptyMain() {
@@ -128,7 +129,7 @@
     var d = S.thread, m = $("[data-lcc-main]"); if (!m || !d) return;
     var off = !d.followed || !S.configured;
     m.innerHTML = '<header class="lcc-h"><button type="button" class="btn btn--sm lcc-back" data-lcc-back aria-label="' + esc(L("Back", "กลับ")) + '">‹</button>' + avatar(d.picture, d.name, true) +
-      '<div class="lcc-h__b"><b>' + esc(d.name || L("LINE contact", "ผู้ติดต่อ LINE")) + "</b><span>" +
+      '<div class="lcc-h__b"><b>' + esc(d.name || L("LINE contact", "ผู้ติดต่อ LINE")) + ' <button type="button" class="lcc-lang" data-lcc-lang title="' + esc(L("Language of replies and menu for this person — tap to switch", "ภาษาที่ตอบและเมนูของคนนี้ — แตะเพื่อสลับ")) + '">' + (d.lang === "en" ? "EN" : "TH") + "</button></b><span>" +
         (d.people.length ? people(d.people) : '<span class="lcc-chip lcc-chip--new">' + L("not connected to a learner", "ยังไม่ได้เชื่อมกับนักเรียน") + '</span> <a class="small" href="#/line">' + L("Connect…", "เชื่อมข้อมูล…") + "</a>") + "</span></div>" +
       '<details class="lk-more"><summary class="btn btn--sm btn--ghost" title="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div class="lk-more__m"><button type="button" class="is-danger" data-lcc-del>🗑 ' + L("Delete this chat history…", "ลบประวัติแชทนี้…") + "</button></div></details></header>" +
       '<div class="lcc-msgs" data-lcc-msgs></div>' +
@@ -173,6 +174,13 @@
     }).catch(function (e) { A.toast(e.message, "err"); }).then(function () { S.sending = false; if (btn) btn.disabled = false; });
   }
 
+  function setLang(btn) {
+    var to = S.thread.lang === "en" ? "th" : "en"; btn.disabled = true;
+    A.api("POST", "line/chat/lang", { lineUserId: S.cur, lang: to }).then(function (r) {
+      S.thread.lang = r.lang; btn.textContent = r.lang === "en" ? "EN" : "TH";
+      A.toast("🌐 " + (r.lang === "en" ? L("Replies and menu are now in English for this person", "คนนี้จะได้คำตอบและเมนูเป็นภาษาอังกฤษ") : L("Replies and menu are now in Thai for this person", "คนนี้จะได้คำตอบและเมนูเป็นภาษาไทย")));
+    }).catch(function (e) { A.toast(e.message, "err"); }).then(function () { btn.disabled = false; });
+  }
   function delHistory() {
     var d = S.thread; if (!d) return;
     if (!confirm(L("Delete the chat history with “" + (d.name || "this contact") + "”?\nOnly the copy in DeepDistrict is deleted (the chat in LINE stays). It cannot be brought back.",

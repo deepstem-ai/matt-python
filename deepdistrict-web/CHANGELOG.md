@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r77.002 — 16 Dec 2026, 13:09 (Bangkok)
+
+- **LINE in English or Thai, any time.**
+  - Customers tap **🌐 English** or **🌐 ภาษาไทย**, or type `EN` / `ไทย` / `language`. The replies, cards, buttons and ☰ menu card all switch.
+  - The menu at the bottom of the chat switches too, using an English copy of DeepDistrict's own menu.
+  - The first language comes from the language of the customer's LINE app.
+  - The choice is kept in its own table; learner and parent records are not touched.
+- **Staff can switch a customer's language in the chat inbox** with the small TH / EN button next to their name.
+- **Chat-menu designer: English version made automatically.**
+  - Step 3 has a collapsed "🌐 เวอร์ชันภาษาอังกฤษ" section with the English picture. Every word is filled in; type only to change it.
+  - Not made for your own uploaded pictures or 2-tab menus.
+- **Ready-made card sets in English.** New sets carry English names and lines. For sets already in the library, the library shows one line, "เติมภาษาอังกฤษ ›", which adds English and changes nothing else.
+- **The coaching set is added to the library by itself, once.** If staff delete it, it stays deleted.
+- Custom cards without English keep their Thai text, with English buttons.
+- No stored record is changed.
+
 ## 6.5 r77.001 — 16 Dec 2026, 12:49 (Bangkok)
 
 - **LINE chat inbox in the back office.** Open it from LINE → 💬 แชท, or from the sidebar → แชท LINE.

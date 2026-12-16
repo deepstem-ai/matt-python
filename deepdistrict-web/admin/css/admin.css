@@ -2087,3 +2087,18 @@ body.nav-mini .side .nav-cat[data-cat] { padding: 2px 0; border-left-width: 3px;
 .sea__tools button:disabled { opacity: .3; cursor: default; }
 .sea__add { width: 100%; padding: 10px; border: 1.5px dashed var(--line); border-radius: 12px; background: transparent; color: var(--accent); font-weight: 600; cursor: pointer; }
 .sea__add:hover { border-color: var(--accent); }
+
+/* 6.5 r77.002 — English / Thai for LINE */
+.lk-packs__en { margin: -4px 0 14px; font-size: .86rem; color: var(--muted); }
+.lk-packs__en .linkbtn { font-weight: 600; }
+.lcc-lang { margin-left: 6px; font-family: inherit; font-size: .66rem; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; vertical-align: 2px; }
+.lcc-lang:hover { color: var(--accent); border-color: var(--accent); }
+.sea__en { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); margin: 12px 0; }
+.sea__en summary { cursor: pointer; }
+.sea__en[open] summary { margin-bottom: 10px; }
+.sea__enimg { display: block; width: 100%; max-width: 420px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 10px; }
+.sea__enlist { display: grid; gap: 6px; margin: 8px 0; }
+.sea__enrow { display: grid; grid-template-columns: 26px 24px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.sea__enrow input { min-width: 0; }
+.sea__ene { text-align: center; }
+@media (max-width: 520px) { .sea__enrow { grid-template-columns: 26px 24px minmax(0, 1fr); } .sea__enrow input[data-sea-en="s"] { grid-column: 3; } }
