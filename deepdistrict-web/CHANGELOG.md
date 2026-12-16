@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r77.009 — 16 Dec 2026, 17:30 (Bangkok)
+
+- **See why someone got no answer in LINE.** When a person types ตาราง / ชั่วโมง / สรุป and gets nothing, their chat in the back office (LINE → Chats) now shows a ⚠️ note with the reason:
+  - LINE refused the answer (with LINE's own error), so the person saw nothing;
+  - the contact is hidden in the back office;
+  - the LINE is not connected to a learner yet;
+  - the person has not tapped "ยินยอม" yet.
+- The LINE check box also shows "LINE refused an automatic answer" for 7 days after it happens.
+- No stored record is changed.
+
 ## 6.5 r77.008 — 16 Dec 2026, 17:27 (Bangkok)
 
 - **"ชั่วโมง" / "ตาราง" / "สรุป" in LINE show every learner connected to that LINE.** Before, when one LINE was connected to more than one person (e.g. a parent and a learner, or staff testing), the chat only read the first one, which could answer "No active course" even when the others had courses.

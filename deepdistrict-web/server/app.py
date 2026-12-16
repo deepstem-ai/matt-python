@@ -1386,10 +1386,21 @@ def line_webhook(environ, start):
         except Exception:
             pass
         replies = notify.webhook(con, events, cfg, notify.public_site(get_kv(con, "siteUrl", "")))
+        who = {e.get("replyToken"): (e.get("source") or {}).get("userId") for e in events}
         try:
-            who = {e.get("replyToken"): (e.get("source") or {}).get("userId") for e in events}
             for token, msg in replies:
                 linechat.log_out(con, who.get(token), msg)
+        except Exception:
+            pass
+        try:   # r77.009: a command word that got no automatic answer says why, in that person's chat (back office only)
+            answered = {t for t, _ in replies}
+            for e in events:
+                src, m = (e.get("source") or {}).get("userId"), (e.get("message") or {})
+                low = (m.get("text") or "").strip().lower()
+                if e.get("type") != "message" or not src or e.get("replyToken") in answered or low not in notify.COMMAND_WORDS:
+                    continue
+                why = notify.no_answer_reason(con, src)
+                linechat.log(con, src, "note", "note", "⚠️ ไม่ได้ตอบอัตโนมัติ: " + why)
         except Exception:
             pass
         srcs = {(e.get("source") or {}).get("userId") for e in events}
@@ -1397,8 +1408,19 @@ def line_webhook(environ, start):
         menu_jobs = notify.take_menu_jobs()
         season = get_kv(con, "lineSeason", None) if menu_jobs else None
         msite = notify.public_site(get_kv(con, "siteUrl", "")) if menu_jobs else ""
+    failed = []
     for token, msg in replies:   # reply messages are free on LINE OA
-        notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
+        code, body = notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
+        if code != 200:
+            failed.append((who.get(token), code, body))
+    if failed:   # r77.009: LINE refused the answer, so the person saw nothing; say so in their chat and on the LINE check
+        try:
+            with _lock, db() as con:
+                for src, code, body in failed:
+                    linechat.log(con, src, "note", "note", f"⚠️ LINE ไม่รับคำตอบ (HTTP {code}) — ลูกค้าไม่เห็นข้อความนี้: {str(body)[:200]}")
+                set_kv(con, "line_reply_err", {"at": time.time(), "code": code, "body": str(body)[:300]})
+        except Exception:
+            pass
     if menu_jobs and cfg.get("token"):   # Thai / English chosen in the chat: the menu at the bottom follows (free)
         try:
             notify.relink_menus(cfg["token"], msite, season, menu_jobs)
@@ -1502,7 +1524,7 @@ def line_admin_request(environ, start, path, body=None):
             out = {"configured": True, "tokenOk": code == 200, "tokenCode": code, "account": {"name": bot.get("displayName", ""), "basicId": bot.get("basicId", "")} if code == 200 else {},
                    "webhookUrl": wh.get("endpoint", ""), "webhookActive": bool(wh.get("active")),
                    "webhookOk": str(wh.get("endpoint", "")).startswith("https://") and str(wh.get("endpoint", "")).endswith("/api/line/webhook"),
-                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0), "badSecretAt": get_kv(con, "line_bad_sig", 0),
+                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0), "badSecretAt": get_kv(con, "line_bad_sig", 0), "replyErr": get_kv(con, "line_reply_err", None),
                    "used": notify.line_used(con), "quota": st.get("quota", 300), "toMatch": notify.to_match_count(con)}
         out["richMenu"] = notify.richmenu_status(lc["token"])[0] if code == 200 else False
         return respond(start, "200 OK", out)

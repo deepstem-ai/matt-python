@@ -1771,6 +1771,20 @@ SCHED_WORDS = ("ตาราง", "ตารางเรียน", "คาบ�
 HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลือ", "ชม", "hours", "hours left")
 HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
 SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", "last lesson")
+COMMAND_WORDS = set(SCHED_WORDS + HOURS_WORDS + SUM_WORDS)
+
+
+def no_answer_reason(con, src):
+    """Why a schedule / hours / summary word got no automatic answer (shown to staff in the chat)."""
+    c = con.execute("SELECT hidden FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+    if c and c["hidden"]:
+        return "รายชื่อนี้ถูกซ่อนในหลังบ้าน (ซ่อน = ไม่ตอบอัตโนมัติ) — เลิกซ่อนที่ ทุกคนใน LINE"
+    rows = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall()
+    if not rows:
+        return "LINE นี้ยังไม่ได้เชื่อมกับนักเรียน — กด 🔗 เชื่อม ที่ ทุกคนใน LINE"
+    if not any(consent(con, r["user_id"]) for r in rows):
+        return "เชื่อมแล้ว แต่ยังไม่ได้กด \"ยินยอม\" ในแชท — ให้ลูกค้าแตะ ยินยอม บนการ์ด"
+    return "ไม่ทราบสาเหตุ"
 STAFF_WORDS = ("ติดต่อเจ้าหน้าที่", "ติดต่อ", "เจ้าหน้าที่", "contact", "contact staff")
 STAFF_TEXT = ("พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ",
               "Please type your question — our staff will reply in this chat as soon as possible.")
