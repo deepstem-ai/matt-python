@@ -966,6 +966,9 @@
         (A.isAdmin() ? '<a class="btn" href="#/notify">' + L("Notifications & LINE (admin)", "ตั้งค่าแจ้งเตือนและ LINE (ผู้ดูแล)") + "</a>" : "") +
         (A.isAdmin() ? '<a class="btn" href="#/access">' + ico("lock") + " " + L("Menu & permissions", "เมนูและสิทธิ์การใช้งาน") + "</a>" : "") +
         '<button class="btn" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + "</button></div><p class=\"note\" data-ios-tip hidden></p></section>" +
+      (A.isAdmin() ? '<section class="box sigbox"><header><h2>✍️ ' + L("Signature on documents", "ลายเซ็นบนเอกสาร") + '</h2><button class="btn' + (A.db.signature ? "" : " btn--primary") + '" data-act="signature">' + (A.db.signature ? L("Change", "เปลี่ยน") : L("Create a signature", "สร้างลายเซ็น")) + "</button></header>" +
+        (A.db.signature ? '<div class="sigbox__row"><img src="' + esc(A.db.signature.img) + '" alt=""><div><b>' + esc(A.db.signature.name || "") + "</b><br>" + esc(A.db.signature.title || "") + '<br><small class="muted">' + L("On every report, receipt and schedule, above the line next to the seal.", "แสดงบนรายงาน ใบเสร็จ และตารางเรียนทุกฉบับ เหนือเส้นลงนามข้างตราประทับ") + "</small></div></div>"
+          : '<p class="muted">' + L("No signature yet: documents show an empty line. Make one from your name, sign on the screen, or use a photo of your signature.", "ยังไม่มีลายเซ็น เอกสารจะเป็นเส้นว่าง สร้างจากชื่อ เซ็นบนหน้าจอ หรือใช้รูปถ่ายลายเซ็นจริงได้") + "</p>") + "</section>" : "") +
       (A.isAdmin() ? '<section class="box"><header><h2>' + L("Organisation & rules", "ข้อมูลองค์กรและกติกา") + '</h2><button class="btn" data-act="org">' + L("Edit", "แก้ไข") + "</button></header>" +
         '<dl class="dl"><dt>' + L("Name", "ชื่อ") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + esc(o.address) + "</dd><dt>" + L("Email / phone", "อีเมล / โทร") + "</dt><dd>" + esc([o.email, o.phone].filter(Boolean).join(" · ")) + "</dd><dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + esc(o.taxId || "–") + "</dd>" +
         "<dt>" + L("Default rate", "ราคามาตรฐาน") + "</dt><dd>" + A.money(o.rate) + " / " + L("h", "ชม.") + "</dd><dt>" + L("Low-hours alert", "แจ้งเตือนชั่วโมงใกล้หมด") + "</dt><dd>≤ " + A.hrs(o.lowHours) + "</dd><dt>" + L("No-show uses hours", "ขาดเรียนนับชั่วโมง") + "</dt><dd>" + (o.noShowCounts ? L("Yes", "ใช่") : L("No", "ไม่")) + "</dd><dt>" + L("Who approves requests", "ผู้อนุมัติคำขอ") + "</dt><dd>" + (o.teachersApprove ? L("Admins and teachers", "ผู้ดูแลระบบและครู") : L("Admins only", "เฉพาะผู้ดูแลระบบ")) + "</dd><dt>" + L("How to pay", "ช่องทางชำระเงิน") + "</dt><dd>" + esc(o.paymentInfo || "–") + "</dd></dl></section>" +
@@ -1214,6 +1217,7 @@
       else if (act === "new-payment") A.editPayment(null, enrId ? { enrolmentId: enrId } : null);
       else if (act === "new-course") editCourse(null);
       else if (act === "org") editOrg();
+      else if (act === "signature") A.signatureDialog();
       else if (act === "my-password") changePassword();
       else if (act === "backup") { A.api("GET", "backup").then(function (d) { A.download("deepdistrict-backup-" + A.today() + ".json", JSON.stringify(d, null, 2), "application/json"); }).catch(function (e) { A.toast(e.message, "err"); }); }
       else if (act === "acc-save") A.saveAccess();

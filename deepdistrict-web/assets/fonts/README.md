@@ -13,6 +13,8 @@ site work fully offline.
 | IBM Plex Sans | English text and headings (since 6.5 r40) | 400, 500, 600, 700, 400 italic | SIL OFL 1.1 |
 | Bricolage Grotesque | English headings (since 6.5 r40) | 600, 700, 800 | SIL OFL 1.1 |
 | Anuphan (Cadson Demak) | Thai headings | 500, 600, 700 | SIL OFL 1.1 |
+| Great Vibes, Allura | Signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
+| Charmonman, Sriracha (Cadson Demak) | Thai signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
 
 The `@font-face` rules live in `assets/css/fonts.css`. Licence texts are in `licenses/`.
 The OFL allows free commercial use, embedding and self-hosting; the fonts may not be

@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r62 — 16 Dec 2026, 07:01 (Bangkok)
+
+- **Signature on documents.** Settings → ✍️ Signature on documents: make a signature from the signer's name
+  in six handwriting styles (Thai and English), sign on the screen with a finger, pen or mouse, or upload a
+  photo of a real signature (paper turns transparent). Choose the ink colour and see a live preview.
+- The signature appears above the signing line on reports, receipts and timetables, with the signer's name
+  and position under the line. The seal is unchanged.
+- Admin only; stored as a small PNG in settings (no learner records are touched). Remove it any time.
+- Handwriting fonts self-hosted under the SIL Open Font License (Great Vibes, Allura, Charmonman, Sriracha).
+
 ## 6.5 r61 — 16 Dec 2026, 06:35 (Bangkok)
 
 - **LINE consent card**: the PDPA invitation is now a designed LINE card (Flex Message) instead of plain text — logo

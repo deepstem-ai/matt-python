@@ -1169,6 +1169,7 @@ def bootstrap(con, me):
     data["access"] = access.matrix(access.settings(con))
     data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
     data["lineToMatch"] = notify.to_match_count(con) if me["role"] == "admin" else 0
+    data["signature"] = get_kv(con, "signature", None)       # the signature printed on documents (optional; set by an admin)
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
     data["v"] = 1
     data["serverTime"] = now_iso()
@@ -2011,6 +2012,25 @@ def api(environ, start, path):
             return respond(start, "200 OK", dict(f, url=notify.file_url(site, f) if site else "", https=site.startswith("https://")))
         if me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})
+
+        if path == "signature" and method == "POST":      # the signature printed on documents (a setting, made by an admin)
+            if body.get("remove"):
+                set_kv(con, "signature", None)
+                audit(con, me, "Removed the document signature")
+                return respond(start, "200 OK", {"ok": True, "signature": None})
+            img = str(body.get("img") or "")
+            head = "data:image/png;base64,"
+            try:
+                raw = binascii.a2b_base64(img[len(head):]) if img.startswith(head) else b""
+            except (binascii.Error, ValueError):
+                raw = b""
+            if not raw.startswith(b"\x89PNG\r\n\x1a\n") or len(raw) > 400 * 1024:
+                return respond(start, "400 Bad Request", {"error": "signature must be a PNG picture up to 400 KB"})
+            sig = {"img": img, "name": str(body.get("name") or "").strip()[:80], "title": str(body.get("title") or "").strip()[:80],
+                   "how": str(body.get("how") or "")[:10], "at": now_iso(), "by": me.get("name", "")}
+            set_kv(con, "signature", sig)
+            audit(con, me, "Set the document signature" + (f" ({sig['name']})" if sig["name"] else ""))
+            return respond(start, "200 OK", {"ok": True, "signature": sig})
 
         if path == "gcal" and method == "GET":
             cfg = get_kv(con, "gcal", {}) or {}
