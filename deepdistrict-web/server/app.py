@@ -45,6 +45,7 @@ import xlsx  # noqa: E402  (Excel files, standard library only)
 import access  # noqa: E402  (menu & permissions by role)
 import history  # noqa: E402  (every version and every removed row is kept)
 import signup  # noqa: E402  (self sign-up, approved by an admin)
+import linekit  # noqa: E402  (LINE course cards, quick replies, enrolment form)
 import example_data  # noqa: E402  (5 example learners, tagged)
 
 VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip() if (Path(__file__).resolve().parent.parent / "VERSION").exists() else "dev"
@@ -68,7 +69,7 @@ STATIC_DIRS = ("assets", "pages", "admin")
 STAFF = ("admin", "teacher")
 MAX_BODY = 15 * 1024 * 1024
 RESTORE_MAX = 120 * 1024 * 1024        # a whole backup file (admin only)
-OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent", "signup")
+OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent", "signup", "enrol")
 
 DEFAULT_ORG = {"name": "DeepDistrict.si", "address": "Bangkok, Thailand", "email": "info@deepdistrict.si", "phone": "",
                "taxId": "", "currency": "THB", "rate": 800, "lowHours": 2, "noShowCounts": True, "teachersApprove": False}
@@ -125,6 +126,7 @@ def init_db():
         RUN_SINCE = float(run.get("since") or 0)
         notify.init(con)
         signup.init(con)
+        linekit.init(con)
         learning.init(con)
         history.init(con)          # last, so every table gets its keep-forever triggers
         if os.environ.get("DD_SEED", "1") != "0":
@@ -1169,6 +1171,7 @@ def bootstrap(con, me):
     data["access"] = access.matrix(access.settings(con))
     data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
     data["lineToMatch"] = notify.to_match_count(con) if me["role"] == "admin" else 0
+    data["enquiriesNew"] = linekit.count_new(con) if me["role"] == "admin" else 0
     data["signature"] = get_kv(con, "signature", None)       # the signature printed on documents (optional; set by an admin)
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
     data["v"] = 1
@@ -1496,16 +1499,34 @@ def line_admin_request(environ, start, path, body=None):
             img = binascii.a2b_base64(str(body.get("image") or "").split(",")[-1])
         except (binascii.Error, ValueError):
             return respond(start, "400 Bad Request", {"error": "picture not readable"})
-        tiles, why = notify.season_tiles(site, body.get("tiles"))
+        layout = body.get("layout") if body.get("layout") in notify.SEASON_LAYOUTS else "g6"
+        tiles, why = notify.season_tiles(site, body.get("tiles"), len(notify.SEASON_LAYOUTS[layout]))
         if why:
             return respond(start, "400 Bad Request", {"error": why})
-        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles)
+        if layout != "g6" and not tiles:
+            return respond(start, "400 Bad Request", {"error": "buttons are needed for this layout"})
+        tabs = None
+        if isinstance(body.get("tabs"), dict):          # two tabs: tab A = this menu, tab B = a second menu
+            tb = body["tabs"]
+            labels = [re.sub(r"\s+", " ", str(x or "")).strip()[:20] for x in (tb.get("labels") or [])[:2]]
+            if len(labels) != 2 or not all(labels):
+                return respond(start, "400 Bad Request", {"error": "give both tabs a name"})
+            try:
+                img2 = binascii.a2b_base64(str(tb.get("image") or "").split(",")[-1])
+            except (binascii.Error, ValueError):
+                return respond(start, "400 Bad Request", {"error": "tab B picture not readable"})
+            tiles2, why = notify.season_tiles(site, tb.get("tiles"))
+            if why:
+                return respond(start, "400 Bad Request", {"error": "tab B: " + why})
+            tabs = {"labels": labels, "image": img2, "tiles": tiles2}
+        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles, tabs, layout)
         with _lock, db() as con:
             if ok:
                 set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo,
                                            "mode": "all" if ids is None else "some", "lineIds": ids or [], "count": len(ids or []),
                                            "until": until, "at": time.time(), "by": me.get("name", ""),
-                                           "buttons": [str((x or {}).get("label") or "")[:20] for x in tiles] if tiles else []})
+                                           "buttons": [str((x or {}).get("label") or "")[:20] for x in tiles] if tiles else [],
+                                           "tabs": tabs["labels"] if tabs else []})
             elif old:
                 set_kv(con, "lineSeason", None)        # the old one was ended before the new one failed
             audit(con, me, f"LINE festival menu \"{title}\" to " + ("everyone" if ids is None else f"{len(ids)} people") + ": " +
@@ -1525,6 +1546,43 @@ def line_admin_request(environ, start, path, body=None):
             with _lock, db() as con:
                 audit(con, me, "LINE festival menu announced in chat: " + ("ok" if steps[-1]["ok"] else "failed " + steps[-1]["info"]))
         return respond(start, "200 OK", {"ok": ok, "steps": steps})
+    if path == "line/kit/send":        # course cards as one swipeable message: to everyone or to chosen people
+        body = body or {}
+        with _lock, db() as con:
+            cfg = linekit.config(con)
+            site = site_url(environ)
+            if not site.startswith("https://"):
+                site = get_kv(con, "siteUrl", "") or site
+            to = body.get("to")
+            ids = None if to == "all" else season_line_ids(con, to if isinstance(to, list) else [])
+        codes = body.get("codes") if isinstance(body.get("codes"), list) else None
+        cards = [c for c in cfg["cards"] if codes is None or c["code"] in codes]
+        if not cards:
+            return respond(start, "400 Bad Request", {"error": "choose at least one course card"})
+        if not site.startswith("https://"):
+            return respond(start, "400 Bad Request", {"error": "needs the https web address (Settings → Website address)"})
+        if ids is not None and not ids:
+            return respond(start, "400 Bad Request", {"error": "choose at least one person who is on LINE"})
+        msgs = []
+        intro = str(body.get("intro") or "").strip()[:500]
+        if intro:
+            msgs.append({"type": "text", "text": intro})
+        car = linekit.carousel(site, cards, cfg["form"]["on"], look=cfg["look"])
+        msgs.append(linekit.with_quick(car, site, cfg) if cfg["qr"]["on"] else car)
+        if ids is None:
+            code, info = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": msgs})
+            ok, sent = code == 200, "everyone"
+            info = "" if ok else f"LINE {code}: {info[:200]}"
+        else:
+            okn, info = 0, ""
+            for i in range(0, len(ids), 500):
+                code, t = notify.line_request(lc["token"], "/v2/bot/message/multicast", {"to": ids[i:i + 500], "messages": msgs})
+                okn += len(ids[i:i + 500]) if code == 200 else 0
+                info = info or ("" if code == 200 else f"LINE {code}: {t[:200]}")
+            ok, sent = okn == len(ids), f"{okn}/{len(ids)} people"
+        with _lock, db() as con:
+            audit(con, me, f"LINE course cards sent ({len(cards)} cards) to {sent}: " + ("ok" if ok else "failed " + info))
+        return respond(start, "200 OK", {"ok": ok, "info": info, "sent": sent})
     if path == "line/setup":
         site = site_url(environ)
         local = site.startswith("http://localhost") or site.startswith("http://127.")
@@ -1867,7 +1925,7 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
+    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season", "line/kit/send") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
         return line_admin_request(environ, start, path, body)
     with _lock, db() as con:
         me = session_user(con, environ)
@@ -1924,6 +1982,36 @@ def api(environ, start, path):
             note_failure(key); note_failure(everyone)
             mail = send_reset_link(con, environ, email) if "@" in email else bool(get_kv(con, "smtp", {}).get("host"))
             return respond(start, "200 OK", {"ok": True, "mail": mail, "minutes": RESET_MINUTES})
+
+        if path == "enrol" and method == "GET":
+            # public: what the enrolment form needs (is it open, the courses on the LINE cards) — no personal data
+            return respond(start, "200 OK", linekit.public_info(con), extra=[("Cache-Control", "no-store")])
+        if path == "enrol" and method == "POST":
+            # the enrolment form opened from LINE or the website: stores ONE enquiry for staff; no record is added or changed
+            if not linekit.config(con)["form"]["on"]:
+                return respond(start, "403 Forbidden", {"error": "closed"})
+            if body.get("website"):                                     # hidden field: only robots fill it in
+                return respond(start, "200 OK", {"ok": True})
+            d, bad = linekit.clean(body)
+            if bad:
+                return respond(start, "400 Bad Request", {"error": "check", "field": bad})
+            ipkey, everyone = ("enrol-ip", client_ip(environ)), ("enrol", "*")
+            if too_many_attempts(ipkey, 6) or too_many_attempts(everyone, 80):   # per 15 minutes
+                return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
+            note_failure(ipkey); note_failure(everyone)
+            got = linekit.add(con, d)
+            if got == "full":
+                return respond(start, "503 Service Unavailable", {"error": "full"})
+            if got == "new":
+                audit(con, None, "Enrolment form received (" + (d.get("courseCode") or "course") + ", from " + d["src"] + ")")
+                hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+                for a in load_col(con, "users"):
+                    if a.get("role") == "admin" and a.get("active", True) is not False and not a.get("example"):
+                        notify.queue(con, a["id"], "signup", "📝 มีใบสมัครเรียนใหม่ — ดูที่ LINE → คอร์สในแชทและใบสมัคร",
+                                     "📝 New enrolment form — see LINE → Course cards & form",
+                                     key="enrol-" + hour, smtp_ready=bool(get_kv(con, "smtp", {}).get("host")))
+                kick()
+            return respond(start, "200 OK", {"ok": True})
 
         if path == "signup" and method == "POST":
             # a learner or parent asks for an account; nothing is added until an admin approves
@@ -2007,6 +2095,30 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": str(e)})
             except Denied as e:
                 return respond(start, "403 Forbidden", {"error": str(e)})
+
+        if (path.startswith("line/kit") or path.startswith("enquiries")) and me["role"] != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path == "line/kit" and method == "GET":
+            return respond(start, "200 OK", {"config": linekit.config(con), "enquiries": linekit.listing(con), "people": season_people(con),
+                                             "site": site_url(environ) if site_url(environ).startswith("https://") else get_kv(con, "siteUrl", "")},
+                           extra=[("Cache-Control", "no-store")])
+        if path == "line/kit" and method == "POST":
+            cfg, why = linekit.save(con, body)
+            if why:
+                return respond(start, "400 Bad Request", {"error": why})
+            audit(con, me, f"LINE course cards saved ({len(cfg['cards'])} cards, quick reply {'on' if cfg['qr']['on'] else 'off'}, form {'on' if cfg['form']['on'] else 'off'})")
+            return respond(start, "200 OK", {"config": cfg})
+        if path == "enquiries/mark" and method == "POST":
+            note = body.get("note") if isinstance(body.get("note"), str) else None
+            if not linekit.mark(con, str(body.get("id") or "")[:40], str(body.get("status") or ""), note):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "Enrolment form marked " + str(body.get("status")))
+            return respond(start, "200 OK", {"ok": True, "new": linekit.count_new(con)})
+        if path == "enquiries/delete" and method == "POST":
+            if not linekit.remove(con, str(body.get("id") or "")[:40]):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "Enrolment form deleted")
+            return respond(start, "200 OK", {"ok": True, "new": linekit.count_new(con)})
 
         if path.startswith("signups") and me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})

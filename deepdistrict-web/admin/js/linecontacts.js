@@ -65,9 +65,12 @@
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-lst-again]"); if (b) A.lineStatus(b.closest("[data-lst]")); });
 
   A.lineTabs = function (on) {
-    return '<nav class="tabs lst-tabs"><a class="tab' + (on === "line" ? " is-on" : "") + '" href="#/line">👪 ' + L("Parents on LINE", "ผู้ปกครองใน LINE") + "</a>" +
-      '<a class="tab' + (on === "notify" ? " is-on" : "") + '" href="#/notify">📘 ' + L("Lesson summaries & settings", "สรุปการเรียนและตั้งค่า") + "</a>" +
-      '<a class="tab' + (on === "inbox" ? " is-on" : "") + '" href="#/inbox">🔔 ' + L("My notifications", "การแจ้งเตือนของฉัน") + "</a></nav>";
+    var n = A.db && A.db.enquiriesNew || 0;
+    var T = [["line", "#/line", "👪", "Parents on LINE", "ผู้ปกครองใน LINE"], ["linekit", "#/linekit", "📲", "Menu & course cards", "เมนูและคอร์สในแชท"],
+      ["notify", "#/notify", "⚙️", "Lesson summaries & settings", "สรุปการเรียนและตั้งค่า"], ["inbox", "#/inbox", "🔔", "My notifications", "การแจ้งเตือนของฉัน"]];
+    return '<nav class="tabs lst-tabs">' + T.map(function (t) {
+      return '<a class="tab' + (on === t[0] ? " is-on" : "") + '" href="' + t[1] + '">' + t[2] + " " + L(t[3], t[4]) + (t[0] === "linekit" && n ? ' <b class="nav-badge">' + n + "</b>" : "") + "</a>";
+    }).join("") + "</nav>";
   };
 
   A.pages.line = function () {

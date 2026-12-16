@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r72 — 16 Dec 2026, 11:09 (Bangkok)
+
+- **New LINE page "LINE menu & course cards"** (LINE → 📲) with four tools: rich menu, course cards, auto reply, enrolment forms.
+- **Rich menu wizard** in 4 steps with a phone preview: 6 picture styles (incl. bold block, minimal), 9 colour themes + your own 3 colours, 5 fonts, 5 button layouts (6 / 1 big + 3 / 4 / 3 tall / 2 big), and an optional **2-tab menu** (tab A your courses, tab B the usual services) switched in LINE.
+- **Course cards (Flex carousel)**: up to 10 cards, 5 templates, title size, button style, colours per card or one for all; send to everyone or chosen parents. Buttons: Enrol, Course details, Ask.
+- **Auto reply with quick-reply buttons**: when someone types words like "คอร์ส", LINE answers with a button per course; "คอร์ส CODE" sends that card.
+- **Online enrolment form** (`/pages/enrol.html`) opened from the cards; requests land in the back office (new / contacted / done, staff note). It never adds learners by itself.
+- **Back-office sidebar**: search menus (Ctrl+K or /), ⭐ pinned menus, recently opened, compact icon mode.
+- No existing records are changed; new settings and enquiries are stored separately.
+
 ## 6.5 r71 — 16 Dec 2026, 10:43 (Bangkok)
 
 - **Courses in the learner list.** Learners → the "Courses now" column lists each course being taken (code · name · hours left,

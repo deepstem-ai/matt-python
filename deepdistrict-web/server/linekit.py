@@ -1,0 +1,338 @@
+"""LINE course cards, quick replies in the chat, and the enrolment form (since 6.5 r72).
+
+- Course cards: the admin chooses up to 10 courses and edits each card (emoji, colour, title, a short line, a
+  description, hours, price, an optional https picture). The server builds the LINE Flex message from these checked
+  fields only — no JSON from the browser goes to LINE as it is. Cards can be sent to everyone (broadcast) or to
+  chosen people (multicast), and they are also the answers of the quick replies below.
+- Quick reply: when someone types one of the chosen words (e.g. "คอร์ส", "สมัคร", "ราคา"), the chat answers with a
+  question and one-tap buttons under it (one per course, "all courses", "enrol", "talk to staff"). Tapping a course
+  answers with its card. Replies in the chat are free on LINE.
+- Enrolment form: /pages/enrol.html?c=CODE (opened from a card or from the website) stores a request in the
+  `enquiries` table. Staff see it in the back office (LINE → Course cards & form) and mark it contacted / done.
+  Nothing else is added or changed: an enquiry is not a learner record until staff add one themselves.
+"""
+import json
+import re
+import secrets
+from datetime import datetime, timezone
+
+MAX_CARDS = 10                      # a carousel holds 12 bubbles; quick replies 13 buttons (10 courses + 3)
+MAX_OPEN = 500                      # enquiries kept at most (oldest done ones go first)
+WORDS = ["คอร์ส", "สมัคร", "ราคา", "สนใจเรียน", "เรียนอะไรดี", "course", "courses", "price", "enrol", "enroll"]
+QUESTION = "สนใจคอร์สไหนคะ? แตะเลือกด้านล่างได้เลย 👇\nWhich course are you interested in? Tap below."
+ALL_TEXT = "ดูคอร์สทั้งหมด"
+GRADES = ["ป.1", "ป.2", "ป.3", "ป.4", "ป.5", "ป.6", "ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6", "มหาวิทยาลัย", "ทำงานแล้ว", "อื่น ๆ"]
+INTEREST = ("ขอบคุณที่สนใจค่ะ 🙏 เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
+            "ถ้าสะดวก กรอกใบสมัครสั้น ๆ (1 นาที) ได้จากปุ่มด้านล่าง หรือพิมพ์ชั้นเรียนและวัน/เวลาที่สะดวกไว้ได้เลยค่ะ\n\n"
+            "Thank you! Our staff will reply here soon. You can also fill in the short form below (1 minute).")
+
+
+def init(con):
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS enquiries (id TEXT PRIMARY KEY, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', data TEXT NOT NULL);
+    """)
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _kv(con, key, default):
+    r = con.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+    return json.loads(r["value"]) if r else default
+
+
+def _set_kv(con, key, value):
+    con.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(value, ensure_ascii=False)))
+
+
+def _https(site):
+    site = (site or "").rstrip("/")
+    return site if site.startswith("https://") else ""
+
+
+def _txt(v, n):
+    return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+
+
+# ---------------------------------------------------------------- settings
+TEMPLATES = ("gradient", "clean", "soft", "dark", "bold")
+SIZES = {"md": "md", "lg": "lg", "xl": "xl"}
+
+
+def default_config():
+    return {"cards": [], "qr": {"on": False, "question": QUESTION, "words": list(WORDS)}, "form": {"on": True}, "intro": "",
+            "look": {"tpl": "gradient", "size": "lg", "btn": "fill"}}
+
+
+def config(con):
+    c = _kv(con, "lineKit", None) or {}
+    d = default_config()
+    d["cards"] = [x for x in c.get("cards") or [] if isinstance(x, dict) and x.get("code")]
+    d["qr"].update({k: v for k, v in (c.get("qr") or {}).items() if k in ("on", "question", "words")})
+    d["form"].update({k: v for k, v in (c.get("form") or {}).items() if k in ("on",)})
+    d["intro"] = c.get("intro") or ""
+    d["look"].update({k: v for k, v in (c.get("look") or {}).items() if k in ("tpl", "size", "btn")})
+    return d
+
+
+def clean_card(c):
+    c = c if isinstance(c, dict) else {}
+    code = _txt(c.get("code"), 16).upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{1,15}", code):
+        return None, "a card has a wrong course code"
+    color = str(c.get("color") or "").strip()
+    color = color if re.fullmatch(r"#[0-9A-Fa-f]{6}", color) else "#1C3FAE"
+    img = str(c.get("img") or "").strip()[:900]
+    if img and not re.fullmatch(r"https://[^\s\"'<>]+", img):
+        return None, "a card picture must be an https:// link"
+    out = {"code": code, "emoji": _txt(c.get("emoji"), 8) or "📘", "color": color, "title": _txt(c.get("title"), 60) or code,
+           "line": _txt(c.get("line"), 80), "desc": _txt(c.get("desc"), 220), "hours": _txt(c.get("hours"), 24),
+           "price": _txt(c.get("price"), 30), "tag": _txt(c.get("tag"), 16), "img": img}
+    return out, ""
+
+
+def save(con, body):
+    """Checks and stores the admin's settings. Returns (config, error)."""
+    raw = body.get("cards") if isinstance(body.get("cards"), list) else []
+    if len(raw) > MAX_CARDS:
+        return None, f"at most {MAX_CARDS} course cards"
+    cards, seen = [], set()
+    for c in raw:
+        card, err = clean_card(c)
+        if err:
+            return None, err
+        if card["code"] in seen:
+            continue
+        seen.add(card["code"])
+        cards.append(card)
+    qr = body.get("qr") if isinstance(body.get("qr"), dict) else {}
+    words = [w for w in (_txt(w, 24).lower() for w in (qr.get("words") or [])[:20]) if w]
+    cfg = {"cards": cards,
+           "qr": {"on": bool(qr.get("on")), "question": str(qr.get("question") or "").strip()[:300] or QUESTION, "words": words},
+           "form": {"on": bool((body.get("form") or {}).get("on", True))},
+           "intro": str(body.get("intro") or "").strip()[:300]}
+    look = body.get("look") if isinstance(body.get("look"), dict) else {}
+    cfg["look"] = {"tpl": look.get("tpl") if look.get("tpl") in TEMPLATES else "gradient", "size": look.get("size") if look.get("size") in SIZES else "lg",
+                   "btn": "soft" if look.get("btn") == "soft" else "fill"}
+    _set_kv(con, "lineKit", cfg)
+    return cfg, ""
+
+
+# ---------------------------------------------------------------- Flex messages
+def _darker(hex_color, f=0.55):
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02X%02X%02X" % (int(r * f), int(g * f), int(b * f))
+
+
+def _tint(hex_color, w):
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02X%02X%02X" % (round(r + (255 - r) * w), round(g + (255 - g) * w), round(b + (255 - b) * w))
+
+
+def _short(title, n=20):
+    t = re.split(r" · |: ", title)[0].strip()
+    return t if len(t) <= n else t[:n - 1] + "…"
+
+
+def enrol_url(site, code=""):
+    web = _https(site)
+    return web + "/pages/enrol.html" + ("?c=" + code + "&src=line" if code else "?src=line") if web else ""
+
+
+def bubble(site, c, form_on=True, look=None):
+    """One course card. Only checked fields (see clean_card) go in. look = {"tpl", "size", "btn"} (see TEMPLATES)."""
+    web = _https(site)
+    look = look or {}
+    tpl, size = look.get("tpl") if look.get("tpl") in TEMPLATES else "gradient", SIZES.get(look.get("size"), "lg")
+    col = c["color"]
+    if tpl == "gradient":
+        head_bg = {"background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": _darker(col)}}
+        ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = "#FFFFFF", "#FFFFFFCC", "#FFFFFF33", "#FFFFFF", "#FFFFFF", "#334155", "#94A3B8"
+    elif tpl == "clean":
+        head_bg = {"backgroundColor": "#FFFFFF"}
+        ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = _darker(col, .8), "#64748B", col, "#FFFFFF", "#FFFFFF", "#334155", "#94A3B8"
+    elif tpl == "soft":
+        head_bg = {"backgroundColor": _tint(col, .82)}
+        ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = _darker(col, .6), _darker(col, .8), "#FFFFFFB3", _darker(col, .7), "#FFFFFF", "#334155", "#94A3B8"
+    elif tpl == "dark":
+        head_bg = {"background": {"type": "linearGradient", "angle": "160deg", "startColor": "#0F172A", "endColor": "#1E293B"}}
+        ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = "#FFFFFF", _tint(col, .45), col, "#FFFFFF", "#0F172A", "#CBD5E1", "#64748B"
+    else:                                                     # bold: one strong colour
+        head_bg = {"backgroundColor": col}
+        ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = "#FFFFFF", "#FFFFFFD9", "#00000033", "#FFFFFF", _tint(col, .9), "#1E293B", "#64748B"
+    tsize = {"gradient": size, "clean": size, "soft": size, "dark": size, "bold": {"md": "lg", "lg": "xl", "xl": "xxl"}[size]}[tpl]
+    top = [{"type": "box", "layout": "vertical", "height": "5px", "backgroundColor": col, "contents": [{"type": "filler"}]}] if tpl == "clean" else []
+    head = dict({"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "sm",
+                 "contents": top + [
+                     {"type": "box", "layout": "horizontal", "contents": [
+                         {"type": "text", "text": c["emoji"], "size": "3xl", "flex": 0},
+                         {"type": "filler"},
+                         {"type": "box", "layout": "vertical", "flex": 0, "cornerRadius": "12px", "paddingAll": "4px", "paddingStart": "10px", "paddingEnd": "10px",
+                          "backgroundColor": chip_bg, "contents": [{"type": "text", "text": ("🔥 " + c["tag"]) if c.get("tag") else c["code"], "size": "xs", "color": chip_fg, "weight": "bold"}]}]},
+                     {"type": "text", "text": c["title"], "weight": "bold", "size": tsize, "color": ttl, "wrap": True, "maxLines": 3}]
+                 + ([{"type": "text", "text": c["line"], "size": "sm", "color": sub, "wrap": True, "maxLines": 2}] if c.get("line") else [])}, **head_bg)
+    facts = []
+    if c.get("hours"):
+        facts.append({"type": "box", "layout": "baseline", "spacing": "sm", "contents": [
+            {"type": "text", "text": "⏱", "size": "sm", "flex": 0}, {"type": "text", "text": c["hours"], "size": "sm", "color": txt, "wrap": True}]})
+    if c.get("price"):
+        facts.append({"type": "box", "layout": "baseline", "spacing": "sm", "contents": [
+            {"type": "text", "text": "💰", "size": "sm", "flex": 0}, {"type": "text", "text": c["price"], "size": "md" if tpl == "bold" else "sm", "color": txt, "weight": "bold", "wrap": True}]})
+    body = {"type": "box", "layout": "vertical", "spacing": "md", "paddingAll": "16px", "backgroundColor": body_bg,
+            "contents": ([{"type": "text", "text": c["desc"], "size": "sm", "color": txt, "wrap": True, "maxLines": 5}] if c.get("desc") else [])
+            + facts + [{"type": "text", "text": c["code"] + " · DeepDistrict", "size": "xxs", "color": dim}]}
+    buttons = []
+    fill = look.get("btn") != "soft"
+    if form_on and web:
+        buttons.append(dict({"type": "button", "style": "primary" if fill else "secondary", "height": "sm",
+                             "action": {"type": "uri", "label": "📝 สมัครเรียน", "uri": enrol_url(site, c["code"])}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
+    if web:
+        buttons.append({"type": "button", "style": "secondary" if tpl != "dark" else "primary", "height": "sm", **({"color": "#334155"} if tpl == "dark" else {}),
+                        "action": {"type": "uri", "label": "รายละเอียดคอร์ส", "uri": web + "/pages/programs.html#course-" + c["code"]}})
+    buttons.append({"type": "button", "style": "link", "height": "sm", **({"color": _tint(col, .5)} if tpl == "dark" else {"color": _darker(col, .85)}),
+                    "action": {"type": "message", "label": "💬 สอบถาม", "text": ("สนใจคอร์ส " + _short(c["title"], 60) + " (" + c["code"] + ")")[:300]}})
+    b = {"type": "bubble", "size": "kilo", "header": head, "body": body,
+         "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "backgroundColor": body_bg, "contents": buttons}}
+    if c.get("img"):
+        b["hero"] = {"type": "image", "url": c["img"], "size": "full", "aspectRatio": "20:13", "aspectMode": "cover"}
+    return b
+
+
+def carousel(site, cards, form_on=True, alt="", look=None):
+    cards = cards[:12]
+    return {"type": "flex", "altText": (alt or "คอร์สแนะนำจาก DeepDistrict: " + ", ".join(_short(c["title"]) for c in cards))[:400],
+            "contents": {"type": "carousel", "contents": [bubble(site, c, form_on, look) for c in cards]}}
+
+
+def single(site, c, form_on=True, look=None):
+    return {"type": "flex", "altText": ("คอร์ส " + c["title"])[:400], "contents": bubble(site, c, form_on, look)}
+
+
+def quick_items(site, cfg):
+    """Buttons under a chat message (at most 13): each course, all courses, the form, talk to staff."""
+    items = [{"type": "action", "action": {"type": "message", "label": (c["emoji"] + " " + _short(c["title"], 17))[:20], "text": "คอร์ส " + c["code"]}}
+             for c in cfg["cards"][:MAX_CARDS]]
+    if len(cfg["cards"]) > 1:
+        items.append({"type": "action", "action": {"type": "message", "label": "📚 ดูทั้งหมด", "text": ALL_TEXT}})
+    if cfg["form"]["on"] and _https(site) and len(items) < 12:
+        items.append({"type": "action", "action": {"type": "uri", "label": "📝 กรอกใบสมัคร", "uri": enrol_url(site)}})
+    if len(items) < 13:
+        items.append({"type": "action", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})
+    return items[:13]
+
+
+def with_quick(msg, site, cfg):
+    msg = dict(msg)
+    msg["quickReply"] = {"items": quick_items(site, cfg)}
+    return msg
+
+
+def chat_reply(con, text, site):
+    """The answer to a chat message, or None when the course cards have nothing to say."""
+    cfg = config(con)
+    if not cfg["cards"]:
+        return None
+    low = text.strip().lower()
+    m = re.fullmatch(r"(?:📚\s*)?(?:คอร์ส|course)\s*([A-Za-z0-9_-]{2,16})", text.strip())
+    if m:
+        code = m.group(1).upper()
+        card = next((c for c in cfg["cards"] if c["code"] == code), None)
+        if card:
+            return with_quick(single(site, card, cfg["form"]["on"], cfg["look"]), site, cfg)
+    if low in (ALL_TEXT, "คอร์สทั้งหมด", "all courses"):
+        return with_quick(carousel(site, cfg["cards"], cfg["form"]["on"], look=cfg["look"]), site, cfg)
+    qr = cfg["qr"]
+    if qr["on"] and len(low) <= 40 and any(w and (low == w or w in low) for w in qr["words"]):
+        return {"type": "text", "text": qr["question"][:4900], "quickReply": {"items": quick_items(site, cfg)}}
+    return None
+
+
+def interest_reply(con, text, site):
+    """'สนใจ…' from a card or a menu button: thanks, plus one-tap buttons to the form (when it is on)."""
+    cfg = config(con)
+    web = _https(site)
+    if not web or not cfg["form"]["on"]:
+        return None
+    m = re.search(r"\(([A-Z0-9][A-Z0-9_-]{1,15})\)\s*$", text)
+    code = m.group(1) if m else ""
+    items = [{"type": "action", "action": {"type": "uri", "label": "📝 กรอกใบสมัคร", "uri": enrol_url(site, code)}}]
+    if len(cfg["cards"]) > 1:
+        items.append({"type": "action", "action": {"type": "message", "label": "📚 ดูคอร์สอื่น", "text": ALL_TEXT}})
+    return {"type": "text", "text": INTEREST, "quickReply": {"items": items}}
+
+
+# ---------------------------------------------------------------- the enrolment form
+FIELDS = {"course": 120, "courseCode": 16, "learner": 120, "nick": 40, "grade": 40, "school": 120, "parent": 120,
+          "phone": 40, "line": 60, "email": 254, "mode": 20, "days": 200, "note": 600, "src": 20}
+
+
+def public_info(con):
+    cfg = config(con)
+    return {"open": cfg["form"]["on"], "cards": [{"code": c["code"], "title": c["title"], "emoji": c["emoji"]} for c in cfg["cards"]], "grades": GRADES}
+
+
+def clean(body):
+    d = {k: _txt(body.get(k), n) for k, n in FIELDS.items()}
+    d["courseCode"] = d["courseCode"].upper() if re.fullmatch(r"[A-Za-z0-9_-]{2,16}", d["courseCode"]) else ""
+    d["email"] = d["email"].lower()
+    d["src"] = d["src"] if d["src"] in ("line", "web") else "web"
+    d["mode"] = d["mode"] if d["mode"] in ("online", "onsite", "either") else ""
+    if not d["course"] and not d["courseCode"]:
+        return None, "course"
+    if len(d["learner"]) < 2:
+        return None, "learner"
+    if len(re.sub(r"\D", "", d["phone"])) < 9 and len(d["line"]) < 3:
+        return None, "phone"
+    if d["email"] and not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,24}", d["email"]):
+        return None, "email"
+    if not body.get("agree"):
+        return None, "agree"
+    return d, None
+
+
+def add(con, d):
+    """Stores one enquiry (a new row; nothing else changes). A copy sent twice within a day is kept once."""
+    for r in con.execute("SELECT data FROM enquiries WHERE at > ?", (datetime.now(timezone.utc).replace(hour=0, minute=0, second=0).isoformat(),)).fetchall():
+        o = json.loads(r["data"])
+        if o.get("learner") == d["learner"] and o.get("phone") == d["phone"] and o.get("courseCode") == d["courseCode"] and o.get("course") == d["course"]:
+            return "same"
+    n = con.execute("SELECT COUNT(*) FROM enquiries").fetchone()[0]
+    if n >= MAX_OPEN:
+        old = con.execute("SELECT id FROM enquiries WHERE status='done' ORDER BY at LIMIT 1").fetchone()
+        if not old:
+            return "full"
+        con.execute("DELETE FROM enquiries WHERE id=?", (old["id"],))
+    con.execute("INSERT INTO enquiries (id, at, status, data) VALUES (?,?,?,?)", ("q" + secrets.token_hex(8), _now(), "new", json.dumps(d, ensure_ascii=False)))
+    return "new"
+
+
+def listing(con):
+    out = []
+    for r in con.execute("SELECT id, at, status, data FROM enquiries ORDER BY at DESC").fetchall():
+        d = json.loads(r["data"])
+        d.update(id=r["id"], at=r["at"], status=r["status"])
+        out.append(d)
+    return out
+
+
+def count_new(con):
+    return con.execute("SELECT COUNT(*) FROM enquiries WHERE status='new'").fetchone()[0]
+
+
+def mark(con, qid, status, note=None):
+    if status not in ("new", "contacted", "done"):
+        return False
+    r = con.execute("SELECT data FROM enquiries WHERE id=?", (qid,)).fetchone()
+    if not r:
+        return False
+    if note is not None:
+        d = json.loads(r["data"])
+        d["staffNote"] = _txt(note, 300)
+        con.execute("UPDATE enquiries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), qid))
+    con.execute("UPDATE enquiries SET status=? WHERE id=?", (status, qid))
+    return True
+
+
+def remove(con, qid):
+    return con.execute("DELETE FROM enquiries WHERE id=?", (qid,)).rowcount > 0

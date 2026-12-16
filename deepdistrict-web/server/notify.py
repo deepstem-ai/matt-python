@@ -21,6 +21,8 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
+import linekit  # noqa: E402  (course cards and quick replies in the chat)
+
 LINE_API = os.environ.get("DD_LINE_API", "https://api.line.me")
 LINE_DATA_API = os.environ.get("DD_LINE_DATA_API", os.environ.get("DD_LINE_API", "https://api-data.line.me"))
 TZ = timezone(timedelta(hours=7))  # Bangkok
@@ -436,14 +438,25 @@ SEASON_NAME = "DeepDistrict season"
 SEASON_TOP = 330                     # height of the headline band in the 2500 x 1686 picture
 
 
-def season_tiles(site, raw):
+# button layouts of a special menu: cells as fractions of the area under the headline (x, y, w, h); the back office
+# draws the picture with the same table (admin/js/lineseason.js LAYOUTS)
+SEASON_LAYOUTS = {
+    "g6": [(0, 0, 1 / 3, .5), (1 / 3, 0, 1 / 3, .5), (2 / 3, 0, 1 / 3, .5), (0, .5, 1 / 3, .5), (1 / 3, .5, 1 / 3, .5), (2 / 3, .5, 1 / 3, .5)],
+    "w1g3": [(0, 0, 1, .5), (0, .5, 1 / 3, .5), (1 / 3, .5, 1 / 3, .5), (2 / 3, .5, 1 / 3, .5)],
+    "g4": [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .5, .5), (.5, .5, .5, .5)],
+    "g3": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
+    "g2": [(0, 0, .5, 1), (.5, 0, .5, 1)],
+}
+
+
+def season_tiles(site, raw, count=6):
     """The six buttons of a festival menu chosen in the back office (e.g. recommended courses).
     Each item: {"std": 0-5} = a normal button, or {"label", "path"} = a page of our website, {"label", "url"} = an https link,
     {"label", "text"} = a message sent in the chat. Returns (actions or None, error)."""
     if raw in (None, "", []):
         return None, ""
-    if not isinstance(raw, list) or len(raw) != 6:
-        return None, "six buttons are needed"
+    if not isinstance(raw, list) or len(raw) != count:
+        return None, f"{count} buttons are needed"
     web, std, out = _https(site), richmenu_def(site)["areas"], []
     for t in raw:
         t = t if isinstance(t, dict) else {}
@@ -467,20 +480,33 @@ def season_tiles(site, raw):
     return out, ""
 
 
-def season_def(site, title="", promo=None, tiles=None):
+SEASON_TABH = 150                    # with two tabs: the tab bar under the headline band
+SEASON_ALIAS = ("dd-season-a", "dd-season-b")
+
+
+def season_def(site, title="", promo=None, tiles=None, tab=None, layout="g6"):
+    """tab = None, or {"on": 0 | 1, "labels": [a, b]}: a tab bar under the headline switches between two menus.
+    layout = a key of SEASON_LAYOUTS; tiles then has one action per cell (None = the normal six buttons)."""
     web = _https(site)
     cells = richmenu_def(site)["areas"]
-    rows = [SEASON_TOP, SEASON_TOP + (RICH_H - SEASON_TOP) // 2, RICH_H]
+    top = SEASON_TOP + (SEASON_TABH if tab else 0)
     areas = []
     url = (promo or {}).get("url") or web + "/"
     if url.startswith("/"):
         url = web + url
     head = {"type": "uri", "label": (promo or {}).get("label") or "DeepDistrict", "uri": url}
     areas.append({"bounds": {"x": 0, "y": 0, "width": RICH_W, "height": SEASON_TOP}, "action": head})
-    for i, c in enumerate(cells):
-        y0, y1 = (rows[0], rows[1]) if i < 3 else (rows[1], rows[2])
-        b = dict(c["bounds"], y=y0, height=y1 - y0)
-        areas.append({"bounds": b, "action": tiles[i] if tiles else c["action"]})
+    if tab:
+        for k in (0, 1):
+            areas.append({"bounds": {"x": k * RICH_W // 2, "y": SEASON_TOP, "width": RICH_W // 2, "height": SEASON_TABH},
+                          "action": {"type": "richmenuswitch", "label": str(tab["labels"][k])[:20] or "Tab", "richMenuAliasId": SEASON_ALIAS[k], "data": "tab=" + "ab"[k]}})
+    cellsx = SEASON_LAYOUTS.get(layout) or SEASON_LAYOUTS["g6"]
+    ah = RICH_H - top
+    for i, (fx, fy, fw, fh) in enumerate(cellsx):
+        x0, x1 = round(fx * RICH_W), round((fx + fw) * RICH_W)
+        y0, y1 = top + round(fy * ah), top + round((fy + fh) * ah)
+        act = tiles[i] if tiles and i < len(tiles) else cells[i]["action"]
+        areas.append({"bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0}, "action": act})
     return {"size": {"width": RICH_W, "height": RICH_H}, "selected": True, "name": SEASON_NAME,
             "chatBarText": (title or "เมนูพิเศษ")[:14], "areas": areas}
 
@@ -526,8 +552,10 @@ def _bulk(token, what, ids, rid=None):
 
 def season_end(token, season):
     """Back to the normal menu: unlink the chosen people (or put the normal menu back as the default),
-    then delete DeepDistrict's festival menus. Safe to run twice."""
+    then delete DeepDistrict's festival menus (and the tab aliases). Safe to run twice."""
     season = season or {}
+    for a in SEASON_ALIAS:
+        line_call(token, "DELETE", "/v2/bot/richmenu/alias/" + a)
     if season.get("mode") == "some" and season.get("lineIds"):
         _bulk(token, "unlink", list(season["lineIds"]))
     code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
@@ -562,8 +590,16 @@ def season_check(token, season, people):
     return {"ok": True, "default": kind(default), "menus": [names[k] for k in names], "season": bool(season) and season.get("id") in names, "people": out}
 
 
-def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None):
+def _alias(token, alias, rid):
+    code, d = line_call(token, "POST", "/v2/bot/richmenu/alias", {"richMenuAliasId": alias, "richMenuId": rid})
+    if code != 200:                                  # already there (e.g. left by an earlier run): point it at the new menu
+        code, d = line_call(token, "POST", "/v2/bot/richmenu/alias/" + alias, {"richMenuId": rid})
+    return {"step": "alias", "ok": code == 200, "info": "" if code == 200 else (d.get("message") or f"LINE {code}")}
+
+
+def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None, tabs=None, layout="g6"):
     """Make the festival menu and give it to everyone (line_ids None) or to the given LINE users.
+    tabs = None, or {"labels": [a, b], "image": bytes, "tiles": actions or None}: a second menu behind tab B.
     An earlier festival menu is ended first. Returns (ok, steps, rich menu id)."""
     if not _https(site):
         return False, [{"step": "site", "ok": False, "info": "needs the https web address (Settings → Website address)"}], None
@@ -572,11 +608,32 @@ def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None
     kind = image_size(data or b"")
     if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:   # check before the old one goes
         return False, [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}], None
+    if tabs:
+        k2 = image_size(tabs.get("image") or b"")
+        if not k2 or (k2[1], k2[2]) != (RICH_W, RICH_H) or len(tabs["image"]) > 1024 * 1024:
+            return False, [{"step": "image", "ok": False, "info": f"tab B picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}], None
     if old:
         season_end(token, old)
-    rid, steps = _make_menu(token, season_def(site, title, promo, tiles), data)
-    if not rid:
-        return False, steps, None
+    if not tabs:
+        rid, steps = _make_menu(token, season_def(site, title, promo, tiles, None, layout), data)
+        if not rid:
+            return False, steps, None
+    else:
+        rid, steps = _make_menu(token, season_def(site, title, promo, tiles, {"on": 0, "labels": tabs["labels"]}, layout), data)
+        if not rid:
+            return False, steps, None
+        rid2, st2 = _make_menu(token, season_def(site, title, promo, tabs.get("tiles"), {"on": 1, "labels": tabs["labels"]}), tabs["image"])
+        steps += [dict(x, step=x["step"] + " B") for x in st2]
+        if not rid2:
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+            return False, steps, None
+        steps += [_alias(token, SEASON_ALIAS[0], rid), _alias(token, SEASON_ALIAS[1], rid2)]
+        if not all(x["ok"] for x in steps):
+            for a in SEASON_ALIAS:
+                line_call(token, "DELETE", "/v2/bot/richmenu/alias/" + a)
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + rid2)
+            return False, steps, None
     if line_ids is None:
         code, d = line_call(token, "POST", "/v2/bot/user/all/richmenu/" + rid)
         steps.append({"step": "default", "ok": code == 200, "info": "" if code == 200 else (d.get("message") or f"LINE {code}")})
@@ -585,7 +642,7 @@ def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None
         steps.append({"step": "link", "ok": n == len(line_ids) and n > 0, "info": f"{n}/{len(line_ids)}"})
     ok = all(x["ok"] for x in steps)
     if not ok:
-        line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+        season_end(token, {"mode": "none"})          # removes this menu (and tab B, and the aliases)
     return ok, steps, rid
 
 
@@ -1277,8 +1334,10 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, last_summary(con, linked["user_id"], site)))
         elif low in STAFF_WORDS:
             replies.append((token, STAFF))
-        elif text.startswith("สนใจ") and len(text) < 200:      # a course button of a special menu
-            replies.append((token, COURSE))
+        elif text.startswith("สนใจ") and len(text) < 200:      # a course button of a special menu or a course card
+            replies.append((token, linekit.interest_reply(con, text, site) or COURSE))
+        elif (kit := linekit.chat_reply(con, text, site)):   # course cards and quick replies (free replies)
+            replies.append((token, kit))
         elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
             replies.append((token, NOT_LINKED))
         elif linked and not consent(con, linked["user_id"]):

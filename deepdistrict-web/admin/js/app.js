@@ -51,6 +51,7 @@
     ["people", "Students", "นักเรียน", "staff"],
     ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
     ["line", "Parents on LINE", "ผู้ปกครองใน LINE", "admin", "bell"],
+    ["linekit", "LINE menu & course cards", "เมนูและคอร์สในแชท LINE", "admin", "promo"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],
     ["content", "Website content", "เนื้อหาเว็บไซต์", "admin", "reports"],
@@ -70,6 +71,7 @@
   var CEIL = { all: ["admin", "teacher", "student", "parent"], staff: ["admin", "teacher"], admin: ["admin"], learner: ["student", "parent"] };
   function accessPage(p) {
     if (p === "aitest") p = "sets";          // same permission as Question sets
+    if (p === "linekit") p = "line";         // same permission as Parents on LINE
     var m = A.db && A.db.access && A.db.access.pages && A.db.access.pages[p];
     if (m) return m;
     var n = NAV.filter(function (x) { return x[0] === p; })[0];
@@ -1054,8 +1056,8 @@
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
-          return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
+          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
   /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
@@ -1064,7 +1066,7 @@
     ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], true],
     ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], true],
     ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], true],
-    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "inbox", "notify"], true],
+    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "linekit", "inbox", "notify"], true],
     ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
     ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
     ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["data", "rawdata", "updates", "settings"], false]
@@ -1073,19 +1075,87 @@
   function catOf(p) { var c = CATS.filter(function (x) { return x[4].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
   A.navCat = function (p) { var c = catOf(p); return c[2] ? L(c[2], c[3]) : ""; };
   function catState() { try { return JSON.parse(localStorage.getItem("dd-nav-cats") || "{}"); } catch (e) { return {}; } }
+  /* sidebar helpers (r72): pinned pages, recently opened, menu search, compact icons */
+  function ls(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var PIN_DEFAULT = { admin: ["dashboard", "calendar", "people", "payments"], teacher: ["dashboard", "calendar", "sessions"] };
+  function pins() { return ls("dd-nav-pins-" + A.me.role, PIN_DEFAULT[A.me.role] || ["dashboard"]).filter(function (id) { return NAV.some(function (n) { return n[0] === id; }) && A.canOpen(id); }); }
+  function navItem(n) {           // a link with a star to pin it (staff menu)
+    var a = navLink(n); if (!a || !A.canOpen(n[0])) return a;
+    var on = pins().indexOf(n[0]) !== -1;
+    return '<div class="nav-item">' + a + '<button type="button" class="nav-pin' + (on ? " is-on" : "") + '" data-pin="' + n[0] + '" title="' + esc(on ? L("Unpin", "เลิกปักหมุด") : L("Pin to the top", "ปักหมุดไว้ด้านบน")) + '" aria-label="pin">' + (on ? "★" : "☆") + "</button></div>";
+  }
+  function recentHtml() {
+    var r = ls("dd-nav-recent", []).filter(function (id) { return A.canOpen(id) && NAV.some(function (n) { return n[0] === id; }); }).slice(0, 4);
+    return r.length ? '<p class="nav-mini-h">🕘 ' + L("Recently opened", "เปิดล่าสุด") + '</p><div class="nav-recent">' + r.map(function (id) {
+      var n = NAV.filter(function (x) { return x[0] === id; })[0]; return '<a href="#/' + id + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + esc(L(n[1], n[2])) + "</span></a>";
+    }).join("") + "</div>" : "";
+  }
+  function noteRecent(name) {
+    if (!NAV.some(function (n) { return n[0] === name; }) || name === "dashboard") return;
+    var r = ls("dd-nav-recent", []).filter(function (x) { return x !== name; }); r.unshift(name); lsSet("dd-nav-recent", r.slice(0, 6));
+    var box = $("[data-nav-recent]"); if (box) box.innerHTML = recentHtml();
+  }
   function staffNav() {
-    var seen = {}, st = catState();
+    var seen = {}, st = catState(), pl = pins();
+    var top = '<div class="nav-find"><input type="search" data-navq placeholder="' + esc(L("Find a menu…", "ค้นหาเมนู…")) + '" aria-label="' + esc(L("Find a menu", "ค้นหาเมนู")) + '"><kbd>Ctrl K</kbd></div>' +
+      '<p class="nav-none" data-navnone hidden>' + L("No menu with that name", "ไม่พบเมนูนี้") + "</p>" +
+      (pl.length ? '<p class="nav-mini-h">⭐ ' + L("Pinned", "ปักหมุด") + '</p><div class="nav-cat nav-cat--top nav-pins">' + pl.map(function (id) { return navItem(NAV.filter(function (x) { return x[0] === id; })[0]); }).join("") + "</div>" : "") +
+      '<div data-nav-recent>' + recentHtml() + "</div>";
     CATS.forEach(function (c) { c[4].forEach(function (id) { seen[id] = 1; }); });
     var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
-    return CATS.map(function (c, i) {
+    var cats = CATS.map(function (c, i) {
       var ids = c[4].concat(i === CATS.length - 1 ? extra : []);
-      var links = ids.map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navLink(n) : ""; }).join("");
+      var links = ids.filter(function (id) { return pl.indexOf(id) === -1; }).map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navItem(n) : ""; }).join("");
       if (!links) return "";
       if (!c[2]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
       var open = st[c[0]] != null ? st[c[0]] : c[5];
-      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + '><summary><span class="nav-cat__i" aria-hidden="true">' + c[1] + "</span>" + esc(L(c[2], c[3])) + '<b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
+      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + '><summary title="' + esc(L(c[2], c[3])) + '"><span class="nav-cat__i" aria-hidden="true">' + c[1] + '</span><span class="nav-cat__t">' + esc(L(c[2], c[3])) + '</span><b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
     }).join("");
+    return top + '<div data-navcats>' + cats + "</div>";
   }
+  // menu search: type to filter, Enter opens the first match; Ctrl+K or / jumps here
+  document.addEventListener("input", function (e) {
+    if (!e.target.matches || !e.target.matches("[data-navq]")) return;
+    var q = e.target.value.trim().toLowerCase(), any = false, side = $("#side");
+    side.classList.toggle("is-finding", !!q);
+    $$("[data-navcats] .nav-item, .nav-pins .nav-item", side).forEach(function (it) {
+      var a = it.querySelector("a"), hit = !q || it.textContent.toLowerCase().indexOf(q) !== -1 || (a && (a.getAttribute("href") || "").toLowerCase().indexOf(q) !== -1);
+      it.hidden = !hit; if (hit && q) any = true;
+    });
+    $$("details.nav-cat", side).forEach(function (d) {
+      if (q) { if (!d.hasAttribute("data-was")) d.setAttribute("data-was", d.open ? "1" : "0"); d.open = !!d.querySelector(".nav-item:not([hidden])"); d.hidden = !d.open; }
+      else { d.hidden = false; if (d.hasAttribute("data-was")) { d.open = d.getAttribute("data-was") === "1"; d.removeAttribute("data-was"); } }
+    });
+    $("[data-navnone]", side).hidden = !q || any;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.matches && e.target.matches("[data-navq]")) {
+      if (e.key === "Enter") {
+        var a = $$("#side .nav-item:not([hidden]) a").filter(function (x) { return x.offsetParent; })[0];
+        if (a) { location.hash = a.getAttribute("href"); e.target.value = ""; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.blur(); }
+      } else if (e.key === "Escape") { e.target.value = ""; e.target.dispatchEvent(new Event("input", { bubbles: true })); e.target.blur(); }
+      return;
+    }
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "") || e.target.isContentEditable;
+    if (((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "k") || (e.key === "/" && !typing)) {
+      var f = $("[data-navq]"); if (!f) return; e.preventDefault();
+      if (window.matchMedia("(max-width: 900px)").matches) document.body.classList.add("nav-open");
+      document.body.classList.remove("nav-mini"); f.focus();
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pin]");
+    if (b) {
+      e.preventDefault(); e.stopPropagation();
+      var id = b.getAttribute("data-pin"), pl = pins(), i = pl.indexOf(id);
+      if (i === -1) pl.push(id); else pl.splice(i, 1);
+      lsSet("dd-nav-pins-" + A.me.role, pl); A._navRole = null; A.route();
+      A.toast(i === -1 ? L("Pinned to the top", "ปักหมุดไว้ด้านบนแล้ว") : L("Unpinned", "เลิกปักหมุดแล้ว"));
+      return;
+    }
+    if (e.target.closest && e.target.closest("[data-navmini]")) { var on = !document.body.classList.contains("nav-mini"); document.body.classList.toggle("nav-mini", on); lsSet("dd-nav-mini", on); }
+  }, true);
   document.addEventListener("toggle", function (e) {
     var d = e.target; if (!d.classList || !d.classList.contains("nav-cat") || !d.getAttribute("data-cat")) return;
     var st = catState(); st[d.getAttribute("data-cat")] = d.open; try { localStorage.setItem("dd-nav-cats", JSON.stringify(st)); } catch (x) {}
@@ -1118,7 +1188,8 @@
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("nav-more")) { try { localStorage.setItem("dd-nav-more", e.target.open ? "1" : "0"); } catch (x) {} } }, true);
   function shell() {
     root.innerHTML =
-      '<aside class="side" id="side"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a><nav>" +
+      '<aside class="side" id="side"><div class="side__head"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a>" +
+      (A.isStaff() ? '<button type="button" class="ibtn side__mini" data-navmini title="' + esc(L("Icons only / full menu", "ย่อเหลือไอคอน / ขยายเมนู")) + '" aria-label="' + esc(L("Collapse the menu", "ย่อเมนู")) + '">⇤</button>' : "") + "</div><nav>" +
       (A.isStaff() ? staffNav() : '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []), true)) +
       (A.isStaff() ? "" : function () {
         var rest = NAV_GROUPS.map(function (g) { return navGroupHtml(g, (MAIN[A.me.role] || [])); }).join("");
@@ -1144,7 +1215,7 @@
     if (to) { location.hash = "#/" + to; return; }
     if (!A.me) return;
     if (!$("#view") || !A._navRole || A._navRole !== A.me.role) { root.innerHTML = ""; A._navRole = A.me.role; }
-    if (!$("#view")) shell();
+    if (!$("#view")) { shell(); if (A.isStaff()) document.body.classList.toggle("nav-mini", !!ls("dd-nav-mini", false)); }
     var h = location.hash.replace(/^#\/?/, "") || (A.isStaff() ? "dashboard" : "home");
     var parts = h.split("?"), path = parts[0].split("/"), q = new URLSearchParams(parts[1] || "");
     var staffOnly = ["dashboard", "enrolments", "enrolment", "sessions", "people", "payments", "courses", "search", "popups", "content", "bank", "marking", "blog", "ai", "docs", "sets", "aitest", "live"];
@@ -1154,6 +1225,7 @@
     if (name !== "locked" && P[name] && !A.canOpen(name)) { q = new URLSearchParams("p=" + name); name = "locked"; }
     if (!A.isStaff() && staffOnly.indexOf(name) !== -1) name = "home";    // safety net: learners never get staff pages
     var page = P[name] || (A.isStaff() ? P.dashboard : P.home);
+    if (A.isStaff() && P[name]) noteRecent(name);
     var out = page(q, path[1]);
     $("#page-title").textContent = out.title;
     (function () {   // where am I: section › page (sub-pages show their parent page too)

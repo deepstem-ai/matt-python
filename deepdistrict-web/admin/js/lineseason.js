@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
-  var W = 2500, H = 1686, TOP = 330;
+  var W = 2500, H = 1686, TOP = 330, TABH = 150;
 
   var THEMES = [
     { id: "newyear", e: "🎆", th: "ปีใหม่", en: "New Year", h: "สวัสดีปีใหม่", s: "Happy New Year", bg: ["#0b1442", "#3b1d6e"], ac: "#ffd166", deco: "fire" },
@@ -87,7 +87,8 @@
   function draw(st) {
     var t = st.theme, c = document.createElement("canvas"); c.width = W; c.height = H;
     if (st.style && st.style !== "classic") return drawStyled(c, st);
-    var g = c.getContext("2d"), R = rng(st.seed || 7), TH = '"Anuphan", "IBM Plex Sans Thai", sans-serif', EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    var g = c.getContext("2d"), R = rng(st.seed || 7), FF = fontOf(st), TH = FF[2], B = FF[3], SM = FF[4], EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    var pal = palOf(st); if (pal) t = Object.assign({}, t, { bg: pal.bg, ac: pal.ac });
     var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, t.bg[0]); bg.addColorStop(1, t.bg[1]); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     deco(g, t.deco, t.ac, R);
     // the headline band
@@ -95,64 +96,112 @@
     g.fillStyle = t.ac; g.globalAlpha = .9; g.fillRect(0, TOP - 8, W, 8); g.globalAlpha = 1;
     var right = W - 90, pill = st.promoLabel ? st.promoLabel : "";
     if (pill) {
-      g.font = "700 64px " + TH; var pw = g.measureText(pill + "  ›").width + 90;
+      g.font = B + " 64px " + TH; var pw = g.measureText(pill + "  ›").width + 90;
       rr(g, right - pw, TOP / 2 - 60, pw, 120, 60); g.fillStyle = t.ac; g.fill();
       g.fillStyle = t.bg[0]; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(pill + "  ›", right - pw / 2, TOP / 2 + 4); right -= pw + 50;
     }
     g.textAlign = "left"; g.textBaseline = "alphabetic";
     g.font = "120px " + EM; g.fillText(t.e, 90, 200);
-    var x0 = 275, hp = fit(g, st.headline || t.th, "700", 132, right - x0, TH);
+    var x0 = 275, hp = fit(g, st.headline || t.th, B, 132, right - x0, TH);
     g.fillStyle = "#ffffff"; g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 18; g.fillText(st.headline || t.th, x0, 175 + (132 - hp) * .3); g.shadowBlur = 0;
     var sub = (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
-    fit(g, sub, "500", 58, right - x0, TH); g.fillStyle = t.ac; g.fillText(sub, x0, 268);
-    // six buttons
-    var rows = [TOP, TOP + (H - TOP) / 2, H], cols = [0, 833, 1666, 2500];
-    if (st.mode === "pick") { drawPicked(g, st, rows, cols, TH, EM); return c; }
-    TILES.forEach(function (b, i) {
-      var x = cols[i % 3] + 26, y = rows[i < 3 ? 0 : 1] + 26, w = cols[i % 3 + 1] - cols[i % 3] - 52, h = rows[i < 3 ? 1 : 2] - rows[i < 3 ? 0 : 1] - 52;
+    fit(g, sub, SM, 58, right - x0, TH); g.fillStyle = t.ac; g.fillText(sub, x0, 268);
+    var top = TOP + (st.tabs ? TABH : 0);
+    drawTabs(g, st, TH);
+    if (st.mode === "pick" && st.slots) { drawPicked(g, st, t, top, FF, EM); return c; }
+    slotsOf(st).forEach(function (b, k) {
+      var r = cell(st, k, top, 26), x = r[0], y = r[1], w = r[2], h = r[3];
       rr(g, x, y, w, h, 46); g.fillStyle = "rgba(255,255,255,.12)"; g.fill(); g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.28)"; g.stroke();
-      var cx = x + w / 2;
-      g.beginPath(); g.arc(cx, y + h * .33, 118, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.16)"; g.fill();
-      g.textAlign = "center"; g.textBaseline = "middle"; g.font = "130px " + EM; g.fillStyle = "#fff"; g.fillText(b[0], cx, y + h * .33 + 8);
-      g.textBaseline = "alphabetic"; fit(g, b[1], "700", 92, w - 60, TH); g.fillStyle = "#ffffff"; g.fillText(b[1], cx, y + h * .72);
-      fit(g, b[2], "500", 54, w - 60, TH); g.fillStyle = t.ac; g.fillText(b[2], cx, y + h * .86);
+      var cx = x + w / 2, iy = y + Math.min(h * .33, 230);
+      g.beginPath(); g.arc(cx, iy, 118, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.16)"; g.fill();
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = "130px " + EM; g.fillStyle = "#fff"; g.fillText(b.e, cx, iy + 8);
+      var ty = Math.min(y + h * .72, iy + 260);
+      g.textBaseline = "alphabetic"; fit(g, b.t, B, 92, w - 60, TH); g.fillStyle = "#ffffff"; g.fillText(b.t, cx, ty);
+      fit(g, b.s, SM, 54, w - 60, TH); g.fillStyle = t.ac; g.fillText(b.s, cx, ty + 92);
     });
     return c;
   }
-  // the six chosen buttons (courses, tests, a message to staff …): icon, name on up to two lines, a small line, a 🔥 badge
-  function drawPicked(g, st, rows, cols, TH, EM) {
-    var t = st.theme;
-    st.slots.forEach(function (b, i) {
-      var x = cols[i % 3] + 26, y = rows[i < 3 ? 0 : 1] + 26, w = cols[i % 3 + 1] - cols[i % 3] - 52, h = rows[i < 3 ? 1 : 2] - rows[i < 3 ? 0 : 1] - 52;
+  // two tabs under the headline (since r72): the tab of this picture is lit, tapping the other switches menus in LINE
+  function drawTabs(g, st, font) {
+    if (!st.tabs) return;
+    var sty = st.style || "classic", t = st.theme, half = W / 2, y = TOP + 16, h = TABH - 32;
+    [0, 1].forEach(function (k) {
+      var on = (st.tabOn || 0) === k, x = k * half + 36, w = half - 72, bg, fg, line = null;
+      if (sty === "pop") { bg = on ? "#111111" : "#FFFFFF"; fg = on ? "#C8F55A" : "#111111"; line = "#111111"; }
+      else if (sty === "neon") { bg = on ? "#7CF7FF" : "rgba(255,255,255,.08)"; fg = on ? "#08070F" : "#E8E6FF"; line = on ? null : "rgba(124,247,255,.45)"; }
+      else if (sty === "pastel") { bg = on ? "#2A1B5C" : "rgba(255,255,255,.75)"; fg = on ? "#FFFFFF" : "#6B4FD8"; }
+      else if (sty === "minimal") { bg = on ? "#111827" : "#FFFFFF"; fg = on ? "#FFFFFF" : "#111827"; line = on ? null : "#E5E7EB"; }
+      else if (sty === "block") { var pb = palOf(st); bg = on ? (pb ? pb.ac : "#FFE45C") : "rgba(255,255,255,.12)"; fg = on ? (lum(bg) > .6 ? "#111" : "#fff") : "#FFFFFF"; }
+      else { bg = on ? t.ac : "rgba(0,0,0,.28)"; fg = on ? t.bg[0] : "rgba(255,255,255,.85)"; line = on ? null : "rgba(255,255,255,.3)"; }
+      if (sty === "pop" && on) { rr(g, x + 10, y + 10, w, h, h / 2); g.fillStyle = "#FF5FCB"; g.fill(); }
+      rr(g, x, y, w, h, h / 2); g.fillStyle = bg; g.fill();
+      if (line) { g.lineWidth = sty === "pop" ? 6 : 4; g.strokeStyle = line; g.stroke(); }
+      var label = (st.tabLabels && st.tabLabels[k]) || (k ? "Tab B" : "Tab A");
+      fit(g, label, "800", 72, w - 80, font); g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label + (on ? "" : "  ›"), x + w / 2, y + h / 2 + 4);
+    });
+    g.textAlign = "left"; g.textBaseline = "alphabetic";
+  }
+  // the chosen buttons (courses, tests, a message to staff …): icon, name on up to two lines, a small line, a 🔥 badge
+  function drawPicked(g, st, t, top, FF, EM) {
+    var TH = FF[2], B = FF[3], SM = FF[4];
+    slotsOf(st).forEach(function (b, k) {
+      var r = cell(st, k, top, 26), x = r[0], y = r[1], w = r[2], h = r[3];
       rr(g, x, y, w, h, 46); g.fillStyle = b.hot ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.12)"; g.fill();
       g.lineWidth = b.hot ? 8 : 4; g.strokeStyle = b.hot ? t.ac : "rgba(255,255,255,.28)"; g.stroke();
-      var cx = x + w / 2, iy = y + 150;
+      var cx = x + w / 2, iy = y + Math.max(150, h * .3);
       g.beginPath(); g.arc(cx, iy, 100, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.16)"; g.fill();
       g.textAlign = "center"; g.textBaseline = "middle"; g.font = "110px " + EM; g.fillStyle = "#fff"; g.fillText(b.e || "⭐", cx, iy + 6);
       if (b.hot) {
-        var tag = "🔥 " + (b.tag || "ยอดนิยม"); g.font = "700 40px " + TH; var tw = g.measureText(tag).width + 44;
+        var tag = "🔥 " + (b.tag || "ยอดนิยม"); g.font = B + " 40px " + TH; var tw = g.measureText(tag).width + 44;
         rr(g, x + w - tw - 18, y + 18, tw, 62, 31); g.fillStyle = t.ac; g.fill(); g.fillStyle = t.bg[0]; g.fillText(tag, x + w - tw / 2 - 18, y + 51);
       }
       g.textBaseline = "alphabetic"; g.fillStyle = "#ffffff";
-      var name = (b.t || "").trim(), px = 84, lines = null, sep = name.split(/\s+·\s+/);
-      for (; px >= 66 && !lines; px -= 6) { g.font = "700 " + px + "px " + TH; if (g.measureText(name).width <= w - 70) lines = [name]; }   // one line when it fits
-      if (lines) px += 6;
-      else if (sep.length === 2) {                                   // "A · B" breaks at the dot
-        for (px = 84; px >= 48 && !lines; px -= 6) { g.font = "700 " + px + "px " + TH; if (Math.max(g.measureText(sep[0]).width, g.measureText(sep[1]).width) <= w - 70) lines = sep; }
-        if (lines) px += 6;
-      }
-      if (!lines) for (px = 84; px >= 48; px -= 6) { g.font = "700 " + px + "px " + TH; lines = wrap(g, name, w - 70, 2); if (lines) break; }
-      g.font = "700 " + px + "px " + TH;
-      if (!lines) { g.font = "700 48px " + TH; lines = [name]; fit(g, name, "700", 48, w - 70, TH); }
-      var ty = lines.length > 1 ? y + 345 : y + 395;
-      lines.forEach(function (l, k) { g.fillText(l, cx, ty + k * px * 1.12); });
-      if (b.s) { fit(g, b.s, "500", 50, w - 70, TH); g.fillStyle = t.ac; g.fillText(b.s, cx, y + h - 52); }
+      var f = titleFit(g, (b.t || "").trim(), w - 70, function (px) { return B + " " + px + "px " + TH; }, 84, 48);
+      var ty = iy + (f.lines.length > 1 ? 195 : 245);
+      f.lines.forEach(function (l, j) { g.fillText(l, cx, ty + j * f.px * 1.12); });
+      if (b.s) { fit(g, b.s, SM, 50, w - 70, TH); g.fillStyle = t.ac; g.fillText(b.s, cx, Math.min(y + h - 52, ty + f.lines.length * f.px * 1.12 + 40)); }
     });
   }
   /* ---------- Gen Z styles (since r70): bold Kanit type, bento tiles, stickers.
      pop = neo-brutalist bento on cream · neon = dark glass with colour blobs · pastel = soft Y2K gradients */
   var KN = '"Kanit", "Anuphan", sans-serif';
-  var STYLES = [["pop", "🔥 Pop", "Pop"], ["neon", "🌌 Neon", "Neon"], ["pastel", "🍬 Pastel", "Pastel"], ["classic", "คลาสสิก", "Classic"]];
+  var STYLES = [["pop", "🔥 Pop", "Pop"], ["neon", "🌌 Neon", "Neon"], ["pastel", "🍬 Pastel", "Pastel"], ["block", "🟥 บล็อกสีสด", "Bold blocks"], ["minimal", "⚪ มินิมอล", "Minimal"], ["classic", "🎨 คลาสสิก", "Classic"]];
+  // fonts for the picture (all bundled with the site, OFL): family, weight for big words, weight for small words
+  var FONTS = [["kanit", "Kanit", '"Kanit", "Anuphan", sans-serif', "800", "600", "Bold & modern"], ["anuphan", "Anuphan", '"Anuphan", "IBM Plex Sans Thai", sans-serif', "700", "500", "Clean"],
+    ["plex", "IBM Plex", '"IBM Plex Sans Thai", "Anuphan", sans-serif', "600", "500", "Formal"], ["sriracha", "Sriracha", '"DDSigSR", "Anuphan", sans-serif', "400", "400", "Hand-written"],
+    ["charm", "Charmonman", '"DDSigCM", "Anuphan", sans-serif', "400", "400", "Elegant"]];
+  // colour themes: two background colours, an accent and six tile colours
+  var PALETTES = [["auto", "อัตโนมัติ", "Auto", null],
+    ["ocean", "ทะเล", "Ocean", { bg: ["#06244F", "#0E7490"], ac: "#67E8F9", tiles: ["#38BDF8", "#22D3EE", "#A5F3FC", "#60A5FA", "#2DD4BF", "#E0F2FE"] }],
+    ["sunset", "พระอาทิตย์ตก", "Sunset", { bg: ["#4C0519", "#C2410C"], ac: "#FDBA74", tiles: ["#FB923C", "#F472B6", "#FDE68A", "#FCA5A5", "#FDBA74", "#FECDD3"] }],
+    ["mint", "มิ้นต์", "Mint", { bg: ["#052E2B", "#047857"], ac: "#A7F3D0", tiles: ["#6EE7B7", "#BEF264", "#99F6E4", "#A7F3D0", "#D9F99D", "#CCFBF1"] }],
+    ["grape", "องุ่น", "Grape", { bg: ["#2E1065", "#6D28D9"], ac: "#F0ABFC", tiles: ["#C4B5FD", "#F0ABFC", "#A5B4FC", "#DDD6FE", "#F5D0FE", "#E0E7FF"] }],
+    ["candy", "แคนดี้", "Candy", { bg: ["#831843", "#DB2777"], ac: "#FDE047", tiles: ["#F9A8D4", "#FDE047", "#93C5FD", "#86EFAC", "#FDBA74", "#C4B5FD"] }],
+    ["gold", "ทองหรู", "Luxe gold", { bg: ["#0C0A09", "#292524"], ac: "#FACC15", tiles: ["#FDE68A", "#FACC15", "#E7E5E4", "#FCD34D", "#D6D3D1", "#FEF3C7"] }],
+    ["mono", "ขาวดำ", "Mono", { bg: ["#0A0A0A", "#262626"], ac: "#FFFFFF", tiles: ["#F5F5F5", "#D4D4D4", "#E5E5E5", "#A3A3A3", "#FAFAFA", "#D4D4D4"] }],
+    ["brand", "สี DeepDistrict", "DeepDistrict", { bg: ["#0D2463", "#1C3FAE"], ac: "#A8D2FF", tiles: ["#A8D2FF", "#C7D2FE", "#93C5FD", "#BFDBFE", "#DBEAFE", "#E0E7FF"] }]];
+  // button layouts: cells as fractions of the area under the headline (x, y, w, h)
+  var LAYOUTS = [["g6", "6 ปุ่ม (3×2)", "6 buttons", [[0, 0, 1 / 3, .5], [1 / 3, 0, 1 / 3, .5], [2 / 3, 0, 1 / 3, .5], [0, .5, 1 / 3, .5], [1 / 3, .5, 1 / 3, .5], [2 / 3, .5, 1 / 3, .5]]],
+    ["w1g3", "1 ใหญ่ + 3", "1 wide + 3", [[0, 0, 1, .5], [0, .5, 1 / 3, .5], [1 / 3, .5, 1 / 3, .5], [2 / 3, .5, 1 / 3, .5]]],
+    ["g4", "4 ปุ่ม (2×2)", "4 buttons", [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]]],
+    ["g3", "3 ปุ่มแนวตั้ง", "3 tall", [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]]],
+    ["g2", "2 ปุ่มใหญ่", "2 big", [[0, 0, .5, 1], [.5, 0, .5, 1]]]];
+  var SHOW = { 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 2, 5], 3: [0, 1, 5], 2: [0, 5] };          // which of the six buttons each layout keeps
+  var SHOW_STD = { 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 3, 5], 3: [0, 1, 5], 2: [0, 5] };
+  function layoutOf(st) { return (LAYOUTS.filter(function (l) { return l[0] === st.layout; })[0] || LAYOUTS[0]); }
+  function shown(st) { var n = layoutOf(st)[3].length; return (st.mode === "pick" && st.slots ? SHOW : SHOW_STD)[n]; }
+  function cell(st, k, top, pad) {
+    var f = layoutOf(st)[3][k], ah = H - top;
+    var x0 = Math.round(f[0] * W), x1 = Math.round((f[0] + f[2]) * W), y0 = top + Math.round(f[1] * ah), y1 = top + Math.round((f[1] + f[3]) * ah);
+    return [x0 + pad, y0 + pad, x1 - x0 - 2 * pad, y1 - y0 - 2 * pad];
+  }
+  function fontOf(st) { var d = st.style === "classic" ? "anuphan" : "kanit"; return FONTS.filter(function (f) { return f[0] === (st.font || d); })[0] || FONTS[0]; }
+  function palOf(st) { if (st.pal === "custom" && st.custom) return st.custom; var p = PALETTES.filter(function (x) { return x[0] === st.pal; })[0]; return p ? p[3] : null; }
+  function customPal(c) {           // three colours chosen by the admin → a whole theme
+    var mix = function (h, w) { var n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return "#" + [r, g, b].map(function (v) { return ("0" + Math.round(v + (255 - v) * w).toString(16)).slice(-2); }).join(""); };
+    return { bg: [c[0], c[1]], ac: c[2], tiles: [mix(c[0], .55), mix(c[1], .55), mix(c[2], .35), mix(c[0], .75), mix(c[1], .75), mix(c[2], .6)] };
+  }
+  function lum(h) { var n = parseInt(String(h).slice(1), 16); return ((n >> 16) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) / 255; }
   var POP = ["#C8F55A", "#B8A4FF", "#FF8AD8", "#7FD8FF", "#FFB14E", "#FFE45C"];
   function titleFit(g, name, maxW, font, big, small) {           // one line if it can, else "A · B", else two lines
     var px, lines = null, sep = name.split(/\s+·\s+/);
@@ -170,87 +219,117 @@
     g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, -tw / 2, 40); g.restore();
   }
   function blob(g, x, y, r, col, a) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
-  function slotsOf(st) { return st.mode === "pick" && st.slots ? st.slots : TILES.map(function (t, i) { return { k: "std", i: i, e: t[0], t: t[1], s: t[2] }; }); }
+  function slotsOf(st) {          // the buttons that show in the chosen layout
+    var all = st.mode === "pick" && st.slots ? st.slots : TILES.map(function (t, i) { return { k: "std", i: i, e: t[0], t: t[1], s: t[2] }; });
+    return shown(st).map(function (i) { return all[i]; });
+  }
   function drawStyled(c, st) {
     var g = c.getContext("2d"), R = rng(st.seed || 7), sty = st.style, t = st.theme, EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-    var dark = sty === "neon", ink = sty === "pop" ? "#111111" : sty === "pastel" ? "#2A1B5C" : "#ffffff";
+    var FF = fontOf(st), KN = FF[2], BW = FF[3], SW = FF[4], HW = FF[0] === "kanit" ? "italic 900" : FF[3];
+    var pal = palOf(st), TC = pal ? pal.tiles : POP;
+    var dark = sty === "neon", ink = sty === "pop" || sty === "minimal" ? "#111111" : sty === "pastel" ? "#2A1B5C" : "#ffffff";
+    var blockBg = pal ? pal.bg[0] : "#111111";
     // background
     if (sty === "pop") {
       g.fillStyle = "#F6F1E7"; g.fillRect(0, 0, W, H); g.fillStyle = "rgba(17,17,17,.09)";
       for (var gx = 30; gx < W; gx += 60) for (var gy = 30; gy < H; gy += 60) { g.beginPath(); g.arc(gx, gy, 3.2, 0, Math.PI * 2); g.fill(); }
     } else if (sty === "neon") {
-      g.fillStyle = "#08070F"; g.fillRect(0, 0, W, H);
-      [["#7C3AED", .2, .25], ["#EC4899", .85, .2], ["#06B6D4", .15, .9], ["#84CC16", .7, .95], ["#F59E0B", .5, .55]].forEach(function (b, i) { blob(g, b[1] * W + (R() - .5) * 300, b[2] * H + (R() - .5) * 200, 700 + R() * 300, b[0], i === 4 ? .35 : .75); });
+      g.fillStyle = pal ? pal.bg[0] : "#08070F"; g.fillRect(0, 0, W, H);
+      (pal ? [[TC[0], .2, .25], [TC[1], .85, .2], [TC[2], .15, .9], [TC[3], .7, .95], [pal.ac, .5, .55]] : [["#7C3AED", .2, .25], ["#EC4899", .85, .2], ["#06B6D4", .15, .9], ["#84CC16", .7, .95], ["#F59E0B", .5, .55]])
+        .forEach(function (b, i) { blob(g, b[1] * W + (R() - .5) * 300, b[2] * H + (R() - .5) * 200, 700 + R() * 300, b[0], i === 4 ? .35 : .75); });
       grain(g, R, .06);
-    } else {
-      var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#FFE3F1"); bg.addColorStop(.5, "#E9E0FF"); bg.addColorStop(1, "#D6F0FF"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      [["#FFB8DC", .1, .2], ["#C9B8FF", .9, .1], ["#B8F2D8", .8, .9], ["#BFE3FF", .2, .95]].forEach(function (b) { blob(g, b[1] * W, b[2] * H, 800, b[0], .9); });
+    } else if (sty === "pastel") {
+      var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, pal ? TC[0] : "#FFE3F1"); bg.addColorStop(.5, pal ? TC[4] : "#E9E0FF"); bg.addColorStop(1, pal ? TC[5] : "#D6F0FF"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      (pal ? [[TC[1], .1, .2], [TC[2], .9, .1], [TC[3], .8, .9], [TC[0], .2, .95]] : [["#FFB8DC", .1, .2], ["#C9B8FF", .9, .1], ["#B8F2D8", .8, .9], ["#BFE3FF", .2, .95]]).forEach(function (b) { blob(g, b[1] * W, b[2] * H, 800, b[0], .9); });
       g.fillStyle = "#ffffff"; for (var k = 0; k < 26; k++) { g.globalAlpha = .5 + R() * .4; g.font = (24 + R() * 40) + "px " + KN; g.fillText("✦", R() * W, R() * H); } g.globalAlpha = 1;
+    } else if (sty === "block") {
+      g.fillStyle = blockBg; g.fillRect(0, 0, W, H);
+    } else {                                              // minimal
+      g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = "#F3F4F6"; g.fillRect(0, TOP, W, H - TOP);
     }
+    var acc = pal ? pal.ac : sty === "block" ? "#FFE45C" : sty === "minimal" ? (t.bg[1] || "#1C3FAE") : "#FF5FCB";
+    if (sty === "minimal" && pal) acc = lum(pal.ac) > .75 ? pal.bg[1] : pal.ac;
     // header
     var right = W - 80, pill = st.promoLabel || "";
     if (pill) {
-      g.font = "800 60px " + KN; var pw = g.measureText(pill + " →").width + 96;
+      g.font = BW + " 60px " + KN; var pw = g.measureText(pill + " →").width + 96;
       g.save(); g.translate(right - pw / 2, TOP / 2 - 6); g.rotate(sty === "pop" ? -.04 : 0);
       if (sty === "pop") { rr(g, -pw / 2 + 12, -60 + 12, pw, 120, 60); g.fillStyle = "#111"; g.fill(); }
       rr(g, -pw / 2, -60, pw, 120, 60);
-      if (sty === "pop") g.fillStyle = "#FF5FCB";
-      else { var pg = g.createLinearGradient(-pw / 2, 0, pw / 2, 0); pg.addColorStop(0, dark ? "#7CF7FF" : "#FF7EB6"); pg.addColorStop(1, dark ? "#C8F55A" : "#9B7BFF"); g.fillStyle = pg; }
+      if (sty === "pop") g.fillStyle = pal ? pal.tiles[0] : "#FF5FCB";
+      else if (sty === "block" || sty === "minimal") g.fillStyle = acc;
+      else { var pg = g.createLinearGradient(-pw / 2, 0, pw / 2, 0); pg.addColorStop(0, pal ? TC[0] : dark ? "#7CF7FF" : "#FF7EB6"); pg.addColorStop(1, pal ? pal.ac : dark ? "#C8F55A" : "#9B7BFF"); g.fillStyle = pg; }
       g.fill(); if (sty === "pop") { g.lineWidth = 6; g.strokeStyle = "#111"; g.stroke(); }
-      g.fillStyle = dark ? "#08070F" : sty === "pop" ? "#111" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(pill + " →", 0, 6); g.restore();
+      g.fillStyle = (sty === "block" || sty === "minimal") ? (lum(acc) > .6 ? "#111" : "#fff") : dark ? "#08070F" : sty === "pop" ? "#111" : "#fff";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(pill + " →", 0, 6); g.restore();
       right -= pw + 60;
     }
     g.textAlign = "center"; g.textBaseline = "middle";
     g.beginPath(); g.arc(160, 160, 96, 0, Math.PI * 2);
-    g.fillStyle = sty === "pop" ? "#C8F55A" : dark ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.75)"; g.fill();
+    g.fillStyle = sty === "pop" ? (pal ? TC[0] : "#C8F55A") : sty === "block" ? acc : sty === "minimal" ? "#F3F4F6" : dark ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.75)"; g.fill();
     if (sty === "pop") { g.lineWidth = 6; g.strokeStyle = "#111"; g.stroke(); }
     g.font = "112px " + EM; g.fillStyle = "#fff"; g.fillText(t.e, 160, 168);
     g.textAlign = "left"; g.textBaseline = "alphabetic";
-    var x0 = 300, head = st.headline || t.th, hp = fit(g, head, "italic 900", 132, right - x0, KN);
-    if (dark) { var hg = g.createLinearGradient(x0, 0, x0 + g.measureText(head).width, 0); hg.addColorStop(0, "#7CF7FF"); hg.addColorStop(.5, "#FF8AD8"); hg.addColorStop(1, "#C8F55A"); g.fillStyle = hg; }
-    else g.fillStyle = ink;
+    var x0 = 300, head = st.headline || t.th, hp = fit(g, head, HW, 132, right - x0, KN);
+    if (dark) { var hg = g.createLinearGradient(x0, 0, x0 + g.measureText(head).width, 0); hg.addColorStop(0, pal ? TC[0] : "#7CF7FF"); hg.addColorStop(.5, pal ? pal.ac : "#FF8AD8"); hg.addColorStop(1, pal ? TC[1] : "#C8F55A"); g.fillStyle = hg; }
+    else g.fillStyle = sty === "block" ? (lum(blockBg) > .6 ? "#111" : "#fff") : ink;
     g.fillText(head, x0, 172 + (132 - hp) * .3);
     var sub = (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
-    var sp = fit(g, sub, "600", 44, Math.min(right - x0, 1500) - 60, KN), sw = g.measureText(sub).width + 56;
-    rr(g, x0, 212, sw, 72, 36); g.fillStyle = sty === "pop" ? "#111" : dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.85)"; g.fill();
-    g.fillStyle = sty === "pop" ? "#F6F1E7" : dark ? "#E8E6FF" : "#6B4FD8"; g.fillText(sub, x0 + 28, 262 - (44 - sp) * .3);
+    var sp = fit(g, sub, SW, 44, Math.min(right - x0, 1500) - 60, KN), sw = g.measureText(sub).width + 56;
+    rr(g, x0, 212, sw, 72, 36);
+    g.fillStyle = sty === "pop" ? "#111" : sty === "block" ? acc : sty === "minimal" ? acc : dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.85)"; g.fill();
+    g.fillStyle = sty === "pop" ? "#F6F1E7" : (sty === "block" || sty === "minimal") ? (lum(acc) > .6 ? "#111" : "#fff") : dark ? "#E8E6FF" : (pal ? pal.bg[1] : "#6B4FD8"); g.fillText(sub, x0 + 28, 262 - (44 - sp) * .3);
     if (sty === "pop") { g.fillStyle = "#111"; g.fillRect(0, TOP - 7, W, 7); }
-    // six tiles
-    var rows = [TOP, TOP + (H - TOP) / 2, H], cols = [0, 833, 1666, 2500];
+    if (sty === "minimal") { g.fillStyle = acc; g.fillRect(0, TOP - 10, W, 10); }
+    // the tiles
+    var top = TOP + (st.tabs ? TABH : 0);
+    drawTabs(g, st, KN);
     slotsOf(st).forEach(function (b, i) {
-      var x = cols[i % 3] + 30, y = rows[i < 3 ? 0 : 1] + 30, w = cols[i % 3 + 1] - cols[i % 3] - 74, h = rows[i < 3 ? 1 : 2] - rows[i < 3 ? 0 : 1] - 74;
+      var r = cell(st, i, top, 30), x = r[0], y = r[1], w = r[2] - 14, h = r[3] - 14;
       var staff = b.k === "std" && b.i === 5, fill, tcol = ink, scol;
       if (sty === "pop") {
-        fill = staff ? "#111111" : POP[i % POP.length]; tcol = staff ? "#F6F1E7" : "#111"; scol = staff ? "#C8F55A" : "rgba(17,17,17,.72)";
+        fill = staff ? "#111111" : TC[i % TC.length]; tcol = staff ? "#F6F1E7" : "#111"; scol = staff ? (pal ? pal.ac : "#C8F55A") : "rgba(17,17,17,.72)";
         rr(g, x + 16, y + 16, w, h, 42); g.fillStyle = "#111"; g.fill();
         rr(g, x, y, w, h, 42); g.fillStyle = fill; g.fill(); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke();
+      } else if (sty === "block") {
+        fill = staff ? acc : TC[i % TC.length]; rr(g, x, y, w + 14, h + 14, 20); g.fillStyle = fill; g.fill();
+        tcol = lum(fill) > .6 ? "#111111" : "#FFFFFF"; scol = lum(fill) > .6 ? "rgba(17,17,17,.7)" : "rgba(255,255,255,.8)";
+      } else if (sty === "minimal") {
+        g.save(); g.shadowColor = "rgba(15,23,42,.10)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
+        rr(g, x, y, w, h, 36); g.fillStyle = staff ? "#111827" : "#FFFFFF"; g.fill(); g.restore();
+        if (b.hot) { rr(g, x, y, w, h, 36); g.lineWidth = 6; g.strokeStyle = acc; g.stroke(); }
+        tcol = staff ? "#FFFFFF" : "#111827"; scol = staff ? "#D1D5DB" : "#6B7280";
       } else if (dark) {
         rr(g, x, y, w, h, 48); g.fillStyle = b.hot ? "rgba(255,255,255,.11)" : "rgba(255,255,255,.065)"; g.fill();
-        var bd = g.createLinearGradient(x, y, x + w, y + h); bd.addColorStop(0, b.hot ? "#FF8AD8" : "rgba(124,247,255,.55)"); bd.addColorStop(1, b.hot ? "#C8F55A" : "rgba(184,164,255,.35)");
-        g.lineWidth = b.hot ? 6 : 3; g.strokeStyle = bd; g.stroke(); scol = "#9FF3FF"; tcol = "#ffffff";
+        var bd = g.createLinearGradient(x, y, x + w, y + h); bd.addColorStop(0, b.hot ? (pal ? pal.ac : "#FF8AD8") : "rgba(124,247,255,.55)"); bd.addColorStop(1, b.hot ? (pal ? TC[1] : "#C8F55A") : "rgba(184,164,255,.35)");
+        g.lineWidth = b.hot ? 6 : 3; g.strokeStyle = bd; g.stroke(); scol = pal ? pal.ac : "#9FF3FF"; tcol = "#ffffff";
       } else {
         g.save(); g.shadowColor = "rgba(107,79,216,.25)"; g.shadowBlur = 40; g.shadowOffsetY = 14;
-        rr(g, x, y, w, h, 60); g.fillStyle = staff ? "#2A1B5C" : "rgba(255,255,255,.88)"; g.fill(); g.restore();
-        tcol = staff ? "#ffffff" : "#2A1B5C"; scol = staff ? "#FFC2E2" : "#8B6CF0";
+        rr(g, x, y, w, h, 60); g.fillStyle = staff ? (pal ? pal.bg[0] : "#2A1B5C") : "rgba(255,255,255,.88)"; g.fill(); g.restore();
+        tcol = staff ? "#ffffff" : (pal ? pal.bg[0] : "#2A1B5C"); scol = staff ? (pal ? pal.ac : "#FFC2E2") : (pal ? pal.bg[1] : "#8B6CF0");
       }
       // icon
       var ix = x + 70 + 52, iy = y + 70 + 52;
-      if (sty === "pastel") { var ig = g.createLinearGradient(ix - 90, iy - 90, ix + 90, iy + 90); ig.addColorStop(0, "#FFC2E2"); ig.addColorStop(1, "#C9B8FF"); g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = ig; g.fill(); }
-      else if (dark) { g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.08)"; g.fill(); }
-      else { g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = staff ? "#2A2A2A" : "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 5; g.strokeStyle = staff ? "#F6F1E7" : "#111"; g.stroke(); }
+      g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2);
+      if (sty === "pastel") { var ig = g.createLinearGradient(ix - 90, iy - 90, ix + 90, iy + 90); ig.addColorStop(0, pal ? TC[0] : "#FFC2E2"); ig.addColorStop(1, pal ? TC[2] : "#C9B8FF"); g.fillStyle = ig; g.fill(); }
+      else if (dark) { g.fillStyle = "rgba(255,255,255,.08)"; g.fill(); }
+      else if (sty === "block") { g.fillStyle = lum(fill) > .6 ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.18)"; g.fill(); }
+      else if (sty === "minimal") { g.fillStyle = staff ? "#374151" : TC[i % TC.length]; g.fill(); }
+      else { g.fillStyle = staff ? "#2A2A2A" : "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 5; g.strokeStyle = staff ? "#F6F1E7" : "#111"; g.stroke(); }
       g.textAlign = "center"; g.textBaseline = "middle"; g.font = "112px " + EM; g.fillStyle = "#fff"; g.fillText(b.e || "⭐", ix, iy + 6);
       if (b.hot) {
-        if (sty === "pop") sticker(g, "HOT 🔥", x + w - 26, y + 34, .07, "#111", "#C8F55A");
-        else if (dark) sticker(g, "🔥 HOT", x + w - 26, y + 34, 0, "#FF5FCB", "#ffffff");
-        else sticker(g, "🔥 ยอดนิยม", x + w - 26, y + 34, .05, "#FF7EB6", "#ffffff");
+        if (sty === "pop") sticker(g, "HOT 🔥", x + w - 26, y + 34, .07, "#111", pal ? pal.ac : "#C8F55A");
+        else if (dark) sticker(g, "🔥 HOT", x + w - 26, y + 34, 0, pal ? pal.ac : "#FF5FCB", lum(pal ? pal.ac : "#FF5FCB") > .6 ? "#111" : "#ffffff");
+        else if (sty === "block") sticker(g, "🔥 HOT", x + w - 26, y + 34, .05, "#111111", "#ffffff");
+        else sticker(g, "🔥 ยอดนิยม", x + w - 26, y + 34, .05, sty === "minimal" ? acc : (pal ? pal.bg[1] : "#FF7EB6"), "#ffffff");
       }
       // name + small line, left-aligned
       g.textAlign = "left"; g.textBaseline = "alphabetic";
-      var tx = x + 56, tw2 = w - 112, f = titleFit(g, (b.t || "").trim(), tw2, function (px) { return "800 " + px + "px " + KN; }, 96, 54);
+      var tx = x + 56, tw2 = w - 112, f = titleFit(g, (b.t || "").trim(), tw2, function (px) { return BW + " " + px + "px " + KN; }, 96, 54);
       var by = y + h - (b.s ? 118 : 70);
       g.fillStyle = tcol;
       f.lines.forEach(function (l, k) { g.fillText(l, tx, by - (f.lines.length - 1 - k) * f.px * 1.08); });
-      if (b.s) { fit(g, b.s, "600", 46, tw2, KN); g.fillStyle = scol; g.fillText(b.s, tx, y + h - 52); }
+      if (b.s) { fit(g, b.s, SW, 46, tw2, KN); g.fillStyle = scol; g.fillText(b.s, tx, y + h - 52); }
     });
     return c;
   }
@@ -284,45 +363,74 @@
   };
   function render(box, d) {
     var cur = d.season;
-    state = { theme: THEMES[0], headline: THEMES[0].h, sub: THEMES[0].s, promoLabel: "", promoUrl: "", seed: 7, own: null, to: "all", picked: {}, people: d.people || [], until: "", mode: "std", slots: null, style: "classic" };
-    var thm = THEMES.map(function (t, i) { return '<button type="button" class="chip' + (i ? "" : " is-on") + '" data-sea-theme="' + t.id + '">' + t.e + " " + esc(L(t.en, t.th)) + "</button>"; }).join("");
-    box.innerHTML = '<header><h2>🎉 ' + L("Festival & special menus", "เมนูตามเทศกาล / วาระพิเศษ") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Check with LINE: who sees which menu", "ตรวจกับ LINE: ใครเห็นเมนูไหน") + "</button></header>" +
+    state = { theme: THEMES[0], headline: THEMES[0].h, sub: THEMES[0].s, promoLabel: "", promoUrl: "", seed: 7, own: null, to: "all", picked: {}, people: d.people || [], until: "", mode: "std", slots: null, style: "classic", tabs: false, tabLabels: ["📚 คอร์สแนะนำ", "🏠 บริการของเรา"], step: 1 };
+    var chip = function (t) { return '<button type="button" class="chip' + (t.id === state.theme.id ? " is-on" : "") + '" data-sea-theme="' + t.id + '">' + t.e + " " + esc(L(t.en, t.th)) + "</button>"; };
+    var sell = THEMES.filter(function (t) { return t.id === "courses" || t.id === "promo"; }), fest = THEMES.filter(function (t) { return t.id !== "courses" && t.id !== "promo" && t.id !== "custom"; });
+    var STEPS = [L("Kind of menu", "แบบเมนู"), L("Buttons", "ปุ่มในเมนู"), L("Words & picture", "ข้อความและรูป"), L("Send", "ส่งให้ลูกค้า")];
+    var nav = function (n) {
+      return '<div class="wz__nav">' + (n > 1 ? '<button type="button" class="btn" data-sea-go="' + (n - 1) + '">‹ ' + L("Back", "ย้อนกลับ") + "</button>" : "<span></span>") +
+        (n < 4 ? '<button type="button" class="btn btn--primary" data-sea-go="' + (n + 1) + '">' + L("Next", "ถัดไป") + " · " + esc(STEPS[n]) + " ›</button>"
+          : '<button type="button" class="btn btn--primary btn--lg" data-sea-send>🚀 ' + L("Send this menu to LINE", "ส่งเมนูนี้เข้า LINE") + "</button>") + "</div>";
+    };
+    box.innerHTML = '<header><h2>📲 ' + L("Menu at the bottom of the LINE chat", "เมนูด้านล่างแชท LINE") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Who sees which menu?", "ใครเห็นเมนูไหน?") + "</button></header>" +
       '<div data-sea-checkout hidden></div>' +
-      (cur ? '<div class="note sea__now"><b>🎉 ' + L("Now in LINE: ", "ตอนนี้ใช้เมนูพิเศษ: ") + esc(cur.title) + "</b> · " +
+      (cur ? '<div class="note sea__now"><span><b>✅ ' + L("In LINE now: ", "ตอนนี้ใน LINE: ") + esc(cur.title) + "</b> · " +
         (cur.mode === "all" ? L("everyone", "ทุกคน") : L(cur.count + " people", cur.count + " คน")) +
-        (cur.buttons && cur.buttons.length ? '<br><span class="small">' + L("Buttons: ", "ปุ่ม: ") + esc(cur.buttons.join(" · ")) + "</span>" : "") +
-        (cur.until ? " · " + L("back to the normal menu after ", "กลับเป็นเมนูปกติหลัง ") + esc(A.fmtDate(cur.until)) : "") +
-        ' <button type="button" class="btn btn--sm" data-sea-end>↩️ ' + L("Back to the normal menu now", "กลับเป็นเมนูปกติตอนนี้") + "</button></div>" : "") +
-      '<p class="muted small">' + L("A second menu for a festival or occasion: a headline at the top (tap = your promotion link or the website) above the same six buttons. Everyone else keeps the normal menu.",
-        "เมนูชุดพิเศษสำหรับเทศกาลหรือวาระต่าง ๆ: มีหัวข้อด้านบน (แตะแล้วเปิดลิงก์โปรโมชันหรือเว็บไซต์) และ 6 ปุ่มเดิมด้านล่าง คนที่ไม่ได้เลือกยังเห็นเมนูปกติ") + "</p>" +
+        (cur.tabs && cur.tabs.length ? " · 🗂 " + esc(cur.tabs.join(" | ")) : "") +
+        (cur.until ? " · " + L("until ", "ถึง ") + esc(A.fmtDate(cur.until)) : "") +
+        (cur.buttons && cur.buttons.length ? '<br><span class="small muted">' + esc(cur.buttons.join(" · ")) + "</span>" : "") + "</span>" +
+        ' <button type="button" class="btn btn--sm" data-sea-end>↩️ ' + L("Back to the normal menu", "กลับเป็นเมนูปกติ") + "</button></div>" : "") +
+      '<ol class="wz">' + STEPS.map(function (x, i) { return '<li><button type="button" data-sea-go="' + (i + 1) + '"' + (i ? "" : ' class="is-on"') + "><b>" + (i + 1) + "</b><span>" + esc(x) + "</span></button></li>"; }).join("") + "</ol>" +
       '<div class="sea__grid"><div class="sea__form">' +
-      '<div class="sea__h">1 · ' + L("Occasion", "เทศกาล / วาระ") + '</div><div class="sea__themes">' + thm + "</div>" +
-      '<div class="sea__styles"><span class="muted small">' + L("Picture style:", "สไตล์รูป:") + "</span>" + STYLES.map(function (x) { return '<button type="button" class="chip' + (x[0] === state.style ? " is-on" : "") + '" data-sea-style="' + x[0] + '">' + esc(L(x[2], x[1])) + "</button>"; }).join("") + "</div>" +
-      '<label class="field"><span>' + L("Headline on the picture", "หัวข้อบนรูป") + '</span><input data-sea-head maxlength="40" value="' + esc(state.headline) + '"></label>' +
+      // 1 · kind of menu
+      '<div class="wz__step" data-st="1"><p class="wz__lead">' + L("What is this menu for?", "เมนูนี้ใช้ทำอะไร?") + "</p>" +
+      '<div class="wz__group"><span>' + L("Sell courses", "ขายคอร์ส / โปรโมชัน") + '</span><div class="sea__themes">' + sell.map(chip).join("") + "</div></div>" +
+      '<div class="wz__group"><span>' + L("Festival or occasion", "เทศกาล / วาระพิเศษ") + '</span><div class="sea__themes">' + fest.map(chip).join("") + chip(THEMES[THEMES.length - 1]) + "</div></div>" +
+      '<div class="wz__group"><span>' + L("Picture style", "สไตล์รูป") + '</span><div class="sea__styles">' + STYLES.map(function (x) { return '<button type="button" class="chip' + (x[0] === state.style ? " is-on" : "") + '" data-sea-style="' + x[0] + '">' + esc(L(x[2], x[1])) + "</button>"; }).join("") + "</div></div>" +
+      '<div class="wz__group"><span>' + L("Colour theme", "ชุดสี") + '</span><div class="sea__pals">' + PALETTES.map(function (p) {
+        var sw = p[3] ? '<i style="background:linear-gradient(135deg,' + p[3].bg[0] + "," + p[3].bg[1] + ')"></i><i style="background:' + p[3].ac + '"></i><i style="background:' + p[3].tiles[0] + '"></i>' : "<i class=\"sea__auto\">✨</i>";
+        return '<button type="button" class="sea__pal' + ((state.pal || "auto") === p[0] ? " is-on" : "") + '" data-sea-pal="' + p[0] + '"><span>' + sw + "</span>" + esc(L(p[2], p[1])) + "</button>";
+      }).join("") + '<label class="sea__pal sea__own" title="' + esc(L("Your own colours", "เลือกสีเอง")) + '"><span><input type="color" data-sea-cc="0" value="#0D2463"><input type="color" data-sea-cc="1" value="#7C3AED"><input type="color" data-sea-cc="2" value="#FDE047"></span>' + L("My colours", "สีของฉัน") + "</label></div></div>" +
+      '<div class="wz__group"><span>' + L("Font", "ฟอนต์") + '</span><div class="sea__fonts">' + FONTS.map(function (f) { return '<button type="button" class="sea__font' + (fontOf(state)[0] === f[0] ? " is-on" : "") + '" data-sea-font="' + f[0] + '"><b style="font-family:' + esc(f[2]) + ";font-weight:" + f[3] + '">กขค Aa</b><small>' + esc(f[1]) + " · " + esc(L(f[5], { "Bold & modern": "ตัวหนา ทันสมัย", Clean: "อ่านง่าย", Formal: "ทางการ", "Hand-written": "ลายมือ", Elegant: "หรูหรา" }[f[5]])) + "</small></button>"; }).join("") + "</div></div>" +
+      nav(1) + "</div>" +
+      // 2 · buttons
+      '<div class="wz__step" data-st="2" hidden><p class="wz__lead">' + L("How many buttons, and what do they do?", "กี่ปุ่ม และแต่ละปุ่มทำอะไร?") + "</p>" +
+      '<div class="sea__layouts">' + LAYOUTS.map(function (l) { return '<button type="button" class="sea__lay' + ((state.layout || "g6") === l[0] ? " is-on" : "") + '" data-sea-layout="' + l[0] + '"><span class="sea__mini">' + l[3].map(function (f) { return '<i style="left:' + f[0] * 100 + "%;top:" + f[1] * 100 + "%;width:" + f[2] * 100 + "%;height:" + f[3] * 100 + '%"></i>'; }).join("") + "</span>" + esc(L(l[2], l[1])) + "</button>"; }).join("") + "</div>" +
+      '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="sea-mode" value="std" checked><span><b>🏠 ' + L("Normal buttons", "ปุ่มบริการปกติ") + "</b><small>" + L("Schedule, hours left, summary, tests, website, staff", "ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน แบบทดสอบ เว็บไซต์ ติดต่อเจ้าหน้าที่") + "</small></span></label>" +
+      '<label class="wz__opt"><input type="radio" name="sea-mode" value="pick"><span><b>📚 ' + L("Courses I choose", "คอร์สที่ฉันเลือก") + "</b><small>" + L("Tap a course = its page; the 6th button asks staff", "แตะคอร์ส = เปิดหน้าคอร์ส ปุ่มที่ 6 = สอบถามเจ้าหน้าที่") + "</small></span></label></div>" +
+      '<div class="sea__tabsbox" data-sea-tabsbox hidden><label class="sea__ann"><input type="checkbox" data-sea-tabs> <span><b>🗂 ' + L("Two tabs", "แบ่งเป็น 2 แท็บ") + "</b> — " + L("tab A = these courses, tab B = the normal buttons. People tap the tab to switch.", "แท็บ A = คอร์สเหล่านี้ แท็บ B = ปุ่มบริการปกติ ลูกค้าแตะแท็บเพื่อสลับ") + "</span></label>" +
+        '<div class="grid2" data-sea-tabnames hidden><label class="field"><span>' + L("Tab A name", "ชื่อแท็บ A") + '</span><input data-sea-tl="0" maxlength="20" value="' + esc(state.tabLabels[0]) + '"></label>' +
+        '<label class="field"><span>' + L("Tab B name", "ชื่อแท็บ B") + '</span><input data-sea-tl="1" maxlength="20" value="' + esc(state.tabLabels[1]) + '"></label></div></div>' +
+      '<div class="sea__slots" data-sea-slots hidden></div>' + nav(2) + "</div>" +
+      // 3 · words & picture
+      '<div class="wz__step" data-st="3" hidden><p class="wz__lead">' + L("The words at the top of the picture", "ข้อความด้านบนของรูป") + "</p>" +
+      '<label class="field"><span>' + L("Headline", "หัวข้อ") + '</span><input data-sea-head maxlength="40" value="' + esc(state.headline) + '"></label>' +
       '<label class="field"><span>' + L("Small line under it", "ข้อความเล็กด้านล่าง") + '</span><input data-sea-sub maxlength="50" value="' + esc(state.sub) + '"></label>' +
-      '<div class="grid2"><label class="field"><span>' + L("Promotion button (optional)", "ปุ่มโปรโมชัน (ไม่ใส่ก็ได้)") + '</span><input data-sea-plabel maxlength="20" placeholder="' + esc(L("e.g. 10% off", "เช่น ลด 10%")) + '"></label>' +
-      '<label class="field"><span>' + L("Link (https://… or /page of our website)", "ลิงก์ (https://… หรือ /หน้าในเว็บไซต์)") + '</span><input data-sea-purl placeholder="https://deepdistrict.si/…"></label></div>' +
+      '<div class="grid2"><label class="field"><span>' + L("Button on the headline (optional)", "ปุ่มบนแถบหัวข้อ (ไม่ใส่ก็ได้)") + '</span><input data-sea-plabel maxlength="20" placeholder="' + esc(L("e.g. 10% off", "เช่น ลด 10%")) + '"></label>' +
+      '<label class="field"><span>' + L("It opens (https://… or /page)", "แตะแล้วเปิด (https://… หรือ /หน้าในเว็บ)") + '</span><input data-sea-purl placeholder="/pages/programs.html"></label></div>' +
       '<div class="btnrow"><button type="button" class="btn btn--sm" data-sea-shuffle>🎲 ' + L("Other decoration", "ลายตกแต่งแบบอื่น") + '</button><label class="btn btn--sm">🖼 ' + L("Use my own picture…", "ใช้รูปของฉันเอง…") + '<input type="file" accept="image/png,image/jpeg" hidden data-sea-file></label>' +
       '<button type="button" class="btn btn--sm btn--ghost" data-sea-drawn hidden>' + L("Back to the drawn picture", "กลับไปใช้รูปที่ระบบวาด") + "</button></div>" +
       '<details class="rmx__prompt"><summary>' + L("Make the picture with an AI image tool (ready prompt)", "ทำรูปด้วย AI วาดรูป (มี prompt ให้พร้อม)") + '</summary><textarea readonly rows="6" class="rmx__text" data-sea-prompt></textarea><button type="button" class="btn btn--xs" data-sea-copy>📋 ' + L("Copy", "คัดลอก") + "</button></details>" +
-      '<div class="sea__h">2 · ' + L("The six buttons", "ปุ่ม 6 ช่องในเมนู") + "</div>" +
-      '<div class="sea__to"><label><input type="radio" name="sea-mode" value="std" checked> ' + L("Normal buttons (schedule, hours …)", "ปุ่มปกติ (ตารางเรียน ชั่วโมง …)") + '</label><label><input type="radio" name="sea-mode" value="pick"> ' + L("📚 Courses on the menu (choose which)", "📚 ใส่คอร์สในเมนู (เลือกได้ว่าคอร์สไหน)") + "</label></div>" +
-      '<div class="sea__slots" data-sea-slots hidden></div>' +
-      '<div class="sea__h">3 · ' + L("Who gets it", "ส่งให้ใคร") + "</div>" +
-      '<div class="sea__to"><label><input type="radio" name="sea-to" value="all" checked> ' + L("Everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") + '</label><label><input type="radio" name="sea-to" value="some"> ' + L("Chosen people", "เลือกบางคน") + "</label></div>" +
+      nav(3) + "</div>" +
+      // 4 · send
+      '<div class="wz__step" data-st="4" hidden><p class="wz__lead">' + L("Who gets it, and until when?", "ส่งให้ใคร ใช้ถึงเมื่อไร?") + "</p>" +
+      '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="sea-to" value="all" checked><span><b>👥 ' + L("Everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") + "</b><small>" + L("Replaces the menu everyone sees", "แทนเมนูที่ทุกคนเห็น") + '</small></span></label><label class="wz__opt"><input type="radio" name="sea-to" value="some"><span><b>🎯 ' + L("Chosen people", "เลือกบางคน") + "</b><small>" + L("Everyone else keeps the normal menu", "คนอื่นยังเห็นเมนูปกติ") + "</small></span></label></div>" +
       '<div class="sea__pick" data-sea-pick hidden><div class="btnrow"><input type="search" data-sea-q placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '">' +
       '<button type="button" class="btn btn--xs" data-sea-grp="parent">' + L("All parents", "ผู้ปกครองทั้งหมด") + '</button><button type="button" class="btn btn--xs" data-sea-grp="student">' + L("All learners", "นักเรียนทั้งหมด") + '</button><button type="button" class="btn btn--xs" data-sea-grp="friend">' + L("Friends not linked", "เพื่อนที่ยังไม่เชื่อม") + '</button><button type="button" class="btn btn--xs btn--ghost" data-sea-grp="">' + L("Clear", "ล้าง") + "</button></div>" +
       '<div class="sea__list" data-sea-list></div><p class="muted small" data-sea-count></p></div>' +
-      '<div class="sea__h">4 · ' + L("Until", "ใช้ถึงวันที่") + '</div><label class="field"><span>' + L("Last day (optional) — after it, everyone has the normal menu again by itself", "วันสุดท้าย (ไม่ใส่ก็ได้) — หลังวันนี้ระบบกลับเป็นเมนูปกติให้เอง") + '</span><input type="date" data-sea-until min="' + A.today() + '"></label>' +
-      '<div class="sea__h">5 · ' + L("Tell them in the chat (optional)", "แจ้งในแชทด้วย (ไม่บังคับ)") + "</div>" +
-      '<label class="sea__ann"><input type="checkbox" data-sea-ann> ' + L("Also send a chat message, so people open the chat and see the new menu", "ส่งข้อความในแชทด้วย ลูกค้าจะเปิดแชทแล้วเห็นเมนูใหม่ทันที") + "</label>" +
+      '<label class="field"><span>' + L("Last day (optional) — then the normal menu comes back by itself", "วันสุดท้าย (ไม่ใส่ก็ได้) — หลังจากนั้นกลับเป็นเมนูปกติเอง") + '</span><input type="date" data-sea-until min="' + A.today() + '"></label>' +
+      '<label class="sea__ann"><input type="checkbox" data-sea-ann> <span>' + L("Also send a chat message so people open the chat and see it", "ส่งข้อความในแชทด้วย ลูกค้าจะเปิดแชทแล้วเห็นเมนูใหม่") + "</span></label>" +
       '<textarea data-sea-anntext rows="3" maxlength="500" hidden>' + esc("🎉 เมนูใหม่มาแล้ว! แตะแถบ \"เมนู\" ด้านล่างแชทเพื่อดูคอร์สและบริการทั้งหมดค่ะ\n\nOur new menu is here — tap \"Menu\" at the bottom of this chat.") + "</textarea>" +
-      '<p class="muted small" data-sea-annnote hidden>' + L("Each person who gets it counts as one message in your LINE plan (the free plan has 300 a month). Changing the menu alone costs nothing.", "ข้อความนี้นับโควตาข้อความของ LINE คนละ 1 ข้อความ (แพ็กเกจฟรีได้ 300 ข้อความต่อเดือน) การเปลี่ยนเมนูอย่างเดียวไม่เสียโควตา") + "</p>" +
-      '<p class="note small">📱 ' + L("Menus show only in the LINE app on a phone or tablet — not in LINE on a computer. People see the change when they open the chat again (it can take a minute).", "เมนูแสดงเฉพาะในแอป LINE บนมือถือหรือแท็บเล็ต — LINE บนคอมพิวเตอร์ไม่แสดงเมนู ลูกค้าจะเห็นเมื่อปิดแล้วเปิดแชทใหม่ (อาจใช้เวลาประมาณ 1 นาที)") + "</p>" +
-      '<div class="btnrow"><button type="button" class="btn btn--primary" data-sea-send>🚀 ' + L("Send this menu to LINE", "ส่งเมนูนี้เข้า LINE") + "</button></div></div>" +
-      '<figure class="sea__pic"><img alt="" data-sea-img><figcaption class="muted small">' + L("Preview · the top band and each of the six boxes is a button", "ตัวอย่าง · แถบด้านบนและ 6 ช่องคือปุ่มที่แตะได้") + "</figcaption></figure></div>";
+      '<p class="muted small" data-sea-annnote hidden>' + L("Counts one message per person in your LINE plan (free plan: 300 a month). The menu itself costs nothing.", "ข้อความนี้นับโควตาคนละ 1 ข้อความ (แพ็กเกจฟรี 300 ข้อความ/เดือน) การเปลี่ยนเมนูอย่างเดียวไม่เสียโควตา") + "</p>" +
+      '<p class="note small">📱 ' + L("Menus show only in the LINE app on a phone or tablet. People see it after they close and open the chat (about a minute).", "เมนูแสดงเฉพาะแอป LINE บนมือถือ/แท็บเล็ต ลูกค้าจะเห็นเมื่อปิดแล้วเปิดแชทใหม่ (ประมาณ 1 นาที)") + "</p>" +
+      nav(4) + "</div></div>" +
+      // preview in a phone
+      '<figure class="sea__pic"><div class="phone"><div class="phone__top">‹ DeepDistrict</div><div class="phone__chat"><p class="phone__msg">' + L("Hello! How can we help? 😊", "สวัสดีค่ะ มีอะไรให้ช่วยไหมคะ 😊") + "</p></div>" +
+      '<img alt="" data-sea-img><div data-sea-pic2 hidden><p class="phone__lbl">' + L("after tapping tab B", "เมื่อแตะแท็บ B") + '</p><img alt="" data-sea-img2></div><div class="phone__bar" data-sea-bar>เมนู ▾</div></div>' +
+      '<figcaption class="muted small">' + L("Live preview · every box in the picture is a button", "ตัวอย่างจริง · ทุกช่องในรูปคือปุ่มที่แตะได้") + "</figcaption></figure></div>";
     paint(box); list(box);
     if (!box._wired) wire(box);
+    var ct = $('[data-sea-theme="courses"]', box); if (ct) ct.click();        // most menus sell courses: start there
   }
 
   /* ---------- the six buttons chosen here: courses from the back office, free tests, a message to staff */
@@ -389,6 +497,7 @@
   function setStyle(box, id) {
     state.style = id; state.own = null; var d = $("[data-sea-drawn]", box); if (d) d.hidden = true;
     $$("[data-sea-style]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-sea-style") === id); });
+    $$("[data-sea-font]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-sea-font") === fontOf(state)[0]); });
   }
   function usePreset(box, id) {
     var P = preset(id);
@@ -402,6 +511,7 @@
   }
   function renderSlots(box) {
     var el = $("[data-sea-slots]", box); el.hidden = state.mode !== "pick";
+    var tb = $("[data-sea-tabsbox]", box); if (tb) tb.hidden = state.mode !== "pick";
     if (state.mode !== "pick") return;
     var groups = {}, order = [];
     courseList().forEach(function (c) { var g = A.groupName(c.group); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
@@ -416,15 +526,15 @@
     }
     el.innerHTML = '<div class="sea__presets"><span class="muted small">' + L("Ready-made menus:", "เมนูสำเร็จรูป:") + "</span>" +
       PRESETS.map(function (P) { return '<button type="button" class="chip' + (state.preset === P[0] ? " is-on" : "") + '" data-sea-preset="' + P[0] + '">' + esc(P[1]) + "</button>"; }).join("") + "</div>" +
-      '<details class="sea__cpick"' + (state.cpickOpen ? " open" : "") + '><summary>📚 ' + L("Choose courses for the menu (tick up to 5)", "เลือกคอร์สลงเมนู (ติ๊กได้สูงสุด 5 คอร์ส)") + ' <span class="muted small">· ' +
+      '<details class="sea__cpick"' + (state.cpickOpen ? " open" : "") + '><summary>📚 ' + L("Choose courses for the menu (tick up to " + (shown(state).length - 1) + ")", "เลือกคอร์สลงเมนู (ติ๊กได้สูงสุด " + (shown(state).length - 1) + " คอร์ส)") + ' <span class="muted small">· ' +
         L("on the menu now: ", "อยู่บนเมนูตอนนี้: ") + state.slots.filter(function (b) { return b.k === "c"; }).length + "</span></summary>" +
         order.map(function (g) { return '<div class="sea__cgrp"><b>' + esc(g) + "</b>" + groups[g].map(function (c) {
           var on = state.slots.some(function (b) { return b.k === "c" && b.code === c.code; });
           return '<label class="sea__cc' + (on ? " is-on" : "") + '"><input type="checkbox" data-sea-pickc value="' + esc(c.code) + '"' + (on ? " checked" : "") + "> <span>" + esc(c.code) + "</span> " + esc(A.tx(c.title)) + "</label>";
         }).join("") + "</div>"; }).join("") + "</details>" +
       state.slots.map(function (b, i) {
-        var msg = b.k === "msg" || (b.k === "c" && b.text);
-        return '<div class="sea__slot" data-slot="' + i + '"><div class="sea__slotTop"><span class="sea__n">' + (i + 1) + '</span><select data-sl="pick" aria-label="' + esc(L("Button ", "ปุ่มที่ ") + (i + 1)) + '">' + opts(b) + "</select>" +
+        var msg = b.k === "msg" || (b.k === "c" && b.text), pos = shown(state).indexOf(i);
+        return '<div class="sea__slot" data-slot="' + i + '"' + (pos < 0 ? " hidden" : "") + '><div class="sea__slotTop"><span class="sea__n">' + (pos + 1) + '</span><select data-sl="pick" aria-label="' + esc(L("Button ", "ปุ่มที่ ") + (i + 1)) + '">' + opts(b) + "</select>" +
           '<label class="sea__hot"><input type="checkbox" data-sl="hot"' + (b.hot ? " checked" : "") + "> 🔥 " + L("Popular", "ยอดนิยม") + "</label></div>" +
           '<div class="sea__slotRow"><input data-sl="e" class="sea__emo" maxlength="4" value="' + esc(b.e || "") + '" aria-label="icon"><input data-sl="t" maxlength="40" value="' + esc(b.t || "") + '" placeholder="' + esc(L("Name on the button", "ชื่อบนปุ่ม")) + '">' +
           '<input data-sl="s" maxlength="40" value="' + esc(b.s || "") + '" placeholder="' + esc(L("Small line", "บรรทัดเล็ก")) + '"></div>' +
@@ -433,7 +543,7 @@
       }).join("");
   }
   function toTiles() {
-    return state.slots.map(function (b) {
+    return slotsOf(state).map(function (b) {
       var label = (b.t || "DeepDistrict").slice(0, 20);
       if (b.k === "std") return { std: b.i, label: label };
       if (b.k === "test") return { label: label, path: "/pages/tests.html" + (b.exam ? "?exam=" + b.exam : "") };
@@ -443,8 +553,26 @@
   }
   function paint(box) {
     var img = $("[data-sea-img]", box);
-    if (img) img.src = state.own || draw(state).toDataURL("image/jpeg", .82);
+    var tabs = state.tabs && state.mode === "pick";
+    if (img) img.src = state.own || draw(tabState(0)).toDataURL("image/jpeg", .82);
+    var bar = $("[data-sea-bar]", box); if (bar) bar.textContent = (state.theme.e + " " + (state.theme.id === "custom" ? (state.headline || "เมนู") : state.theme.th)).slice(0, 14) + " ▾";
+    var p2 = $("[data-sea-pic2]", box);
+    if (p2) { p2.hidden = !tabs; if (tabs) $("[data-sea-img2]", box).src = draw(tabState(1)).toDataURL("image/jpeg", .82); }
     var p = $("[data-sea-prompt]", box); if (p) p.value = prompt(state);
+  }
+  function goStep(box, n) {
+    if (n === 2 && state.mode === "pick" && !state.slots) preset("rec");
+    state.step = n;
+    $$("[data-st]", box).forEach(function (el) { el.hidden = +el.getAttribute("data-st") !== n; });
+    $$(".wz [data-sea-go]", box).forEach(function (b) { var k = +b.getAttribute("data-sea-go"); b.classList.toggle("is-on", k === n); b.classList.toggle("is-done", k < n); });
+    renderSlots(box);
+    var top = $(".wz", box); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function tabState(k) {                 // the picture of tab A (k = 0: this menu) or tab B (k = 1: normal buttons)
+    if (!(state.tabs && state.mode === "pick")) return state;
+    var s2 = Object.assign({}, state, { tabOn: k });
+    if (k) { s2.mode = "std"; s2.layout = "g6"; }
+    return s2;
   }
   function list(box) {
     var q = ($("[data-sea-q]", box) || {}).value || "", ql = q.toLowerCase();
@@ -460,10 +588,15 @@
     box._wired = true;
     var later = 0;
     box.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check]");
+      var gs = e.target.closest("[data-sea-go]");
+      if (gs) { goStep(box, +gs.getAttribute("data-sea-go")); return; }
+      var t = e.target.closest("[data-sea-pal],[data-sea-font],[data-sea-layout],[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check]");
       if (!t) return;
       if (t.hasAttribute("data-sea-check")) { check(box, t); return; }
       if (t.hasAttribute("data-sea-style")) { setStyle(box, t.getAttribute("data-sea-style")); paint(box); return; }
+      if (t.hasAttribute("data-sea-pal")) { state.pal = t.getAttribute("data-sea-pal"); $$("[data-sea-pal],.sea__own", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }
+      if (t.hasAttribute("data-sea-font")) { state.font = t.getAttribute("data-sea-font"); $$("[data-sea-font]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }
+      if (t.hasAttribute("data-sea-layout")) { state.layout = t.getAttribute("data-sea-layout"); $$("[data-sea-layout]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); renderSlots(box); paint(box); return; }
       if (t.hasAttribute("data-sea-preset")) { usePreset(box, t.getAttribute("data-sea-preset")); renderSlots(box); paint(box); return; }
       if (t.hasAttribute("data-sea-theme")) {
         state.theme = THEMES.filter(function (x) { return x.id === t.getAttribute("data-sea-theme"); })[0];
@@ -503,7 +636,11 @@
         state.slots[+sl.getAttribute("data-slot")][e.target.getAttribute("data-sl")] = e.target.value;
         clearTimeout(later); later = setTimeout(function () { paint(box); }, 250); return;
       }
-      if (e.target.matches("[data-sea-head]")) state.headline = e.target.value;
+      if (e.target.matches("[data-sea-cc]")) {
+        state.custom = customPal($$("[data-sea-cc]", box).map(function (x) { return x.value; })); state.pal = "custom";
+        $$("[data-sea-pal]", box).forEach(function (b) { b.classList.remove("is-on"); }); $(".sea__own", box).classList.add("is-on");
+      } else if (e.target.matches("[data-sea-tl]")) state.tabLabels[+e.target.getAttribute("data-sea-tl")] = e.target.value;
+      else if (e.target.matches("[data-sea-head]")) state.headline = e.target.value;
       else if (e.target.matches("[data-sea-sub]")) state.sub = e.target.value;
       else if (e.target.matches("[data-sea-plabel]")) state.promoLabel = e.target.value.trim();
       else if (e.target.matches("[data-sea-purl]")) { state.promoUrl = e.target.value.trim(); return; }
@@ -519,6 +656,7 @@
         else if (w === "hot") { state.slots[i].hot = e.target.checked; paint(box); }
         return;
       }
+      if (e.target.matches("[data-sea-tabs]")) { state.tabs = e.target.checked; $("[data-sea-tabnames]", box).hidden = !state.tabs; paint(box); return; }
       if (e.target.matches("[data-sea-ann]")) { $("[data-sea-anntext]", box).hidden = $("[data-sea-annnote]", box).hidden = !e.target.checked; return; }
       if (e.target.matches("[data-sea-pickc]")) { pickCourse(box, e.target.value, e.target.checked); return; }
       if (e.target.name === "sea-mode") { state.mode = e.target.value; if (state.mode === "pick" && !state.slots) preset("rec"); renderSlots(box); paint(box); return; }
@@ -562,7 +700,8 @@
     var cur = state.slots.slice(0, 5), keep = state.slots[5];
     var courses = cur.filter(function (b) { return b.k === "c" && b.code !== code; });
     if (on) {
-      if (courses.length >= 5) { A.toast(L("Up to 5 courses — button 6 is for questions", "เลือกได้สูงสุด 5 คอร์ส — ปุ่มที่ 6 ไว้สำหรับสอบถาม"), "err"); renderSlots(box); return; }
+      var max = shown(state).length - 1;
+      if (courses.length >= max) { A.toast(L("Up to " + max + " courses in this layout — the last button is for questions", "แบบนี้ใส่ได้ " + max + " คอร์ส — ปุ่มสุดท้ายไว้สำหรับสอบถาม"), "err"); renderSlots(box); return; }
       courses.push(slotFor("c:" + code));
     }
     var others = cur.filter(function (b) { return b.k !== "c"; });
@@ -577,13 +716,17 @@
     if (state.to === "some" && !keys.length) { A.toast(L("Choose at least one person", "เลือกผู้รับอย่างน้อย 1 คน"), "err"); return; }
     if (state.promoUrl && !/^(https:\/\/|\/)/.test(state.promoUrl)) { A.toast(L("The link must start with https://", "ลิงก์ต้องขึ้นต้นด้วย https://"), "err"); return; }
     if (state.mode === "pick" && state.slots.some(function (b) { return !String(b.t || "").trim(); })) { A.toast(L("Give every button a name", "ใส่ชื่อให้ทุกปุ่ม"), "err"); return; }
+    var tabs = state.tabs && state.mode === "pick";
+    if (tabs && state.own) { A.toast(L("Two tabs work with the drawn pictures — press “Back to the drawn picture”", "แบบ 2 แท็บใช้กับรูปที่ระบบวาด — กด “กลับไปใช้รูปที่ระบบวาด” ก่อน"), "err"); return; }
+    if (tabs && !(state.tabLabels[0].trim() && state.tabLabels[1].trim())) { A.toast(L("Give both tabs a name", "ใส่ชื่อทั้ง 2 แท็บ"), "err"); return; }
     if (state.promoLabel && !state.promoUrl) { A.toast(L("Add the link for the promotion button", "ใส่ลิงก์ของปุ่มโปรโมชันด้วย"), "err"); return; }
     var who = state.to === "all" ? L("everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") : L(keys.length + " people", keys.length + " คน");
     if (!confirm(L("Send this menu to " + who + "?", "ส่งเมนูนี้ให้ " + who + " ไหม?") + (state.until ? "\n" + L("Back to the normal menu after ", "กลับเป็นเมนูปกติหลัง ") + A.fmtDate(state.until) : ""))) return;
     var t = state.theme, title = (state.headline || t.th).trim();
     btn.disabled = true; btn.textContent = L("Sending…", "กำลังส่ง…");
-    A.api("POST", "line/season", { action: "start", image: state.own || jpeg(draw(state)), title: title, bar: (t.e + " " + (t.id === "custom" ? title : t.th)).slice(0, 14), theme: t.id,
-      promo: state.promoUrl ? { label: state.promoLabel || L("Open", "เปิดดู"), url: state.promoUrl } : null, to: state.to === "all" ? "all" : keys, until: state.until, tiles: state.mode === "pick" ? toTiles() : null,
+    A.api("POST", "line/season", { action: "start", image: state.own || jpeg(draw(tabState(0))),
+      tabs: tabs ? { labels: state.tabLabels.map(function (x) { return x.trim(); }), image: jpeg(draw(tabState(1))), tiles: null } : null, title: title, bar: (t.e + " " + (t.id === "custom" ? title : t.th)).slice(0, 14), theme: t.id,
+      promo: state.promoUrl ? { label: state.promoLabel || L("Open", "เปิดดู"), url: state.promoUrl } : null, to: state.to === "all" ? "all" : keys, until: state.until, tiles: state.mode === "pick" || (state.layout || "g6") !== "g6" ? toTiles() : null, layout: state.layout || "g6",
       announce: $("[data-sea-ann]", box).checked ? $("[data-sea-anntext]", box).value : "" })
       .then(function (r) {
         var an = r.steps.filter(function (x) { return x.step === "announce"; })[0];

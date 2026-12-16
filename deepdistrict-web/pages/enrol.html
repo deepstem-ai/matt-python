@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>สมัครเรียน · Enrol | DeepDistrict.si</title>
+  <meta name="description" content="Short enrolment form for DeepDistrict courses — our staff reply by phone or LINE.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d2463">
+  <link rel="icon" href="../assets/images/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="../assets/css/fonts.css?v=6.5r72">
+  <style>
+    :root { --ink: #0f172a; --dim: #64748b; --line: #e2e8f0; --bg: #f1f5fb; --card: #fff; --ac: #1c3fae; --ac2: #7c3aed; --ok: #06c755; --err: #dc2626; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #e5e9f2; --dim: #94a3b8; --line: #2a3346; --bg: #0b1120; --card: #121a2c; --ac: #8fb0ff; --ac2: #c4b5fd; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Anuphan", "IBM Plex Sans Thai", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .hero { background: linear-gradient(135deg, #0d2463, #1c3fae 55%, #7c3aed); color: #fff; padding: 22px 18px 64px; }
+    .hero__in, .wrap { max-width: 560px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; opacity: .95; }
+    .brand img { width: 34px; height: 34px; }
+    .hero h1 { margin: 16px 0 4px; font-family: "Kanit", "Anuphan", sans-serif; font-weight: 800; font-size: 1.7rem; line-height: 1.25; }
+    .hero p { margin: 0; opacity: .88; font-size: .95rem; }
+    .wrap { padding: 0 14px 40px; margin-top: -44px; }
+    .card { background: var(--card); border-radius: 20px; box-shadow: 0 10px 30px rgba(15, 23, 42, .1); padding: 18px; display: grid; gap: 14px; }
+    .course { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--ac) 9%, var(--card)); }
+    .course b { display: block; } .course small { color: var(--dim); }
+    .course__e { font-size: 1.8rem; }
+    h2 { margin: 6px 0 0; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+    label { display: grid; gap: 4px; font-weight: 600; font-size: .92rem; }
+    label small, .hint { font-weight: 400; color: var(--dim); font-size: .8rem; }
+    input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; width: 100%; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 20%, transparent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { font: inherit; font-size: .88rem; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+    .chips button[aria-pressed="true"] { background: var(--ac); border-color: var(--ac); color: #fff; }
+    .agree { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: .86rem; }
+    .agree input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--ac); }
+    a { color: var(--ac); }
+    .go { font: inherit; font-weight: 700; font-size: 1.05rem; border: 0; border-radius: 14px; padding: 15px; color: #fff; background: linear-gradient(135deg, var(--ac), var(--ac2)); cursor: pointer; box-shadow: 0 8px 20px color-mix(in srgb, var(--ac) 35%, transparent); }
+    .go:disabled { opacity: .6; }
+    .err { color: var(--err); font-size: .88rem; margin: 0; min-height: 1em; }
+    .bad { border-color: var(--err) !important; }
+    .done { text-align: center; padding: 26px 18px; }
+    .done .big { font-size: 3.2rem; }
+    .done h2 { font-size: 1.3rem; text-transform: none; letter-spacing: 0; color: var(--ink); font-family: "Kanit", "Anuphan", sans-serif; }
+    .closed { text-align: center; padding: 26px; }
+    [hidden] { display: none !important; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .foot { text-align: center; color: var(--dim); font-size: .8rem; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <header class="hero"><div class="hero__in">
+    <div class="brand"><img src="../assets/images/brand/favicon-192.png" alt=""> DeepDistrict</div>
+    <h1>สมัครเรียน 📝</h1>
+    <p>กรอกสั้น ๆ 1 นาที เจ้าหน้าที่จะติดต่อกลับทาง LINE หรือโทรศัพท์ · Enrol in one minute — we will contact you.</p>
+  </div></header>
+  <main class="wrap">
+    <form class="card" id="enrol" novalidate>
+      <div class="course" id="picked" hidden><span class="course__e" id="pe">📘</span><span><b id="pt"></b><small id="pc"></small></span></div>
+      <label>คอร์สที่สนใจ <small>Course</small>
+        <select name="courseCode" id="course"><option value="">— เลือกคอร์ส · choose —</option></select>
+      </label>
+      <h2>ผู้เรียน · Learner</h2>
+      <div class="row">
+        <label>ชื่อ-นามสกุลผู้เรียน * <input name="learner" autocomplete="name" maxlength="120" required></label>
+        <label>ชื่อเล่น <small>Nickname</small><input name="nick" maxlength="40"></label>
+      </div>
+      <div class="row">
+        <label>ชั้นเรียน * <small>Grade</small><select name="grade" id="grade" required><option value="">— เลือก —</option></select></label>
+        <label>โรงเรียน <small>School</small><input name="school" maxlength="120"></label>
+      </div>
+      <h2>ติดต่อกลับ · Contact</h2>
+      <label>ชื่อผู้ปกครอง <small>Parent (if the learner is under 20)</small><input name="parent" maxlength="120"></label>
+      <div class="row">
+        <label>เบอร์โทร * <small>Phone</small><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label>
+        <label>LINE ID <small>ถ้าสะดวกทาง LINE</small><input name="line" maxlength="60"></label>
+      </div>
+      <label>อีเมล <small>Email (optional)</small><input name="email" type="email" autocomplete="email" maxlength="254"></label>
+      <h2>รูปแบบและเวลาเรียน · When</h2>
+      <div class="chips" data-group="mode">
+        <button type="button" data-v="onsite" aria-pressed="false">🏫 ที่ศูนย์</button><button type="button" data-v="online" aria-pressed="false">💻 ออนไลน์</button><button type="button" data-v="either" aria-pressed="false">ได้ทั้งสองแบบ</button>
+      </div>
+      <div class="chips" data-group="days" data-multi>
+        <button type="button" data-v="จ." aria-pressed="false">จ.</button><button type="button" data-v="อ." aria-pressed="false">อ.</button><button type="button" data-v="พ." aria-pressed="false">พ.</button><button type="button" data-v="พฤ." aria-pressed="false">พฤ.</button><button type="button" data-v="ศ." aria-pressed="false">ศ.</button><button type="button" data-v="ส." aria-pressed="false">ส.</button><button type="button" data-v="อา." aria-pressed="false">อา.</button>
+      </div>
+      <div class="chips" data-group="times" data-multi>
+        <button type="button" data-v="เช้า" aria-pressed="false">🌅 เช้า</button><button type="button" data-v="บ่าย" aria-pressed="false">☀️ บ่าย</button><button type="button" data-v="เย็น" aria-pressed="false">🌙 เย็น</button>
+      </div>
+      <label>อยากบอกอะไรเพิ่ม <small>Note — goals, score, questions</small><textarea name="note" rows="3" maxlength="600"></textarea></label>
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <label class="agree"><input type="checkbox" name="agree"> <span>ยินยอมให้ DeepDistrict ใช้ข้อมูลนี้เพื่อติดต่อกลับเรื่องการสมัครเรียนเท่านั้น (<a href="legal.html#privacy" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a>) · I agree that DeepDistrict uses these details only to contact me about enrolling.</span></label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="go" type="submit" id="go">ส่งใบสมัคร · Send</button>
+      <p class="hint">* ต้องกรอก ใส่เบอร์โทรหรือ LINE ID อย่างน้อยหนึ่งอย่าง</p>
+    </form>
+    <section class="card done" id="done" hidden>
+      <div class="big">✅</div><h2>ได้รับใบสมัครแล้ว ขอบคุณค่ะ</h2>
+      <p>เจ้าหน้าที่ DeepDistrict จะติดต่อกลับโดยเร็ว (ปกติภายใน 1 วันทำการ)<br><small>Thank you — we will contact you soon.</small></p>
+      <p><a href="programs.html">ดูคอร์สอื่น ๆ · More courses</a></p>
+    </section>
+    <section class="card closed" id="closed" hidden>
+      <div class="big">💬</div><p>ตอนนี้ปิดรับใบสมัครออนไลน์ชั่วคราว กรุณาทักแชท LINE ของ DeepDistrict ได้เลยค่ะ<br><small>Online enrolment is closed for now — please message us on LINE.</small></p>
+      <p><a href="contact.html">ติดต่อเรา · Contact</a></p>
+    </section>
+    <p class="foot">DeepDistrict.si · Bangkok</p>
+  </main>
+  <script src="../assets/data/content.js?v=6.5r72"></script>
+  <script src="../assets/data/courses-details.js?v=6.5r72"></script>
+  <script src="../assets/data/courses-more.js?v=6.5r72"></script>
+  <script src="../assets/data/admissions.js?v=6.5r72"></script>
+  <script src="../assets/data/catalogue.js?v=6.5r72"></script>
+  <script src="../assets/js/enrol.js?v=6.5r72"></script>
+</body>
+</html>
