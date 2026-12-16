@@ -37,7 +37,7 @@
     var c = A.course(code) || { code: code, title: code, group: "custom", hours: "" }, sc = siteCourse(code), txt = sc ? th(sc.text) : "";
     if (txt.length > 200) txt = txt.slice(0, 200).replace(/\s+\S*$/, "") + "…";
     return { code: code, emoji: GROUP_E[c.group] || "📘", color: COLORS[i % COLORS.length], title: th(c.title).slice(0, 60), line: "", desc: txt,
-      hours: c.hours ? c.hours + " ชั่วโมง" : "", price: "", tag: "", img: "" };
+      hours: typeof c.hours === "number" || /^\d+$/.test(String(c.hours || "")) ? c.hours + " ชั่วโมง" : "", price: "", tag: "", img: "" };
   }
 
   /* ready-made card sets — staff add one to their library with a tap (nothing is written until they do). No hours on these cards. */
@@ -46,7 +46,12 @@
       d: ["The courses families ask for most", "คอร์สที่ผู้ปกครองถามถึงบ่อยที่สุด"],
       k: [["ENG140", "สอบเข้า ม.1", "📝", "EP · Gifted · ห้องพิเศษ — ทำข้อสอบจริงทุกสัปดาห์"], ["MTH115", "สอบเข้า ม.1", "➗", "โจทย์คณิตสอบเข้า ม.1 ครบทุกแนว"],
         ["MTH145", "สอบเข้า ม.4", "📐", "ห้องเรียนพิเศษวิทย์-คณิต ม.4"], ["ALV240", "A-Level", "🎯", "คณิต ฟิสิกส์ เคมี ชีวะ อังกฤษ"], ["IEL200", "IELTS", "🌍", "พาไปให้ถึง Band 7.5+"],
-        ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["SAT210", "SAT", "🇺🇸", "Digital SAT Math เป้า 750+"], ["STM120", "STEM & AI", "🤖", "ลงมือสร้างจริง ม.1–ม.3"], ["PY101", "เริ่มเขียนโค้ด", "🐍", "Python ตั้งแต่ศูนย์"]] },
+        ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["TFJ120", "TOEFL Junior", "🧒", "ป.5–ม.3 · คะแนนสากล"], ["SAT210", "SAT", "🇺🇸", "Digital SAT Math เป้า 750+"], ["STM120", "STEM & AI", "🤖", "ลงมือสร้างจริง ม.1–ม.3"], ["PY101", "เริ่มเขียนโค้ด", "🐍", "Python ตั้งแต่ศูนย์"]] },
+    { id: "coach", e: "🧭", n: ["University coaching & mentoring", "Coaching & Mentoring เข้ามหาลัย"], kw: "coach", th: "แนะแนว", c: ["#0F766E", "#1C3FAE", "#7C3AED", "#DB2777"], tpl: "gradient",
+      d: ["M.2–M.6 · Thai & overseas universities · every track", "ม.2–ม.6 · มหาวิทยาลัยในไทยและต่างประเทศ · ทุกสาย"],
+      k: [["MEN200", "ม.2–ม.6", "🧭", "โค้ชส่วนตัว วางแผนทุกปีจนเข้ามหาลัย"], ["MEN210", "สายแพทย์", "🩺", "แพทย์ ทันตะ เภสัช สัตวแพทย์"], ["MEN220", "สายวิศวะ", "⚙️", "วิศวะ วิทย์ คอมพิวเตอร์ AI"],
+        ["MEN230", "สายบริหาร", "📈", "บริหาร เศรษฐศาสตร์ บัญชี BBA"], ["MEN240", "ต่างประเทศ", "✈️", "US · UK · ออสเตรเลีย · สิงคโปร์"], ["MEN250", "สายอื่น ๆ", "🎨", "นิติ รัฐศาสตร์ ภาษา นิเทศ สถาปัตย์"],
+        ["PFL200", "Portfolio", "📁", "พอร์ต เรียงความ สัมภาษณ์"]] },
     { id: "m1", e: "🎒", n: ["Entrance to M.1", "ติวสอบเข้า ม.1"], kw: "m1", th: "ม.1", c: ["#0891B2", "#1C3FAE", "#7C3AED"], tpl: "gradient",
       d: ["English, maths and science for M.1 entrance", "อังกฤษ คณิต วิทย์ สำหรับสอบเข้า ม.1"],
       k: [["ENG140", "อังกฤษ ม.1", "📝", "EP · Gifted · ห้องเรียนพิเศษ"], ["MTH115", "คณิต ม.1", "➗", "เทคนิคคิดเร็ว + ข้อสอบเก่า"], ["SKM110", "คณิต-วิทย์", "🔬", "ห้องเรียนพิเศษ ม.1"],
@@ -66,7 +71,7 @@
     { id: "eng", e: "🔤", n: ["English", "ภาษาอังกฤษ"], kw: "eng", th: "อังกฤษ", c: ["#DB2777", "#7C3AED", "#0891B2"], tpl: "gradient",
       d: ["From primary to IELTS and TOEFL", "ตั้งแต่ประถมถึง IELTS / TOEFL"],
       k: [["ENG120", "ป.4–ป.6", "🔤", "ปูพื้นให้มั่นใจ"], ["ENG140", "สอบเข้า ม.1", "📝", "EP · Gifted · ห้องพิเศษ"], ["ENG130", "ม.ต้น", "📗", "ม.1–ม.3"], ["ENG230", "ม.ปลาย", "📘", "เชิงวิชาการ · TGAT1"],
-        ["IEL200", "IELTS", "🌍", "Band 6.5 → 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["SAT220", "SAT", "🇺🇸", "Reading & Writing"], ["AAT220", "CU-AAT", "🏛️", "Verbal"]] },
+        ["IEL200", "IELTS", "🌍", "Band 6.5 → 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["TFJ120", "TOEFL Junior", "🧒", "ป.5–ม.3 · คะแนนสากลครั้งแรก"], ["SAT220", "SAT", "🇺🇸", "Reading & Writing"], ["AAT220", "CU-AAT", "🏛️", "Verbal"]] },
     { id: "math", e: "➗", n: ["Maths", "คณิตศาสตร์"], kw: "math", th: "คณิต", c: ["#1C3FAE", "#0891B2", "#7C3AED"], tpl: "gradient",
       d: ["Every level, school to SAT", "ทุกระดับ ตั้งแต่ประถมถึง SAT"],
       k: [["MTH120", "ป.4–ป.6", "🧮", "ปูพื้นก่อนสอบเข้า ม.1"], ["MTH115", "สอบเข้า ม.1", "➗", "โจทย์ครบทุกแนว"], ["MTH130", "ม.ต้น", "📗", "ม.1–ม.3"], ["MTH145", "สอบเข้า ม.4", "📐", "ห้องวิทย์-คณิต"],
@@ -77,7 +82,7 @@
         ["BIO230", "ชีวะ", "🧬", "A-Level · TBAT"], ["TBT300", "TBAT", "🧪", "วิทย์ภาคภาษาอังกฤษ"]] },
     { id: "tests", e: "🌏", n: ["International tests", "สอบอินเตอร์ (Standard tests)"], kw: "test", th: "ielts", c: ["#111827", "#1C3FAE", "#7C3AED"], tpl: "dark",
       d: ["IELTS, TOEFL, SAT, CU-AAT, TBAT, UCAT, TMUA", "IELTS TOEFL SAT CU-AAT TBAT UCAT TMUA"],
-      k: [["IEL200", "IELTS", "🌍", "Band 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT"], ["SAT210", "SAT Math", "🇺🇸", "เป้า 750+"], ["SAT220", "SAT EBRW", "📖", "Reading & Writing"],
+      k: [["IEL200", "IELTS", "🌍", "Band 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT"], ["TFJ120", "TOEFL Junior", "🧒", "ป.5–ม.3"], ["SAT210", "SAT Math", "🇺🇸", "เป้า 750+"], ["SAT220", "SAT EBRW", "📖", "Reading & Writing"],
         ["AAT210", "CU-AAT", "🏛️", "Math"], ["AAT220", "CU-AAT", "🏛️", "Verbal"], ["TBT300", "TBAT", "🧪", "วิทย์ภาคภาษาอังกฤษ"], ["UCT300", "UCAT", "🩺", "แพทย์ไทย / UK"], ["UKT320", "TMUA·ESAT", "🇬🇧", "มหาวิทยาลัย UK"]] },
     { id: "tcas", e: "🎓", n: ["TCAS & medicine", "TCAS และสายแพทย์"], kw: "tcas", th: "แพทย์", c: ["#DB2777", "#E11D48", "#7C3AED"], tpl: "gradient",
       d: ["A-Level, TGAT/TPAT, medicine, portfolio", "A-Level TGAT/TPAT แพทย์ พอร์ต"],

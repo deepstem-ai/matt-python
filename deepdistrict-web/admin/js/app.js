@@ -26,6 +26,7 @@
     pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><rect x="8" y="12" width="5" height="5"/><path d="M15 13h1M15 16h1"/>',
     news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h10M15 12h2"/>',
     ai: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
     promo: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
@@ -50,6 +51,7 @@
     ["sessions", "Lessons log", "บันทึกการสอน", "staff"],
     ["people", "Students", "นักเรียน", "staff"],
     ["signups", "Sign-up requests", "คำขอสมัครใช้งาน", "admin", "people"],
+    ["linechat", "LINE chat", "แชท LINE", "admin", "chat"],
     ["line", "Parents on LINE", "ผู้ปกครองใน LINE", "admin", "bell"],
     ["linekit", "LINE menu & course cards", "เมนูและคอร์สในแชท LINE", "admin", "promo"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
@@ -71,7 +73,7 @@
   var CEIL = { all: ["admin", "teacher", "student", "parent"], staff: ["admin", "teacher"], admin: ["admin"], learner: ["student", "parent"] };
   function accessPage(p) {
     if (p === "aitest") p = "sets";          // same permission as Question sets
-    if (p === "linekit") p = "line";         // same permission as Parents on LINE
+    if (p === "linekit" || p === "linechat") p = "line";         // same permission as Parents on LINE
     var m = A.db && A.db.access && A.db.access.pages && A.db.access.pages[p];
     if (m) return m;
     var n = NAV.filter(function (x) { return x[0] === p; })[0];
@@ -1055,7 +1057,7 @@
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "linechat" ? A.db.lineChatUnread || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
@@ -1065,7 +1067,7 @@
     ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], true],
     ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], true],
     ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], true],
-    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["line", "linekit", "inbox", "notify"], true],
+    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["linechat", "line", "linekit", "inbox", "notify"], true],
     ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
     ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
     ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["data", "rawdata", "updates", "settings"], false]
@@ -1187,7 +1189,7 @@
   document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("nav-more")) { try { localStorage.setItem("dd-nav-more", e.target.open ? "1" : "0"); } catch (x) {} } }, true);
   function shell() {
     root.innerHTML =
-      '<aside class="side" id="side"><div class="side__head"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + (A.appVersion ? " · v" + esc(A.appVersion) : "") + "</small></span></a>" +
+      '<aside class="side" id="side"><div class="side__head"><a class="side__brand" href="#/dashboard"><img src="../assets/images/brand/logo-mark.png" alt=""><span>DeepDistrict<small>' + L("Back office", "ระบบหลังบ้าน") + "</small>" + (A.appVersion ? '<em class="side__ver">v' + esc(A.appVersion) + " <b>beta</b></em>" : "") + "</span></a>" +
       (A.isStaff() ? '<button type="button" class="ibtn side__mini" data-navmini title="' + esc(L("Icons only / full menu", "ย่อเหลือไอคอน / ขยายเมนู")) + '" aria-label="' + esc(L("Collapse the menu", "ย่อเมนู")) + '">⇤</button>' : "") + "</div><nav>" +
       (A.isStaff() ? staffNav() : '<p class="nav-group nav-group--main">' + L("Everyday", "งานประจำวัน") + "</p>" + navLinks((MAIN[A.me.role] || []), true)) +
       (A.isStaff() ? "" : function () {
@@ -1459,6 +1461,7 @@
 
   /* the program version, read from this page's own script links (?v=6.5r28) — shown so anyone can see which version runs */
   A.appVersion = (function () { var sc = document.querySelector('script[src*="js/app.js?v="]'); var m = sc && /v=([0-9.]+)r(\d+(?:\.\d+)?)/.exec(sc.getAttribute("src")); return m ? m[1] + " r" + m[2] : ""; })();
+  A.verLabel = A.appVersion ? "v" + A.appVersion + " beta" : "";
 
   /* LINE Official Account (assets/js/config.js → contact.lineUrl): shown on the sign-in and sign-up screens */
   function lineContact() {
@@ -1485,7 +1488,7 @@
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
       (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>" +
         (A._signupOpen ? '<p class="auth__new">' + L("New student or parent?", "นักเรียนหรือผู้ปกครองใหม่?") + ' <a class="linkbtn" href="#/signup" data-signup>' + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</a></p>" : "") + lineContact())) +
-      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0">v' + esc(A.appVersion) + "</p>" : "") + "</form></div>";
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0;font-size:.72rem">v' + esc(A.appVersion) + " beta</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });

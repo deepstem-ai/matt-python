@@ -475,6 +475,7 @@ SEASON_TOP = 330                     # height of the headline band in the 2500 x
 SEASON_LAYOUTS = {
     "g6": [(0, 0, 1 / 3, .5), (1 / 3, 0, 1 / 3, .5), (2 / 3, 0, 1 / 3, .5), (0, .5, 1 / 3, .5), (1 / 3, .5, 1 / 3, .5), (2 / 3, .5, 1 / 3, .5)],
     "w1g3": [(0, 0, 1, .5), (0, .5, 1 / 3, .5), (1 / 3, .5, 1 / 3, .5), (2 / 3, .5, 1 / 3, .5)],
+    "w2g3": [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, 1 / 3, .5), (1 / 3, .5, 1 / 3, .5), (2 / 3, .5, 1 / 3, .5)],
     "g4": [(0, 0, .5, .5), (.5, 0, .5, .5), (0, .5, .5, .5), (.5, .5, .5, .5)],
     "g3": [(0, 0, 1 / 3, 1), (1 / 3, 0, 1 / 3, 1), (2 / 3, 0, 1 / 3, 1)],
     "g2": [(0, 0, .5, 1), (.5, 0, .5, 1)],
@@ -1368,6 +1369,15 @@ def deliver(jobs, cfg, st, used, send_email):
 def apply_updates(con, updates, pushes):
     for nid, ch, status, err in updates:
         con.execute(f"UPDATE notifications SET {ch}=?, error=COALESCE(?, error) WHERE id=?", (status, err, nid))
+        if ch == "line" and status == "sent":         # keep it in the LINE chat history too (the back-office inbox)
+            try:
+                import linechat
+                r = con.execute("SELECT user_id, text_th FROM notifications WHERE id=?", (nid,)).fetchone()
+                lu = r and con.execute("SELECT line_user_id FROM line_users WHERE user_id=?", (r["user_id"],)).fetchone()
+                if lu:
+                    linechat.log(con, lu["line_user_id"], "auto", "notice", r["text_th"].split("\n")[0][:300])
+            except Exception:                         # the history is a convenience: never stop a notification for it
+                pass
     if pushes:
         usage = _kv(con, "line_usage", {})
         usage[month_key()] = usage.get(month_key(), 0) + pushes
@@ -1545,6 +1555,15 @@ def with_buttons(con, msg, linked, site):
     return m
 
 
+def ver_label():
+    """The program version with "beta", e.g. "v6.5 r77.001 beta" — shown small on the ☰ menu card."""
+    try:
+        v = (os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION"))
+        return "v" + open(v, encoding="utf-8").read().strip() + " beta"
+    except OSError:
+        return ""
+
+
 def chat_menu(con, linked, site, name="", sub=""):
     """"เมนู" in the chat: a card with big buttons instead of a list of words to type."""
     T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
@@ -1576,7 +1595,8 @@ def chat_menu(con, linked, site, name="", sub=""):
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#7C3AED"},
-                      "contents": [T("DeepDistrict", size="xs", color="#C7D2FE", weight="bold")] + body},
+                      "contents": [{"type": "box", "layout": "horizontal", "contents": [T("DeepDistrict", size="xs", color="#C7D2FE", weight="bold", flex=1)] +
+                                    ([T(ver_label(), size="xxs", color="#A5B4FC", align="end", gravity="center", flex=0)] if ver_label() else [])}] + body},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px",
                     "contents": [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": r} for r in rows]}}
     if linked:

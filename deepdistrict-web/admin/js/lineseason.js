@@ -84,7 +84,12 @@
     }
     g.restore();
   }
-  function draw(st) {
+  function draw(st) {              // every menu picture carries a tiny version mark in the bottom corner
+    var c = drawBase(st), g = c.getContext("2d"), v = A.verLabel || "";
+    if (v) { g.save(); g.font = "500 30px sans-serif"; g.textAlign = "right"; g.textBaseline = "bottom"; g.globalAlpha = .55; g.fillStyle = "#000"; g.fillText(v, W - 22, H - 12); g.fillStyle = "#fff"; g.fillText(v, W - 24, H - 14); g.restore(); }
+    return c;
+  }
+  function drawBase(st) {
     var t = st.theme, c = document.createElement("canvas"); c.width = W; c.height = H;
     if (st.style && st.style !== "classic") return drawStyled(c, st);
     var g = c.getContext("2d"), R = rng(st.seed || 7), FF = fontOf(st), TH = FF[2], B = FF[3], SM = FF[4], EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
@@ -104,7 +109,7 @@
     g.font = "120px " + EM; g.fillText(t.e, 90, 200);
     var x0 = 275, hp = fit(g, st.headline || t.th, B, 132, right - x0, TH);
     g.fillStyle = "#ffffff"; g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 18; g.fillText(st.headline || t.th, x0, 175 + (132 - hp) * .3); g.shadowBlur = 0;
-    var sub = (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
+    var sub = /DeepDistrict/i.test(st.sub || "") ? st.sub : (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
     fit(g, sub, SM, 58, right - x0, TH); g.fillStyle = t.ac; g.fillText(sub, x0, 268);
     var top = TOP + (st.tabs ? TABH : 0);
     drawTabs(g, st, TH);
@@ -183,11 +188,12 @@
   // button layouts: cells as fractions of the area under the headline (x, y, w, h)
   var LAYOUTS = [["g6", "6 ปุ่ม (3×2)", "6 buttons", [[0, 0, 1 / 3, .5], [1 / 3, 0, 1 / 3, .5], [2 / 3, 0, 1 / 3, .5], [0, .5, 1 / 3, .5], [1 / 3, .5, 1 / 3, .5], [2 / 3, .5, 1 / 3, .5]]],
     ["w1g3", "1 ใหญ่ + 3", "1 wide + 3", [[0, 0, 1, .5], [0, .5, 1 / 3, .5], [1 / 3, .5, 1 / 3, .5], [2 / 3, .5, 1 / 3, .5]]],
+    ["w2g3", "5 ปุ่ม (2 + 3)", "5 buttons", [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, 1 / 3, .5], [1 / 3, .5, 1 / 3, .5], [2 / 3, .5, 1 / 3, .5]]],
     ["g4", "4 ปุ่ม (2×2)", "4 buttons", [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]]],
     ["g3", "3 ปุ่มแนวตั้ง", "3 tall", [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]]],
     ["g2", "2 ปุ่มใหญ่", "2 big", [[0, 0, .5, 1], [.5, 0, .5, 1]]]];
-  var SHOW = { 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 2, 5], 3: [0, 1, 5], 2: [0, 5] };          // which of the six buttons each layout keeps
-  var SHOW_STD = { 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 3, 5], 3: [0, 1, 5], 2: [0, 5] };
+  var SHOW = { 6: [0, 1, 2, 3, 4, 5], 5: [0, 1, 2, 3, 5], 4: [0, 1, 2, 5], 3: [0, 1, 5], 2: [0, 5] };          // which of the six buttons each layout keeps
+  var SHOW_STD = { 6: [0, 1, 2, 3, 4, 5], 5: [0, 1, 2, 3, 5], 4: [0, 1, 3, 5], 3: [0, 1, 5], 2: [0, 5] };
   function layoutOf(st) { return (LAYOUTS.filter(function (l) { return l[0] === st.layout; })[0] || LAYOUTS[0]); }
   function shown(st) { var n = layoutOf(st)[3].length; return (st.mode === "pick" && st.slots ? SHOW : SHOW_STD)[n]; }
   function cell(st, k, top, pad) {
@@ -274,7 +280,7 @@
     if (dark) { var hg = g.createLinearGradient(x0, 0, x0 + g.measureText(head).width, 0); hg.addColorStop(0, pal ? TC[0] : "#7CF7FF"); hg.addColorStop(.5, pal ? pal.ac : "#FF8AD8"); hg.addColorStop(1, pal ? TC[1] : "#C8F55A"); g.fillStyle = hg; }
     else g.fillStyle = sty === "block" ? (lum(blockBg) > .6 ? "#111" : "#fff") : ink;
     g.fillText(head, x0, 172 + (132 - hp) * .3);
-    var sub = (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
+    var sub = /DeepDistrict/i.test(st.sub || "") ? st.sub : (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
     var sp = fit(g, sub, SW, 44, Math.min(right - x0, 1500) - 60, KN), sw = g.measureText(sub).width + 56;
     rr(g, x0, 212, sw, 72, 36);
     g.fillStyle = sty === "pop" ? "#111" : sty === "block" ? acc : sty === "minimal" ? acc : dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.85)"; g.fill();
@@ -376,7 +382,7 @@
     var O = box._opts, it = O && O.item;
     box.innerHTML = (O ? '<div class="lk-ed"><label class="field lk-ed__name"><span>' + L("Name of this menu (only staff see it)", "ชื่อเมนูนี้ (เห็นเฉพาะเจ้าหน้าที่)") + '</span><input data-sea-name maxlength="60" value="' + esc(it && it.name || "") + '" placeholder="' + esc(L("e.g. New-term promotion", "เช่น เมนูโปรเปิดเทอม")) + '"></label>' +
       '<label class="field lk-ed__kw"><span>' + L("Word customers type to get it (optional)", "คำที่ลูกค้าพิมพ์เพื่อเรียกเมนูนี้ (ไม่ใส่ก็ได้)") + '</span><input data-sea-kw maxlength="30" value="' + esc(it && it.keyword || "") + '" placeholder="' + esc(L("e.g. promo", "เช่น โปร")) + '"></label>' +
-      '<button type="button" class="btn btn--primary" data-sea-save>💾 ' + L("Save to my library", "บันทึกลงคลัง") + '</button><span class="muted small" data-sea-saved>' + (it && it.id ? "✓ " + L("Saved", "บันทึกแล้ว") : L("Not saved yet", "ยังไม่ได้บันทึก")) + "</span></div>" : "") +
+      '<button type="button" class="btn btn--primary" data-sea-save>💾 ' + L("Save to my library", "บันทึกลงคลัง") + '</button>' + ('<button type="button" class="btn" data-sea-saveas' + (it && it.id ? "" : " hidden") + ' title="' + esc(L("Keeps this menu as it is and saves your changes as a new menu", "เก็บเมนูเดิมไว้เหมือนเดิม แล้วบันทึกที่แก้เป็นเมนูใหม่")) + '">⧉ ' + L("Save as a new menu", "บันทึกเป็นเมนูใหม่") + "</button>") + '<span class="muted small" data-sea-saved>' + (it && it.id ? "✓ " + L("Saved", "บันทึกแล้ว") : L("Not saved yet", "ยังไม่ได้บันทึก")) + "</span></div>" : "") +
       '<header><h2>📲 ' + L("Menu at the bottom of the LINE chat", "เมนูด้านล่างแชท LINE") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Who sees which menu?", "ใครเห็นเมนูไหน?") + "</button></header>" +
       '<div data-sea-checkout hidden></div>' +
       (cur ? '<div class="note sea__now"><span><b>✅ ' + L("In LINE now: ", "ตอนนี้ใน LINE: ") + esc(cur.title) + "</b> · " +
@@ -478,17 +484,17 @@
       var img = new Image(); img.onload = function () { c.getContext("2d").drawImage(img, 0, 0, w, h); ok(c.toDataURL("image/jpeg", .82)); }; img.onerror = function () { ok(""); }; img.src = src;
     });
   }
-  function saveLib(box, quiet) {
+  function saveLib(box, quiet, asNew) {
     var O = box._opts; if (!O) return Promise.resolve(null);
     var name = ($("[data-sea-name]", box).value || "").trim(), kw = ($("[data-sea-kw]", box).value || "").trim();
     if (!name) { name = (state.headline || L("New menu", "เมนูใหม่")).trim().slice(0, 60); $("[data-sea-name]", box).value = name; }
     var full = state.own || jpeg(draw(tabState(0))), src = state.own || draw(tabState(0)), tabs = state.tabs && state.mode === "pick";
     var btn = $("[data-sea-save]", box); btn.disabled = true;
     return Promise.all([scaled(src, 1040, 701), scaled(src, 360, 243)]).then(function (x) {
-      return A.api("POST", "line/lib/save", { id: O.item && O.item.id || "", kind: "menu", name: name, keyword: kw, data: snapshot(), image: full, im1040: x[0], thumb: x[1],
+      return A.api("POST", "line/lib/save", { id: !asNew && O.item && O.item.id || "", kind: "menu", name: name, keyword: kw, data: snapshot(), image: full, im1040: x[0], thumb: x[1],
         menu: { layout: state.layout || "g6", tiles: state.mode === "pick" || (state.layout || "g6") !== "g6" ? toTiles() : null, promo: state.promoUrl ? { label: state.promoLabel || "เปิดดู", url: state.promoUrl } : null }, tabs: tabs });
     }).then(function (r) {
-      btn.disabled = false; O.item = r.item; $("[data-sea-saved]", box).textContent = "✓ " + L("Saved", "บันทึกแล้ว");
+      btn.disabled = false; O.item = r.item; var sa = $("[data-sea-saveas]", box); if (sa) sa.hidden = false; $("[data-sea-saved]", box).textContent = "✓ " + L("Saved", "บันทึกแล้ว");
       if (!quiet) A.toast("✅ " + L("Saved in my library", "บันทึกลงคลังแล้ว"));
       if (O.onSaved) O.onSaved(r.item);
       return r.item;
@@ -521,9 +527,9 @@
      what = a course code, "test:<exam>", "std:<0-5>", "say:<word>" (a message: the word of a card set). A course that is not open falls back to a message to staff. */
   var PRESETS = [
     ["cats", "📚 หมวดคอร์ส", "เลือกคอร์สที่ใช่ แตะได้เลย", "Tap a category · DeepDistrict", [
-      ["say:top", "🔥", "คอร์สยอดนิยม", "ที่ผู้ปกครองถามบ่อย", 1], ["say:m1", "🎒", "ติวสอบเข้า ม.1", "อังกฤษ · คณิต · วิทย์"],
-      ["say:m4", "🏫", "ติวสอบเข้า ม.4", "ห้องเรียนพิเศษวิทย์-คณิต"], ["say:test", "🌏", "IELTS · TOEFL · SAT", "A-Level · สอบอินเตอร์"],
-      ["say:ai", "🤖", "STEM & AI", "โค้ด · AI · หุ่นยนต์", 1], ["say:course", "📚", "ดูทุกหมวด", "ม.ต้น · ม.ปลาย · วิจัย"]]],
+      ["say:ช่วยเลือกคอร์ส", "🧭", "ช่วยเลือกคอร์ส", "ตอบ 1 ข้อ เห็นเฉพาะที่เหมาะ", 1], ["say:course", "📚", "ดูทุกหมวด", "ม.1–ม.6 · สอบเข้า · STEM AI"],
+      ["say:top", "🔥", "คอร์สยอดนิยม", "ที่ผู้ปกครองถามบ่อย"], ["say:coach", "🎓", "Coaching เข้ามหาลัย", "ม.2–ม.6 · ไทยและต่างประเทศ", 1],
+      ["say:test", "🌏", "IELTS · TOEFL · SAT", "A-Level · สอบอินเตอร์"], ["std:5", "💬", "ติดต่อเจ้าหน้าที่", "สอบถาม · สมัครเรียน"]]],
     ["rec", "✨ คอร์สแนะนำ", "คอร์สแนะนำ เปิดรับสมัครแล้ว", "Recommended courses · enrol now", [
       ["ENG130", "📗", "อังกฤษ ม.1 · ม.ต้น", "English M.1–M.3"], ["SKT140", "🏫", "อังกฤษสอบเข้า ม.4", "สวนกุหลาบ · เตรียมอุดม", 1],
       ["INNO", "💡", "AI Innovation", "วิจัย · นวัตกรรม · ตีพิมพ์", 1], ["EDG220", "🤖", "STEM AI", "สร้าง AI จริงบน Raspberry Pi 5", 1],
@@ -580,6 +586,25 @@
     if (b.k === "c" && !b.text) return L("Opens the course page on the website", "แตะแล้วเปิดหน้าคอร์สบนเว็บไซต์");
     return L("Sends this message in the chat — our staff answer: ", "แตะแล้วส่งข้อความนี้ในแชท เจ้าหน้าที่ตอบต่อ: ");
   }
+  /* add / remove / move / copy a button: the visible buttons are a list; the layout follows how many there are */
+  var BY_COUNT = { 6: "g6", 5: "w2g3", 4: "g4", 3: "g3", 2: "g2" };
+  function slotOp(box, op, pos) {
+    var vis = shown(state), list = vis.map(function (i) { return state.slots[i]; });
+    var rest = state.slots.filter(function (b, i) { return vis.indexOf(i) < 0; });
+    if (op === "up" && pos > 0) list.splice(pos - 1, 0, list.splice(pos, 1)[0]);
+    else if (op === "down" && pos < list.length - 1) list.splice(pos + 1, 0, list.splice(pos, 1)[0]);
+    else if (op === "dup" && list.length < 6) list.splice(pos + 1, 0, JSON.parse(JSON.stringify(list[pos])));
+    else if (op === "del" && list.length > 2) rest.unshift(list.splice(pos, 1)[0]);
+    else if (op === "add" && list.length < 6) list.push(slotFor("msg", {}));
+    else return;
+    if (layoutOf(state)[3].length !== list.length) state.layout = BY_COUNT[list.length];
+    var keep = shown(state), out = [], k = 0;
+    for (var i = 0; i < 6; i++) out.push(keep.indexOf(i) >= 0 ? list[k++] : (rest.shift() || slotFor("std:0", {})));
+    state.slots = out;
+    $$("[data-sea-layout]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-sea-layout") === state.layout); });
+    renderSlots(box); paint(box);
+    if (op === "add") { var last = $$("[data-slot]:not([hidden])", box).pop(); if (last) { var sel = $("select", last); if (sel) sel.focus(); } }
+  }
   function renderSlots(box) {
     var el = $("[data-sea-slots]", box); el.hidden = state.mode !== "pick";
     var tb = $("[data-sea-tabsbox]", box); if (tb) tb.hidden = state.mode !== "pick";
@@ -604,14 +629,17 @@
           return '<label class="sea__cc' + (on ? " is-on" : "") + '"><input type="checkbox" data-sea-pickc value="' + esc(c.code) + '"' + (on ? " checked" : "") + "> <span>" + esc(c.code) + "</span> " + esc(A.tx(c.title)) + "</label>";
         }).join("") + "</div>"; }).join("") + "</details>" +
       state.slots.map(function (b, i) {
-        var msg = b.k === "msg" || (b.k === "c" && b.text), pos = shown(state).indexOf(i);
+        var msg = b.k === "msg" || (b.k === "c" && b.text), pos = shown(state).indexOf(i), nv = shown(state).length;
         return '<div class="sea__slot" data-slot="' + i + '"' + (pos < 0 ? " hidden" : "") + '><div class="sea__slotTop"><span class="sea__n">' + (pos + 1) + '</span><select data-sl="pick" aria-label="' + esc(L("Button ", "ปุ่มที่ ") + (i + 1)) + '">' + opts(b) + "</select>" +
-          '<label class="sea__hot"><input type="checkbox" data-sl="hot"' + (b.hot ? " checked" : "") + "> 🔥 " + L("Popular", "ยอดนิยม") + "</label></div>" +
+          '<label class="sea__hot"><input type="checkbox" data-sl="hot"' + (b.hot ? " checked" : "") + "> 🔥 " + L("Popular", "ยอดนิยม") + "</label>" +
+          '<span class="sea__tools">' + [["up", "↑", L("Move up", "เลื่อนขึ้น"), pos === 0], ["down", "↓", L("Move down", "เลื่อนลง"), pos === nv - 1], ["dup", "⧉", L("Copy this button", "ทำสำเนาปุ่มนี้"), nv >= 6], ["del", "✕", L("Remove this button", "ลบปุ่มนี้"), nv <= 2]]
+            .map(function (o) { return '<button type="button" data-sea-op="' + o[0] + '" title="' + esc(o[2]) + '" aria-label="' + esc(o[2]) + '"' + (o[3] ? " disabled" : "") + ">" + o[1] + "</button>"; }).join("") + "</span></div>" +
           '<div class="sea__slotRow"><input data-sl="e" class="sea__emo" maxlength="4" value="' + esc(b.e || "") + '" aria-label="icon"><input data-sl="t" maxlength="40" value="' + esc(b.t || "") + '" placeholder="' + esc(L("Name on the button", "ชื่อบนปุ่ม")) + '">' +
           '<input data-sl="s" maxlength="40" value="' + esc(b.s || "") + '" placeholder="' + esc(L("Small line", "บรรทัดเล็ก")) + '"></div>' +
           '<p class="muted small">' + esc(tapNote(b)) + "</p>" +
           (msg ? '<input data-sl="text" maxlength="300" class="sea__msg" value="' + esc(b.text || "") + '" placeholder="' + esc(L("e.g. Interested in the M.4 entrance English course", "เช่น สนใจคอร์สอังกฤษสอบเข้า ม.4")) + '">' : "") + "</div>";
-      }).join("");
+      }).join("") +
+      (shown(state).length < 6 ? '<button type="button" class="sea__add" data-sea-op="add">＋ ' + L("Add a button", "เพิ่มปุ่ม") + ' <span class="muted small">(' + shown(state).length + "/6)</span></button>" : "");
   }
   function toTiles() {
     return slotsOf(state).map(function (b) {
@@ -659,12 +687,20 @@
     box._wired = true;
     var later = 0;
     box.addEventListener("click", function (e) {
+      var so = e.target.closest("[data-sea-op]");
+      if (so) { var sw = so.closest("[data-slot]"); slotOp(box, so.getAttribute("data-sea-op"), sw ? shown(state).indexOf(+sw.getAttribute("data-slot")) : -1); return; }
       var gs = e.target.closest("[data-sea-go]");
       if (gs) { goStep(box, +gs.getAttribute("data-sea-go")); return; }
-      var t = e.target.closest("[data-sea-pal],[data-sea-font],[data-sea-layout],[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check],[data-sea-save]");
+      var t = e.target.closest("[data-sea-pal],[data-sea-font],[data-sea-layout],[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check],[data-sea-save],[data-sea-saveas]");
       if (!t) return;
       if (t.hasAttribute("data-sea-check")) { check(box, t); return; }
       if (t.hasAttribute("data-sea-save")) { saveLib(box).catch(function () {}); return; }
+      if (t.hasAttribute("data-sea-saveas")) {
+        var nm = $("[data-sea-name]", box), base = (nm.value || "").trim() || L("Menu", "เมนู");
+        nm.value = (base.replace(/\s*\((copy|สำเนา)( \d+)?\)$/, "") + " (" + L("copy", "สำเนา") + ")").slice(0, 60); $("[data-sea-kw]", box).value = "";
+        saveLib(box, true, true).then(function (it2) { if (it2) { A.toast("✅ " + L("Saved as a new menu — the old one is kept", "บันทึกเป็นเมนูใหม่แล้ว — เมนูเดิมยังอยู่ในคลัง")); } }).catch(function () {});
+        return;
+      }
       if (t.hasAttribute("data-sea-style")) { setStyle(box, t.getAttribute("data-sea-style")); paint(box); return; }
       if (t.hasAttribute("data-sea-pal")) { state.pal = t.getAttribute("data-sea-pal"); $$("[data-sea-pal],.sea__own", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }
       if (t.hasAttribute("data-sea-font")) { state.font = t.getAttribute("data-sea-font"); $$("[data-sea-font]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }

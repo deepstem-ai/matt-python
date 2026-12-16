@@ -207,6 +207,57 @@
     prereq: L("Intermediate English (about M.4 level and up)", "ภาษาอังกฤษระดับกลาง (ประมาณ ม.4 ขึ้นไป)"), project: L("A full practice test with a personal study plan", "แบบทดสอบเต็มฉบับพร้อมแผนการเรียนรายบุคคล") };
   Object.keys(det2).forEach(function (k) { D.details[k] = det2[k]; });
 
+  /* ------------------------------------------------------------ coaching & mentoring: M.2–M.6 to university, in Thailand and abroad */
+  var FLEX = L("Flexible · monthly 1:1 mentoring", "ยืดหยุ่น · พบโค้ชรายเดือนแบบตัวต่อตัว");
+  var add3 = [
+    { code: "MEN200", track: "admit", level: 1, hours: FLEX,
+      title: L("University Coaching & Mentoring · M.2–M.6 (Thailand & abroad)", "Coaching & Mentoring เข้ามหาวิทยาลัย ม.2–ม.6 (ในประเทศและต่างประเทศ)"),
+      text: L("A personal coach from M.2 to M.6: find the right field, plan every year — school grades, tests, projects, competitions and portfolio — and arrive at the university you want, in Thailand or abroad, with no last-minute rush.", "โค้ชส่วนตัวตั้งแต่ ม.2 ถึง ม.6 ช่วยค้นหาสายที่ใช่ วางแผนทุกปีทั้งเกรด การสอบ โครงงาน การแข่งขัน และพอร์ต เพื่อเข้ามหาวิทยาลัยที่ต้องการทั้งในไทยและต่างประเทศ โดยไม่ต้องเร่งในปีสุดท้าย"),
+      tools: ["1:1 mentoring", "Year-by-year roadmap", "Parent check-ins"] },
+    { code: "MEN210", track: "admit", level: 2, hours: FLEX,
+      title: L("Medicine & Health Track Mentoring (medicine · dentistry · pharmacy · vet)", "Mentoring สายแพทย์และสุขภาพ (แพทย์ · ทันตะ · เภสัช · สัตวแพทย์)"),
+      text: L("Thai, international and overseas routes into medicine and health: which tests (TPAT1, TBAT, UCAT, A-Level), when to take them, health-related experience, the portfolio and MMI interviews.", "เส้นทางสู่คณะแพทย์และสายสุขภาพ ทั้งหลักสูตรไทย นานาชาติ และต่างประเทศ ต้องสอบอะไร (TPAT1, TBAT, UCAT, A-Level) สอบเมื่อไร สร้างประสบการณ์ด้านสุขภาพ พอร์ต และการสัมภาษณ์ MMI"),
+      tools: ["Test timeline", "Health experience plan", "MMI practice"] },
+    { code: "MEN220", track: "admit", level: 2, hours: FLEX,
+      title: L("Engineering, Science & Technology Track Mentoring (incl. computer science & AI)", "Mentoring สายวิศวะ วิทยาศาสตร์ และเทคโนโลยี (รวมคอมพิวเตอร์และ AI)"),
+      text: L("Choose among engineering, science, computer science and AI programmes; plan TGAT/TPAT3, A-Level, SAT or ESAT/TMUA, and build projects, competitions and research that admissions value.", "เลือกระหว่างวิศวกรรม วิทยาศาสตร์ วิทยาการคอมพิวเตอร์ และ AI วางแผน TGAT/TPAT3, A-Level, SAT หรือ ESAT/TMUA และสร้างโครงงาน การแข่งขัน และงานวิจัยที่กรรมการให้น้ำหนัก"),
+      tools: ["Programme shortlist", "Project & competition plan", "Test plan"] },
+    { code: "MEN230", track: "admit", level: 2, hours: FLEX,
+      title: L("Business, Economics & Accounting Track Mentoring (BBA · international programmes)", "Mentoring สายบริหาร เศรษฐศาสตร์ และบัญชี (BBA · หลักสูตรนานาชาติ)"),
+      text: L("Routes into business, economics, accounting and BBA programmes in Thailand and abroad: SAT/CU-AAT/IELTS planning, leadership and business activities, essays and interviews.", "เส้นทางสู่คณะบริหาร เศรษฐศาสตร์ บัญชี และ BBA ทั้งในไทยและต่างประเทศ วางแผน SAT/CU-AAT/IELTS กิจกรรมผู้นำและธุรกิจ เรียงความ และการสัมภาษณ์"),
+      tools: ["BBA shortlist", "Leadership activities", "Essay coaching"] },
+    { code: "MEN240", track: "admit", level: 2, hours: FLEX,
+      title: L("Study Abroad Mentoring (US · UK · Australia · Singapore · Europe)", "Mentoring เรียนต่อต่างประเทศ (อเมริกา · อังกฤษ · ออสเตรเลีย · สิงคโปร์ · ยุโรป)"),
+      text: L("Pick countries and universities that fit, plan English and admission tests, and write strong applications — UCAS, Common App and others — with deadlines, scholarships and visas in one plan.", "เลือกประเทศและมหาวิทยาลัยที่เหมาะ วางแผนสอบภาษาและสอบเข้า เขียนใบสมัครให้โดดเด่น ทั้ง UCAS, Common App และระบบอื่น พร้อมกำหนดส่ง ทุน และวีซ่าในแผนเดียว"),
+      tools: ["Country & university fit", "Application timeline", "Scholarship search"] },
+    { code: "MEN250", track: "admit", level: 2, hours: FLEX,
+      title: L("Other Tracks Mentoring (law · political science · languages · communication · architecture & design)", "Mentoring สายอื่น ๆ (นิติ · รัฐศาสตร์ · อักษร/ภาษา · นิเทศ · สถาปัตย์และออกแบบ)"),
+      text: L("For learners heading to law, political science, languages, communication arts, architecture or design: the tests each faculty uses, a portfolio that shows your work, and interview practice.", "สำหรับผู้ที่สนใจนิติศาสตร์ รัฐศาสตร์ อักษรศาสตร์/ภาษา นิเทศศาสตร์ สถาปัตยกรรม หรือการออกแบบ รู้ว่าแต่ละคณะใช้คะแนนอะไร ทำพอร์ตที่แสดงผลงาน และฝึกสัมภาษณ์"),
+      tools: ["Faculty requirements", "Creative portfolio", "Interview practice"] }
+  ];
+  add3.push({ code: "TFJ120", track: "acad", level: 1, hours: L("Flexible · by level", "ยืดหยุ่นตามระดับ"),
+    title: L("TOEFL Junior Preparation (ages 11–15)", "ติว TOEFL Junior (อายุ 11–15 ปี · ป.5–ม.3)"),
+    text: L("Listening, Language Form & Meaning and Reading for TOEFL Junior Standard, with speaking and writing practice — a confident first international English score for EP/gifted programmes and the step towards TOEFL iBT and IELTS.", "Listening, Language Form & Meaning และ Reading สำหรับ TOEFL Junior Standard พร้อมฝึกพูดและเขียน ได้คะแนนภาษาอังกฤษสากลครั้งแรกอย่างมั่นใจ ใช้ยื่น EP/ห้องเรียนพิเศษ และปูทางสู่ TOEFL iBT และ IELTS"),
+    tools: ["Practice tests", "Vocabulary builder", "Score report"] });
+  add3.forEach(function (c) { D.courses.push(c); });
+  var mentor = function (focus, extra) {
+    return { modes: ALL,
+      modules: m([["Discovery: strengths, interests and the right field", "ค้นหาตัวเอง: จุดแข็ง ความสนใจ และสายที่ใช่"], ["A year-by-year roadmap to admission", "แผนรายปีสู่การสมัครเข้า"], focus,
+        ["Tests: which, when and target scores", "การสอบ: สอบอะไร เมื่อไร และคะแนนเป้าหมาย"], ["Portfolio, essays and interviews", "พอร์ต เรียงความ และการสัมภาษณ์"], extra]),
+      outcomes: m([["A clear target list and plan", "มีรายชื่อเป้าหมายและแผนที่ชัดเจน"], ["Steady progress checked every month", "ก้าวหน้าต่อเนื่อง ติดตามทุกเดือน"], ["Confident, complete applications", "ยื่นสมัครได้ครบถ้วนและมั่นใจ"]]),
+      prereq: L("M.2–M.6 (the earlier, the calmer)", "ม.2–ม.6 (เริ่มเร็ว ยิ่งไม่ต้องรีบ)"),
+      project: L("A personal admission plan, reviewed with the family each term", "แผนการเข้ามหาวิทยาลัยรายบุคคล ทบทวนร่วมกับผู้ปกครองทุกภาคเรียน") };
+  };
+  D.details.TFJ120 = { modes: ALL, modules: m([["Listening comprehension", "การฟังจับใจความ"], ["Language Form & Meaning (grammar in context)", "Language Form & Meaning (ไวยากรณ์ในบริบท)"], ["Reading comprehension", "การอ่านจับใจความ"], ["Vocabulary for school topics", "คำศัพท์ตามหัวข้อในโรงเรียน"], ["Timed practice tests", "แบบทดสอบจับเวลา"]]),
+    outcomes: m([["Know every part of the test", "รู้จักข้อสอบทุกส่วน"], ["A target score and a plan to reach it", "มีคะแนนเป้าหมายและแผนไปให้ถึง"], ["A strong base for TOEFL iBT and IELTS", "ฐานแน่นสำหรับ TOEFL iBT และ IELTS"]]),
+    prereq: L("P.5–M.3; a short level check first", "ป.5–ม.3 มีแบบทดสอบวัดระดับสั้น ๆ ก่อนเรียน"), project: L("Practice tests with a score report for parents", "แบบทดสอบพร้อมรายงานคะแนนถึงผู้ปกครอง") };
+  D.details.MEN200 = mentor(["Activities, projects and competitions that count", "กิจกรรม โครงงาน และการแข่งขันที่มีน้ำหนัก"], ["Thai TCAS and overseas routes compared", "เปรียบเทียบเส้นทาง TCAS และต่างประเทศ"]);
+  D.details.MEN210 = mentor(["Medicine & health routes: Thai, international, overseas", "เส้นทางแพทย์และสุขภาพ: ไทย นานาชาติ ต่างประเทศ"], ["Health experience and MMI practice", "ประสบการณ์ด้านสุขภาพและฝึก MMI"]);
+  D.details.MEN220 = mentor(["Engineering, science, CS & AI programmes compared", "เปรียบเทียบหลักสูตรวิศวะ วิทยาศาสตร์ คอมพิวเตอร์ และ AI"], ["Projects, olympiads and research", "โครงงาน โอลิมปิก และงานวิจัย"]);
+  D.details.MEN230 = mentor(["Business, economics, accounting & BBA routes", "เส้นทางบริหาร เศรษฐศาสตร์ บัญชี และ BBA"], ["Leadership and business activities", "กิจกรรมผู้นำและธุรกิจ"]);
+  D.details.MEN240 = mentor(["Countries, universities and application systems", "ประเทศ มหาวิทยาลัย และระบบการสมัคร"], ["Deadlines, scholarships and visas", "กำหนดส่ง ทุน และวีซ่า"]);
+  D.details.MEN250 = mentor(["Law, politics, languages, communication, architecture & design", "นิติ รัฐศาสตร์ ภาษา นิเทศ สถาปัตย์ และออกแบบ"], ["A creative or written portfolio", "พอร์ตผลงานสร้างสรรค์หรืองานเขียน"]);
+
   /* ------------------------------------------------------------ test facts for the new test courses */
   function where(rows) { return rows.map(function (r) { return r.map(function (c) { return L(c[0], c[1]); }); }); }
   D.testInfo.TGT220 = { name: "TGAT · TPAT3", url: "https://www.mytcas.com",

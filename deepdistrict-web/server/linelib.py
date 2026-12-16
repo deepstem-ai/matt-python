@@ -271,8 +271,10 @@ def quick(lib, site, form_on=True):
         if it.get("keyword") and len(items) < 12:
             e = "📲" if it["kind"] == "menu" else "🃏"
             items.append({"type": "action", "action": {"type": "message", "label": notify._lab(e + " " + it["name"]), "text": it["keyword"]}})
-    if form_on and linekit._https(site) and len(items) < 13:
+    items = items[:11]
+    if form_on and linekit._https(site):
         items.append({"type": "action", "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน"}})
+    items.append({"type": "action", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})   # always a way to a person
     return items
 
 
@@ -291,10 +293,11 @@ ALIASES = {
     "eng": ("อังกฤษ", "ภาษาอังกฤษ", "อิ้ง", "อิ้งค์", "english"),
     "math": ("คณิต", "คณิตศาสตร์", "maths"),
     "sci": ("วิทย์", "วิทยาศาสตร์", "ฟิสิกส์", "เคมี", "ชีวะ", "ชีววิทยา", "physics", "chem", "bio"),
-    "test": ("สอบอินเตอร์", "อินเตอร์", "ielts", "toefl", "sat", "ไอเอล", "โทเฟล", "แซท"),
+    "test": ("สอบอินเตอร์", "อินเตอร์", "ielts", "toefl", "toefljunior", "toeic", "sat", "ไอเอล", "ไอเอลส์", "โทเฟล", "โทเฟิล", "แซท"),
     "tcas": ("ทีแคส", "แพทย์", "alevel", "เอเลเวล", "tgat", "tpat", "กสพท"),
     "ai": ("เอไอ", "stem", "สเต็ม", "coding", "โค้ด", "เขียนโค้ด", "หุ่นยนต์", "robot", "python"),
     "research": ("วิจัย", "นวัตกรรม", "innovation", "โครงงาน"),
+    "coach": ("แนะแนว", "โค้ช", "mentor", "coaching", "เมนเทอร์", "เข้ามหาลัย", "เข้ามหาวิทยาลัย", "มหาลัย", "เรียนต่อ", "ต่อนอก", "เรียนต่อต่างประเทศ", "วางแผนเรียนต่อ"),
 }
 
 
@@ -354,7 +357,7 @@ def _dark(h, f=.6):
 
 
 def pick_sets(lib):
-    return [x for x in lib["items"] if x["kind"] == "cards" and x.get("keyword") and x["data"].get("cards")][:12]
+    return [x for x in lib["items"] if x["kind"] == "cards" and x.get("keyword") and x["data"].get("cards")][:13]
 
 
 def picker(con, site, lib=None, only=None, title="📚 เลือกคอร์สที่สนใจ", sub="แตะหมวดที่ต้องการ · Tap a category"):
@@ -427,9 +430,9 @@ GUIDE_TEXT = "ช่วยเลือกคอร์ส"
 GUIDE_WORDS = (GUIDE_TEXT, "ช่วยเลือก", "เลือกให้หน่อย", "แนะนำหน่อย", "ไม่แน่ใจ", "เรียนอะไรดี", "guide", "suggest")
 STAGES = [   # (button, its text, colour, the sets that fit, in order)
     ("🧒", "ประถม ป.4–ป.6", "ระดับ ป.4–ป.6", "#0891B2", ["m1", "math", "eng", "ai"]),
-    ("📗", "ม.ต้น ม.1–ม.3", "ระดับ ม.1–ม.3", "#059669", ["junior", "m4", "ai", "eng", "math"]),
-    ("📘", "ม.ปลาย ม.4–ม.6", "ระดับ ม.4–ม.6", "#1C3FAE", ["senior", "tcas", "test", "research", "ai"]),
-    ("🎓", "เรียนต่อต่างประเทศ / มหาวิทยาลัย", "ระดับ มหาวิทยาลัย", "#7C3AED", ["test", "research", "ai", "eng"]),
+    ("📗", "ม.ต้น ม.1–ม.3", "ระดับ ม.1–ม.3", "#059669", ["junior", "m4", "coach", "ai", "eng", "math"]),
+    ("📘", "ม.ปลาย ม.4–ม.6", "ระดับ ม.4–ม.6", "#1C3FAE", ["coach", "senior", "tcas", "test", "research", "ai"]),
+    ("🎓", "เตรียมเข้ามหาวิทยาลัย / เรียนต่อต่างประเทศ", "ระดับ มหาวิทยาลัย", "#7C3AED", ["coach", "test", "tcas", "research", "eng"]),
 ]
 
 
@@ -449,7 +452,9 @@ def guide_card(con, site, lib=None):
                                    T("แตะ 1 ข้อ แล้วเราจะแสดงเฉพาะคอร์สที่เหมาะ", size="xs", color="#FFFFFFDD")]},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": btns},
            "footer": {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
-               {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "📚 ดูทุกหมวดเอง", "text": PICK_TEXT}}]}}
+               {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "📚 ดูทุกหมวดเอง", "text": PICK_TEXT}},
+                   {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "💬 คุยกับเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}}]}]}}
     msg = {"type": "flex", "altText": "🧭 ผู้เรียนอยู่ระดับไหนคะ? ป.4–ป.6 / ม.1–ม.3 / ม.4–ม.6 / มหาวิทยาลัย", "contents": bub}
     q = quick(lib, site, linekit.config(con)["form"]["on"])
     if q:

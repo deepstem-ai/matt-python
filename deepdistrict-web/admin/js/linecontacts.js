@@ -67,11 +67,11 @@
 
   A.lineTabs = function (on) {
     var n = A.db && A.db.enquiriesNew || 0;
-    var T = [["line", "#/line", "👪", "Parents on LINE", "ผู้ปกครองใน LINE"], ["linekit", "#/linekit", "📲", "Menu & course cards", "เมนูและคอร์สในแชท"],
+    var T = [["linechat", "#/linechat", "💬", "Chat", "แชท"], ["line", "#/line", "👪", "Parents on LINE", "ผู้ปกครองใน LINE"], ["linekit", "#/linekit", "📲", "Menu & course cards", "เมนูและคอร์สในแชท"],
       ["notify", "#/notify", "⚙️", "Lesson summaries & settings", "สรุปการเรียนและตั้งค่า"], ["inbox", "#/inbox", "🔔", "My notifications", "การแจ้งเตือนของฉัน"]];
     return '<nav class="tabs lst-tabs">' + T.map(function (t) {
-      return '<a class="tab' + (on === t[0] ? " is-on" : "") + '" href="' + t[1] + '">' + t[2] + " " + L(t[3], t[4]) + (t[0] === "linekit" && n ? ' <b class="nav-badge">' + n + "</b>" : "") + "</a>";
-    }).join("") + "</nav>";
+      return '<a class="tab' + (on === t[0] ? " is-on" : "") + '" href="' + t[1] + '">' + t[2] + " " + L(t[3], t[4]) + (t[0] === "linekit" && n ? ' <b class="nav-badge">' + n + "</b>" : "") + (t[0] === "linechat" && A.db && A.db.lineChatUnread ? ' <b class="nav-badge">' + A.db.lineChatUnread + "</b>" : "") + "</a>";
+    }).join("") + (A.verLabel ? '<span class="lst-tabs__ver">' + A.esc(A.verLabel) + "</span>" : "") + "</nav>";
   };
 
   A.pages.line = function () {

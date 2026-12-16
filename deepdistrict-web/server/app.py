@@ -39,6 +39,7 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notify  # noqa: E402
 import linelib  # noqa: E402  (saved LINE menus and card sets, since 6.5 r74)
+import linechat  # noqa: E402  (LINE chat history + staff replies, since 6.5 r78)
 import popups  # noqa: E402
 import learning  # noqa: E402  (AI news blog + SAT / IELTS exams)
 import gcal  # noqa: E402  (direct Google Calendar update)
@@ -1173,6 +1174,7 @@ def bootstrap(con, me):
     data["signupsPending"] = signup.count(con) if me["role"] == "admin" else 0
     data["lineToMatch"] = notify.to_match_count(con) if me["role"] == "admin" else 0
     data["enquiriesNew"] = linekit.count_new(con) if me["role"] == "admin" else 0
+    data["lineChatUnread"] = linechat.unread_total(con) if me["role"] == "admin" else 0
     data["signature"] = get_kv(con, "signature", None)       # the signature printed on documents (optional; set by an admin)
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
     data["v"] = 1
@@ -1355,7 +1357,17 @@ def line_webhook(environ, start):
         except json.JSONDecodeError:
             return respond(start, "400 Bad Request", {"error": "bad json"})
         set_kv(con, "line_last_webhook", time.time())
+        try:
+            linechat.log_events(con, events)            # the chat history staff read in the back office
+        except Exception:
+            pass
         replies = notify.webhook(con, events, cfg, notify.public_site(get_kv(con, "siteUrl", "")))
+        try:
+            who = {e.get("replyToken"): (e.get("source") or {}).get("userId") for e in events}
+            for token, msg in replies:
+                linechat.log_out(con, who.get(token), msg)
+        except Exception:
+            pass
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
     for token, msg in replies:   # reply messages are free on LINE OA
@@ -2509,6 +2521,78 @@ def api(environ, start, path):
             notify.disconnect(con, uid, "back office")
             audit(con, me, f"Disconnected LINE for {(get_rec(con, 'users', uid) or {}).get('name', uid)}")
             return respond(start, "200 OK", {"ok": True})
+        # ---------- LINE chat inbox: the history with each LINE contact, and staff replies (a push: counts toward the quota)
+        if path.startswith("line/chat") and me["role"] != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path == "line/chat" and method == "GET":
+            names = {}
+            for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
+                u = get_rec(con, "users", r["user_id"])
+                if u:
+                    names.setdefault(r["line_user_id"], []).append({"id": u["id"], "name": u.get("nick") or u.get("name") or "", "role": u.get("role", "")})
+            st = notify.settings(con)
+            return respond(start, "200 OK", {"chats": linechat.conversations(con, names), "unread": linechat.unread_total(con),
+                                             "used": notify.line_used(con), "quota": st["quota"], "configured": bool(notify.line_config(con).get("token"))})
+        if path == "line/chat/thread" and method == "GET":
+            src = str((parse_qs(environ.get("QUERY_STRING", "")).get("u") or [""])[0])
+            k = con.execute("SELECT display_name, picture, followed FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+            if not k:
+                return respond(start, "404 Not Found", {"error": "contact not found"})
+            msgs = linechat.thread(con, src)
+            linechat.mark_seen(con, src)
+            people = []
+            for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)):
+                u = get_rec(con, "users", r["user_id"])
+                if u:
+                    people.append({"id": u["id"], "name": u.get("name") or "", "nick": u.get("nick") or "", "role": u.get("role", "")})
+            return respond(start, "200 OK", {"messages": msgs, "name": k["display_name"] or "", "picture": k["picture"] or "", "followed": bool(k["followed"]),
+                                             "people": people, "used": notify.line_used(con), "quota": notify.settings(con)["quota"]})
+        if path == "line/chat/send" and method == "POST":
+            src = str(body.get("lineUserId") or "")
+            k = con.execute("SELECT followed, hidden FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+            lc = notify.line_config(con)
+            if not k:
+                return respond(start, "404 Not Found", {"error": "contact not found"})
+            if not k["followed"]:
+                return respond(start, "400 Bad Request", {"error": "this person blocked the LINE account — LINE does not deliver to them"})
+            if not lc.get("token"):
+                return respond(start, "400 Bad Request", {"error": "LINE is not connected"})
+            quota = int(notify.settings(con)["quota"] or 0)
+            if quota and notify.line_used(con) >= quota:
+                return respond(start, "400 Bad Request", {"error": "this month's LINE messages are used up"})
+            site = notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))
+            what, text = str(body.get("card") or ""), str(body.get("text") or "").strip()[:4900]
+            linked = bool(con.execute("SELECT 1 FROM line_users WHERE line_user_id=?", (src,)).fetchone())
+            if what == "picker":
+                msg = linelib.picker(con, site)
+            elif what == "guide":
+                msg = linelib.guide_card(con, site)
+            elif what == "form":
+                msg = linekit.enrol_reply(con, "สมัครเรียน", site, src)
+            elif what == "menu":
+                msg = notify.chat_menu(con, linked, site)
+            else:
+                msg = {"type": "text", "text": text} if text else None
+            if not msg:
+                return respond(start, "400 Bad Request", {"error": "nothing to send" if not what else "not available — add the ready-made card sets first"})
+            if isinstance(msg, str):
+                msg = {"type": "text", "text": msg[:4900]}
+            msgs = msg if isinstance(msg, list) else [msg]
+            if what != "menu":                            # buttons under it, so they can answer with a tap
+                msgs[-1] = notify.with_buttons(con, msgs[-1], linked, site)
+            msgs = [linekit.personalize(con, m, src) for m in msgs][:5]
+            code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": msgs})
+            if code != 200:
+                return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept it ({code})"})
+            notify.apply_updates(con, [], 1)
+            linechat.log_out(con, src, msgs, "out", me.get("nick") or me.get("name") or "staff")
+            linechat.mark_seen(con, src)
+            return respond(start, "200 OK", {"ok": True, "messages": linechat.thread(con, src), "used": notify.line_used(con)})
+        if path == "line/chat/delete" and method == "POST":
+            src = str(body.get("lineUserId") or "")
+            n = linechat.delete(con, src)
+            audit(con, me, f"Deleted the LINE chat history of one contact ({n} messages)")
+            return respond(start, "200 OK", {"ok": True, "deleted": n})
         # ---------- LINE contacts: who added or wrote to the account; match to a parent (they confirm), hide, delete
         if (path == "line/contacts" or path.startswith("line/contacts/")) and me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})

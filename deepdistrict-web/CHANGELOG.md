@@ -1,5 +1,25 @@
 # Changelog
 
+## 6.5 r77.001 — 16 Dec 2026, 12:49 (Bangkok)
+
+- **LINE chat inbox in the back office.** Open it from LINE → 💬 แชท, or from the sidebar → แชท LINE.
+  - Every conversation is listed with an unread count.
+  - Customer messages, automatic replies and staff replies are kept as history from this version on.
+  - Staff can reply with text, ready-made phrases, or one tap: category menu / help me choose / enrol link / main menu.
+  - Staff replies count toward the LINE monthly quota; automatic replies are free.
+  - History is deleted only when staff delete it for one person.
+- **Coaching & mentoring for university entry (M.2–M.6).** Six new services: the main programme, medicine & health, engineering & technology, business & economics, study abroad, and other tracks. Plus a new "แนะแนว" card set (`coach`).
+- **TOEFL Junior (TFJ120)** is added to the English, international-tests and popular sets. Cards show no hours.
+- **"Talk to staff" is always there.** It is under every automatic reply and on the help-me-choose card.
+- **Chat menus are easier to rebuild.**
+  - Each button can move up or down, be copied or be removed. Use "＋ เพิ่มปุ่ม" to add one.
+  - The picture layout follows the number of buttons (2–6). There is a new 5-button layout.
+  - **⧉ บันทึกเป็นเมนูใหม่** keeps the old menu and saves the changes as a new one.
+- **Version shown with "beta"** in small type: in the sidebar, on the LINE pages, on the ☰ menu card and in the corner of the menu picture.
+- **Fix:** the menu picture no longer shows "DeepDistrict" twice.
+- **New version numbering:** a dot number after r77 (r77.001, r77.002 …).
+- No stored record is changed.
+
 ## 6.5 r77 — 16 Dec 2026, 12:36 (Bangkok)
 
 - **Ready-made course-card sets (12).** Find them in LINE → เมนูและคอร์สในแชท → ชุดการ์ดสำเร็จรูป.
