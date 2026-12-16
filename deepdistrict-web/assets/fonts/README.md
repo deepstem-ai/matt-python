@@ -13,6 +13,7 @@ site work fully offline.
 | IBM Plex Sans | English text and headings (since 6.5 r40) | 400, 500, 600, 700, 400 italic | SIL OFL 1.1 |
 | Bricolage Grotesque | English headings (since 6.5 r40) | 600, 700, 800 | SIL OFL 1.1 |
 | Anuphan (Cadson Demak) | Thai headings | 500, 600, 700 | SIL OFL 1.1 |
+| Kanit (Cadson Demak) | Bold type for LINE menu pictures (back office, since 6.5 r70) | 600, 800, 900 italic | SIL OFL 1.1 |
 | Great Vibes, Allura | Signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
 | Charmonman, Sriracha (Cadson Demak) | Thai signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
 | Herr Von Muellerhoff, Mrs Saint Delafield, Monsieur La Doulaise, Mr Dafoe, Kristi, La Belle Aurore, Cedarville Cursive, Meow Script, Whisper, Qwigley, Sacramento, Zeyada | Handwritten signature styles (back office, since 6.5 r63) | 400 | SIL OFL 1.1 |

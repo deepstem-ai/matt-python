@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r70 — 16 Dec 2026, 09:02 (Bangkok)
+
+- **Gen Z picture styles for LINE menus**: "Picture style" chips under the occasions — 🔥 Pop (neo-brutalist bento: cream dot grid,
+  bright tiles with thick black outlines and hard shadows, HOT stickers), 🌌 Neon (dark glass with glowing colour blobs and grain,
+  gradient headline), 🍬 Pastel (soft Y2K gradients, white rounded tiles, sparkles) and the earlier Classic. Course menus start in Pop.
+  The AI image prompt follows the chosen style.
+- New self-hosted font **Kanit** (Cadson Demak, SIL OFL 1.1) — 600, 800 and 900 italic — for the bold type on the pictures.
+
 ## 6.5 r69 — 16 Dec 2026, 08:59 (Bangkok)
 
 - **New course SKT140 — English for the M.4 entrance · Suankularb (GATE / EPLUS+) & Triam Udom** on the website (Programs →

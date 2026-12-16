@@ -86,6 +86,7 @@
   }
   function draw(st) {
     var t = st.theme, c = document.createElement("canvas"); c.width = W; c.height = H;
+    if (st.style && st.style !== "classic") return drawStyled(c, st);
     var g = c.getContext("2d"), R = rng(st.seed || 7), TH = '"Anuphan", "IBM Plex Sans Thai", sans-serif', EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
     var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, t.bg[0]); bg.addColorStop(1, t.bg[1]); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     deco(g, t.deco, t.ac, R);
@@ -148,6 +149,111 @@
       if (b.s) { fit(g, b.s, "500", 50, w - 70, TH); g.fillStyle = t.ac; g.fillText(b.s, cx, y + h - 52); }
     });
   }
+  /* ---------- Gen Z styles (since r70): bold Kanit type, bento tiles, stickers.
+     pop = neo-brutalist bento on cream · neon = dark glass with colour blobs · pastel = soft Y2K gradients */
+  var KN = '"Kanit", "Anuphan", sans-serif';
+  var STYLES = [["pop", "🔥 Pop", "Pop"], ["neon", "🌌 Neon", "Neon"], ["pastel", "🍬 Pastel", "Pastel"], ["classic", "คลาสสิก", "Classic"]];
+  var POP = ["#C8F55A", "#B8A4FF", "#FF8AD8", "#7FD8FF", "#FFB14E", "#FFE45C"];
+  function titleFit(g, name, maxW, font, big, small) {           // one line if it can, else "A · B", else two lines
+    var px, lines = null, sep = name.split(/\s+·\s+/);
+    for (px = big; px >= Math.max(small, big * .78) && !lines; px -= 4) { g.font = font(px); if (g.measureText(name).width <= maxW) lines = [name]; }
+    if (!lines && sep.length === 2) for (px = big; px >= small && !lines; px -= 4) { g.font = font(px); if (Math.max(g.measureText(sep[0]).width, g.measureText(sep[1]).width) <= maxW) lines = sep; }
+    if (!lines) for (px = big; px >= small && !lines; px -= 4) { g.font = font(px); lines = wrap(g, name, maxW, 2); }
+    if (lines) px += 4; else { px = small; lines = [name]; }
+    g.font = font(px); return { lines: lines, px: px };
+  }
+  function grain(g, R, a) { g.save(); for (var i = 0; i < 9000; i++) { g.globalAlpha = a * R(); g.fillStyle = R() > .5 ? "#fff" : "#000"; g.fillRect(R() * W, R() * H, 2, 2); } g.restore(); }
+  function sticker(g, text, x, y, rot, bg, fg, border) {
+    g.save(); g.translate(x, y); g.rotate(rot); g.font = "800 44px " + KN; var tw = g.measureText(text).width + 52;
+    if (border) { rr(g, -tw + 8, 8, tw, 74, 37); g.fillStyle = border; g.fill(); }
+    rr(g, -tw, 0, tw, 74, 37); g.fillStyle = bg; g.fill(); if (border) { g.lineWidth = 5; g.strokeStyle = border; g.stroke(); }
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, -tw / 2, 40); g.restore();
+  }
+  function blob(g, x, y, r, col, a) { var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.save(); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
+  function slotsOf(st) { return st.mode === "pick" && st.slots ? st.slots : TILES.map(function (t, i) { return { k: "std", i: i, e: t[0], t: t[1], s: t[2] }; }); }
+  function drawStyled(c, st) {
+    var g = c.getContext("2d"), R = rng(st.seed || 7), sty = st.style, t = st.theme, EM = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    var dark = sty === "neon", ink = sty === "pop" ? "#111111" : sty === "pastel" ? "#2A1B5C" : "#ffffff";
+    // background
+    if (sty === "pop") {
+      g.fillStyle = "#F6F1E7"; g.fillRect(0, 0, W, H); g.fillStyle = "rgba(17,17,17,.09)";
+      for (var gx = 30; gx < W; gx += 60) for (var gy = 30; gy < H; gy += 60) { g.beginPath(); g.arc(gx, gy, 3.2, 0, Math.PI * 2); g.fill(); }
+    } else if (sty === "neon") {
+      g.fillStyle = "#08070F"; g.fillRect(0, 0, W, H);
+      [["#7C3AED", .2, .25], ["#EC4899", .85, .2], ["#06B6D4", .15, .9], ["#84CC16", .7, .95], ["#F59E0B", .5, .55]].forEach(function (b, i) { blob(g, b[1] * W + (R() - .5) * 300, b[2] * H + (R() - .5) * 200, 700 + R() * 300, b[0], i === 4 ? .35 : .75); });
+      grain(g, R, .06);
+    } else {
+      var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#FFE3F1"); bg.addColorStop(.5, "#E9E0FF"); bg.addColorStop(1, "#D6F0FF"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      [["#FFB8DC", .1, .2], ["#C9B8FF", .9, .1], ["#B8F2D8", .8, .9], ["#BFE3FF", .2, .95]].forEach(function (b) { blob(g, b[1] * W, b[2] * H, 800, b[0], .9); });
+      g.fillStyle = "#ffffff"; for (var k = 0; k < 26; k++) { g.globalAlpha = .5 + R() * .4; g.font = (24 + R() * 40) + "px " + KN; g.fillText("✦", R() * W, R() * H); } g.globalAlpha = 1;
+    }
+    // header
+    var right = W - 80, pill = st.promoLabel || "";
+    if (pill) {
+      g.font = "800 60px " + KN; var pw = g.measureText(pill + " →").width + 96;
+      g.save(); g.translate(right - pw / 2, TOP / 2 - 6); g.rotate(sty === "pop" ? -.04 : 0);
+      if (sty === "pop") { rr(g, -pw / 2 + 12, -60 + 12, pw, 120, 60); g.fillStyle = "#111"; g.fill(); }
+      rr(g, -pw / 2, -60, pw, 120, 60);
+      if (sty === "pop") g.fillStyle = "#FF5FCB";
+      else { var pg = g.createLinearGradient(-pw / 2, 0, pw / 2, 0); pg.addColorStop(0, dark ? "#7CF7FF" : "#FF7EB6"); pg.addColorStop(1, dark ? "#C8F55A" : "#9B7BFF"); g.fillStyle = pg; }
+      g.fill(); if (sty === "pop") { g.lineWidth = 6; g.strokeStyle = "#111"; g.stroke(); }
+      g.fillStyle = dark ? "#08070F" : sty === "pop" ? "#111" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(pill + " →", 0, 6); g.restore();
+      right -= pw + 60;
+    }
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.beginPath(); g.arc(160, 160, 96, 0, Math.PI * 2);
+    g.fillStyle = sty === "pop" ? "#C8F55A" : dark ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.75)"; g.fill();
+    if (sty === "pop") { g.lineWidth = 6; g.strokeStyle = "#111"; g.stroke(); }
+    g.font = "112px " + EM; g.fillStyle = "#fff"; g.fillText(t.e, 160, 168);
+    g.textAlign = "left"; g.textBaseline = "alphabetic";
+    var x0 = 300, head = st.headline || t.th, hp = fit(g, head, "italic 900", 132, right - x0, KN);
+    if (dark) { var hg = g.createLinearGradient(x0, 0, x0 + g.measureText(head).width, 0); hg.addColorStop(0, "#7CF7FF"); hg.addColorStop(.5, "#FF8AD8"); hg.addColorStop(1, "#C8F55A"); g.fillStyle = hg; }
+    else g.fillStyle = ink;
+    g.fillText(head, x0, 172 + (132 - hp) * .3);
+    var sub = (st.sub || "") + (st.sub ? "  ·  " : "") + "DeepDistrict";
+    var sp = fit(g, sub, "600", 44, Math.min(right - x0, 1500) - 60, KN), sw = g.measureText(sub).width + 56;
+    rr(g, x0, 212, sw, 72, 36); g.fillStyle = sty === "pop" ? "#111" : dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.85)"; g.fill();
+    g.fillStyle = sty === "pop" ? "#F6F1E7" : dark ? "#E8E6FF" : "#6B4FD8"; g.fillText(sub, x0 + 28, 262 - (44 - sp) * .3);
+    if (sty === "pop") { g.fillStyle = "#111"; g.fillRect(0, TOP - 7, W, 7); }
+    // six tiles
+    var rows = [TOP, TOP + (H - TOP) / 2, H], cols = [0, 833, 1666, 2500];
+    slotsOf(st).forEach(function (b, i) {
+      var x = cols[i % 3] + 30, y = rows[i < 3 ? 0 : 1] + 30, w = cols[i % 3 + 1] - cols[i % 3] - 74, h = rows[i < 3 ? 1 : 2] - rows[i < 3 ? 0 : 1] - 74;
+      var staff = b.k === "std" && b.i === 5, fill, tcol = ink, scol;
+      if (sty === "pop") {
+        fill = staff ? "#111111" : POP[i % POP.length]; tcol = staff ? "#F6F1E7" : "#111"; scol = staff ? "#C8F55A" : "rgba(17,17,17,.72)";
+        rr(g, x + 16, y + 16, w, h, 42); g.fillStyle = "#111"; g.fill();
+        rr(g, x, y, w, h, 42); g.fillStyle = fill; g.fill(); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke();
+      } else if (dark) {
+        rr(g, x, y, w, h, 48); g.fillStyle = b.hot ? "rgba(255,255,255,.11)" : "rgba(255,255,255,.065)"; g.fill();
+        var bd = g.createLinearGradient(x, y, x + w, y + h); bd.addColorStop(0, b.hot ? "#FF8AD8" : "rgba(124,247,255,.55)"); bd.addColorStop(1, b.hot ? "#C8F55A" : "rgba(184,164,255,.35)");
+        g.lineWidth = b.hot ? 6 : 3; g.strokeStyle = bd; g.stroke(); scol = "#9FF3FF"; tcol = "#ffffff";
+      } else {
+        g.save(); g.shadowColor = "rgba(107,79,216,.25)"; g.shadowBlur = 40; g.shadowOffsetY = 14;
+        rr(g, x, y, w, h, 60); g.fillStyle = staff ? "#2A1B5C" : "rgba(255,255,255,.88)"; g.fill(); g.restore();
+        tcol = staff ? "#ffffff" : "#2A1B5C"; scol = staff ? "#FFC2E2" : "#8B6CF0";
+      }
+      // icon
+      var ix = x + 70 + 52, iy = y + 70 + 52;
+      if (sty === "pastel") { var ig = g.createLinearGradient(ix - 90, iy - 90, ix + 90, iy + 90); ig.addColorStop(0, "#FFC2E2"); ig.addColorStop(1, "#C9B8FF"); g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = ig; g.fill(); }
+      else if (dark) { g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.08)"; g.fill(); }
+      else { g.beginPath(); g.arc(ix, iy, 92, 0, Math.PI * 2); g.fillStyle = staff ? "#2A2A2A" : "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 5; g.strokeStyle = staff ? "#F6F1E7" : "#111"; g.stroke(); }
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = "112px " + EM; g.fillStyle = "#fff"; g.fillText(b.e || "⭐", ix, iy + 6);
+      if (b.hot) {
+        if (sty === "pop") sticker(g, "HOT 🔥", x + w - 26, y + 34, .07, "#111", "#C8F55A");
+        else if (dark) sticker(g, "🔥 HOT", x + w - 26, y + 34, 0, "#FF5FCB", "#ffffff");
+        else sticker(g, "🔥 ยอดนิยม", x + w - 26, y + 34, .05, "#FF7EB6", "#ffffff");
+      }
+      // name + small line, left-aligned
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
+      var tx = x + 56, tw2 = w - 112, f = titleFit(g, (b.t || "").trim(), tw2, function (px) { return "800 " + px + "px " + KN; }, 96, 54);
+      var by = y + h - (b.s ? 118 : 70);
+      g.fillStyle = tcol;
+      f.lines.forEach(function (l, k) { g.fillText(l, tx, by - (f.lines.length - 1 - k) * f.px * 1.08); });
+      if (b.s) { fit(g, b.s, "600", 46, tw2, KN); g.fillStyle = scol; g.fillText(b.s, tx, y + h - 52); }
+    });
+    return c;
+  }
   function jpeg(c) { var q = .9, d = c.toDataURL("image/jpeg", q); while (d.length * .75 > 1000000 && q > .4) { q -= .08; d = c.toDataURL("image/jpeg", q); } return d; }
   function prompt(st) {
     var t = st.theme;
@@ -155,7 +261,10 @@
       "Top band 2500 × 330 px: the headline \"" + (st.headline || t.h) + "\"" + (st.promoLabel ? " and a button-like label \"" + st.promoLabel + "\" on the right" : "") + ". " +
       "Below it, a 3 × 2 grid of six equal buttons (each about 833 × 678 px), keep each icon and words inside its cell: " +
       st.slots.map(function (b, i) { return (i + 1) + ") \"" + b.t + "\"" + (b.s ? " with the small line \"" + b.s + "\"" : "") + (b.hot ? " and a small \"popular\" badge" : ""); }).join("; ") +
-      ". Large bold Thai words, high contrast, modern and clean, easy to read on a phone. No other text, no other brands' logos, no people. JPEG under 1 MB.";
+      ". Style: " + ({ pop: "Gen Z neo-brutalist bento grid, cream background with dot grid, bright lime / lilac / pink / sky tiles with thick black outlines and hard offset shadows, sticker badges, chunky italic Thai display type (like Kanit Black)",
+        neon: "Gen Z dark mode, glowing colour blobs (violet, pink, cyan, lime) with film grain, frosted-glass tiles with gradient borders, gradient headline text",
+        pastel: "soft Y2K pastel gradient (pink, lilac, sky), white rounded tiles with soft shadows, sparkles, chunky Thai display type" }[st.style] || "modern and clean") +
+      ". Large bold Thai words, high contrast, easy to read on a phone. No other text, no other brands' logos, no people. JPEG under 1 MB.";
     return "Design a LINE Official Account rich menu image, exactly 2500 × 1686 pixels, for \"DeepDistrict\", a learning lab in Bangkok, for " + t.en + " (" + t.th + "). " +
       "Top band 2500 × 330 px: the headline \"" + (st.headline || t.h) + "\"" + (st.promoLabel ? " and a button-like label \"" + st.promoLabel + "\" on the right" : "") + ", festive " + t.en + " decorations. " +
       "Below it, a 3 × 2 grid of six equal buttons (each about 833 × 678 px), keep each icon and words inside its cell: top row 1) \"ตารางเรียน\" calendar, 2) \"ชั่วโมงคงเหลือ\" clock, 3) \"สรุปการเรียน\" open book; " +
@@ -168,14 +277,14 @@
   A.seasonMount = function (box) {
     if (!box) return;
     box.innerHTML = '<p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p>";
-    var fonts = document.fonts ? Promise.all(["700 60px Anuphan", "500 60px Anuphan"].map(function (f) { return document.fonts.load(f, "กขAa"); })).catch(function () {}) : Promise.resolve();
+    var fonts = document.fonts ? Promise.all(["700 60px Anuphan", "500 60px Anuphan", "600 60px Kanit", "800 60px Kanit", "italic 900 60px Kanit"].map(function (f) { return document.fonts.load(f, "กขAa"); })).catch(function () {}) : Promise.resolve();
     Promise.all([A.api("GET", "line/season"), fonts]).then(function (x) { render(box, x[0]); }).catch(function (e) {
       box.innerHTML = '<header><h2>🎉 ' + L("Festival & special menus", "เมนูตามเทศกาล / วาระพิเศษ") + '</h2></header><p class="muted">' + esc(e.message) + "</p>";
     });
   };
   function render(box, d) {
     var cur = d.season;
-    state = { theme: THEMES[0], headline: THEMES[0].h, sub: THEMES[0].s, promoLabel: "", promoUrl: "", seed: 7, own: null, to: "all", picked: {}, people: d.people || [], until: "", mode: "std", slots: null };
+    state = { theme: THEMES[0], headline: THEMES[0].h, sub: THEMES[0].s, promoLabel: "", promoUrl: "", seed: 7, own: null, to: "all", picked: {}, people: d.people || [], until: "", mode: "std", slots: null, style: "classic" };
     var thm = THEMES.map(function (t, i) { return '<button type="button" class="chip' + (i ? "" : " is-on") + '" data-sea-theme="' + t.id + '">' + t.e + " " + esc(L(t.en, t.th)) + "</button>"; }).join("");
     box.innerHTML = '<header><h2>🎉 ' + L("Festival & special menus", "เมนูตามเทศกาล / วาระพิเศษ") + "</h2></header>" +
       (cur ? '<div class="note sea__now"><b>🎉 ' + L("Now in LINE: ", "ตอนนี้ใช้เมนูพิเศษ: ") + esc(cur.title) + "</b> · " +
@@ -187,6 +296,7 @@
         "เมนูชุดพิเศษสำหรับเทศกาลหรือวาระต่าง ๆ: มีหัวข้อด้านบน (แตะแล้วเปิดลิงก์โปรโมชันหรือเว็บไซต์) และ 6 ปุ่มเดิมด้านล่าง คนที่ไม่ได้เลือกยังเห็นเมนูปกติ") + "</p>" +
       '<div class="sea__grid"><div class="sea__form">' +
       '<div class="sea__h">1 · ' + L("Occasion", "เทศกาล / วาระ") + '</div><div class="sea__themes">' + thm + "</div>" +
+      '<div class="sea__styles"><span class="muted small">' + L("Picture style:", "สไตล์รูป:") + "</span>" + STYLES.map(function (x) { return '<button type="button" class="chip' + (x[0] === state.style ? " is-on" : "") + '" data-sea-style="' + x[0] + '">' + esc(L(x[2], x[1])) + "</button>"; }).join("") + "</div>" +
       '<label class="field"><span>' + L("Headline on the picture", "หัวข้อบนรูป") + '</span><input data-sea-head maxlength="40" value="' + esc(state.headline) + '"></label>' +
       '<label class="field"><span>' + L("Small line under it", "ข้อความเล็กด้านล่าง") + '</span><input data-sea-sub maxlength="50" value="' + esc(state.sub) + '"></label>' +
       '<div class="grid2"><label class="field"><span>' + L("Promotion button (optional)", "ปุ่มโปรโมชัน (ไม่ใส่ก็ได้)") + '</span><input data-sea-plabel maxlength="20" placeholder="' + esc(L("e.g. 10% off", "เช่น ลด 10%")) + '"></label>' +
@@ -270,6 +380,10 @@
     });
     return P;
   }
+  function setStyle(box, id) {
+    state.style = id; state.own = null; var d = $("[data-sea-drawn]", box); if (d) d.hidden = true;
+    $$("[data-sea-style]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-sea-style") === id); });
+  }
   function usePreset(box, id) {
     var P = preset(id);
     state.headline = P[2]; state.sub = P[3]; $("[data-sea-head]", box).value = state.headline; $("[data-sea-sub]", box).value = state.sub;
@@ -334,12 +448,14 @@
     box._wired = true;
     var later = 0;
     box.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset]");
+      var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style]");
       if (!t) return;
+      if (t.hasAttribute("data-sea-style")) { setStyle(box, t.getAttribute("data-sea-style")); paint(box); return; }
       if (t.hasAttribute("data-sea-preset")) { usePreset(box, t.getAttribute("data-sea-preset")); renderSlots(box); paint(box); return; }
       if (t.hasAttribute("data-sea-theme")) {
         state.theme = THEMES.filter(function (x) { return x.id === t.getAttribute("data-sea-theme"); })[0];
         $$("[data-sea-theme]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); });
+        if (state.theme.pick && state.style === "classic") setStyle(box, "pop");
         if (state.theme.pick && !state.slots) { usePreset(box, "rec"); }
         else if (state.theme.id !== "custom") { state.headline = state.theme.h; state.sub = state.theme.s; $("[data-sea-head]", box).value = state.headline; $("[data-sea-sub]", box).value = state.sub; }
         if (state.theme.pick) {
