@@ -718,40 +718,97 @@
   };
 
   /* the courses a learner is taking now (code · name · hours left), then finished ones — since r71 */
+  /* r77.012: a clearer students list — avatar, parent and LINE under the name, a progress bar per course, total hours left, and sorting */
   function studyCell(u, enrs, nowN, rem, finN) {
     var mine = enrs.filter(function (e) { return e.studentId === u.id; }), html = "";
     mine.filter(function (e) { return !A.isFinished(e); }).forEach(function (e) {
-      var c = A.course(e.courseCode), left = e.status === "active" ? A.stats(e).remaining : null;
-      html += '<a class="pcourse" href="#/enrolment/' + esc(e.id) + '"><span class="pcourse__code">' + esc(e.courseCode || "–") + '</span><span class="pcourse__name">' + esc(c ? A.tx(c.title) : (e.courseCode || "")) + "</span>" +
-        (left != null ? '<span class="pcourse__left">' + L("left ", "เหลือ ") + A.hrs(left) + "</span>" : '<span class="pcourse__left muted">' + esc(e.status || "") + "</span>") + "</a>";
+      var c = A.course(e.courseCode), st = A.stats(e), left = e.status === "active" ? st.remaining : null;
+      var pct = st.total > 0 ? Math.max(0, Math.min(100, Math.round(st.used * 100 / st.total))) : 0;
+      var lvl = left == null ? "" : left <= 2 ? " is-low" : left <= 5 ? " is-mid" : "";
+      html += '<a class="pcourse' + lvl + '" href="#/enrolment/' + esc(e.id) + '"><span class="pcourse__top"><span class="pcourse__code">' + esc(e.courseCode || "–") + '</span><span class="pcourse__name">' + esc(c ? A.tx(c.title) : (e.courseCode || "")) + "</span>" +
+        (left != null ? '<span class="pcourse__left">' + L("", "เหลือ ") + "<b>" + A.hrs(left) + "</b>" + L(" left", "") + "</span>" : '<span class="pcourse__left muted">' + esc(A.statusName ? A.statusName(e.status) : e.status || "") + "</span>") + "</span>" +
+        '<span class="pcourse__bar" title="' + esc(A.hrs(st.used) + " / " + A.hrs(st.total)) + '"><i style="width:' + pct + '%"></i></span></a>';
     });
-    if (!nowN) html += '<span class="muted">' + L("none in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>";
+    if (!nowN) html += '<span class="muted small">' + L("No course in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>";
     var fin = mine.filter(function (e) { return A.isFinished(e); });
     if (fin.length) html += '<div class="pcourse__done muted">🎓 ' + L("Finished: ", "จบแล้ว: ") + fin.map(function (e) { var c = A.course(e.courseCode); return esc(c ? A.tx(c.title) : e.courseCode); }).join(" · ") + "</div>";
     return '<div class="pcourses">' + html + "</div>";
   }
   function courseWords(u) { return A.db.enrolments.filter(function (e) { return e.studentId === u.id; }).map(function (e) { var c = A.course(e.courseCode); return (e.courseCode || "") + " " + (c ? A.tx(c.title) : ""); }).join(" "); }
+  function initials(u) { var n = (u.nick || u.name || "?").replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง|น้อง)\s*/, "").trim(); n = n.replace(/^[เแโใไ]/, ""); return esc((n[0] || "?").toUpperCase()); }   // Thai: the first consonant, not a leading vowel
+  function avatarHue(id) { var h = 0; String(id).split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; }); return h; }
+  document.addEventListener("change", function (e) {
+    if (!e.target.matches || !e.target.matches("[data-pplsort]")) return;
+    try { localStorage.setItem("dd-ppl-sort", e.target.value); } catch (x) {}
+    var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""); qs.set("sort", e.target.value); location.hash = h[0] + "?" + qs.toString();
+  });
   P.people = function (q) {
     var role = q.get("role") || "student", term = (q.get("q") || "").toLowerCase();
-    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.role === "student" ? courseWords(u) : "")).toLowerCase().indexOf(term) !== -1; })
-      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var sortBy = q.get("sort") || (function () { try { return localStorage.getItem("dd-ppl-sort") || "name-asc"; } catch (x) { return "name-asc"; } })();
+    var today = A.today ? A.today() : new Date().toISOString().slice(0, 10);
+    var info = {};
+    function infoOf(u) {
+      if (info[u.id]) return info[u.id];
+      var enrs = A.db.enrolments.filter(function (e) { return e.studentId === u.id || e.teacherId === u.id; });
+      var rem = 0, nowN = 0, finN = 0, next = "", first = "";
+      enrs.forEach(function (e) {
+        if (e.studentId !== u.id) return;
+        if (e.start && (!first || e.start > first)) first = e.start;
+        if (A.isFinished(e)) { finN++; return; }
+        nowN++; if (e.status === "active") rem += A.stats(e).remaining;
+        A.sessionsOf(e.id).forEach(function (s) { if (s.status === "scheduled" && s.date >= today && (!next || s.date < next)) next = s.date; });
+      });
+      return (info[u.id] = { enrs: enrs, rem: rem, nowN: nowN, finN: finN, next: next, last: first });
+    }
+    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.role === "student" ? courseWords(u) : "")).toLowerCase().indexOf(term) !== -1; });
+    function nm(u) { return (u.nick || u.name || "").toLowerCase(); }
+    var KEY = {
+      name: function (u) { return (u.name || "").toLowerCase(); },
+      nick: nm,
+      hours: function (u) { var i = infoOf(u); return i.nowN ? i.rem : 1e9; },          // no course in progress: last
+      courses: function (u) { return infoOf(u).nowN; },
+      next: function (u) { return infoOf(u).next || "9999"; },
+      enrol: function (u) { return infoOf(u).last || ""; }
+    };
+    var sk = sortBy.split("-"), key = KEY[sk[0]] || KEY.name, dir = sk[1] === "desc" ? -1 : 1;
+    list.sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || (a.name || "").localeCompare(b.name || ""); });
+    var SORTS = [["name-asc", L("Name A → Z", "ชื่อ ก → ฮ")], ["name-desc", L("Name Z → A", "ชื่อ ฮ → ก")], ["nick-asc", L("Nickname A → Z", "ชื่อเล่น ก → ฮ")]]
+      .concat(role === "student" ? [["hours-asc", L("Hours left: fewest first", "ชั่วโมงเหลือ: น้อย → มาก")], ["hours-desc", L("Hours left: most first", "ชั่วโมงเหลือ: มาก → น้อย")],
+        ["next-asc", L("Next lesson: soonest", "คาบถัดไป: ใกล้สุดก่อน")], ["enrol-desc", L("Enrolled: newest", "ลงทะเบียน: ล่าสุดก่อน")], ["enrol-asc", L("Enrolled: oldest", "ลงทะเบียน: เก่าสุดก่อน")],
+        ["courses-desc", L("Most courses", "คอร์สมากสุดก่อน")]] : []);
+    var sortSel = '<label class="enr-sort"><span>↕ ' + L("Sort", "เรียงตาม") + '</span><select data-pplsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sortBy ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
     var tabs = ["student", "parent", "teacher", "admin", "all"].map(function (r) {
       var n = r === "all" ? A.db.users.length : A.people(r).length;
       return '<a class="tab' + (r === role ? " is-on" : "") + '" href="#/people?role=' + r + '">' + (r === "all" ? L("All", "ทั้งหมด") : A.roleName(r)) + " <span>" + n + "</span></a>";
     }).join("");
     var rows = list.map(function (u) {
-      var enrs = A.db.enrolments.filter(function (e) { return e.studentId === u.id || e.teacherId === u.id; });
-      var rem = 0, nowN = 0, finN = 0; enrs.forEach(function (e) { if (e.studentId !== u.id) return; if (A.isFinished(e)) { finN++; return; } nowN++; if (e.status === "active") rem += A.stats(e).remaining; });
-      return { attrs: ' data-person="' + u.id + '"', cells: [
-        "<b>" + esc(u.name) + "</b>" + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + A.exTag(u) + (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : ""),
-        esc(A.roleName(u.role)), esc(u.email || "–") + (u.phone ? "<br><span class=muted>" + esc(u.phone) + "</span>" : ""),
-        u.role === "student" ? studyCell(u, enrs, nowN, rem, finN) : u.role === "teacher" || u.role === "admin" ? enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"),
-        u.consentDate ? "✓ " + esc(A.fmtDate(u.consentDate)) : '<span class="muted">–</span>',
-        u.role === "student" ? '<a class="btn btn--xs" href="#/reports?student=' + u.id + '">' + L("Report", "รายงาน") + "</a>" : ""
-      ] };
+      var i = infoOf(u), g = u.guardianId && A.byId("users", u.guardianId);
+      var ls = A.lineState ? A.lineState(u.id) : "", gls = g && A.lineState ? A.lineState(g.id) : "";
+      var sub = [];
+      if (u.role === "student" && g) sub.push("👪 " + esc(g.nick || g.name));
+      if (u.role === "student" && u.grade) sub.push(esc(u.grade));
+      var chips = (A.db.notify && A.db.notify.line && A.db.notify.line.configured ? "" : ls === "ok" || gls === "ok" ? '<span class="pchip pchip--line">LINE ✓</span>' : "") +   // the LINE status box on the right says it
+        (u.consentDate ? '<span class="pchip" title="PDPA ' + esc(A.fmtDate(u.consentDate)) + '">PDPA ✓</span>' : "");
+      var who = '<div class="pwho"><span class="pava" style="--h:' + avatarHue(u.id) + '">' + initials(u) + '</span><span class="pwho__t"><b>' + esc(u.name) + "</b>" + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + A.exTag(u) +
+        (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : "") +
+        (sub.length || chips ? '<small class="pwho__sub">' + sub.join(" · ") + (chips ? " " + chips : "") + "</small>" : "") + "</span></div>";
+      var contact = (u.phone || (g && g.phone)) ? '<a href="tel:' + esc((u.phone || g.phone).replace(/[^\d+]/g, "")) + '" class="ptel">' + esc(u.phone || g.phone) + "</a>" + (!u.phone && g ? '<br><small class="muted">' + L("parent", "ผู้ปกครอง") + "</small>" : "")
+        : u.email ? '<small>' + esc(u.email) + "</small>" : '<span class="muted">–</span>';
+      var cells = [who].concat(role === "all" ? [esc(A.roleName(u.role))] : []).concat([contact,
+        u.role === "student" ? studyCell(u, i.enrs, i.nowN, i.rem, i.finN) : u.role === "teacher" || u.role === "admin" ? i.enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–")]);
+      if (role === "student") cells.push(i.nowN ? '<span class="ptotal' + (i.rem <= 2 ? " is-low" : i.rem <= 5 ? " is-mid" : "") + '"><b>' + A.hrs(i.rem) + "</b>" + (i.next ? '<small>' + L("next ", "ถัดไป ") + esc(A.fmtDate(i.next, { day: "numeric", month: "short" })) + "</small>" : '<small class="muted">' + L("nothing booked", "ยังไม่มีนัด") + "</small>") + "</span>" : '<span class="muted">–</span>');
+      /* r77.012: connect LINE right here — the parent's code when the learner has a parent, else the learner's own */
+      var lineOn = A.isStaff() && A.db.notify && A.db.notify.line && A.db.notify.line.configured && (u.role === "student" || u.role === "parent");
+      var tgt = u.role === "student" && g ? g : u, connected = ls === "ok" || gls === "ok";
+      var viaTH = [ls === "ok" ? L("learner", "นักเรียน") : "", gls === "ok" ? L("parent", "ผู้ปกครอง") : ""].filter(Boolean).join(" + ");
+      var lineBtn = !lineOn ? "" : connected ? '<span class="pline-ok" title="' + esc(L("Lesson summaries, reminders, schedule and hours go to LINE", "สรุปการเรียน การเตือน ตาราง และชั่วโมง ส่งทาง LINE")) + '">✅ ' + L("LINE connected", "เชื่อม LINE แล้ว") + "<small>" + esc(viaTH) + "</small></span>" : '<button type="button" class="btn btn--xs btn--line" data-act="line-code-for" data-id="' + esc(tgt.id) + '" title="' + esc(tgt === u ? L("Code for this learner", "รหัสของนักเรียนคนนี้") : L("Code for the parent: ", "รหัสของผู้ปกครอง: ") + (g.nick || g.name)) + '">' +
+        ((A.lineState(tgt.id) === "wait") ? "⏳ " + L("Waiting · code again", "รอยินยอม · ส่งรหัสอีกครั้ง") : "📲 " + L("Connect LINE", "เชื่อม LINE")) + "</button>";
+      cells.push('<div class="pacts">' + lineBtn + (u.role === "student" ? '<a class="btn btn--xs" href="#/reports?student=' + u.id + '">📄 ' + L("Report", "รายงาน") + "</a>" : "") + "</div>");
+      return { attrs: ' data-person="' + u.id + '"', cells: cells };
     });
-    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search name, email, phone, course…", "ค้นหาชื่อ อีเมล โทรศัพท์ คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
-      (rows.length ? table([L("Name", "ชื่อ"), L("Role", "บทบาท"), L("Contact", "ติดต่อ"), L("Courses now", "คอร์สที่เรียน"), "PDPA", ""], rows, "tbl--click") : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
+    var head = [L("Name", "ชื่อ")].concat(role === "all" ? [L("Role", "บทบาท")] : []).concat([L("Phone", "โทร"), role === "parent" ? L("Children", "ลูก") : L("Courses in progress", "คอร์สที่กำลังเรียน")]).concat(role === "student" ? [L("Hours left", "ชั่วโมงเหลือรวม")] : []).concat([""]);
+    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search name, email, phone, course…", "ค้นหาชื่อ อีเมล โทรศัพท์ คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '">' + sortSel + "</div>" +
+      (rows.length ? table(head, rows, "tbl--click tbl--people") : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
     var addLabel = { student: L("Add a student", "เพิ่มนักเรียน"), parent: L("Add a parent", "เพิ่มผู้ปกครอง"), teacher: L("Add a teacher", "เพิ่มครู"), admin: L("Add an admin", "เพิ่มผู้ดูแลระบบ") }[role] || L("Add a student", "เพิ่มนักเรียน");
     return { title: L("Students & parents", "นักเรียนและผู้ปกครอง"), actions: '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + addLabel + "</button>", html: html };
   };

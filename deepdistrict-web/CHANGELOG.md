@@ -1,5 +1,22 @@
 # Changelog
 
+## 6.5 r77.012 — 16 Dec 2026, 20:14 (Bangkok)
+
+- **Students list, redesigned:**
+  - Each row shows a coloured initial, the parent and grade under the name, and a progress bar per course. Hours left turn orange at 5 h or less and red at 2 h or less.
+  - A **Hours left** column shows the total across courses and the next lesson date.
+  - The phone shows the parent's number when the learner has none, and tapping it calls.
+- **Sort the students list:** name A→Z / Z→A, nickname, hours left (fewest or most first), next lesson, enrol date (newest or oldest) or most courses. The choice is remembered.
+- **Connect LINE from the students list:**
+  - Each row shows **✅ LINE connected** (learner / parent).
+  - A row that is not connected shows a green **📲 Connect LINE** button. It opens the parent's code when the learner has a parent in the system, else the learner's own.
+- **Everyone on LINE: "＋ Connect another child"** on a LINE that is already connected. It adds a brother or sister to the same LINE at once.
+  - Nothing is sent and the parent is not asked again; it is recorded as confirmed by staff.
+- **📲 LINE code window:** choose **💌 Invitation** or **🛡️ PDPA consent request**, in Thai or English, then one **Copy** button.
+  - The PDPA text says what is sent, what data is used, that it is never shared or used for advertising, and how to withdraw ("หยุด").
+  - It ends with the link and code, or "reply ยินยอม and staff will connect you".
+- No stored record is changed.
+
 ## 6.5 r77.011 — 16 Dec 2026, 20:10 (Bangkok)
 
 - **A parent with several children can connect them all on one LINE.** Before, if a parent sent a second child's code before tapping "ยินยอม", the second code replaced the first and only one child was connected. Now every code waits, and one "ยินยอม" connects them all ("Connected to A, B").

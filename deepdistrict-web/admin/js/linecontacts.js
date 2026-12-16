@@ -155,7 +155,7 @@
     var acts = s === "hidden" ? btn("unhide", L("Show again", "แสดงอีกครั้ง")) + btn("delete", L("Delete", "ลบ"), "danger")
       : s === "blocked" ? btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger")
       : s === "stopped" ? (c.stopped.userId ? '<button type="button" class="btn btn--sm btn--primary" data-lca="match" data-uid="' + esc(c.stopped.userId) + '">🔄 ' + L("Ask to reconnect", "ขอเชื่อมใหม่") + "</button>" : btn("match", "🔗 " + L("Connect", "เชื่อม"), "primary")) + btn("hide", L("Hide", "ซ่อน"))
-      : (s === "linked" ? "" : btn("match", "🔗 " + L("Connect", "เชื่อม"), "primary")) + btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger");
+      : (s === "linked" ? btn("match", "＋ " + L("Connect another child", "เชื่อมลูกอีกคน")) : btn("match", "🔗 " + L("Connect", "เชื่อม"), "primary")) + btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger");   // r77.012: one LINE, several children
     var why = { phone: L("phone number matches", "เบอร์โทรตรงกัน"), name: L("wrote the name", "พิมพ์ชื่อมา"), "first name": L("wrote the first name", "พิมพ์ชื่อจริงมา"), nickname: L("wrote the nickname", "พิมพ์ชื่อเล่นมา") };
     var sug = (s === "todo" || s === "waiting") && !c.waiting ? (c.suggest || []).map(function (x) {
       var w = x.why.replace(" → parent", ""), par = x.why.indexOf("→ parent") !== -1;

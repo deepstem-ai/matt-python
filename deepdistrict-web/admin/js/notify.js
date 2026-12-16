@@ -169,20 +169,51 @@
         "✅ Then type \"schedule\" or \"hours\" in the chat, or tap the menu below.\n\n" +
         "🔒 The code " + r.code + " works for 7 days and is for you only — please do not forward it.\n" +
         "The service is still in testing, so some menus may be incomplete. Sorry for any inconvenience — just type in the chat if anything goes wrong.\n\nThank you 💙 DeepDistrict";
+      /* r77.012: a PDPA consent request to copy — what is sent, what data, how to stop; then the same link and code */
+      var forTH = u.role === "parent" ? "คุณผู้ปกครอง" + (kidTH ? "ของ" + kidTH : "") : "คุณ" + who, ofTH = u.role === "parent" ? (kidTH || "น้อง") : who;
+      var forEN = u.role === "parent" ? "parent" + (kids.length ? " of " + kids.join(", ") : "") : who, ofEN = u.role === "parent" ? (kids.join(", ") || "your child") : "you";
+      var pdpaTH = "เรื่อง: ขอความยินยอมเชื่อม LINE กับข้อมูลการเรียน (PDPA)\n\n" +
+        "เรียน " + forTH + " 🙏\n\n" +
+        "DeepDistrict ขออนุญาตเชื่อมบัญชี LINE ของท่านกับข้อมูลการเรียนของ" + ofTH + " เพื่อส่งข้อมูลทาง LINE Official Account \"DEEP District\"" + (oa ? " (" + oa + ")" : "") + " ดังนี้\n" +
+        "• สรุปการเรียนหลังเรียนแต่ละครั้ง\n• แจ้งเตือนก่อนเรียน และการเลื่อน / ยกเลิกคาบ\n• ตารางเรียน และชั่วโมงเรียนคงเหลือ\n\n" +
+        "ข้อมูลที่ใช้: ชื่อและชื่อเล่นของนักเรียน คอร์ส ตารางเรียน ชั่วโมงเรียน บันทึกการเรียน และรหัสผู้ใช้ LINE ของท่าน\n" +
+        "ใช้เพื่อส่งข้อมูลการเรียนเท่านั้น ไม่เปิดเผยหรือส่งต่อให้ผู้อื่น และไม่ใช้เพื่อการโฆษณา\n\n" +
+        "ท่านถอนความยินยอมได้ทุกเมื่อ โดยพิมพ์ \"หยุด\" ในแชท LINE หรือแจ้งเจ้าหน้าที่ การถอนความยินยอมไม่มีผลต่อการเรียน\n\n" +
+        "หากยินยอม:\n" + stepTH + "\n(หรือตอบกลับข้อความนี้ว่า \"ยินยอม\" เจ้าหน้าที่จะเชื่อมให้)\n\n" +
+        "รหัส " + r.code + " ใช้ได้ 7 วัน สำหรับท่านเท่านั้น\n\nขอบคุณค่ะ 💙 DeepDistrict";
+      var pdpaEN = "Subject: Consent to connect LINE with learning records (PDPA)\n\n" +
+        "Dear " + forEN + " 🙏\n\n" +
+        "DeepDistrict asks your permission to connect your LINE account with the learning records of " + ofEN + ", to send through our LINE Official Account \"DEEP District\"" + (oa ? " (" + oa + ")" : "") + ":\n" +
+        "• a summary after each lesson\n• reminders before lessons, and lesson changes / cancellations\n• the schedule and hours left\n\n" +
+        "Data used: the learner's name and nickname, courses, schedule, hours, lesson notes, and your LINE user ID.\n" +
+        "Used only to send learning information — never shared with others and never used for advertising.\n\n" +
+        "You can withdraw consent at any time by typing \"stop\" (หยุด) in the LINE chat or by telling our staff. Withdrawing does not affect lessons.\n\n" +
+        "If you agree:\n" + stepEN + "\n(or simply reply \"I agree\" to this message and our staff will connect you)\n\n" +
+        "The code " + r.code + " works for 7 days and is for you only.\n\nThank you 💙 DeepDistrict";
+      var TEXTS = { invite: { th: msgTH, en: msgEN }, pdpa: { th: pdpaTH, en: pdpaEN } }, pick = { kind: "invite", lang: "th" };
       var msg = msgTH;
       var dlg = document.createElement("dialog"); dlg.className = "modal";
       dlg.innerHTML = '<div class="modal__box lc"><header><h2>📲 ' + L("LINE code for ", "รหัส LINE ของ ") + esc(u.nick || u.name) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
         '<div class="lc__row">' + (link ? '<div class="lc__qr">' + qr(link, 168) + '<small class="muted">' + L("Scan with the phone camera", "สแกนด้วยกล้องมือถือ") + "</small></div>" : "") +
         '<div><p class="code-big">' + esc(r.code) + '</p><p class="muted small">' + L("Valid 7 days · one person only", "ใช้ได้ 7 วัน · ใช้ได้คนเดียว") + "</p>" +
         '<ol class="steps"><li>' + L("Scan the QR (or open the link) — LINE opens with the code ready", "สแกน QR (หรือเปิดลิงก์) — LINE จะเปิดพร้อมรหัส") + "</li><li>" + L("Press Send, then tap \"ยินยอม\"", "กดส่ง แล้วแตะ \"ยินยอม\"") + "</li></ol></div></div>" +
-        '<label class="lc__msg"><span>' + L("Or send this message to the " + (u.role === "parent" ? "parent" : "learner"), "หรือส่งข้อความนี้ให้" + (u.role === "parent" ? "ผู้ปกครอง" : "นักเรียน")) + '</span><textarea rows="10" readonly data-lcmsg>' + esc(msg) + "</textarea></label>" +
-        '<footer class="btnrow"><button type="button" class="btn btn--primary" data-lccopy="th">📋 คัดลอกข้อความ (ไทย)</button><button type="button" class="btn" data-lccopy="en">📋 Copy (English)</button><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Done", "เสร็จ") + "</button></footer></div>";
+        '<div class="lc__pick"><span class="seg" role="group"><button type="button" class="is-on" data-lckind="invite">💌 ' + L("Invitation", "ข้อความเชิญเชื่อม") + '</button><button type="button" data-lckind="pdpa">🛡️ ' + L("PDPA consent request", "ขอความยินยอม PDPA") + "</button></span>" +
+        '<span class="seg" role="group"><button type="button" class="is-on" data-lclang="th">ไทย</button><button type="button" data-lclang="en">EN</button></span></div>' +
+        '<label class="lc__msg"><span>' + L("Send this message to the " + (u.role === "parent" ? "parent" : "learner") + " (LINE / SMS)", "ส่งข้อความนี้ให้" + (u.role === "parent" ? "ผู้ปกครอง" : "นักเรียน") + " (LINE ส่วนตัว / SMS)") + '</span><textarea rows="12" readonly data-lcmsg>' + esc(msg) + "</textarea></label>" +
+        '<footer class="btnrow"><button type="button" class="btn btn--primary" data-lccopy>📋 ' + L("Copy message", "คัดลอกข้อความ") + '</button><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Done", "เสร็จ") + "</button></footer></div>";
       document.body.appendChild(dlg);
       function close() { dlg.close(); dlg.remove(); A.load().then(function () { A.route(); }); }
       $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
       dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+      function show() {
+        $("[data-lcmsg]", dlg).value = TEXTS[pick.kind][pick.lang];
+        $$("[data-lckind]", dlg).forEach(function (x) { x.classList.toggle("is-on", x.getAttribute("data-lckind") === pick.kind); });
+        $$("[data-lclang]", dlg).forEach(function (x) { x.classList.toggle("is-on", x.getAttribute("data-lclang") === pick.lang); });
+      }
+      $$("[data-lckind]", dlg).forEach(function (x) { x.addEventListener("click", function () { pick.kind = x.getAttribute("data-lckind"); show(); }); });
+      $$("[data-lclang]", dlg).forEach(function (x) { x.addEventListener("click", function () { pick.lang = x.getAttribute("data-lclang"); show(); }); });
       $$("[data-lccopy]", dlg).forEach(function (cb) { cb.addEventListener("click", function () {
-        var t = $("[data-lcmsg]", dlg); t.value = cb.getAttribute("data-lccopy") === "en" ? msgEN : msgTH; t.select();
+        var t = $("[data-lcmsg]", dlg); t.select();
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { A.toast(L("Copied", "คัดลอกแล้ว")); }, function () { document.execCommand("copy"); A.toast(L("Copied", "คัดลอกแล้ว")); });
       }); });
       dlg.showModal();
