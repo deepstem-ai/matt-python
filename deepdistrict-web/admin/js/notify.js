@@ -150,23 +150,41 @@
     var u = A.byId("users", id); if (!u) return;
     A.api("POST", "line/code-for", { userId: id }).then(function (r) {
       var oa = r.basicId, link = oa ? "https://line.me/R/oaMessage/" + encodeURIComponent(oa) + "/?" + encodeURIComponent(r.code) : "";
-      var msg = L("Hello from DeepDistrict 👋 To get " + (u.role === "parent" ? "your child's" : "your") + " lesson summaries on LINE: " + (link ? "tap " + link + " and send the code" : "add " + (oa || "DeepDistrict") + " in LINE and send the code ") + " " + r.code + ", then tap \"ยินยอม\". The code works for 7 days.",
-        "สวัสดีค่ะ จาก DeepDistrict 👋 รับสรุปการเรียน" + (u.role === "parent" ? "ของน้อง" : "") + "ทาง LINE: " + (link ? "แตะลิงก์ " + link + " แล้วกดส่งรหัส" : "เพิ่มเพื่อน " + (oa || "DeepDistrict") + " ใน LINE แล้วส่งรหัส") + " " + r.code + " จากนั้นแตะ \"ยินยอม\" (รหัสใช้ได้ 7 วัน)");
+      /* r77.010: the full ready-to-send message, name, link and code filled in — staff only copy and send */
+      var kids = u.role === "parent" ? (A.db.users || []).filter(function (x) { return x.guardianId === u.id; }).map(function (x) { return x.nick || x.name; }) : [];
+      var kidTH = kids.length ? kids.map(function (k) { return "น้อง" + k; }).join(", ") : "", who = u.nick || u.name || "";
+      var stepTH = link ? "1️⃣ แตะลิงก์นี้ " + link + "\n2️⃣ กด \"ส่ง\" (รหัส " + r.code + " ขึ้นให้แล้ว)\n3️⃣ แตะ \"ยินยอม\" บนการ์ดที่ได้รับ"
+        : "1️⃣ เพิ่มเพื่อน LINE: " + (oa || "DeepDistrict") + "\n2️⃣ พิมพ์รหัส " + r.code + " แล้วกดส่ง\n3️⃣ แตะ \"ยินยอม\" บนการ์ดที่ได้รับ";
+      var stepEN = link ? "1️⃣ Tap this link " + link + "\n2️⃣ Press \"Send\" (the code " + r.code + " is already filled in)\n3️⃣ Tap \"ยินยอม\" (I agree) on the card you receive"
+        : "1️⃣ Add LINE friend: " + (oa || "DeepDistrict") + "\n2️⃣ Send the code " + r.code + "\n3️⃣ Tap \"ยินยอม\" (I agree) on the card you receive";
+      var msgTH = (u.role === "parent" ? "สวัสดีค่ะ คุณผู้ปกครอง" + (kidTH ? "ของ" + kidTH : "") : "สวัสดีค่ะ " + who) + " 🙏\n\n" +
+        "DeepDistrict เปิดบริการใหม่ใน LINE (ช่วงทดลอง / Beta) ให้" + (u.role === "parent" ? "ผู้ปกครองดูข้อมูลการเรียนของน้อง" : "ดูข้อมูลการเรียนของตัวเอง") + "ได้ในแชท\n📅 ตารางเรียน · ⏳ ชั่วโมงคงเหลือ · 📝 สรุปการเรียนหลังเรียนแต่ละครั้ง\n\n" +
+        "วิธีเชื่อมต่อ (ไม่ถึง 1 นาที)\n" + stepTH + "\n\n" +
+        "✅ เสร็จแล้ว พิมพ์ \"ตาราง\" หรือ \"ชั่วโมง\" ในแชท หรือแตะเมนูด้านล่าง ดูข้อมูลได้ทันที\n\n" +
+        "🔒 รหัส " + r.code + " ใช้ได้ 7 วัน สำหรับ" + (u.role === "parent" ? "คุณผู้ปกครอง" : "คุณ") + "เท่านั้น กรุณาอย่าส่งต่อ\n" +
+        "ระบบยังอยู่ระหว่างทดลอง บางเมนูอาจแสดงผลไม่ครบ ขออภัยในความไม่สะดวกค่ะ มีปัญหาพิมพ์แจ้งในแชทได้เลย\n\nขอบคุณค่ะ 💙 DeepDistrict";
+      var msgEN = (u.role === "parent" ? "Dear parent" + (kids.length ? " of " + kids.join(", ") : "") : "Hello " + who) + " 🙏\n\n" +
+        "DeepDistrict has a new LINE service (Beta): see " + (u.role === "parent" ? "your child's" : "your") + " learning right in the chat.\n📅 Schedule · ⏳ Hours left · 📝 Lesson summary after each lesson\n\n" +
+        "How to connect (under a minute)\n" + stepEN + "\n\n" +
+        "✅ Then type \"schedule\" or \"hours\" in the chat, or tap the menu below.\n\n" +
+        "🔒 The code " + r.code + " works for 7 days and is for you only — please do not forward it.\n" +
+        "The service is still in testing, so some menus may be incomplete. Sorry for any inconvenience — just type in the chat if anything goes wrong.\n\nThank you 💙 DeepDistrict";
+      var msg = msgTH;
       var dlg = document.createElement("dialog"); dlg.className = "modal";
       dlg.innerHTML = '<div class="modal__box lc"><header><h2>📲 ' + L("LINE code for ", "รหัส LINE ของ ") + esc(u.nick || u.name) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
         '<div class="lc__row">' + (link ? '<div class="lc__qr">' + qr(link, 168) + '<small class="muted">' + L("Scan with the phone camera", "สแกนด้วยกล้องมือถือ") + "</small></div>" : "") +
         '<div><p class="code-big">' + esc(r.code) + '</p><p class="muted small">' + L("Valid 7 days · one person only", "ใช้ได้ 7 วัน · ใช้ได้คนเดียว") + "</p>" +
         '<ol class="steps"><li>' + L("Scan the QR (or open the link) — LINE opens with the code ready", "สแกน QR (หรือเปิดลิงก์) — LINE จะเปิดพร้อมรหัส") + "</li><li>" + L("Press Send, then tap \"ยินยอม\"", "กดส่ง แล้วแตะ \"ยินยอม\"") + "</li></ol></div></div>" +
-        '<label class="lc__msg"><span>' + L("Or send this message to the " + (u.role === "parent" ? "parent" : "learner"), "หรือส่งข้อความนี้ให้" + (u.role === "parent" ? "ผู้ปกครอง" : "นักเรียน")) + '</span><textarea rows="4" readonly data-lcmsg>' + esc(msg) + "</textarea></label>" +
-        '<footer class="btnrow"><button type="button" class="btn" data-lccopy>📋 ' + L("Copy message", "คัดลอกข้อความ") + '</button><span class="spacer"></span><button type="button" class="btn btn--primary" data-x>' + L("Done", "เสร็จ") + "</button></footer></div>";
+        '<label class="lc__msg"><span>' + L("Or send this message to the " + (u.role === "parent" ? "parent" : "learner"), "หรือส่งข้อความนี้ให้" + (u.role === "parent" ? "ผู้ปกครอง" : "นักเรียน")) + '</span><textarea rows="10" readonly data-lcmsg>' + esc(msg) + "</textarea></label>" +
+        '<footer class="btnrow"><button type="button" class="btn btn--primary" data-lccopy="th">📋 คัดลอกข้อความ (ไทย)</button><button type="button" class="btn" data-lccopy="en">📋 Copy (English)</button><span class="spacer"></span><button type="button" class="btn" data-x>' + L("Done", "เสร็จ") + "</button></footer></div>";
       document.body.appendChild(dlg);
       function close() { dlg.close(); dlg.remove(); A.load().then(function () { A.route(); }); }
       $$("[data-x]", dlg).forEach(function (b) { b.addEventListener("click", close); });
       dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
-      $("[data-lccopy]", dlg).addEventListener("click", function () {
-        var t = $("[data-lcmsg]", dlg); t.select();
+      $$("[data-lccopy]", dlg).forEach(function (cb) { cb.addEventListener("click", function () {
+        var t = $("[data-lcmsg]", dlg); t.value = cb.getAttribute("data-lccopy") === "en" ? msgEN : msgTH; t.select();
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { A.toast(L("Copied", "คัดลอกแล้ว")); }, function () { document.execCommand("copy"); A.toast(L("Copied", "คัดลอกแล้ว")); });
-      });
+      }); });
       dlg.showModal();
     }).catch(function (e) { A.toast(e.message, "err"); });
   };

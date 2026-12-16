@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5 r77.010 — 16 Dec 2026, 17:49 (Bangkok)
+
+- **📲 LINE code: a full message ready to send, for each person.** The code window now writes the whole invitation with the parent's child (or the learner's) name, the tap-to-connect link and that person's own code, plus the Beta note. Staff press **📋 คัดลอกข้อความ (ไทย)** or **📋 Copy (English)** and paste it in a chat — nothing to fill in.
+- No stored record is changed.
+
 ## 6.5 r77.009 — 16 Dec 2026, 17:30 (Bangkok)
 
 - **See why someone got no answer in LINE.** When a person types ตาราง / ชั่วโมง / สรุป and gets nothing, their chat in the back office (LINE → Chats) now shows a ⚠️ note with the reason:
