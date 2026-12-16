@@ -19,6 +19,7 @@
   ];
   var THAI = [{ f: "CM", n: "Charmonman", s: .8, k: .7 }, { f: "CH", n: "Charm", s: .9, k: .8 }, { f: "SK", n: "Srisakdi", s: .85, k: .7 }, { f: "SR", n: "Sriracha", s: .72, k: .8 }];
   var THAI_FOR = { HV: "CM", MS: "CH", ML: "SK", MD: "SR", KR: "CM", LB: "CH", CC: "SK", HA: "SR", MW: "CM", WH: "CH", YT: "SR", QW: "SK", SC: "CM", ZY: "CH", GV: "CM", AL: "SR" };
+  var DEFAULT = "Admin";        // documents go out from the admin (e.g. a course summary sent to LINE), so sign as Admin by default
   var QUICK = ["ครูหนุ่ม", "KruNuum", "แอดมิน", "Admin"];   // ready-made words to sign, one tap
   var INKS = [["#1b2d84", L("Dark blue", "น้ำเงินเข้ม")], ["#14171f", L("Black", "ดำ")], ["#1d4ed8", L("Blue", "น้ำเงิน")]];
 
@@ -116,11 +117,11 @@
     var cur = A.db.signature || {}, mode = "type", plan = [], sel = 0, roll = 1 + Math.floor(Math.random() * 1000), lastTh = null, timer = 0, ink = INKS[0][0], drawn = null, photo = null, strokes = [];
     var dlg = document.createElement("dialog"); dlg.className = "modal sigd";
     dlg.innerHTML = '<div class="modal__box"><header><h2>✍️ ' + L("Signature on documents", "ลายเซ็นบนเอกสาร") + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header><div class="sigd__body">' +
-      '<div class="grid2"><label class="field"><span>' + L("Signer's name (printed under the line)", "ชื่อผู้ลงนาม (พิมพ์ใต้เส้น)") + '</span><input data-s-name maxlength="80" value="' + esc(cur.name || A.me.name || "") + '"></label>' +
+      '<div class="grid2"><label class="field"><span>' + L("Signer's name (printed under the line)", "ชื่อผู้ลงนาม (พิมพ์ใต้เส้น)") + '</span><input data-s-name maxlength="80" value="' + esc(cur.name || DEFAULT) + '"></label>' +
       '<label class="field"><span>' + L("Position", "ตำแหน่ง") + '</span><input data-s-title maxlength="80" placeholder="' + esc(L("e.g. Director", "เช่น ผู้อำนวยการ")) + '" value="' + esc(cur.title || "") + '"></label></div>' +
       '<nav class="tabs sigd__tabs"><button type="button" class="tab is-on" data-s-mode="type">✨ ' + L("From the name", "สร้างจากชื่อ") + '</button><button type="button" class="tab" data-s-mode="draw">✍️ ' + L("Sign on screen", "เซ็นบนหน้าจอ") + '</button><button type="button" class="tab" data-s-mode="photo">🖼 ' + L("Photo of a signature", "รูปถ่ายลายเซ็น") + "</button></nav>" +
-      '<div data-s-pane="type"><label class="field"><span>' + L("Words to sign (your name as you sign it)", "คำที่ใช้เซ็น (ชื่อตามที่เซ็นจริง)") + '</span><input data-s-text maxlength="40" value="' + esc(cur.text || (cur.name || A.me.name || "").split(" ")[0]) + '"></label>' +
-      '<div class="sigd__quick"><span class="muted small">' + L("Quick pick:", "เลือกเร็ว:") + "</span>" + QUICK.map(function (q) { return '<button type="button" class="chip" data-s-quick="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
+      '<div data-s-pane="type"><label class="field"><span>' + L("Words to sign (your name as you sign it)", "คำที่ใช้เซ็น (ชื่อตามที่เซ็นจริง)") + '</span><input data-s-text maxlength="40" value="' + esc(cur.text || DEFAULT) + '"></label>' +
+      '<div class="sigd__quick"><span class="muted small">' + L("Quick pick:", "เลือกเร็ว:") + "</span>" + QUICK.map(function (q) { return '<button type="button" class="chip' + (q === (cur.text || DEFAULT) ? " is-on" : "") + '" data-s-quick="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
       '<div class="sigd__bar"><span class="muted small">' + L("Pick the one you like · press 🎲 for new ones, as many times as you want", "เลือกแบบที่ชอบ · กด 🎲 เพื่อดูแบบใหม่ได้เรื่อย ๆ (แบบที่เลือกไว้จะอยู่ช่องแรก)") + '</span><button type="button" class="btn btn--xs" data-s-roll>🎲 ' + L("New styles", "สุ่มแบบใหม่") + "</button></div>" +
       '<div class="sigd__styles" data-s-styles></div></div>' +
       '<div data-s-pane="draw" hidden><p class="muted small">' + L("Sign with a finger, pen or mouse inside the box.", "เซ็นด้วยนิ้ว ปากกา หรือเมาส์ในกรอบ") + '</p><canvas class="sigd__pad" width="1200" height="400" data-s-pad></canvas><button type="button" class="btn btn--xs" data-s-clear>↺ ' + L("Clear", "ล้าง") + "</button></div>" +
@@ -187,14 +188,14 @@
       } else if (t.hasAttribute("data-s-quick")) {
         var q = t.getAttribute("data-s-quick"), nm = $("[data-s-name]", dlg);
         $("[data-s-text]", dlg).value = q; textEdited = true;
-        if (!nm.value.trim()) nm.value = q;
+        if (!nm.value.trim() || QUICK.indexOf(nm.value.trim()) >= 0) nm.value = q;   // a quick pick also replaces a quick-pick name
         $$("[data-s-quick]", dlg).forEach(function (x) { x.classList.toggle("is-on", x === t); });
         styles();
       } else if (t.hasAttribute("data-s-roll")) { roll++; newPlan(true); styles(); }
       else if (t.hasAttribute("data-s-style")) { sel = +t.getAttribute("data-s-style"); $$("[data-s-style]", dlg).forEach(function (b) { b.classList.toggle("is-on", b === t); }); preview(); }
       else { ink = t.getAttribute("data-s-ink"); $$("[data-s-ink]", dlg).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(); styles(); }
     });
-    var textEdited = false;
+    var textEdited = true;        // starts on "Admin" on purpose; typing a name does not replace it
     $("[data-s-text]", dlg).addEventListener("input", function () { textEdited = true; later(); });
     $("[data-s-name]", dlg).addEventListener("input", function () {
       if (!textEdited) { $("[data-s-text]", dlg).value = ($("[data-s-name]", dlg).value.trim().split(/\s+/)[0] || "").slice(0, 40); later(); }

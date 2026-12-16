@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r65 — 16 Dec 2026, 07:59 (Bangkok)
+
+- Signature: **"Admin" is now the default.** A new signature starts with the words "Admin", the signer's name
+  "Admin" and the Admin quick pick already chosen — documents go out from the admin. A saved signature keeps its own name.
+- Choosing another quick pick (ครูหนุ่ม, KruNuum, แอดมิน) also changes the name under the line when that name was a quick pick.
+
 ## 6.5 r64 — 16 Dec 2026, 07:50 (Bangkok)
 
 - Signature → "From the name": **quick-pick buttons** ครูหนุ่ม · KruNuum · แอดมิน · Admin. One tap puts the words
