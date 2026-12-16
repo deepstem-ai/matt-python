@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r75 — 16 Dec 2026, 12:01 (Bangkok)
+
+- **Every automatic LINE reply is now a graphic card with buttons** — no more plain-text lists of words to type:
+  - welcome for new friends: greeting card with 4 big buttons (courses, enrol, connect, talk to staff);
+  - `ตาราง`: next 3 lessons per course, the next one highlighted;
+  - `ชั่วโมง`: big "hours left" number, done / total and a progress bar per course;
+  - talk to staff, "not connected yet", wrong / expired code, under-10, "no thanks", course interest: small cards with a matching button.
+- Each card has buttons for the other services and the tap-buttons row underneath.
+- The old plain-text service list ("บริการทาง LINE ของ DeepDistrict …") is removed.
+- No stored record is changed.
+
 ## 6.5 r74 — 16 Dec 2026, 11:58 (Bangkok)
 
 - **LINE library.** Every chat menu and set of course cards is saved in one library: send it again, edit, copy or delete (behind ⋯, always asks first). The LINE page opens on a simple home: 3 steps, what is live now, the library, and how customers call each item.

@@ -1238,6 +1238,63 @@ def _summary(con, uid, what):
     return "\n\n".join(lines)
 
 
+def info_card(con, uid, what, site=""):
+    """ตาราง / ชั่วโมง as a picture-like card: one block per course, with buttons for the other things."""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    u = _rec(con, "users", uid) or {}
+    kids = [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")][:6]
+    hours = what == "hours"
+    col, light = ("#D97706", "#FEF3C7") if hours else ("#2563EB", "#DBEAFE")
+    today = datetime.now(TZ).date().isoformat()
+    blocks = []
+    for e in enrs:
+        st = stats(con, e)
+        head = [T(_name(con, e.get("studentId")) or "–", weight="bold", size="md", color="#0F172A")]
+        if e.get("courseCode"):
+            head.append(T(str(e["courseCode"]), size="xs", color="#64748B"))
+        if hours:
+            tot, used, left = float(st["total"] or 0), float(st["used"] or 0), float(st["remaining"] or 0)
+            pct = max(0, min(100, round(used * 100 / tot))) if tot > 0 else 0
+            bar = {"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": "#E2E8F0", "margin": "sm",
+                   "contents": [{"type": "box", "layout": "vertical", "height": "8px", "cornerRadius": "4px", "backgroundColor": col, "width": f"{max(pct, 2)}%", "contents": []}]}
+            nums = {"type": "box", "layout": "horizontal", "margin": "md", "contents": [
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(left), size="xxl", weight="bold", color=col), T("ชม. คงเหลือ", size="xxs", color="#64748B")]},
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(used), size="lg", weight="bold", color="#334155"), T("เรียนแล้ว", size="xxs", color="#64748B")]},
+                {"type": "box", "layout": "vertical", "flex": 1, "contents": [T(_hours(tot), size="lg", weight="bold", color="#334155"), T("ทั้งหมด", size="xxs", color="#64748B")]}]}
+            inner = head + [nums, bar]
+        else:
+            nxt = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == e["id"] and x.get("status") == "scheduled" and x.get("date", "") >= today),
+                         key=lambda x: x["date"] + x.get("start", ""))[:3]
+            rows = []
+            for k, x in enumerate(nxt):
+                w = _when(x)[0] or x.get("date") or "–"
+                day, _, tm = w.rpartition(" ")
+                day, tm = (day or w), (tm if day else "")
+                rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "margin": "sm", "paddingAll": "8px", "cornerRadius": "10px",
+                             "backgroundColor": light if k == 0 else "#F8FAFC", "contents": [
+                                 T("ถัดไป" if k == 0 else "•", size="xxs", weight="bold", color=col, flex=0, gravity="center"),
+                                 T(day, size="sm", weight="bold" if k == 0 else "regular", color="#0F172A", flex=5)] +
+                                 ([T(tm, size="sm", color="#475569", align="end", flex=3)] if tm else [])})
+            inner = head + (rows or [T("ยังไม่มีการนัดเรียน", size="sm", color="#94A3B8", margin="sm")])
+        blocks.append({"type": "box", "layout": "vertical", "paddingAll": "12px", "cornerRadius": "14px", "backgroundColor": "#FFFFFF",
+                       "borderWidth": "1px", "borderColor": "#E2E8F0", "contents": inner})
+    if not blocks:
+        blocks = [T("ยังไม่มีคอร์สที่กำลังเรียนค่ะ\nNo active course.", size="sm", color="#475569")]
+    other = [("⏳ ชั่วโมงคงเหลือ", "ชั่วโมง"), ("📝 สรุปการเรียน", "สรุป")] if not hours else [("📅 ตารางเรียน", "ตาราง"), ("📝 สรุปการเรียน", "สรุป")]
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": "#7C3AED"},
+                      "contents": [T("DeepDistrict", size="xs", color="#FFFFFFCC", weight="bold"),
+                                   T(("⏳ ชั่วโมงเรียนคงเหลือ" if hours else "📅 คาบเรียนถัดไป"), size="xl", weight="bold", color="#FFFFFF"),
+                                   T(("Hours left" if hours else "Next lessons"), size="xs", color="#FFFFFFCC")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "md", "paddingAll": "12px", "backgroundColor": "#F1F5F9", "contents": blocks},
+           "footer": {"type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "10px", "contents": [
+               {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": _lab(a), "text": b}} for a, b in other]}}
+    alt = ("ชั่วโมงคงเหลือ: " if hours else "คาบเรียนถัดไป: ") + _summary(con, uid, what).replace("\n", " ")
+    return with_buttons(con, {"type": "flex", "altText": alt[:390], "contents": bub}, True, site)
+
+
 def last_summary(con, uid, site=""):
     """The latest lesson summary for each course the person follows (asked for with "สรุป")."""
     u = _rec(con, "users", uid) or {}
@@ -1263,13 +1320,12 @@ HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลื
 HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
 SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", "last lesson")
 STAFF_WORDS = ("ติดต่อเจ้าหน้าที่", "ติดต่อ", "เจ้าหน้าที่", "contact", "contact staff")
-STAFF = ("รับทราบค่ะ 🙏 พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ\n\n"
+STAFF_TEXT = ("พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ\n\n"
          "Please type your question — our staff will reply in this chat as soon as possible.")
-COURSE = ("ขอบคุณที่สนใจค่ะ 🙏 เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
+COURSE = ("เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
           "ถ้าสะดวก พิมพ์ชั้นเรียนของนักเรียน วัน/เวลาที่สะดวก และสิ่งที่อยากเน้นไว้ได้เลยค่ะ\n\n"
           "Thank you for your interest! Our staff will reply here soon — feel free to add the learner's grade and the days that suit you.")
-NOT_LINKED = ("บัญชี LINE นี้ยังไม่ได้เชื่อมกับข้อมูลนักเรียนค่ะ\n"
-              "กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่\n\n"
+NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่\n\n"
               "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
 RECONNECT_WORDS = ("เชื่อมอีกครั้ง", "เชื่อมใหม่", "เชื่อมต่อใหม่", "reconnect")
 LINK_HOW_WORDS = ("เชื่อมต่อ", "เชื่อมข้อมูล", "เชื่อม line", "connect")
@@ -1313,7 +1369,7 @@ def with_buttons(con, msg, linked, site):
     return m
 
 
-def chat_menu(con, linked, site, name=""):
+def chat_menu(con, linked, site, name="", sub=""):
     """"เมนู" in the chat: a card with big buttons instead of a list of words to type."""
     T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
 
@@ -1329,7 +1385,7 @@ def chat_menu(con, linked, site, name=""):
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
     hello = ("สวัสดีค่ะ " + name + " 👋") if name else "สวัสดีค่ะ 👋"
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
-            T("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์" if linked else "เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ", size="sm", color="#E0E7FF")]
+            T(sub or ("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์" if linked else "เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ"), size="sm", color="#E0E7FF")]
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
                       "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#7C3AED"},
@@ -1368,14 +1424,6 @@ WELCOME = ("สวัสดีค่ะ ขอบคุณที่ติดต�
            "เจ้าหน้าที่จะส่งข้อความให้ท่านกด \"ยินยอม\" เพียงครั้งเดียวค่ะ\n\n"
            "Thank you for contacting DeepDistrict. We have received your message and will reply shortly.\n"
            "To receive lesson summaries on LINE, please type the learner's full name; we will send you one message to confirm.")
-MENU = ("บริการทาง LINE ของ DeepDistrict\n"
-        "• พิมพ์ \"ตาราง\" — ดูคาบเรียนถัดไป\n"
-        "• พิมพ์ \"ชั่วโมง\" — ดูชั่วโมงเรียนคงเหลือ\n"
-        "• พิมพ์ \"หยุด\" — ยกเลิกการรับข้อความ\n"
-        "เรื่องอื่น ๆ พิมพ์ข้อความได้ตามปกติ เจ้าหน้าที่จะตอบกลับค่ะ\n\n"
-        "DeepDistrict on LINE: type \"schedule\" for your next lesson, \"hours\" for hours left, or \"stop\" to unsubscribe. "
-        "For anything else, simply write to us and our staff will reply.")
-
 
 def _lib_reply(con, text, site):
     try:
@@ -1397,7 +1445,7 @@ def webhook(con, events, cfg, site=""):
         if r and now - r["at"] < HELP_EVERY:
             return None
         con.execute("INSERT INTO line_help (line_user_id, at) VALUES (?,?) ON CONFLICT(line_user_id) DO UPDATE SET at=excluded.at", (src, now))
-        return WELCOME
+        return chat_menu(con, False, site, sub="ขอบคุณที่ติดต่อ DeepDistrict ค่ะ 🙏 แตะเลือกด้านล่าง หรือพิมพ์คุยกับเจ้าหน้าที่ได้เลย")
     for ev in events:
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
         if not src or (ev.get("source") or {}).get("type", "user") != "user":
@@ -1425,16 +1473,15 @@ def webhook(con, events, cfg, site=""):
         if text.isdigit() and len(text) == 6:
             t = _tries.get(src)
             if t and now - t[1] < 3600 and t[0] >= 5:      # no guessing other people's codes
-                replies.append((token, "ลองผิดหลายครั้งเกินไป กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่\nToo many wrong codes — please wait an hour."))
+                replies.append((token, note_card(con, False, site, "⏳", "ลองหลายครั้งเกินไป", "กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่จากเจ้าหน้าที่ค่ะ\nToo many wrong codes — please wait an hour.", "#DC2626", ("💬 คุยกับเจ้าหน้าที่", "ติดต่อเจ้าหน้าที่"))))
                 continue
             r = con.execute("SELECT user_id FROM line_codes WHERE code=? AND expires > ?", (text, now)).fetchone()
             u = _rec(con, "users", r["user_id"]) if r else None
             if not u:
                 _tries[src] = [(t[0] + 1) if t and now - t[1] < 3600 else 1, t[1] if t and now - t[1] < 3600 else now]
-                replies.append((token, "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาขอรหัสใหม่\nCode invalid or expired — please ask for a new one."))
+                replies.append((token, note_card(con, False, site, "⚠️", "รหัสไม่ถูกต้อง", "รหัสผิดหรือหมดอายุแล้ว ลองพิมพ์ใหม่ หรือขอรหัสใหม่จากเจ้าหน้าที่ค่ะ\nCode invalid or expired.", "#DC2626", ("💬 ขอรหัสใหม่", "ติดต่อเจ้าหน้าที่"))))
             elif u.get("role") == "student" and (_age(u) is not None and _age(u) < 10):
-                replies.append((token, "สำหรับนักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE แทนนะคะ 🙏\n"
-                                       "For learners under 10, a parent connects LINE instead."))
+                replies.append((token, note_card(con, False, site, "👨‍👩‍👧", "ให้ผู้ปกครองเชื่อมแทน", "นักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE นะคะ 🙏\nFor learners under 10, a parent connects LINE instead.", "#7C3AED", ("🔗 วิธีเชื่อม", "เชื่อมต่อ"))))
             else:
                 con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                             (src, u["id"], now))
@@ -1450,8 +1497,7 @@ def webhook(con, events, cfg, site=""):
                                    chat_menu(con, True, site)]))
         elif low in NO and pend:
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
-            replies.append((token, "ไม่เป็นไรค่ะ ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ ถ้าเปลี่ยนใจ ขอรหัสจาก DeepDistrict ได้เสมอ\n"
-                                   "No problem — not connected, and no lesson news will be sent here. Ask us for a code any time."))
+            replies.append((token, note_card(con, False, site, "👌", "ไม่เป็นไรค่ะ", "ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ เปลี่ยนใจเมื่อไรแตะปุ่มด้านล่างได้เลย\nNo problem — not connected.", "#64748B", ("🔗 เชื่อมภายหลัง", "เชื่อมต่อ"))))
         elif low in STOP and linked:
             for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():   # everyone on this LINE stops
                 disconnect(con, r["user_id"], "LINE chat")
@@ -1464,23 +1510,23 @@ def webhook(con, events, cfg, site=""):
         elif low in LINK_HOW_WORDS and not linked:
             replies.append((token, note_card(con, False, site, "🔗", "เชื่อมข้อมูลนักเรียน", LINK_HOW)))
         elif linked and consent(con, linked["user_id"]) and low in SCHED_WORDS:
-            replies.append((token, with_buttons(con, _summary(con, linked["user_id"], "schedule"), True, site)))
+            replies.append((token, info_card(con, linked["user_id"], "schedule", site)))
         elif linked and consent(con, linked["user_id"]) and low in HOURS_WORDS:
-            replies.append((token, with_buttons(con, _summary(con, linked["user_id"], "hours"), True, site)))
+            replies.append((token, info_card(con, linked["user_id"], "hours", site)))
         elif linked and consent(con, linked["user_id"]) and low in SUM_WORDS:
             replies.append((token, with_buttons(con, last_summary(con, linked["user_id"], site), True, site)))
         elif low in STAFF_WORDS:
-            replies.append((token, with_buttons(con, STAFF, bool(linked and consent(con, linked["user_id"])), site)))
+            replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", "เจ้าหน้าที่พร้อมตอบค่ะ", STAFF_TEXT, "#7C3AED")))
         elif (en := linekit.enrol_reply(con, text, site, src)):                # "สมัครเรียน [CODE]": a personal form link
             replies.append((token, with_buttons(con, en, bool(linked), site) if isinstance(en, dict) else en))
         elif (lib := _lib_reply(con, text, site)):                            # a saved menu or card set by its word
             replies.append((token, linekit.personalize(con, lib, src)))
         elif text.startswith("สนใจ") and len(text) < 200:      # a course button of a special menu or a course card
-            replies.append((token, linekit.personalize(con, linekit.interest_reply(con, text, site) or COURSE, src)))
+            replies.append((token, linekit.personalize(con, linekit.interest_reply(con, text, site) or note_card(con, bool(linked), site, "🙏", "ขอบคุณที่สนใจค่ะ", COURSE, "#059669", ("📝 สมัครเรียน", "สมัครเรียน")), src)))
         elif (kit := linekit.chat_reply(con, text, site)):   # course cards and quick replies (free replies)
             replies.append((token, linekit.personalize(con, kit, src)))
         elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
-            replies.append((token, NOT_LINKED))
+            replies.append((token, note_card(con, False, site, "🔗", "ยังไม่ได้เชื่อมข้อมูลนักเรียน", NOT_LINKED, "#D97706", ("🔗 วิธีเชื่อม", "เชื่อมต่อ"))))
         elif linked and not consent(con, linked["user_id"]):
             replies.append((token, consent_card(con, linked["user_id"], site)))
         elif low in HELP_WORDS:
