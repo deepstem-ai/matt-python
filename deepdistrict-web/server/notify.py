@@ -1170,7 +1170,12 @@ def summary_to(con, enr):
     to = settings(con)["summary"].get("to", "parent")
     par = stu.get("guardianId") if _rec(con, "users", stu.get("guardianId")) else None
     ids = {"student": [stu.get("id")], "both": [stu.get("id"), par]}.get(to, [par or stu.get("id")])
-    return [x for x in dict.fromkeys(ids) if x]
+    ids = [x for x in dict.fromkeys(ids) if x]
+    # r77.013: the family's LINE may be connected to the learner's record rather than the parent's (or the other way):
+    # when nobody chosen has LINE, the one of the two who has LINE gets it as well, so the summary still reaches LINE
+    if not any(line_ok(con, x) for x in ids):
+        ids += [x for x in (stu.get("id"), par) if x and x not in ids and line_ok(con, x)]
+    return ids
 
 
 def _act(x, lang):
@@ -1588,7 +1593,7 @@ def apply_updates(con, updates, pushes):
                 r = con.execute("SELECT user_id, text_th FROM notifications WHERE id=?", (nid,)).fetchone()
                 lu = r and con.execute("SELECT line_user_id FROM line_users WHERE user_id=?", (r["user_id"],)).fetchone()
                 if lu:
-                    linechat.log(con, lu["line_user_id"], "auto", "notice", r["text_th"].split("\n")[0][:300])
+                    linechat.log(con, lu["line_user_id"], "auto", "notice", (r["text_th"] or "")[:1800])   # r77.013: the whole message, so staff see what was sent
             except Exception:                         # the history is a convenience: never stop a notification for it
                 pass
     if pushes:

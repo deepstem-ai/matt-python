@@ -73,7 +73,7 @@
   var CEIL = { all: ["admin", "teacher", "student", "parent"], staff: ["admin", "teacher"], admin: ["admin"], learner: ["student", "parent"] };
   function accessPage(p) {
     if (p === "aitest") p = "sets";          // same permission as Question sets
-    if (p === "linekit" || p === "linechat") p = "line";         // same permission as Parents on LINE
+    if (p === "linekit" || p === "linechat" || p === "linetest") p = "line";         // same permission as Parents on LINE
     var m = A.db && A.db.access && A.db.access.pages && A.db.access.pages[p];
     if (m) return m;
     var n = NAV.filter(function (x) { return x[0] === p; })[0];
@@ -1143,7 +1143,7 @@
   /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
   var CATS = [   // r77.006: LINE right under Home; one group open at a time (the one you are in) so the menu stays short
     ["start", "", "", "", ["dashboard", "search"], true],
-    ["comms", "💬", "LINE", "LINE", ["linechat", "line", "linekit", "notify"], true],
+    ["comms", "💬", "LINE", "LINE", ["linechat", "line", "linekit", "notify", "linetest"], true],
     ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false],
     ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false],
     ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], false],

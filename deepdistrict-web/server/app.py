@@ -1443,6 +1443,10 @@ def line_webhook(environ, start):
     return respond(start, "200 OK", {"ok": True})
 
 
+def L_(lang, en, th):
+    return en if lang == "en" else th
+
+
 def season_public(season):
     """The festival menu as the back office shows it (without LINE user ids)."""
     return {k: v for k, v in season.items() if k != "lineIds"} if season else None
@@ -2411,6 +2415,55 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
             audit(con, me, f"Made a LINE link code for {u.get('name', uid)}")
             return respond(start, "200 OK", {"code": notify.new_code(con, uid, 7 * 86400), "basicId": notify.line_config(con).get("basicId", ""), "days": 7})
+        if path == "line/simulate" and method == "GET":    # r77.013: 🧪 Test LINE — what LINE would answer this person (read-only)
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admin only"})
+            qs = parse_qs(environ.get("QUERY_STRING", ""))
+            uid, word, lang = qs.get("uid", [""])[0], qs.get("word", ["hours"])[0], qs.get("lang", ["th"])[0]
+            u = get_rec(con, "users", uid)
+            if not u or u.get("role") not in ("student", "parent"):
+                return respond(start, "400 Bad Request", {"error": "choose a learner or parent"})
+            site = notify.public_site(get_kv(con, "siteUrl", ""))
+            lu = notify.line_user(con, uid)
+            fam = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (lu,))] if lu else []
+            fam = [x for x in fam if notify.consent(con, x)] or [uid]   # the same people a real chat answer covers
+            tok = notify.use_lang(lang)
+            note = ""
+            try:
+                if word == "schedule":
+                    m = notify.info_card(con, fam, "schedule", site)
+                elif word == "summary":
+                    m = notify.with_buttons(con, notify.last_summary(con, fam, site), True, site)
+                elif word == "menu":
+                    m = notify.chat_menu(con, True, site, notify._name(con, uid))
+                elif word == "lesson":
+                    kids = notify._kids(con, [uid])
+                    enrs = {e["id"] for e in notify._col(con, "enrolments") if e.get("studentId") in kids}
+                    done = sorted((x for x in notify._col(con, "sessions") if x.get("enrolmentId") in enrs and x.get("status") in ("done", "noshow")),
+                                  key=lambda x: x.get("date", "") + x.get("start", ""))
+                    if done:
+                        th, en = notify.summary_text(con, done[-1], site)
+                        m = en if lang == "en" else th
+                        note = L_(lang, "Sent automatically only when the teacher saves the lesson log (📝).", "ส่งอัตโนมัติเฉพาะเมื่อครูบันทึกการสอน (📝) ของคาบนั้น")
+                    else:
+                        m = L_(lang, "No finished lesson yet.", "ยังไม่มีคาบที่เรียนแล้ว")
+                else:
+                    m = notify.info_card(con, fam, "hours", site)
+            finally:
+                notify.reset_lang(tok)
+            msgs = [x for x in (m if isinstance(m, list) else [m]) if x]
+            out = []
+            for x in msgs:
+                kind, text = linechat.describe(x)
+                out.append({"kind": kind, "text": text})
+            sm = notify.settings(con)["summary"]
+            kids = notify._kids(con, [uid])
+            to = []
+            for e in notify._col(con, "enrolments"):
+                if e.get("studentId") in kids and e.get("status") in ("active", "paused"):
+                    to += [x for x in notify.summary_to(con, e) if x not in to]
+            return respond(start, "200 OK", {"messages": out, "lineOk": notify.line_ok(con, uid), "family": [notify._name(con, x) for x in fam],
+                                             "summaryOn": bool(sm.get("on")), "summaryTo": [{"name": notify._name(con, x), "line": notify.line_ok(con, x)} for x in to], "note": note})
         if path in ("line/summary/preview", "line/summary/resend"):
             if me["role"] not in STAFF:
                 return respond(start, "403 Forbidden", {"error": "staff only"})

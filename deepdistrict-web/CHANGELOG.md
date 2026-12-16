@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r77.013 — 16 Dec 2026, 20:26 (Bangkok)
+
+- **New: 🧪 Test LINE** (LINE → 🧪 Test LINE), for testing on the live site with nothing installed.
+  - Pick any learner or parent and press ตาราง / ชั่วโมง / สรุป / เมนู, or "latest lesson summary".
+  - You see exactly what LINE would answer them, in a phone preview, in Thai or English.
+  - It also shows whether they are connected, which children the answer covers, and who lesson summaries go to.
+  - Nothing is sent and nothing is changed.
+- **See what was sent:** automatic messages (lesson summaries, reminders, changes) are now kept in full in the LINE chat, so staff can read exactly what the family got. Before, only the first line was kept.
+- **Lesson summaries reach the family's LINE** even when the LINE is connected to the learner's record and the setting says "send to the parent" (or the other way round).
+- No stored record is changed.
+
 ## 6.5 r77.012 — 16 Dec 2026, 20:14 (Bangkok)
 
 - **Students list, redesigned:**
