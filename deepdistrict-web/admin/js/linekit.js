@@ -40,6 +40,98 @@
       hours: c.hours ? c.hours + " ชั่วโมง" : "", price: "", tag: "", img: "" };
   }
 
+  /* ready-made card sets — staff add one to their library with a tap (nothing is written until they do). No hours on these cards. */
+  var PACKS = [
+    { id: "popular", e: "🔥", n: ["Most popular", "คอร์สยอดนิยม"], kw: "top", th: "ยอดนิยม", c: ["#E11D48", "#EA580C", "#7C3AED", "#1C3FAE"], tpl: "gradient",
+      d: ["The courses families ask for most", "คอร์สที่ผู้ปกครองถามถึงบ่อยที่สุด"],
+      k: [["ENG140", "สอบเข้า ม.1", "📝", "EP · Gifted · ห้องพิเศษ — ทำข้อสอบจริงทุกสัปดาห์"], ["MTH115", "สอบเข้า ม.1", "➗", "โจทย์คณิตสอบเข้า ม.1 ครบทุกแนว"],
+        ["MTH145", "สอบเข้า ม.4", "📐", "ห้องเรียนพิเศษวิทย์-คณิต ม.4"], ["ALV240", "A-Level", "🎯", "คณิต ฟิสิกส์ เคมี ชีวะ อังกฤษ"], ["IEL200", "IELTS", "🌍", "พาไปให้ถึง Band 7.5+"],
+        ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["SAT210", "SAT", "🇺🇸", "Digital SAT Math เป้า 750+"], ["STM120", "STEM & AI", "🤖", "ลงมือสร้างจริง ม.1–ม.3"], ["PY101", "เริ่มเขียนโค้ด", "🐍", "Python ตั้งแต่ศูนย์"]] },
+    { id: "m1", e: "🎒", n: ["Entrance to M.1", "ติวสอบเข้า ม.1"], kw: "m1", th: "ม.1", c: ["#0891B2", "#1C3FAE", "#7C3AED"], tpl: "gradient",
+      d: ["English, maths and science for M.1 entrance", "อังกฤษ คณิต วิทย์ สำหรับสอบเข้า ม.1"],
+      k: [["ENG140", "อังกฤษ ม.1", "📝", "EP · Gifted · ห้องเรียนพิเศษ"], ["MTH115", "คณิต ม.1", "➗", "เทคนิคคิดเร็ว + ข้อสอบเก่า"], ["SKM110", "คณิต-วิทย์", "🔬", "ห้องเรียนพิเศษ ม.1"],
+        ["SKB110", "Bootcamp", "⚡", "GATE / EPLUS+ สวนกุหลาบ"], ["MTH120", "ป.4–ป.6", "🧮", "ปูพื้นคณิตให้แน่นก่อนสอบ"], ["ENG120", "ป.4–ป.6", "🔤", "ปูพื้นอังกฤษสู่ EP / ม.1"]] },
+    { id: "m4", e: "🏫", n: ["Entrance to M.4", "ติวสอบเข้า ม.4"], kw: "m4", th: "ม.4", c: ["#7C3AED", "#DB2777", "#1C3FAE"], tpl: "gradient",
+      d: ["Maths, science and English for M.4 entrance", "คณิต วิทย์ อังกฤษ สำหรับสอบเข้า ม.4"],
+      k: [["MTH145", "คณิต ม.4", "📐", "ห้องวิทย์-คณิต · โจทย์ระดับแข่งขัน"], ["SKM140", "วิทย์-คณิต", "🧪", "ห้องเรียนพิเศษวิทย์-คณิต"], ["SKT140", "อังกฤษ ม.4", "📝", "GATE / EPLUS+ · เตรียมอุดม"],
+        ["SCI130", "วิทย์ ม.ต้น", "🔬", "ทบทวนวิทย์ ม.1–ม.3 ให้ครบ"], ["PHY130", "ฟิสิกส์", "⚛️", "พื้นฐานฟิสิกส์ก่อนขึ้น ม.ปลาย"]] },
+    { id: "lower", e: "📗", n: ["Lower secondary (M.1–M.3)", "ม.ต้น (ม.1–ม.3)"], kw: "junior", th: "ม.ต้น", c: ["#059669", "#0891B2", "#1C3FAE"], tpl: "gradient",
+      d: ["School subjects for M.1–M.3", "วิชาในโรงเรียน ม.1–ม.3"],
+      k: [["MTH130", "คณิต", "➗", "เข้าใจจริง ทำเกรดได้"], ["SCI130", "วิทย์", "🔬", "ทดลองจริง เข้าใจง่าย"], ["ENG130", "อังกฤษ", "🔤", "แกรมมาร์ + อ่าน + พูด"], ["PHY130", "ฟิสิกส์", "⚛️", "ม.2–ม.3"],
+        ["STM120", "STEM & AI", "🤖", "สร้างโปรเจกต์ AI ของตัวเอง"], ["PY101", "เขียนโค้ด", "🐍", "Python สำหรับมือใหม่"]] },
+    { id: "upper", e: "📘", n: ["Upper secondary (M.4–M.6)", "ม.ปลาย (ม.4–ม.6)"], kw: "senior", th: "ม.ปลาย", c: ["#1C3FAE", "#7C3AED", "#059669", "#DB2777"], tpl: "gradient",
+      d: ["Strong school subjects + TCAS", "วิชาเข้มข้น ม.ปลาย + ปูทาง TCAS"],
+      k: [["MTH230", "คณิต", "📐", "A-Level คณิต 1 · SAT · CU-AAT"], ["PHY230", "ฟิสิกส์", "⚛️", "A-Level ฟิสิกส์ · TPAT3"], ["CHM230", "เคมี", "⚗️", "A-Level เคมี · TBAT"], ["BIO230", "ชีวะ", "🧬", "A-Level ชีวะ · TBAT"],
+        ["ENG230", "อังกฤษ", "📚", "TGAT1 · A-Level · ปูทาง IELTS"], ["ALV240", "A-Level", "🎯", "ติวเข้มก่อนสอบจริง"], ["TGT220", "TGAT/TPAT", "🧭", "TGAT + TPAT3 วิศวะ"]] },
+    { id: "eng", e: "🔤", n: ["English", "ภาษาอังกฤษ"], kw: "eng", th: "อังกฤษ", c: ["#DB2777", "#7C3AED", "#0891B2"], tpl: "gradient",
+      d: ["From primary to IELTS and TOEFL", "ตั้งแต่ประถมถึง IELTS / TOEFL"],
+      k: [["ENG120", "ป.4–ป.6", "🔤", "ปูพื้นให้มั่นใจ"], ["ENG140", "สอบเข้า ม.1", "📝", "EP · Gifted · ห้องพิเศษ"], ["ENG130", "ม.ต้น", "📗", "ม.1–ม.3"], ["ENG230", "ม.ปลาย", "📘", "เชิงวิชาการ · TGAT1"],
+        ["IEL200", "IELTS", "🌍", "Band 6.5 → 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT ครบ 4 ทักษะ"], ["SAT220", "SAT", "🇺🇸", "Reading & Writing"], ["AAT220", "CU-AAT", "🏛️", "Verbal"]] },
+    { id: "math", e: "➗", n: ["Maths", "คณิตศาสตร์"], kw: "math", th: "คณิต", c: ["#1C3FAE", "#0891B2", "#7C3AED"], tpl: "gradient",
+      d: ["Every level, school to SAT", "ทุกระดับ ตั้งแต่ประถมถึง SAT"],
+      k: [["MTH120", "ป.4–ป.6", "🧮", "ปูพื้นก่อนสอบเข้า ม.1"], ["MTH115", "สอบเข้า ม.1", "➗", "โจทย์ครบทุกแนว"], ["MTH130", "ม.ต้น", "📗", "ม.1–ม.3"], ["MTH145", "สอบเข้า ม.4", "📐", "ห้องวิทย์-คณิต"],
+        ["MTH230", "ม.ปลาย", "📘", "A-Level คณิต 1"], ["SAT210", "SAT", "🇺🇸", "Digital SAT Math"], ["AAT210", "CU-AAT", "🏛️", "Math"], ["UKT320", "TMUA", "🇬🇧", "เข้ามหาวิทยาลัย UK"]] },
+    { id: "sci", e: "🔬", n: ["Science", "วิทยาศาสตร์"], kw: "sci", th: "วิทย์", c: ["#059669", "#0891B2", "#7C3AED"], tpl: "gradient",
+      d: ["Physics, chemistry, biology", "ฟิสิกส์ เคมี ชีวะ"],
+      k: [["SCI130", "ม.ต้น", "🔬", "วิทย์ ม.1–ม.3"], ["PHY130", "ฟิสิกส์", "⚛️", "ม.2–ม.3"], ["PHY230", "ฟิสิกส์ ม.ปลาย", "🚀", "A-Level · TPAT3"], ["CHM230", "เคมี", "⚗️", "A-Level · TBAT"],
+        ["BIO230", "ชีวะ", "🧬", "A-Level · TBAT"], ["TBT300", "TBAT", "🧪", "วิทย์ภาคภาษาอังกฤษ"]] },
+    { id: "tests", e: "🌏", n: ["International tests", "สอบอินเตอร์ (Standard tests)"], kw: "test", th: "ielts", c: ["#111827", "#1C3FAE", "#7C3AED"], tpl: "dark",
+      d: ["IELTS, TOEFL, SAT, CU-AAT, TBAT, UCAT, TMUA", "IELTS TOEFL SAT CU-AAT TBAT UCAT TMUA"],
+      k: [["IEL200", "IELTS", "🌍", "Band 7.5+"], ["TOF200", "TOEFL", "🗽", "TOEFL iBT"], ["SAT210", "SAT Math", "🇺🇸", "เป้า 750+"], ["SAT220", "SAT EBRW", "📖", "Reading & Writing"],
+        ["AAT210", "CU-AAT", "🏛️", "Math"], ["AAT220", "CU-AAT", "🏛️", "Verbal"], ["TBT300", "TBAT", "🧪", "วิทย์ภาคภาษาอังกฤษ"], ["UCT300", "UCAT", "🩺", "แพทย์ไทย / UK"], ["UKT320", "TMUA·ESAT", "🇬🇧", "มหาวิทยาลัย UK"]] },
+    { id: "tcas", e: "🎓", n: ["TCAS & medicine", "TCAS และสายแพทย์"], kw: "tcas", th: "แพทย์", c: ["#DB2777", "#E11D48", "#7C3AED"], tpl: "gradient",
+      d: ["A-Level, TGAT/TPAT, medicine, portfolio", "A-Level TGAT/TPAT แพทย์ พอร์ต"],
+      k: [["ALV240", "A-Level", "🎯", "5 วิชาหลัก"], ["TGT220", "TGAT/TPAT3", "🧭", "วิศวะ · วิทย์"], ["TPT310", "กสพท", "🩺", "TPAT1 + สัมภาษณ์ MMI"], ["TBT300", "TBAT", "🧪", "หลักสูตรนานาชาติ"],
+        ["UCT300", "UCAT", "🏥", "แพทย์ไทย / UK"], ["PFL200", "Portfolio", "📁", "พอร์ต · เรียงความ · สัมภาษณ์"]] },
+    { id: "ai", e: "🤖", n: ["STEM & AI", "STEM & AI"], kw: "ai", th: "เอไอ", c: ["#7C3AED", "#0891B2", "#059669", "#1C3FAE"], tpl: "dark",
+      d: ["Coding, AI, robots and apps", "เขียนโค้ด AI หุ่นยนต์ และแอป"],
+      k: [["STM120", "STEM & AI", "🤖", "ม.1–ม.3 สร้างจริง"], ["SCR090", "เด็กเล็ก", "🧩", "Scratch สนุกเรียนโค้ด"], ["PY101", "Python", "🐍", "เริ่มจากศูนย์"], ["GEN120", "Gen AI", "✨", "ใช้ AI สร้างงานเป็น"],
+        ["ACE110", "Vibe Coding", "⚡", "สร้างแอปจริงด้วย AI"], ["ML220", "ML", "🧠", "Machine Learning"], ["DS210", "Data", "📊", "วิทยาการข้อมูล"], ["ROB330", "หุ่นยนต์", "🦾", "ROS 2"], ["IOS220", "iOS app", "📱", "SwiftUI"]] },
+    { id: "research", e: "💡", n: ["Research & Innovation", "วิจัยและนวัตกรรม"], kw: "research", th: "วิจัย", c: ["#CA8A04", "#EA580C", "#059669", "#7C3AED"], tpl: "gradient",
+      d: ["From a question to a published project", "จากคำถาม สู่ผลงานที่ตีพิมพ์"],
+      k: [["RES101", "นักวิจัยเยาว์", "🔬", "กระบวนการทางวิทยาศาสตร์"], ["INN120", "Design Thinking", "💡", "Innovation Sprint"], ["RES210", "ระเบียบวิธี", "📑", "วิจัย + ทบทวนวรรณกรรม"],
+        ["RES320", "ตีพิมพ์", "✍️", "เขียนบทความวิชาการ"], ["RES330", "แข่งขัน", "🏆", "นำเสนอ + เวทีแข่งขัน"], ["ENT230", "Startup", "🚀", "ผู้ประกอบการเทคโนโลยี"], ["INNO", "1:1 Lab", "🧪", "แล็บนวัตกรรมเฉพาะบุคคล"]] }
+  ];
+  function packName(p) { return p.n[1]; }
+  function packItem(p) {
+    var cards = p.k.filter(function (x) { return A.course(x[0]); }).slice(0, 10).map(function (x, i) {
+      var c = cardFor(x[0], i);
+      c.color = p.c[i % p.c.length]; c.tag = x[1]; c.emoji = x[2]; c.line = x[3]; c.hours = ""; c.price = "";
+      return c;
+    });
+    return { id: "", kind: "cards", name: packName(p), keyword: p.kw, data: { cards: cards, look: { tpl: p.tpl, size: "lg", btn: "fill" }, intro: p.e + " " + p.n[1] + " — " + p.d[1] } };
+  }
+  function packHas(p) { return S.lib.some(function (it) { return it.kind === "cards" && it.name === packName(p); }); }
+  function addPack(p) {
+    var it = packItem(p);
+    var save = function (kw) { return A.api("POST", "line/lib/save", { id: "", kind: "cards", name: it.name, keyword: kw, data: it.data }); };
+    return save(it.keyword).then(function (r) { return { r: r, kw: it.keyword }; }, function (e) {
+      if (/word/i.test(e.message || "") || /คำ/.test(e.message || "")) return save("").then(function (r) { return { r: r, kw: "" }; });
+      throw e;
+    }).then(function (x) { if (x.r && x.r.item) S.lib.unshift(x.r.item); return x; });
+  }
+  function packsHtml() {
+    var left = PACKS.filter(function (p) { return !packHas(p); }).length;
+    return '<section class="box lk-packs"><header class="lk-lib__h"><h3>🎁 ' + L("Ready-made card sets", "ชุดการ์ดสำเร็จรูป") + ' <small class="muted">' + PACKS.length + L(" sets", " ชุด") + "</small></h3>" +
+      (left ? '<button type="button" class="btn btn--primary" data-lk-packall>＋ ' + L("Add all " + left + " to my library", "เพิ่มทั้งหมด " + left + " ชุดเข้าคลัง") + "</button>" : "") + "</header>" +
+      '<p class="muted small">' + L("Made for you: tap ＋ to put a set in your library, then 🚀 Send it — or customers type its word. You can edit every card after adding. No hours are shown.",
+        "ทำไว้ให้แล้ว: กด ＋ เพื่อเพิ่มเข้าคลัง แล้วกด 🚀 ส่ง — หรือให้ลูกค้าพิมพ์คำเรียกเอง แก้ไขการ์ดได้ทุกใบหลังเพิ่ม (การ์ดไม่แสดงจำนวนชั่วโมง)") + "</p>" +
+      '<div class="lk-packs__how"><div><b>👀 ' + L("How customers see them — always", "ลูกค้าเห็นได้ตลอด ไม่ต้องจำคำ") + "</b><ol>" +
+        "<li>" + L("A “📚 Choose a category” button sits under every automatic reply, and on the ☰ menu card", "ปุ่ม “📚 เลือกหมวดคอร์ส” อยู่ใต้ทุกข้อความตอบกลับ และในการ์ด ☰ เมนู") + "</li>" +
+        "<li>" + L("Or type a short word, Thai or English — small typos are fine: course / คอร์ส, math / คณิต, m1 / ม.1", "หรือพิมพ์คำสั้น ๆ ไทยหรืออังกฤษก็ได้ พิมพ์ผิดนิดหน่อยก็เข้าใจ: course / คอร์ส, math / คณิต, m1 / ม.1") + "</li>" +
+        "<li>" + L("Best: put the category menu at the bottom of the chat — always on screen", "แนะนำ: ตั้งเมนูหมวดคอร์สไว้ด้านล่างแชท — เห็นตลอดเวลา") + "</li></ol></div>" +
+        '<a class="btn btn--primary" href="#/linekit?t=menu&p=cats">📲 ' + L("Make the category menu", "ทำเมนูหมวดคอร์สด้านล่างแชท") + " ›</a></div>" +
+      '<div class="lk-packs__g">' + PACKS.map(function (p) {
+        var has = packHas(p), codes = p.k.filter(function (x) { return A.course(x[0]); });
+        return '<article class="lk-pack' + (has ? " is-in" : "") + '" style="--a:' + p.c[0] + ";--b:" + (p.c[1] || darker(p.c[0])) + '">' +
+          '<div class="lk-pack__top"><span class="lk-pack__e">' + p.e + "</span><span class=\"lk-pack__n\">" + codes.length + L(" cards", " ใบ") + "</span></div>" +
+          "<h4>" + esc(L(p.n[0], p.n[1])) + "</h4><p>" + esc(L(p.d[0], p.d[1])) + "</p>" +
+          '<div class="lk-pack__chips">' + codes.slice(0, 5).map(function (x) { return "<i>" + x[2] + " " + esc(x[1]) + "</i>"; }).join("") + (codes.length > 5 ? "<i>+" + (codes.length - 5) + "</i>" : "") + "</div>" +
+          '<div class="lk-pack__f"><span>⌨️ <code>' + esc(p.kw) + "</code> " + L("or", "หรือ") + " <code>" + esc(p.th) + "</code></span>" +
+          (has ? '<span class="lk-pack__ok">✓ ' + L("In my library", "อยู่ในคลังแล้ว") + "</span>" : '<button type="button" class="btn btn--sm" data-lk-pack="' + p.id + '">＋ ' + L("Add", "เพิ่มเข้าคลัง") + "</button>") + "</div></article>";
+      }).join("") + "</div></section>";
+  }
+
   A.pages.linekit = function (params) {
     if (!A.isAdmin()) return A.pages.dashboard(new URLSearchParams());
     var g = function (k) { return (params && params.get && params.get(k)) || ""; };
@@ -51,7 +143,7 @@
         Promise.all([A.api("GET", "line/lib"), A.api("GET", "line/kit")]).then(function (x) {
           var lib = x[0], d = x[1];
           S = { lib: lib.items, main: lib.main, season: lib.season, conf: d.config, cfg: d.config, enquiries: d.enquiries, people: d.people || [], site: d.site || lib.site || "",
-            tool: tool, go: go, picked: {}, q: "", filter: "new", dirty: false, to: "all", kind: "all", item: null };
+            tool: tool, go: go, pre: g("p") === "cats" ? "cats" : "", picked: {}, q: "", filter: "new", dirty: false, to: "all", kind: "all", item: null };
           A.db.enquiriesNew = d.enquiries.filter(function (q) { return q.status === "new"; }).length;
           if (tool === "cards") {
             var it = S.lib.filter(function (z) { return z.id === id && z.kind === "cards"; })[0];
@@ -77,7 +169,7 @@
     body.oninput = body.onchange = body.onclick = body.onkeydown = null;   // each tool sets its own handlers
     if (S.tool === "menu") {
       body.innerHTML = '<section class="box sea" data-sea></section>';
-      A.seasonMount($("[data-sea]", body), { item: S.item, go: +S.go || 0, onSaved: function (it) { S.item = it; history.replaceState(null, "", "#/linekit?t=menu&id=" + it.id); } });
+      A.seasonMount($("[data-sea]", body), { item: S.item, go: +S.go || 0, preset: S.pre || "", onSaved: function (it) { S.item = it; history.replaceState(null, "", "#/linekit?t=menu&id=" + it.id); } });
     }
     else if (S.tool === "cards") cardsTool(body);
     else if (S.tool === "reply") { S.cfg = S.conf; replyTool(body); }
@@ -124,12 +216,13 @@
                 (it.kind === "cards" && !main ? '<button type="button" data-lk-main>⭐ ' + L("Use for auto reply & form", "ใช้เป็นชุดหลัก (ตอบอัตโนมัติ/ใบสมัคร)") + "</button>" : "") +
                 '<button type="button" class="is-danger" data-lk-delit>🗑 ' + L("Delete…", "ลบ…") + "</button></div></details></div></article>";
         }).join("") + "</div>"
-          : '<div class="lk-emptylib"><p>' + L("Nothing saved yet. Make your first menu or set of course cards — it is kept here to use again.", "ยังไม่มีอะไรในคลัง สร้างเมนูหรือชุดการ์ดแรกได้เลย จะเก็บไว้ที่นี่ใช้ซ้ำได้") + "</p></div>") + "</section>" +
+          : '<div class="lk-emptylib"><p>' + L("Nothing saved yet. Make your first menu or set of course cards — it is kept here to use again.", "ยังไม่มีอะไรในคลัง สร้างเมนูหรือชุดการ์ดแรกได้เลย จะเก็บไว้ที่นี่ใช้ซ้ำได้") + "</p></div>") + "</section>" + packsHtml() +
       '<section class="box lk-ask"><h3>🙋 ' + L("How customers get them — without staff", "ลูกค้าเรียกเองได้ยังไง — ไม่ต้องรอเจ้าหน้าที่") + "</h3>" +
         '<div class="lk-ask__g"><div><ol class="lk-ask__l">' +
           "<li><code>เมนู</code> → " + L("a card with big buttons + a button for every item that has a word", "การ์ดปุ่มใหญ่ + ปุ่มของทุกรายการในคลังที่มีคำเรียก") + "</li>" +
           (words.length ? words.map(function (w) { return "<li><code>" + esc(w.keyword) + "</code> → " + (w.kind === "menu" ? "📲 " + L("the menu picture to tap", "รูปเมนูที่แตะได้") : "🃏 " + L("the course cards", "การ์ดคอร์ส")) + " “" + esc(w.name) + "”</li>"; }).join("")
             : "<li class=\"muted\">" + L("Give an item a word (Edit → word customers type) and it appears here.", "ใส่คำเรียกให้รายการในคลัง (แก้ไข → คำที่ลูกค้าพิมพ์) แล้วจะขึ้นที่นี่") + "</li>") +
+          (words.filter(function (w) { return w.kind === "cards"; }).length > 1 ? "<li><code>course</code> · <code>คอร์ส</code> · <code>หมวด</code> → 📚 " + L("a colourful tile menu of every card set — tap a tile to see its courses", "เมนูหมวดคอร์สแบบแตะได้ (ทุกชุดการ์ดที่มีคำเรียก) แตะหมวดไหนก็เปิดการ์ดชุดนั้น") + "</li>" : "") +
           "<li><code>สมัครเรียน</code> → 📝 " + L("their own form link (no LINE ID to type)", "ลิงก์ใบสมัครของเขาเอง (ไม่ต้องพิมพ์ LINE ID)") + "</li>" +
           "<li><code>ตาราง</code> · <code>ชั่วโมง</code> · <code>สรุป</code> → " + L("for connected parents and learners", "สำหรับผู้ปกครอง/นักเรียนที่เชื่อม LINE แล้ว") + "</li></ol>" +
           '<p class="muted small">' + L("Every automatic reply has tap-buttons under it, so customers rarely need to type. Replies are free.", "ทุกคำตอบอัตโนมัติมีปุ่มให้แตะด้านล่าง ลูกค้าแทบไม่ต้องพิมพ์ การตอบกลับไม่เสียโควตา") + "</p></div>" +
@@ -137,6 +230,17 @@
             '<div class="phone__qr">' + words.slice(0, 6).map(function (w) { return "<span>" + (w.kind === "menu" ? "📲 " : "🃏 ") + esc(shortT(w.name, 16)) + "</span>"; }).join("") + "<span>📝 สมัครเรียน</span><span>💬 คุยกับเจ้าหน้าที่</span></div>") + "</div></section>";
     body.onclick = function (e) {
       var k = e.target.closest("[data-lk-kind]"); if (k) { S.kind = k.getAttribute("data-lk-kind"); home(body); return; }
+      var pk = e.target.closest("[data-lk-pack],[data-lk-packall]");
+      if (pk) {
+        var list = pk.hasAttribute("data-lk-packall") ? PACKS.filter(function (p) { return !packHas(p); }).reverse() : PACKS.filter(function (p) { return p.id === pk.getAttribute("data-lk-pack"); });
+        pk.disabled = true; pk.textContent = "⏳ " + L("Adding…", "กำลังเพิ่ม…");
+        var noWord = [], n = 0;
+        list.reduce(function (pr, p) { return pr.then(function () { return addPack(p).then(function (x) { n++; if (!x.kw) noWord.push(p.n[1]); }); }); }, Promise.resolve()).then(function () {
+          A.toast("✅ " + L("Added " + n + " set(s) to your library", "เพิ่มเข้าคลังแล้ว " + n + " ชุด") + (noWord.length ? " · " + L("word already used for: ", "คำเรียกซ้ำกับของเดิม ใส่คำใหม่เองได้: ") + noWord.join(", ") : ""));
+          home(body);
+        }).catch(function (er) { A.toast(er.message, "err"); home(body); });
+        return;
+      }
       var t = e.target.closest("[data-lk-copyit],[data-lk-delit],[data-lk-main]"); if (!t) return;
       var art = t.closest("[data-lk-it]"), id = art.getAttribute("data-lk-it"), it = S.lib.filter(function (z) { return z.id === id; })[0];
       if (t.hasAttribute("data-lk-delit")) {

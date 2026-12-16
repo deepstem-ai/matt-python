@@ -25,6 +25,9 @@ KINDS = ("menu", "cards")
 RESERVED = {"หยุด", "stop", "ตาราง", "ชั่วโมง", "สรุป", "ยินยอม", "ไม่ยินยอม", "ไม่ใช่", "schedule", "hours", "summary",
             "ติดต่อเจ้าหน้าที่", "contact", "help", "?", linekit.ALL_TEXT}
 LIST_WORDS = ("เมนู", "menu", "เมนูทั้งหมด", "ดูเมนู")       # shows a button for every item that has a word
+PICK_TEXT = "เลือกคอร์ส"                                     # the tile menu of every card set that has a word
+PICK_WORDS = (PICK_TEXT, "หมวดคอร์ส", "หมวด", "หมวดหมู่", "เลือกหมวด", "หมวดวิชา", "categories", "category")
+PICK_ALSO = ("คอร์ส", "course", "courses", "class")      # these show the tile menu too once there are 2+ sets with a word
 IM_W, IM_H = 1040, 701                                     # 2500 x 1686 scaled to LINE's imagemap width
 
 
@@ -101,7 +104,7 @@ def save(con, body, site):
     name = re.sub(r"\s+", " ", str(body.get("name") or "")).strip()[:60] or ("เมนูใหม่" if kind == "menu" else "การ์ดคอร์สชุดใหม่")
     word = norm_word(body.get("keyword"))
     if word:
-        if word in RESERVED or word in LIST_WORDS or re.fullmatch(r"\d{6}", word):
+        if word in RESERVED or word in LIST_WORDS or word.replace(" ", "") in PICK_WORDS + GUIDE_WORDS or re.fullmatch(r"\d{6}", word):
             return None, "word reserved"
         if any(x["id"] != iid and norm_word(x.get("keyword")) == word for x in lib["items"]):
             return None, "word used"
@@ -262,6 +265,8 @@ def imagemap(site, it):
 def quick(lib, site, form_on=True):
     """One button per item that has a word (at most 13), for the list after "เมนู"."""
     items = []
+    if len(pick_sets(lib)) >= 2:
+        items.append({"type": "action", "action": {"type": "message", "label": "📚 เลือกหมวดคอร์ส", "text": PICK_TEXT}})
     for it in lib["items"]:
         if it.get("keyword") and len(items) < 12:
             e = "📲" if it["kind"] == "menu" else "🃏"
@@ -271,13 +276,216 @@ def quick(lib, site, form_on=True):
     return items
 
 
+# ---- forgiving words: customers type short English words; capitals, spaces, dots, small typos and a Thai keyboard all still work
+_TH_KEYS = {}
+for _th, _en in (("ๆไำพะัีรนยบล", "qwertyuiop[]"), ("ฟหกดเ้่าสวง", "asdfghjkl;'"), ("ผปแอิืทมใฝ", "zxcvbnm,./"), ("ๅ/-ภถุึคตจขช", "1234567890-=")):
+    _TH_KEYS.update(zip(_th, _en))
+
+# Thai (and other) words that also open a ready-made set, by the set's English word. The set's own word always wins.
+ALIASES = {
+    "top": ("ยอดนิยม", "ฮิต", "popular", "hot"),
+    "m1": ("ม1", "ม.1", "สอบเข้าม1", "สอบเข้าม.1", "เข้าม1", "ติวม1"),
+    "m4": ("ม4", "ม.4", "สอบเข้าม4", "สอบเข้าม.4", "เข้าม4", "ติวม4"),
+    "junior": ("ม.ต้น", "มต้น", "มัธยมต้น"),
+    "senior": ("ม.ปลาย", "มปลาย", "มัธยมปลาย"),
+    "eng": ("อังกฤษ", "ภาษาอังกฤษ", "อิ้ง", "อิ้งค์", "english"),
+    "math": ("คณิต", "คณิตศาสตร์", "maths"),
+    "sci": ("วิทย์", "วิทยาศาสตร์", "ฟิสิกส์", "เคมี", "ชีวะ", "ชีววิทยา", "physics", "chem", "bio"),
+    "test": ("สอบอินเตอร์", "อินเตอร์", "ielts", "toefl", "sat", "ไอเอล", "โทเฟล", "แซท"),
+    "tcas": ("ทีแคส", "แพทย์", "alevel", "เอเลเวล", "tgat", "tpat", "กสพท"),
+    "ai": ("เอไอ", "stem", "สเต็ม", "coding", "โค้ด", "เขียนโค้ด", "หุ่นยนต์", "robot", "python"),
+    "research": ("วิจัย", "นวัตกรรม", "innovation", "โครงงาน"),
+}
+
+
+def fold(w):
+    """lower case, no spaces or marks: "Math." → "math", "M 1" → "m1"."""
+    return re.sub(r"[\s.\-_'\"!?,/:;()]+", "", str(w or "").lower())
+
+
+def _thai_keyboard(w):
+    """English typed while the keyboard is on Thai: "ทฟะ้" → "math" (None when it is real Thai)."""
+    w = str(w or "").strip()
+    if not w or any(ch not in _TH_KEYS and not ch.isspace() for ch in w):
+        return None
+    return fold("".join(_TH_KEYS.get(ch, "") for ch in w))
+
+
+def _dist(a, b):
+    """Edit distance where swapping two letters counts as one ("mtah" → "math")."""
+    d = [[i + j if not i * j else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] != b[j - 1]))
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    return d[-1][-1]
+
+
+def resolve(text, words):
+    """Which word a customer meant. words = {word: target}. Exact first, then forgiving; None when unsure."""
+    raw = str(text or "")
+    if not raw.strip() or len(raw) > 40:
+        return None
+    by = {}
+    for k, v in words.items():
+        by.setdefault(fold(k), v)
+    for t in [fold(raw), _thai_keyboard(raw)]:
+        if t and t in by:
+            return by[t]
+    for t in [x for x in (fold(raw), _thai_keyboard(raw)) if x and len(x) >= 3]:
+        found = {}                                       # distance → the targets that close
+        for k, v in by.items():
+            if k.isascii() != t.isascii() or len(k) < 3:
+                continue                                 # "m1" / "ai" must be typed as they are; Thai is compared with Thai
+            n = _dist(t, k)
+            if n <= (0 if len(k) <= 3 else 1 if len(k) <= 6 else 2) or (t.startswith(k) and len(t) <= 15) or (len(t) >= 4 and k.startswith(t)):
+                found.setdefault(n, []).append(v)
+        if found:
+            best = found[min(found)]
+            if all(x is best[0] for x in best):          # one clear answer only
+                return best[0]
+    return None
+
+
+def _dark(h, f=.6):
+    n = int(h[1:], 16)
+    return "#" + "".join(f"{round(((n >> k) & 255) * f):02X}" for k in (16, 8, 0))
+
+
+def pick_sets(lib):
+    return [x for x in lib["items"] if x["kind"] == "cards" and x.get("keyword") and x["data"].get("cards")][:12]
+
+
+def picker(con, site, lib=None, only=None, title="📚 เลือกคอร์สที่สนใจ", sub="แตะหมวดที่ต้องการ · Tap a category"):
+    """A tile menu: one colourful tile per card set that has a word — customers tap a tile (or type its word) to get those cards.
+    only = the English words of the sets to show (the step-by-step guide); None = every set, with the guide tile first."""
+    lib = lib or load(con)
+    sets = pick_sets(lib)
+    if only is not None:
+        sets = sorted([x for x in sets if fold(x["keyword"]) in only], key=lambda x: only.index(fold(x["keyword"])))
+    if not sets:
+        return None
+    T = lambda t, **k: {"type": "text", "text": str(t), "wrap": True, **k}
+
+    def emoji(it):
+        first = (it["data"].get("intro") or "").split(" ")[0]
+        return first if first and len(first) <= 4 and not first.isalnum() else (it["data"]["cards"][0].get("emoji") or "📘")
+
+    def tile(it):
+        col = it["data"]["cards"][0].get("color") or "#1C3FAE"
+        col = col if re.fullmatch(r"#[0-9A-Fa-f]{6}", col) else "#1C3FAE"
+        n = len(it["data"]["cards"])
+        return {"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "16px", "paddingAll": "12px", "spacing": "xs",
+                "background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": _dark(col)},
+                "action": {"type": "message", "label": notify._lab(it["name"]), "text": it["keyword"]},
+                "contents": [T(emoji(it), size="xxl"), T(it["name"], size="sm", weight="bold", color="#FFFFFF", maxLines=2),
+                             T(f"{n} คอร์ส · แตะดู ›", size="xxs", color="#FFFFFFCC")]}
+    tiles = [tile(it) for it in sets]
+    cfg = linekit.config(con)
+    if cfg.get("cards") and only is None:
+        tiles.append({"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "16px", "paddingAll": "12px", "spacing": "xs", "backgroundColor": "#F1F5F9",
+                      "action": {"type": "message", "label": "⭐ คอร์สแนะนำ", "text": linekit.ALL_TEXT},
+                      "contents": [T("⭐", size="xxl"), T("คอร์สแนะนำ", size="sm", weight="bold", color="#0F172A"), T("Recommended", size="xxs", color="#64748B")]})
+    if len(tiles) % 2:
+        tiles.append({"type": "box", "layout": "vertical", "flex": 1, "contents": []})
+    rows = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": tiles[i:i + 2]} for i in range(0, len(tiles), 2)]
+    top = []
+    if only is None and len(sets) >= 3:      # not sure? one question, then only what fits
+        top.append({"type": "box", "layout": "horizontal", "spacing": "md", "cornerRadius": "16px", "paddingAll": "12px", "backgroundColor": "#FEF3C7",
+                    "borderWidth": "2px", "borderColor": "#F59E0B", "action": {"type": "message", "label": "🧭 ช่วยเลือกให้", "text": GUIDE_TEXT},
+                    "contents": [T("🧭", size="xxl", flex=0, gravity="center"),
+                                 {"type": "box", "layout": "vertical", "contents": [T("ไม่แน่ใจ? ให้เราช่วยเลือก", size="md", weight="bold", color="#92400E"),
+                                                                                    T("ตอบ 1 คำถาม เห็นเฉพาะคอร์สที่เหมาะ ›", size="xs", color="#B45309")]}]})
+    foot = []
+    if cfg["form"]["on"] and linekit._https(site):
+        foot.append({"type": "button", "style": "primary", "color": "#059669", "height": "sm", "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน"}})
+    foot.append({"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": "💬 ปรึกษาเจ้าหน้าที่", "text": "ติดต่อเจ้าหน้าที่"}})
+    fbox = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": foot}]
+    web = linekit._https(site)
+    if only is not None:
+        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "📚 ดูหมวดอื่น", "text": PICK_TEXT}})
+    elif web:
+        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": "🌐 ดูคอร์สทั้งหมดบนเว็บไซต์", "uri": web + "/pages/programs.html#catalog"}})
+    hint = ("⌨️ หรือพิมพ์สั้น ๆ ไทย/อังกฤษก็ได้ เช่น " + " · ".join(it["keyword"] + (f" / {ALIASES[fold(it['keyword'])][0]}" if fold(it["keyword"]) in ALIASES else "") for it in sets[:3]))
+    bub = {"type": "bubble", "size": "giga",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#DB2777"},
+                      "contents": [T("DeepDistrict", size="xs", weight="bold", color="#FFFFFFCC"), T(title, size="xl", weight="bold", color="#FFFFFF"),
+                                   T(sub, size="xs", color="#FFFFFFDD")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": top + rows + [T(hint, size="xxs", color="#64748B", margin="md")]},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": fbox}}
+    msg = {"type": "flex", "altText": (title + ": " + " · ".join(it["name"] for it in sets))[:390], "contents": bub}
+    q = quick(lib, site, cfg["form"]["on"])
+    if q:
+        msg["quickReply"] = {"items": q}
+    return msg
+
+
+# the step-by-step guide: one question (the learner's level), then only the sets that fit
+GUIDE_TEXT = "ช่วยเลือกคอร์ส"
+GUIDE_WORDS = (GUIDE_TEXT, "ช่วยเลือก", "เลือกให้หน่อย", "แนะนำหน่อย", "ไม่แน่ใจ", "เรียนอะไรดี", "guide", "suggest")
+STAGES = [   # (button, its text, colour, the sets that fit, in order)
+    ("🧒", "ประถม ป.4–ป.6", "ระดับ ป.4–ป.6", "#0891B2", ["m1", "math", "eng", "ai"]),
+    ("📗", "ม.ต้น ม.1–ม.3", "ระดับ ม.1–ม.3", "#059669", ["junior", "m4", "ai", "eng", "math"]),
+    ("📘", "ม.ปลาย ม.4–ม.6", "ระดับ ม.4–ม.6", "#1C3FAE", ["senior", "tcas", "test", "research", "ai"]),
+    ("🎓", "เรียนต่อต่างประเทศ / มหาวิทยาลัย", "ระดับ มหาวิทยาลัย", "#7C3AED", ["test", "research", "ai", "eng"]),
+]
+
+
+def guide_card(con, site, lib=None):
+    """"Not sure?": one big question with four big buttons."""
+    lib = lib or load(con)
+    T = lambda t, **k: {"type": "text", "text": str(t), "wrap": True, **k}
+    btns = [{"type": "box", "layout": "horizontal", "spacing": "md", "cornerRadius": "14px", "paddingAll": "14px", "backgroundColor": col + "1A",
+             "borderWidth": "1px", "borderColor": col + "55", "action": {"type": "message", "label": notify._lab(name), "text": text},
+             "contents": [T(e, size="xl", flex=0, gravity="center"), T(name, size="md", weight="bold", color=col, gravity="center"), T("›", size="xl", color=col, flex=0, gravity="center")]}
+            for e, name, text, col, _ in STAGES]
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#F59E0B", "endColor": "#DB2777"},
+                      "contents": [T("🧭 ช่วยเลือกคอร์ส", size="xs", weight="bold", color="#FFFFFFDD"),
+                                   T("ผู้เรียนอยู่ระดับไหนคะ?", size="xl", weight="bold", color="#FFFFFF"),
+                                   T("แตะ 1 ข้อ แล้วเราจะแสดงเฉพาะคอร์สที่เหมาะ", size="xs", color="#FFFFFFDD")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": btns},
+           "footer": {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
+               {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "📚 ดูทุกหมวดเอง", "text": PICK_TEXT}}]}}
+    msg = {"type": "flex", "altText": "🧭 ผู้เรียนอยู่ระดับไหนคะ? ป.4–ป.6 / ม.1–ม.3 / ม.4–ม.6 / มหาวิทยาลัย", "contents": bub}
+    q = quick(lib, site, linekit.config(con)["form"]["on"])
+    if q:
+        msg["quickReply"] = {"items": q}
+    return msg
+
+
+def stage_card(con, site, lib, k):
+    e, name, _, _, only = STAGES[k]
+    return picker(con, site, lib, only=only, title=f"{e} เหมาะกับ {name}", sub="เลือกได้เลย · แตะเพื่อดูคอร์ส") or picker(con, site, lib)
+
 def reply(con, text, site, uid=""):
     """The answer when a customer types an item's word, or "เมนู" (the list). None otherwise."""
     lib = load(con)
     if not lib["items"]:
         return None
-    w = norm_word(text)
-    it = next((x for x in lib["items"] if x.get("keyword") and norm_word(x["keyword"]) == w), None)
+    words = {x["keyword"]: x for x in lib["items"] if x.get("keyword")}
+    for x in list(words.values()):
+        for al in ALIASES.get(fold(x["keyword"]), ()):
+            words.setdefault(al, x)
+    pick = "PICK"
+    for k in PICK_WORDS + (PICK_ALSO if len(pick_sets(lib)) >= 2 else ()):
+        words.setdefault(k, pick)                          # a set that already uses "คอร์ส" keeps it
+    if len(pick_sets(lib)) >= 3:
+        for k in GUIDE_WORDS:
+            words.setdefault(k, "GUIDE")
+        for i, st in enumerate(STAGES):
+            words.setdefault(st[2], ("STAGE", i))
+    hit = resolve(text, words)
+    if hit == pick:
+        return picker(con, site, lib)
+    if hit == "GUIDE":
+        return guide_card(con, site, lib)
+    if isinstance(hit, tuple):
+        return stage_card(con, site, lib, hit[1])
+    it = hit if isinstance(hit, dict) else None
     q = quick(lib, site, linekit.config(con)["form"]["on"])
     if it and it["kind"] == "cards" and it["data"].get("cards"):
         cfg = linekit.config(con)
@@ -290,6 +498,10 @@ def reply(con, text, site, uid=""):
         if msg:
             return [msg, {"type": "text", "text": "แตะที่รูปเมนูด้านบนได้เลยค่ะ 👆 Tap the menu above.", **({"quickReply": {"items": q}} if q else {})}]
     return None
+
+
+def has_picker(con):
+    return len(pick_sets(load(con))) >= 2
 
 
 def list_quick(con, site):

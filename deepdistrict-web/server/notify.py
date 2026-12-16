@@ -1073,10 +1073,94 @@ def summary_card(con, s, site="", lang="th"):
     return {"type": "flex", "altText": alt, "contents": bub}
 
 
+def reminder_card(con, s, site="", lang="th"):
+    """Tomorrow's lesson as a LINE card: who, which course, a big date and time, where, the teacher, and tap-buttons."""
+    T = lambda t, **k: {"type": "text", "text": str(t), "wrap": True, **k}
+    th = lang != "en"
+    L = lambda a, b: a if th else b
+    enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
+    who, code = _name(con, enr.get("studentId")) or "–", str(enr.get("courseCode") or "")
+    teacher = _name(con, s.get("teacherId")) or _name(con, enr.get("teacherId"))
+    online = s.get("mode") == "online"
+    place = str(s.get("location") or ("Zoom" if online else "")).strip()
+    try:
+        d = date.fromisoformat(s["date"])
+    except (KeyError, ValueError):
+        d = None
+    th_days = ["วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์", "วันอาทิตย์"]
+    th_m = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+    start = str(s.get("start") or "")
+    try:
+        span = f"{start}–{_end(s)}" if start else ""
+    except (ValueError, TypeError):
+        span = start
+    hrs = float(s.get("hours") or 0)
+    st = stats(con, enr) if enr else {"remaining": 0, "total": 0}
+    mine = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == enr.get("id") and x.get("status") in ("scheduled", "done", "noshow")),
+                  key=lambda x: x.get("date", "") + x.get("start", "")) if enr.get("id") else []
+    nth = next((i + 1 for i, x in enumerate(mine) if x.get("id") == s.get("id")), 0)
+    # the date tile and the time
+    tile = {"type": "box", "layout": "vertical", "flex": 0, "width": "78px", "cornerRadius": "14px", "backgroundColor": "#FFFFFF",
+            "borderWidth": "1px", "borderColor": "#E0E7FF", "contents": [
+                {"type": "box", "layout": "vertical", "paddingAll": "4px", "backgroundColor": "#4F46E5",
+                 "contents": [T((th_m[d.month - 1] if th else d.strftime("%b").upper()) if d else "–", size="xs", weight="bold", color="#FFFFFF", align="center")]},
+                {"type": "box", "layout": "vertical", "paddingTop": "2px", "paddingBottom": "6px",
+                 "contents": [T(str(d.day) if d else "–", size="3xl", weight="bold", color="#1E1B4B", align="center")]}]}
+    right = [T((th_days[d.weekday()] if th else d.strftime("%A")) if d else L("พรุ่งนี้", "Tomorrow"), size="sm", weight="bold", color="#4338CA")]
+    if span:
+        right.append(T(span, size="xxl", weight="bold", color="#0F172A"))
+    if hrs > 0:
+        right.append(T(L(f"เรียน {_hours(hrs)} ชั่วโมง", f"{_hours(hrs)} h lesson") + (L(f" · คาบที่ {nth}", f" · lesson {nth}") if nth else ""), size="xs", color="#64748B"))
+    when = {"type": "box", "layout": "horizontal", "spacing": "lg", "paddingAll": "14px", "cornerRadius": "16px", "backgroundColor": "#EEF2FF",
+            "contents": [tile, {"type": "box", "layout": "vertical", "justifyContent": "center", "spacing": "xs", "contents": right}]}
+
+    def row(icon, label, value, bg, fg):
+        return {"type": "box", "layout": "horizontal", "spacing": "md", "paddingAll": "10px", "cornerRadius": "12px", "backgroundColor": bg, "contents": [
+            {"type": "box", "layout": "vertical", "flex": 0, "width": "34px", "height": "34px", "cornerRadius": "10px", "backgroundColor": "#FFFFFF",
+             "justifyContent": "center", "contents": [T(icon, size="md", align="center")]},
+            {"type": "box", "layout": "vertical", "justifyContent": "center", "contents": [T(label, size="xxs", color="#64748B"), T(value, size="sm", weight="bold", color=fg)]}]}
+    parts = [when]
+    if place:
+        parts.append(row("💻" if online else "📍", L("เรียนออนไลน์" if online else "สถานที่", "Online" if online else "Place"), place[:120], "#ECFEFF", "#0E7490"))
+    if teacher:
+        parts.append(row("👩‍🏫", L("ครูผู้สอน", "Teacher"), teacher, "#F5F3FF", "#6D28D9"))
+    left = float(st.get("remaining") or 0)
+    if float(st.get("total") or 0) > 0:
+        parts.append(row("⏳", L("ชั่วโมงคงเหลือ (ก่อนคาบนี้)", "Hours left (before this lesson)"), L(f"{_hours(left)} ชม.", f"{_hours(left)} h"), "#FFF7ED", "#C2410C"))
+    parts.append(T(L("เตรียมตัวให้พร้อม แล้วเจอกันพรุ่งนี้นะคะ 😊", "Get ready — see you tomorrow! 😊"), size="xs", color="#64748B", align="center", margin="md"))
+    header = [T("DeepDistrict · " + L("แจ้งเตือนคาบเรียน", "Lesson reminder"), size="xs", weight="bold", color="#FFFFFFCC"),
+              T(L("⏰ พรุ่งนี้มีเรียน", "⏰ Lesson tomorrow"), size="xl", weight="bold", color="#FFFFFF"),
+              {"type": "box", "layout": "horizontal", "spacing": "sm", "margin": "sm", "contents": [
+                  {"type": "box", "layout": "vertical", "flex": 0, "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "3px", "paddingBottom": "3px",
+                   "cornerRadius": "999px", "backgroundColor": "#FFFFFF33", "contents": [T("👤 " + who, size="xs", weight="bold", color="#FFFFFF")]}] +
+                  ([{"type": "box", "layout": "vertical", "flex": 0, "paddingStart": "10px", "paddingEnd": "10px", "paddingTop": "3px", "paddingBottom": "3px",
+                     "cornerRadius": "999px", "backgroundColor": "#FFFFFF33", "contents": [T("📘 " + code, size="xs", weight="bold", color="#FFFFFF")]}] if code else [])}]
+    foot = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+        {"type": "button", "style": "primary", "color": "#4F46E5", "height": "sm", "action": {"type": "message", "label": L("📅 ตารางเรียน", "📅 Schedule"), "text": "ตาราง"}},
+        {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("⏳ ชั่วโมง", "⏳ Hours"), "text": "ชั่วโมง"}}]},
+        {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": L("💬 แจ้งลา / ติดต่อเจ้าหน้าที่", "💬 Can't come? Contact us"), "text": "ติดต่อเจ้าหน้าที่"}}]
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#7C3AED", "endColor": "#2563EB"}, "contents": header},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": parts},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": foot}}
+    w = _when(s)
+    alt = (L("⏰ พรุ่งนี้มีเรียน ", "⏰ Tomorrow: ") + who + " · " + code + " " + (w[0] if th else w[1]))[:390]
+    return {"type": "flex", "altText": alt, "contents": bub}
+
+
 def _summary_session(key):
     """The lesson a queued lesson-summary notification is about (its key is sum:<session>:<n>@<person>)."""
     m = re.match(r"sum:([^:@]+):", key or "")
     return m.group(1) if m else None
+
+
+def _card_session(x):
+    """(card maker, session id) for a queued LINE row that goes out as a card: summaries (sum:<session>:…) and reminders (rem:<session>:…)."""
+    m = re.match(r"(sum|rem):([^:@]+):", x.get("key") or "")
+    if not m or (m.group(1), x.get("event")) not in (("sum", "lesson_summary"), ("rem", "reminder")):
+        return None, None
+    return (summary_card if m.group(1) == "sum" else reminder_card), m.group(2)
 
 
 def due_summaries(con, smtp_ready, now=None):
@@ -1240,12 +1324,12 @@ def collect(con):
         toks = [r["token"] for x in j["line"] for r in con.execute("SELECT token FROM notif_files WHERE nid=?", (x["id"],))]
         j["files"] = file_list(con, toks) if toks else []
         j["site"] = public_site(_kv(con, "siteUrl", ""))
-        for x in j["line"]:                       # lesson summaries go out as a card (the text stays for e-mail and as a fallback)
-            sid = _summary_session(x.get("key")) if x.get("event") == "lesson_summary" else None
+        for x in j["line"]:                       # lesson summaries and tomorrow reminders go out as a card (the text stays for e-mail and as a fallback)
+            make, sid = _card_session(x)
             s = _rec(con, "sessions", sid) if sid else None
             if s:
                 try:
-                    x["card"] = with_buttons(con, summary_card(con, s, j["site"], j["prefs"]["lang"]), True, j["site"])
+                    x["card"] = with_buttons(con, make(con, s, j["site"], j["prefs"]["lang"]), True, j["site"])
                 except Exception:                 # never lose a summary because of the card: the text still goes
                     x.pop("card", None)
     return jobs, line_config(con), settings(con), line_used(con)
@@ -1469,11 +1553,22 @@ def chat_menu(con, linked, site, name="", sub=""):
         return {"type": "box", "layout": "vertical", "flex": 1, "cornerRadius": "14px", "paddingAll": "12px", "backgroundColor": bg, "spacing": "xs",
                 "action": {"type": "message", "label": _lab(th), "text": text},
                 "contents": [T(icon, size="xl"), T(th, size="sm", weight="bold", color="#0F172A"), T(en, size="xxs", color="#475569")]}
+    try:
+        import linelib
+        pick = linelib.PICK_TEXT if linelib.has_picker(con) else ""
+        guide = linelib.GUIDE_TEXT if len(linelib.pick_sets(linelib.load(con))) >= 3 else ""
+    except Exception:            # the library is optional
+        pick = guide = ""
     if linked:
         rows = [[tile("📅", "ตารางเรียน", "Next lessons", "ตาราง", "#DBEAFE"), tile("⏳", "ชั่วโมงคงเหลือ", "Hours left", "ชั่วโมง", "#FEF3C7")],
                 [tile("📝", "สรุปการเรียน", "Last summary", "สรุป", "#DCFCE7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
+        if pick:
+            rows.append([tile("📚", "เลือกคอร์สเรียนเพิ่ม", "More courses", pick, "#FCE7F3")])
+    elif guide:                  # new friends / not registered yet: find a course first; families of the centre connect below
+        rows = [[tile("🧭", "ช่วยเลือกคอร์ส", "Help me choose", guide, "#FEF3C7"), tile("📚", "ดูหมวดคอร์ส", "Browse courses", pick, "#DBEAFE")],
+                [tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
     else:
-        rows = [[tile("📚", "คอร์สแนะนำ", "Courses", linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
+        rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
     hello = ("สวัสดีค่ะ " + name + " 👋") if name else "สวัสดีค่ะ 👋"
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
@@ -1487,7 +1582,11 @@ def chat_menu(con, linked, site, name="", sub=""):
     if linked:
         bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
             {"type": "button", "style": "link", "height": "sm", "color": "#94A3B8", "action": {"type": "message", "label": "หยุดรับข้อความ", "text": "หยุด"}}]}
-    return with_buttons(con, {"type": "flex", "altText": "เมนู DeepDistrict: ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน", "contents": bub}, linked, site)
+    elif guide:
+        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
+            {"type": "text", "text": "เป็นนักเรียน / ผู้ปกครองของศูนย์อยู่แล้ว?", "size": "xxs", "color": "#94A3B8", "align": "center"},
+            {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": "🔗 เชื่อมข้อมูลนักเรียน", "text": "เชื่อมต่อ"}}]}
+    return with_buttons(con, {"type": "flex", "altText": ("เมนู DeepDistrict: ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน" if linked else "ยินดีต้อนรับสู่ DeepDistrict 🎉 ช่วยเลือกคอร์ส · ดูหมวดคอร์ส · สมัครเรียน · คุยกับเจ้าหน้าที่" if guide else "DeepDistrict: คอร์สแนะนำ · สมัครเรียน · คุยกับเจ้าหน้าที่"), "contents": bub}, linked, site)
 
 
 def note_card(con, linked, site, icon, title, text, color="#1C3FAE", button=None):
@@ -1537,7 +1636,7 @@ def webhook(con, events, cfg, site=""):
         if r and now - r["at"] < HELP_EVERY:
             return None
         con.execute("INSERT INTO line_help (line_user_id, at) VALUES (?,?) ON CONFLICT(line_user_id) DO UPDATE SET at=excluded.at", (src, now))
-        return chat_menu(con, False, site, sub="ขอบคุณที่ติดต่อ DeepDistrict ค่ะ 🙏 แตะเลือกด้านล่าง หรือพิมพ์คุยกับเจ้าหน้าที่ได้เลย")
+        return chat_menu(con, False, site, sub="ยินดีต้อนรับสู่ DeepDistrict 🎉 ยังไม่รู้จะเริ่มตรงไหน แตะ 🧭 ช่วยเลือกคอร์ส ได้เลย หรือพิมพ์คุยกับเจ้าหน้าที่ได้ทุกเมื่อ")
     for ev in events:
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
         if not src or (ev.get("source") or {}).get("type", "user") != "user":

@@ -1,5 +1,28 @@
 # Changelog
 
+## 6.5 r77 — 16 Dec 2026, 12:36 (Bangkok)
+
+- **Ready-made course-card sets (12).** Find them in LINE → เมนูและคอร์สในแชท → ชุดการ์ดสำเร็จรูป.
+  - The sets: popular, M.1 entrance, M.4 entrance, lower secondary, upper secondary, English, maths, science, international tests, TCAS & medicine, STEM & AI, research & innovation.
+  - Tap ＋ to add one set, or "add all"; then 🚀 send it.
+  - Nothing goes into the library until staff tap.
+  - The cards show no hours.
+- **Customers find courses without typing.**
+  - A colourful category menu opens from "📚 เลือกหมวดคอร์ส", which is under every reply and on the ☰ menu card.
+  - **🧭 ช่วยเลือกให้** asks one question (the learner's level) and shows only the 2–4 categories that fit.
+  - "All courses" opens the full catalogue on the website instead of filling the chat.
+- **Short words, Thai or English, mistakes forgiven.**
+  - Examples: `course` / `คอร์ส`, `math` / `คณิต`, `m1` / `ม.1`, `ielts`, `ai` / `เอไอ`.
+  - Capitals, spaces, dots, small typos (`maht`, `คนิต`) and English typed on a Thai keyboard (`ทฟะ้`) all work.
+  - Ordinary chat (`สวัสดีค่ะ`) still goes to staff.
+- **Bottom-of-chat category menu.** The menu designer has a new ready-made "📚 หมวดคอร์ส" (6 picture buttons), so the categories stay on screen all the time.
+- **Welcome for new friends who have not registered.** The welcome offers: help me choose, browse categories, enrol, talk to staff. Families already at the centre get a small "connect" link.
+- **Tomorrow's lesson reminder is a graphic card.**
+  - Big date and time, place (or Zoom), teacher, and hours left.
+  - Buttons: ตารางเรียน / ชั่วโมง / แจ้งลา.
+- **12 new courses in the catalogue:** MTH120, ENG120, SCI130, SKM110, SKM140, CHM230, BIO230, STM120, ENG140, MTH115, MTH145, TOF200.
+- No stored record is changed.
+
 ## 6.5 r76 — 16 Dec 2026, 12:08 (Bangkok)
 
 - **Lesson summaries on LINE are a graphic card.** Applies to the automatic summary after each lesson and to the `สรุป` reply.

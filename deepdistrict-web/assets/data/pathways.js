@@ -115,6 +115,98 @@
   };
   Object.keys(det).forEach(function (k) { D.details[k] = det[k]; });
 
+  /* ------------------------------------------------------------ v6.5 r77: more core subjects, entrance prep and STEM for younger learners */
+  var add2 = [
+    { code: "MTH120", track: "acad", level: 1, hours: 40,
+      title: L("Mathematics · P.4–P.6 (foundation for M.1 entrance)", "คณิตศาสตร์ ป.4–ป.6 (ปูพื้นสอบเข้า ม.1)"),
+      text: L("Fractions, decimals, ratio, geometry and word problems done properly, with thinking puzzles — a strong base before secondary school and its entrance tests.", "เศษส่วน ทศนิยม อัตราส่วน เรขาคณิต และโจทย์ปัญหาแบบเข้าใจจริง พร้อมโจทย์ฝึกคิด ฐานแน่นก่อนขึ้นมัธยมและสอบเข้า ม.1"),
+      tools: ["Visual maths", "Thinking puzzles", "Weekly practice"] },
+    { code: "ENG120", track: "acad", level: 1, hours: 40,
+      title: L("English · P.4–P.6 (foundation for EP / M.1 entrance)", "ภาษาอังกฤษ ป.4–ป.6 (ปูพื้นสอบเข้า EP / ม.1)"),
+      text: L("Phonics to fluent reading, everyday grammar, vocabulary games and speaking practice — confident English before English Programme and M.1 entrance tests.", "จากการออกเสียงสู่การอ่านคล่อง ไวยากรณ์ที่ใช้จริง เกมคำศัพท์ และฝึกพูด ให้มั่นใจภาษาอังกฤษก่อนสอบเข้าโครงการ EP และ ม.1"),
+      tools: ["Graded readers", "Vocabulary games", "Speaking practice"] },
+    { code: "SCI130", track: "acad", level: 1, hours: 48,
+      title: L("Science · M.1–M.3", "วิทยาศาสตร์ ม.1–ม.3"),
+      text: L("Matter, cells, forces, energy, electricity, Earth and space through experiments and clear explanations — the base for physics, chemistry and biology at M.4.", "สาร เซลล์ แรง พลังงาน ไฟฟ้า โลกและอวกาศ ผ่านการทดลองและคำอธิบายที่ชัดเจน ฐานของฟิสิกส์ เคมี และชีววิทยา ม.4"),
+      tools: ["Lab activities", "Concept maps", "Practice tests"] },
+    { code: "SKM110", track: "acad", level: 1, hours: 30,
+      title: L("Maths & Science for M.1 Entrance (special programmes)", "คณิต-วิทย์ สอบเข้า ม.1 (ห้องเรียนพิเศษ)"),
+      text: L("Exam-style maths and science for M.1 entrance to Gifted, science-maths and English programmes: speed, accuracy and timed mock papers.", "คณิตศาสตร์และวิทยาศาสตร์แนวข้อสอบเข้า ม.1 ห้องเรียนพิเศษ Gifted วิทย์-คณิต และ EP เน้นความเร็ว ความแม่นยำ และข้อสอบจำลองจับเวลา"),
+      tools: ["Timed mock papers", "Error log", "Parent reports"] },
+    { code: "SKM140", track: "acad", level: 2, hours: 40,
+      title: L("Maths & Science for M.4 Entrance (science-maths programmes)", "คณิต-วิทย์ สอบเข้า ม.4 (ห้องเรียนพิเศษวิทย์-คณิต)"),
+      text: L("Lower-secondary maths, physics, chemistry and biology at entrance-test level, with challenge problems and full timed mocks for science-maths programmes at leading schools.", "คณิตศาสตร์ ฟิสิกส์ เคมี และชีววิทยา ม.ต้น ระดับข้อสอบเข้า พร้อมโจทย์ท้าทายและข้อสอบจำลองเต็มฉบับ สำหรับห้องเรียนพิเศษวิทย์-คณิตของโรงเรียนชั้นนำ"),
+      tools: ["Challenge sets", "Full mock tests", "Score tracking"] },
+    { code: "CHM230", track: "acad", level: 2, hours: 60,
+      title: L("Intensive Chemistry · M.4–M.6 (A-Level Chemistry · TBAT)", "เคมีเข้มข้น ม.4–ม.6 (A-Level เคมี · TBAT)"),
+      text: L("Atoms, bonding, stoichiometry, gases, equilibrium, acids and bases, electrochemistry and organic chemistry — understood, then drilled for A-Level and TBAT.", "อะตอม พันธะเคมี ปริมาณสารสัมพันธ์ แก๊ส สมดุลเคมี กรด-เบส ไฟฟ้าเคมี และเคมีอินทรีย์ เข้าใจก่อนแล้วฝึกแนวข้อสอบ A-Level และ TBAT"),
+      tools: ["Reaction maps", "Calculation drills", "Past-style papers"] },
+    { code: "BIO230", track: "acad", level: 2, hours: 60,
+      title: L("Intensive Biology · M.4–M.6 (A-Level Biology · TBAT)", "ชีววิทยาเข้มข้น ม.4–ม.6 (A-Level ชีวะ · TBAT)"),
+      text: L("Cells, genetics, evolution, human body systems, plants and ecology with diagrams that make sense — for A-Level Biology, TBAT and medicine-track interviews.", "เซลล์ พันธุศาสตร์ วิวัฒนาการ ระบบร่างกายมนุษย์ พืช และนิเวศวิทยา ด้วยแผนภาพที่เข้าใจง่าย สำหรับ A-Level ชีววิทยา TBAT และสายแพทย์"),
+      tools: ["Visual notes", "Mind maps", "Past-style papers"] },
+    { code: "STM120", track: "ai", level: 1, hours: 24,
+      title: L("STEM & AI Explorer · M.1–M.3", "STEM & AI Explorer · ม.1–ม.3"),
+      text: L("Science, maths and coding come together in small projects: sensors, data, a first AI model and a demo day — the fun way into STEM and AI.", "วิทยาศาสตร์ คณิตศาสตร์ และการเขียนโค้ดมารวมกันในโปรเจกต์เล็ก ๆ ทั้งเซนเซอร์ ข้อมูล โมเดล AI ตัวแรก และวันนำเสนอผลงาน ทางเข้าสู่ STEM และ AI ที่สนุก"),
+      tools: ["micro:bit", "Teachable Machine", "Python"] }
+    ,{ code: "ENG140", track: "acad", level: 1, hours: 36,
+      title: L("English for M.1 Entrance (EP · Gifted · special programmes)", "ติวอังกฤษสอบเข้า ม.1 (EP · Gifted · ห้องเรียนพิเศษ)"),
+      text: L("Grammar, vocabulary, reading and conversation at entrance-test level, plus interview practice — for English Programme and special-programme M.1 entrance.", "ไวยากรณ์ คำศัพท์ การอ่าน และบทสนทนาระดับข้อสอบเข้า พร้อมฝึกสัมภาษณ์ สำหรับสอบเข้า ม.1 โครงการ EP และห้องเรียนพิเศษ"),
+      tools: ["Timed mock papers", "Interview practice", "Vocabulary bank"] },
+    { code: "MTH115", track: "acad", level: 1, hours: 36,
+      title: L("Maths for M.1 Entrance", "ติวคณิตสอบเข้า ม.1"),
+      text: L("P.6 maths taken to entrance-test level: number, fractions, ratio, geometry and tricky word problems, with speed techniques and timed mocks.", "คณิต ป.6 ยกระดับสู่แนวข้อสอบเข้า ทั้งจำนวน เศษส่วน อัตราส่วน เรขาคณิต และโจทย์ปัญหาพลิกแพลง พร้อมเทคนิคคิดเร็วและข้อสอบจำลองจับเวลา"),
+      tools: ["Speed techniques", "Timed mock papers", "Error log"] },
+    { code: "MTH145", track: "acad", level: 2, hours: 40,
+      title: L("Maths for M.4 Entrance (science-maths programmes)", "ติวคณิตสอบเข้า ม.4 (ห้องวิทย์-คณิต)"),
+      text: L("All of M.1–M.3 maths at entrance level — algebra, geometry, statistics and challenge problems — for M.4 science-maths and special programmes.", "คณิต ม.1–ม.3 ครบทุกบทในระดับข้อสอบเข้า ทั้งพีชคณิต เรขาคณิต สถิติ และโจทย์ท้าทาย สำหรับสอบเข้า ม.4 ห้องวิทย์-คณิตและห้องเรียนพิเศษ"),
+      tools: ["Challenge sets", "Full mock tests", "Score tracking"] },
+    { code: "TOF200", track: "acad", level: 2, hours: 40,
+      title: L("TOEFL iBT Preparation", "ติว TOEFL iBT"),
+      text: L("Reading, Listening, Speaking and Writing for TOEFL iBT, with templates for the speaking and writing tasks, timed practice and personal feedback — for study abroad and international programmes.", "ครบทั้ง Reading, Listening, Speaking และ Writing สำหรับ TOEFL iBT พร้อมโครงคำตอบ Speaking/Writing ฝึกจับเวลา และคำแนะนำรายบุคคล สำหรับเรียนต่อต่างประเทศและหลักสูตรนานาชาติ"),
+      tools: ["Timed practice", "Speaking templates", "Writing feedback"] }
+  ];
+  add2.forEach(function (c) { D.courses.push(c); });
+  var det2 = {
+    MTH120: { modes: ALL, modules: m([["Fractions, decimals & percentages", "เศษส่วน ทศนิยม และร้อยละ"], ["Ratio, rate & measurement", "อัตราส่วน อัตรา และการวัด"], ["Shapes, area & volume", "รูปทรง พื้นที่ และปริมาตร"], ["Word problems step by step", "โจทย์ปัญหาทีละขั้น"], ["Thinking puzzles & patterns", "โจทย์ฝึกคิดและแบบรูป"]]),
+      outcomes: m([["Fast, careful calculation", "คิดเลขเร็วและรอบคอบ"], ["Solve word problems with a plan", "แก้โจทย์ปัญหาอย่างมีขั้นตอน"], ["Ready for M.1 entrance maths", "พร้อมสำหรับคณิตสอบเข้า ม.1"]]),
+      prereq: L("P.4–P.6; a short level check first", "ป.4–ป.6 มีแบบทดสอบวัดระดับสั้น ๆ ก่อนเรียน"), project: L("A maths notebook and a progress report each month", "สมุดคณิตส่วนตัวและรายงานความก้าวหน้าทุกเดือน") },
+    ENG120: { modes: ALL, modules: m([["Phonics & reading aloud", "การออกเสียงและการอ่านออกเสียง"], ["Everyday grammar", "ไวยากรณ์ในชีวิตประจำวัน"], ["Vocabulary by topic", "คำศัพท์ตามหัวข้อ"], ["Short writing: sentences to paragraphs", "การเขียนสั้น: จากประโยคสู่ย่อหน้า"], ["Speaking & listening games", "เกมฝึกพูดและฟัง"]]),
+      outcomes: m([["Read short stories fluently", "อ่านเรื่องสั้นได้คล่อง"], ["Speak in full sentences", "พูดเป็นประโยคเต็มได้"], ["Ready for EP and M.1 entrance English", "พร้อมสำหรับภาษาอังกฤษสอบเข้า EP และ ม.1"]]),
+      prereq: L("P.4–P.6; level check first", "ป.4–ป.6 มีแบบทดสอบวัดระดับก่อนเรียน"), project: L("A reading log and a short show-and-tell", "บันทึกการอ่านและการพูดนำเสนอสั้น ๆ") },
+    SCI130: { modes: ALL, modules: m([["Matter & its changes", "สารและการเปลี่ยนแปลง"], ["Cells & living things", "เซลล์และสิ่งมีชีวิต"], ["Forces, motion & energy", "แรง การเคลื่อนที่ และพลังงาน"], ["Electricity & circuits", "ไฟฟ้าและวงจร"], ["Earth, weather & space", "โลก ลมฟ้าอากาศ และอวกาศ"], ["Experiments & lab reports", "การทดลองและรายงานผล"]]),
+      outcomes: m([["Explain science in your own words", "อธิบายวิทยาศาสตร์ด้วยคำพูดของตัวเอง"], ["Plan and report a fair test", "วางแผนและรายงานการทดลองได้"], ["Higher school science scores", "คะแนนวิทยาศาสตร์ในโรงเรียนสูงขึ้น"]]),
+      prereq: L("M.1–M.3", "ม.1–ม.3"), project: L("A science fair–style experiment", "การทดลองแบบงานวิทยาศาสตร์") },
+    SKM110: { modes: ALL, modules: m([["Number & algebra at entrance level", "จำนวนและพีชคณิตระดับข้อสอบเข้า"], ["Geometry & measurement", "เรขาคณิตและการวัด"], ["Science concepts for P.6", "แนวคิดวิทยาศาสตร์ ป.6"], ["Analytical & logic questions", "ข้อสอบวิเคราะห์และตรรกะ"], ["Timed mock papers & review", "ข้อสอบจำลองจับเวลาและเฉลยละเอียด"]]),
+      outcomes: m([["Finish papers on time", "ทำข้อสอบทันเวลา"], ["Fewer careless mistakes", "พลาดจากความไม่รอบคอบน้อยลง"], ["A clear target score", "รู้คะแนนเป้าหมายที่ชัดเจน"]]),
+      prereq: L("P.5–P.6", "ป.5–ป.6"), project: L("Three full mock tests with a score report", "ข้อสอบจำลองเต็มฉบับ 3 ชุดพร้อมรายงานคะแนน") },
+    SKM140: { modes: ALL, modules: m([["Maths: algebra, geometry, statistics (M.1–M.3)", "คณิต: พีชคณิต เรขาคณิต สถิติ (ม.1–ม.3)"], ["Physics for entrance tests", "ฟิสิกส์แนวข้อสอบเข้า"], ["Chemistry for entrance tests", "เคมีแนวข้อสอบเข้า"], ["Biology for entrance tests", "ชีววิทยาแนวข้อสอบเข้า"], ["Challenge problems", "โจทย์ท้าทาย"], ["Full timed mocks", "ข้อสอบจำลองเต็มฉบับจับเวลา"]]),
+      outcomes: m([["Cover every entrance-test topic", "ครอบคลุมทุกหัวข้อที่ออกสอบ"], ["Speed and accuracy under time", "เร็วและแม่นภายใต้เวลาจำกัด"], ["Confident on test day", "มั่นใจในวันสอบ"]]),
+      prereq: L("M.2–M.3", "ม.2–ม.3"), project: L("Mock-test score tracker shared with parents", "ตารางติดตามคะแนนสอบจำลองที่ผู้ปกครองดูได้") },
+    CHM230: { modes: ALL, modules: m([["Atoms, periodic table & bonding", "อะตอม ตารางธาตุ และพันธะเคมี"], ["Stoichiometry & solutions", "ปริมาณสารสัมพันธ์และสารละลาย"], ["Gases, kinetics & equilibrium", "แก๊ส อัตราการเกิดปฏิกิริยา และสมดุล"], ["Acids, bases & electrochemistry", "กรด-เบส และไฟฟ้าเคมี"], ["Organic chemistry & polymers", "เคมีอินทรีย์และพอลิเมอร์"], ["Exam technique: A-Level & TBAT", "เทคนิคข้อสอบ A-Level และ TBAT"]]),
+      outcomes: m([["Do chemistry calculations with confidence", "คำนวณเคมีได้อย่างมั่นใจ"], ["Link reactions instead of memorising", "เชื่อมโยงปฏิกิริยาแทนการท่องจำ"], ["Strong A-Level Chemistry scores", "คะแนน A-Level เคมีแข็งแรง"]]),
+      prereq: L("M.4–M.6 (or SCI130)", "ม.4–ม.6 (หรือผ่าน SCI130)"), project: L("Full mock papers with a personal error log", "ข้อสอบจำลองเต็มฉบับพร้อมบันทึกจุดพลาด") },
+    BIO230: { modes: ALL, modules: m([["Cells & biomolecules", "เซลล์และสารชีวโมเลกุล"], ["Genetics & DNA", "พันธุศาสตร์และ DNA"], ["Evolution & diversity", "วิวัฒนาการและความหลากหลาย"], ["Human body systems", "ระบบร่างกายมนุษย์"], ["Plants & ecology", "พืชและนิเวศวิทยา"], ["Exam technique: A-Level, TBAT & medicine track", "เทคนิคข้อสอบ A-Level, TBAT และสายแพทย์"]]),
+      outcomes: m([["Remember biology through understanding", "จำชีววิทยาได้เพราะเข้าใจ"], ["Answer data and diagram questions", "ตอบโจทย์ข้อมูลและแผนภาพได้"], ["Ready for medicine-track tests", "พร้อมสำหรับข้อสอบสายแพทย์"]]),
+      prereq: L("M.4–M.6", "ม.4–ม.6"), project: L("Visual summary notes and full mock papers", "สรุปแบบแผนภาพและข้อสอบจำลองเต็มฉบับ") },
+    STM120: { modes: ALL, modules: m([["Thinking like a scientist & engineer", "คิดแบบนักวิทยาศาสตร์และวิศวกร"], ["Sensors & micro:bit projects", "เซนเซอร์และโปรเจกต์ micro:bit"], ["Data: measure, graph, explain", "ข้อมูล: วัด สร้างกราฟ และอธิบาย"], ["First AI model with Teachable Machine", "โมเดล AI ตัวแรกด้วย Teachable Machine"], ["Intro to Python", "เริ่มต้น Python"], ["Demo day", "วันนำเสนอผลงาน"]]),
+      outcomes: m([["Build and explain a working STEM project", "สร้างและอธิบายโปรเจกต์ STEM ที่ใช้งานได้จริง"], ["Understand what AI can and cannot do", "เข้าใจว่า AI ทำอะไรได้และไม่ได้"], ["Ready for Python and AI courses", "พร้อมต่อยอดคอร์ส Python และ AI"]]),
+      prereq: L("M.1–M.3 (P.6 welcome); no coding needed", "ม.1–ม.3 (ป.6 ก็ได้) ไม่ต้องมีพื้นฐานโค้ด"), project: L("A sensor + AI mini project shown on demo day", "มินิโปรเจกต์เซนเซอร์ + AI นำเสนอในวันเดโม") }
+  };
+  det2.ENG140 = { modes: ALL, modules: m([["Grammar for entrance tests", "ไวยากรณ์แนวข้อสอบเข้า"], ["Vocabulary & word families", "คำศัพท์และกลุ่มคำ"], ["Reading comprehension", "การอ่านจับใจความ"], ["Conversation & situations", "บทสนทนาและสถานการณ์"], ["Interview practice", "ฝึกสัมภาษณ์"], ["Timed mock papers", "ข้อสอบจำลองจับเวลา"]]),
+    outcomes: m([["Finish the English paper on time", "ทำข้อสอบอังกฤษได้ทันเวลา"], ["Confident in the interview", "มั่นใจในการสัมภาษณ์"], ["A clear target score", "รู้คะแนนเป้าหมายที่ชัดเจน"]]),
+    prereq: L("P.5–P.6", "ป.5–ป.6"), project: L("Mock tests with a score report for parents", "ข้อสอบจำลองพร้อมรายงานคะแนนถึงผู้ปกครอง") };
+  det2.MTH115 = { modes: ALL, modules: m([["Number & fractions at entrance level", "จำนวนและเศษส่วนระดับข้อสอบเข้า"], ["Ratio, percentage & speed", "อัตราส่วน ร้อยละ และความเร็ว"], ["Geometry, area & volume", "เรขาคณิต พื้นที่ และปริมาตร"], ["Tricky word problems", "โจทย์ปัญหาพลิกแพลง"], ["Speed techniques", "เทคนิคคิดเร็ว"], ["Timed mocks & review", "ข้อสอบจำลองจับเวลาและเฉลย"]]),
+    outcomes: m([["Fast and accurate", "เร็วและแม่นยำ"], ["Solve unfamiliar problems", "แก้โจทย์ที่ไม่คุ้นได้"], ["Ready for M.1 entrance", "พร้อมสอบเข้า ม.1"]]),
+    prereq: L("P.5–P.6", "ป.5–ป.6"), project: L("Three full mock tests with feedback", "ข้อสอบจำลองเต็มฉบับ 3 ชุดพร้อมคำแนะนำ") };
+  det2.MTH145 = { modes: ALL, modules: m([["Algebra & equations", "พีชคณิตและสมการ"], ["Geometry & proof", "เรขาคณิตและการพิสูจน์"], ["Statistics & probability", "สถิติและความน่าจะเป็น"], ["Challenge problems", "โจทย์ท้าทาย"], ["Full timed mocks", "ข้อสอบจำลองเต็มฉบับจับเวลา"]]),
+    outcomes: m([["Cover all M.1–M.3 maths at test level", "ครอบคลุมคณิต ม.1–ม.3 ระดับข้อสอบ"], ["Speed under time pressure", "ทำได้เร็วภายใต้เวลาจำกัด"], ["Ready for M.4 science-maths entrance", "พร้อมสอบเข้า ม.4 ห้องวิทย์-คณิต"]]),
+    prereq: L("M.2–M.3", "ม.2–ม.3"), project: L("Score tracker of mock tests", "ตารางติดตามคะแนนสอบจำลอง") };
+  det2.TOF200 = { modes: ALL, modules: m([["Reading: academic passages", "Reading: บทความวิชาการ"], ["Listening: lectures & conversations", "Listening: บรรยายและบทสนทนา"], ["Speaking tasks & templates", "Speaking: รูปแบบคำถามและโครงคำตอบ"], ["Writing tasks with feedback", "Writing: งานเขียนพร้อมคำแนะนำ"], ["Full timed practice tests", "แบบทดสอบเต็มฉบับจับเวลา"]]),
+    outcomes: m([["Know every task type", "รู้จักข้อสอบทุกรูปแบบ"], ["Clear plan to your target score", "มีแผนชัดเจนสู่คะแนนเป้าหมาย"], ["Better academic English for study abroad", "ภาษาอังกฤษเชิงวิชาการดีขึ้นสำหรับเรียนต่อ"]]),
+    prereq: L("Intermediate English (about M.4 level and up)", "ภาษาอังกฤษระดับกลาง (ประมาณ ม.4 ขึ้นไป)"), project: L("A full practice test with a personal study plan", "แบบทดสอบเต็มฉบับพร้อมแผนการเรียนรายบุคคล") };
+  Object.keys(det2).forEach(function (k) { D.details[k] = det2[k]; });
+
   /* ------------------------------------------------------------ test facts for the new test courses */
   function where(rows) { return rows.map(function (r) { return r.map(function (c) { return L(c[0], c[1]); }); }); }
   D.testInfo.TGT220 = { name: "TGAT · TPAT3", url: "https://www.mytcas.com",

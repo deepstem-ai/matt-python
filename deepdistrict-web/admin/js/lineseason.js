@@ -437,6 +437,11 @@
     if (!box._wired) wire(box);
     var ct = $('[data-sea-theme="courses"]', box); if (ct) ct.click();        // most menus sell courses: start there
     if (it && it.data && it.data.headline !== undefined) applySaved(box, it);
+    if (O && O.preset && !(it && it.id)) {        // opened from "ready-made card sets": the category menu, ready to send
+      usePreset(box, O.preset); renderSlots(box); paint(box);
+      var nm = $("[data-sea-name]", box); if (nm && !nm.value) nm.value = "เมนูหมวดคอร์ส";
+      O.preset = ""; goStep(box, 2);
+    }
     if (O && O.go) { goStep(box, O.go); O.go = 0; }
   }
 
@@ -513,8 +518,12 @@
   }
   function slotValue(b) { return b.k === "std" ? "std:" + b.i : b.k === "c" ? "c:" + b.code : b.k === "test" ? "test:" + (b.exam || "") : "msg"; }
   /* ready-made menus: [id, chip, headline, small line, six buttons]; a button = [what, icon, name, small line, popular]
-     what = a course code, "test:<exam>", "std:<0-5>". A course that is not open falls back to a message to staff. */
+     what = a course code, "test:<exam>", "std:<0-5>", "say:<word>" (a message: the word of a card set). A course that is not open falls back to a message to staff. */
   var PRESETS = [
+    ["cats", "📚 หมวดคอร์ส", "เลือกคอร์สที่ใช่ แตะได้เลย", "Tap a category · DeepDistrict", [
+      ["say:top", "🔥", "คอร์สยอดนิยม", "ที่ผู้ปกครองถามบ่อย", 1], ["say:m1", "🎒", "ติวสอบเข้า ม.1", "อังกฤษ · คณิต · วิทย์"],
+      ["say:m4", "🏫", "ติวสอบเข้า ม.4", "ห้องเรียนพิเศษวิทย์-คณิต"], ["say:test", "🌏", "IELTS · TOEFL · SAT", "A-Level · สอบอินเตอร์"],
+      ["say:ai", "🤖", "STEM & AI", "โค้ด · AI · หุ่นยนต์", 1], ["say:course", "📚", "ดูทุกหมวด", "ม.ต้น · ม.ปลาย · วิจัย"]]],
     ["rec", "✨ คอร์สแนะนำ", "คอร์สแนะนำ เปิดรับสมัครแล้ว", "Recommended courses · enrol now", [
       ["ENG130", "📗", "อังกฤษ ม.1 · ม.ต้น", "English M.1–M.3"], ["SKT140", "🏫", "อังกฤษสอบเข้า ม.4", "สวนกุหลาบ · เตรียมอุดม", 1],
       ["INNO", "💡", "AI Innovation", "วิจัย · นวัตกรรม · ตีพิมพ์", 1], ["EDG220", "🤖", "STEM AI", "สร้าง AI จริงบน Raspberry Pi 5", 1],
@@ -546,7 +555,8 @@
     state.preset = P[0];
     state.slots = P[4].map(function (b) {
       var what = b[0], sl;
-      if (/^(test|std):/.test(what)) sl = slotFor(what);
+      if (/^say:/.test(what)) { sl = slotFor("msg"); sl.text = what.slice(4); }      // a word that opens a ready-made card set
+      else if (/^(test|std):/.test(what)) sl = slotFor(what);
       else if (open[what]) sl = slotFor("c:" + what);
       else { sl = slotFor("msg"); sl.text = "สนใจคอร์ส " + b[2]; }
       sl.e = b[1]; sl.t = b[2]; sl.s = b[3]; sl.hot = !!b[4];
