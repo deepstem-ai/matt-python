@@ -103,7 +103,13 @@
     { code: "ACE330", track: "aieng", level: 3, hours: 30,
       title: L("AI Co-Engineering III: Production Software with AI Agents", "AI Co-Engineering 3: ซอฟต์แวร์ระดับใช้งานจริงด้วย AI Agent"),
       text: L("Lead multi-agent development: architecture, MCP tool integration, security, licensing, evaluation and cost control.", "นำทีมพัฒนาด้วย AI หลาย Agent ทั้งสถาปัตยกรรม การเชื่อมเครื่องมือผ่าน MCP ความปลอดภัย ลิขสิทธิ์ การประเมินผล และการคุมต้นทุน"),
-      tools: ["Claude Code", "Codex", "MCP", "CI/CD"] }
+      tools: ["Claude Code", "Codex", "MCP", "CI/CD"] },
+    // r77.006: FDE (Forward Deployed Engineering)
+    { code: "FDE310", track: "aieng", level: 3, hours: 30,
+      title: L("FDE: Forward Deployed Engineering with AI", "FDE: วิศวกร Forward Deployed สร้างโซลูชัน AI ให้ลูกค้าจริง"),
+      text: L("Work like a forward deployed engineer: sit with a real client, find the actual problem, then design, build and ship an AI solution that people use — and support it after launch.",
+              "ทำงานแบบ Forward Deployed Engineer ลงพื้นที่กับลูกค้าจริง ค้นหาปัญหาที่แท้จริง แล้วออกแบบ สร้าง และส่งมอบโซลูชัน AI ที่คนใช้งานได้จริง พร้อมดูแลต่อหลังเปิดใช้"),
+      tools: ["Python", "APIs", "LLMs & agents", "RAG", "Cloud"] }
   ];
   Array.prototype.push.apply(D.courses, add);
   // keep the catalogue ordered by level, then track order
@@ -203,7 +209,16 @@
       modules: m([["Architecture before prompts", "ออกแบบสถาปัตยกรรมก่อนเขียนพรอมต์"], ["Multi-agent workflows", "เวิร์กโฟลว์หลาย Agent"], ["Connecting tools with MCP", "เชื่อมเครื่องมือด้วย MCP"], ["Security, secrets & supply chain", "ความปลอดภัย ข้อมูลลับ และห่วงโซ่ซอฟต์แวร์"], ["Licences & intellectual property", "สัญญาอนุญาตและทรัพย์สินทางปัญญา"], ["Evaluating agents & controlling cost", "ประเมิน Agent และควบคุมต้นทุน"]]),
       outcomes: m([["Lead an AI-assisted engineering team", "นำทีมวิศวกรรมที่ทำงานร่วมกับ AI"], ["Ship secure, maintainable software", "ส่งมอบซอฟต์แวร์ที่ปลอดภัยและดูแลง่าย"], ["Set team rules for responsible AI use", "วางกฎทีมเพื่อการใช้ AI อย่างรับผิดชอบ"]]),
       prereq: L("ACE220 and a back-end course", "ACE220 และหลักสูตรด้าน Back-end"),
-      project: L("A production-ready product with an engineering report", "ผลิตภัณฑ์พร้อมใช้งานจริงและรายงานทางวิศวกรรม") }
+      project: L("A production-ready product with an engineering report", "ผลิตภัณฑ์พร้อมใช้งานจริงและรายงานทางวิศวกรรม") },
+    FDE310: { modes: ALL,
+      modules: m([["What a forward deployed engineer does", "งานของ Forward Deployed Engineer"], ["Discovery: the client's real problem", "ค้นหาปัญหาที่แท้จริงของลูกค้า"],
+        ["Data, APIs & integrations", "ข้อมูล API และการเชื่อมระบบ"], ["Building with LLMs, tools & agents (RAG, MCP)", "สร้างด้วย LLM เครื่องมือ และ Agent (RAG, MCP)"],
+        ["Rapid prototypes & live demos", "ต้นแบบเร็วและการเดโมจริง"], ["Evaluation, security & privacy", "การประเมินผล ความปลอดภัย และความเป็นส่วนตัว"],
+        ["Deploy, monitor & support", "นำขึ้นใช้งาน ติดตาม และดูแลต่อ"], ["Writing, presenting & handover", "การเขียน การนำเสนอ และการส่งมอบงาน"]]),
+      outcomes: m([["Turn a messy client problem into a working AI solution", "เปลี่ยนปัญหาที่ยุ่งเหยิงของลูกค้าเป็นโซลูชัน AI ที่ใช้งานได้"],
+        ["Ship and support it in a real environment", "ส่งมอบและดูแลในสภาพแวดล้อมจริง"], ["Explain trade-offs clearly to non-technical people", "อธิบายข้อดีข้อเสียให้คนที่ไม่ใช่สายเทคนิคเข้าใจได้"]]),
+      prereq: L("PY101 and ACE110 (ACE220 helpful)", "PY101 และ ACE110 (ควรผ่าน ACE220)"),
+      project: L("An AI solution built for a real organisation, with a handover report", "โซลูชัน AI สำหรับองค์กรจริง พร้อมรายงานส่งมอบงาน") }
   };
   Object.keys(det).forEach(function (k) { D.details[k] = det[k]; });
 })();

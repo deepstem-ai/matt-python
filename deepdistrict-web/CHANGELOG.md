@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.5 r77.007 — 16 Dec 2026, 17:17 (Bangkok)
+
+- **LINE menu shows for every student again.**
+  - People who had tapped a tab of an older menu were stuck on that old menu.
+  - "Set this menu on LINE" now resets everyone known to the back office, and so do the start and end of a special menu.
+  - After updating, press it once more. Students may need to close and reopen the chat.
+- **No more false "this back office is a copy" alarm.** deepdistrict.si and its PythonAnywhere address are the same server.
+- **See what customers got.** Automatic answers such as hours left or schedule now show their full wording in the LINE chat, so staff see exactly what the customer saw.
+- **Courses in progress: sort.** Sort by learner, course, enrol date, hours left or days to the last lesson, either way. Each row also shows the enrol date and the days to the last lesson.
+- **New course FDE310 — FDE: Forward Deployed Engineering with AI** (30 h, level 3, Coding with AI agents track). It has full details, is in the website highlights and in the back office. The "🌟 คอร์สหลัก" LINE card links to it.
+- New LINE OA profile pictures for "DEEP District" in assets/images/line/profile-*.png. They are made with tools/render_line_profile.js.
+- No stored record is changed.
+
 ## 6.5 r77.006 — 16 Dec 2026, 16:47 (Bangkok)
 
 - **See everyone on DeepDistrict's LINE.** LINE gives the friends list only to verified (badge) accounts, so "Load LINE friends" found only people who had already written.

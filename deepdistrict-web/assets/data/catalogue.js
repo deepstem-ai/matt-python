@@ -159,6 +159,7 @@
   D.highlights = [
     { code: "ACE110", tag: L("Vibe coding", "Vibe Coding"), why: L("Build real apps by talking to AI — and stay the engineer in charge.", "สร้างแอปจริงด้วยการสั่ง AI โดยที่คุณยังเป็นผู้ควบคุม") },
     { code: "ACE220", tag: L("AI agents for code", "AI Agent เขียนโค้ด"), why: L("How software is built now: specs, tests and coding agents.", "วิธีสร้างซอฟต์แวร์ยุคนี้ ด้วยสเปก การทดสอบ และ Coding Agent") },
+    { code: "FDE310", tag: L("FDE", "FDE"), why: L("Forward deployed engineering: build and ship AI solutions for real clients.", "วิศวกร Forward Deployed: สร้างและส่งมอบโซลูชัน AI ให้ลูกค้าจริง") },
     { code: "EDG220", tag: L("STEM AI", "STEM AI"), why: L("Hands-on AI you can hold: a smart camera on Raspberry Pi 5.", "AI ที่จับต้องได้ กล้องอัจฉริยะบน Raspberry Pi 5") },
     { code: "SI410", tag: L("Frontier AI", "AI ล้ำสมัย"), why: L("Agents that reason, plan and use tools: the step towards SI.", "Agent ที่ให้เหตุผล วางแผน และใช้เครื่องมือ ก้าวสู่ SI") },
     { code: "SWF110", tag: L("Swift & SwiftUI", "Swift และ SwiftUI"), why: L("Swift and SwiftUI on iPad or Mac, playground by playground.", "เรียน Swift และ SwiftUI บน iPad หรือ Mac ผ่าน Playground") },

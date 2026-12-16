@@ -38,10 +38,35 @@ def describe(msg):
     if t == "text":
         return "text", msg.get("text", "")
     if t in ("flex", "imagemap", "template"):
-        return "card", msg.get("altText", "")
+        # r77.007: keep what the card actually said (hours left, schedule...) so staff can see it in the chat
+        body = card_text(msg.get("contents") or msg.get("template") or {})
+        alt = msg.get("altText", "")
+        return "card", alt + ("\n" + body if body and body != alt else "")
     if t == "image":
         return "image", "[รูปภาพ]"
     return "other", "[" + str(t) + "]"
+
+
+def card_text(node, out=None):
+    """The visible words of a flex card, one per line (buttons shown as [label])."""
+    top = out is None
+    out = [] if top else out
+    if isinstance(node, list):
+        for x in node:
+            card_text(x, out)
+    elif isinstance(node, dict):
+        t = node.get("type")
+        if t in ("text", "span") and node.get("text"):
+            out.append(str(node["text"]))
+        elif t == "button" and isinstance(node.get("action"), dict) and node["action"].get("label"):
+            out.append("[" + str(node["action"]["label"]) + "]")
+        if node.get("contents") and t != "text" or t in ("bubble", "carousel"):
+            for k in ("header", "hero", "body", "footer", "contents"):
+                if k in node and k != "contents" or (k == "contents" and t != "text"):
+                    card_text(node.get(k), out)
+        elif t == "text" and node.get("contents") and not node.get("text"):
+            out.append("".join(str(x.get("text", "")) for x in node["contents"] if isinstance(x, dict)))
+    return "\n".join(x for x in out if x.strip())[:1800] if top else out
 
 
 def log_out(con, src, msg, direction="auto", by=None):

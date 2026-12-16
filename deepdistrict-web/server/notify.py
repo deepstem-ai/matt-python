@@ -218,6 +218,14 @@ def english_users(con):
     return [x for x in dict.fromkeys(ids) if lang_of(con, x) == "en"]
 
 
+def everyone(con):
+    """r77.006: every LINE friend we know, with their language — so a new default menu really reaches them
+    (a menu tied to one person, e.g. after tapping a tab of an old 2-tab menu, would otherwise hide it)."""
+    ids = [r["line_user_id"] for r in con.execute("SELECT line_user_id FROM line_contacts WHERE followed=1 AND hidden=0")]
+    ids += [r["line_user_id"] for r in con.execute("SELECT line_user_id FROM line_users")]
+    return [(x, lang_of(con, x)) for x in dict.fromkeys(ids) if re.fullmatch(r"U[0-9a-f]{32}", x or "")]
+
+
 _menu_jobs = []          # (LINE user, language): their menu at the bottom of the chat follows the language (done outside the lock)
 
 

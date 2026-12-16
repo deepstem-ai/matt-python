@@ -1465,7 +1465,7 @@ def season_tick():
     if token:
         notify.season_end(token, season)
     with _lock, db() as con:
-        en = [(x, "en") for x in notify.english_users(con)]
+        en = notify.everyone(con)
         site = notify.public_site(get_kv(con, "siteUrl", ""))
     if token and en:
         notify.relink_menus(token, site, None, en)
@@ -1526,7 +1526,7 @@ def line_admin_request(environ, start, path, body=None):
         steps = notify.setup_richmenu(lc["token"], site, img)
         if all(x["ok"] for x in steps):     # people who chose English get the new English menu at once
             with _lock, db() as con:
-                en, season = [(x, "en") for x in notify.english_users(con)], get_kv(con, "lineSeason", None)
+                en, season = notify.everyone(con), get_kv(con, "lineSeason", None)
             try:
                 notify.relink_menus(lc["token"], site, season, en)
             except Exception:
@@ -1558,7 +1558,7 @@ def line_admin_request(environ, start, path, body=None):
             if old:
                 notify.season_end(lc["token"], old)
             with _lock, db() as con:
-                en = [(x, "en") for x in notify.english_users(con)]
+                en = notify.everyone(con)
             notify.relink_menus(lc["token"], site, None, en)
             with _lock, db() as con:
                 set_kv(con, "lineSeason", None)
@@ -1606,7 +1606,7 @@ def line_admin_request(environ, start, path, body=None):
         if ok:
             new_season = {"id": rid, "enId": rid_en, "mode": "all" if ids is None else "some", "lineIds": ids or []}
             with _lock, db() as con:
-                en = [(x, "en") for x in notify.english_users(con)]
+                en = notify.everyone(con)
             if en:
                 notify.relink_menus(lc["token"], site, new_season, en)
         with _lock, db() as con:

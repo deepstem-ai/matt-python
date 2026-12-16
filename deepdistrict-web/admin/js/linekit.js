@@ -53,7 +53,7 @@
         ["SKB110", "อังกฤษสอบเข้า ม.1", "🎒", "สวนกุหลาบ · ประสานมิตร"], ["SKT140", "อังกฤษสอบเข้า ม.4", "🏫", "เตรียมอุดม · สวนกุหลาบ"],
         ["INNO", "STEM & AI วิจัย", "💡", "Innovative Research Project · ตีพิมพ์ · ประกวด"], ["STM120", "STEM & AI", "🤖", "ลงมือสร้างจริง ม.1–ม.3"],
         ["PY101", "Python Coding", "🐍", "เริ่มจากศูนย์ · สร้างงานจริง"], ["ACE110", "VIBE Coding", "⚡", "สร้างแอปจริงด้วย AI"],
-        ["FDE", "FDE", "🛠️", "ทำงานจริงกับลูกค้าด้วย AI · Forward Deployed Engineer", ["FDE — Forward Deployed Engineering", "FDE — Forward Deployed Engineering"]]] },
+        ["FDE310", "FDE", "🛠️", "ทำงานจริงกับลูกค้าด้วย AI · Forward Deployed Engineer", ["FDE — Forward Deployed Engineering", "FDE — Forward Deployed Engineering"]]] },
     { id: "coach", auto: true, e: "🧭", n: ["University coaching & mentoring", "Coaching & Mentoring เข้ามหาลัย"], kw: "coach", th: "แนะแนว", c: ["#0F766E", "#1C3FAE", "#7C3AED", "#DB2777"], tpl: "gradient",
       d: ["M.2–M.6 · Thai & overseas universities · every track", "ม.2–ม.6 · มหาวิทยาลัยในไทยและต่างประเทศ · ทุกสาย"],
       k: [["MEN200", "ม.2–ม.6", "🧭", "โค้ชส่วนตัว วางแผนทุกปีจนเข้ามหาลัย"], ["MEN210", "สายแพทย์", "🩺", "แพทย์ ทันตะ เภสัช สัตวแพทย์"], ["MEN220", "สายวิศวะ", "⚙️", "วิศวะ วิทย์ คอมพิวเตอร์ AI"],

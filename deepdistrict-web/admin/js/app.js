@@ -756,21 +756,43 @@
     return { title: L("Students & parents", "นักเรียนและผู้ปกครอง"), actions: '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + addLabel + "</button>", html: html };
   };
 
+  document.addEventListener("change", function (e) {
+    if (!e.target.matches || !e.target.matches("[data-enrsort]")) return;
+    try { localStorage.setItem("dd-enr-sort", e.target.value); } catch (x) {}
+    var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""); qs.set("sort", e.target.value); location.hash = h[0] + "?" + qs.toString();
+  });
   P.enrolments = function (q) {
     var status = q.get("status") || "active", term = (q.get("q") || "").toLowerCase();
     var needFit = A.isStaff() ? A.visibleEnrolments().filter(function (e) { return A.fitIssue(e) && A.canEditEnrolment(e); }) : [];
+    /* r77.006: sort by learner, course, enrol date, hours left or days left — A→Z or Z→A (remembered on this computer) */
+    var sortBy = q.get("sort") || (function () { try { return localStorage.getItem("dd-enr-sort") || "start-desc"; } catch (x) { return "start-desc"; } })();
+    var today = A.today ? A.today() : new Date().toISOString().slice(0, 10);
+    function lastDay(e) { var d = ""; A.sessionsOf(e.id).forEach(function (s) { if (s.status === "scheduled" && s.date > d) d = s.date; }); return d; }
+    function daysLeft(e) { var d = lastDay(e); return d ? Math.max(0, Math.round((new Date(d + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5)) : null; }
+    var KEY = { name: function (e) { return A.userName(e.studentId).toLowerCase(); }, course: function (e) { return A.courseName(e.courseCode).toLowerCase(); }, start: function (e) { return e.start || ""; },
+      hours: function (e) { return A.stats(e).remaining; }, days: function (e) { var d = daysLeft(e); return d == null ? 1e9 : d; } };
+    var sk = sortBy.split("-"), kf = KEY[sk[0]] || KEY.start, dir = sk[1] === "asc" ? 1 : -1;
     var list = A.visibleEnrolments().filter(function (e) { return (status === "fit" ? needFit.indexOf(e) !== -1 : (status === "all" || e.status === status) && !A.isFinished(e)) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
-      .sort(function (a, b) { return (b.start || "").localeCompare(a.start || ""); });
+      .map(function (e) { return [kf(e), e]; })
+      .sort(function (a, b) { var x = a[0], y = b[0]; var c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), A.lang === "th" ? "th" : "en"); return c * dir || (b[1].start || "").localeCompare(a[1].start || ""); })
+      .map(function (x) { return x[1]; });
+    var SORTS = [["name-asc", L("Learner A → Z", "ชื่อนักเรียน ก → ฮ")], ["name-desc", L("Learner Z → A", "ชื่อนักเรียน ฮ → ก")], ["course-asc", L("Course A → Z", "ชื่อคอร์ส ก → ฮ")], ["course-desc", L("Course Z → A", "ชื่อคอร์ส ฮ → ก")],
+      ["start-desc", L("Enrolled: newest first", "วันลงทะเบียน ใหม่ → เก่า")], ["start-asc", L("Enrolled: oldest first", "วันลงทะเบียน เก่า → ใหม่")],
+      ["hours-asc", L("Hours left: fewest first", "ชั่วโมงเหลือ น้อย → มาก")], ["hours-desc", L("Hours left: most first", "ชั่วโมงเหลือ มาก → น้อย")],
+      ["days-asc", L("Days left: fewest first", "วันที่เหลือ น้อย → มาก")], ["days-desc", L("Days left: most first", "วันที่เหลือ มาก → น้อย")]];
+    var sortSel = '<label class="enr-sort"><span>↕ ' + L("Sort", "เรียงตาม") + '</span><select data-enrsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sortBy ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
     var tabs = ["active", "paused", "cancelled", "all"].map(function (s) {
       return '<a class="tab' + (s === status ? " is-on" : "") + '" href="#/enrolments?status=' + s + '">' + (s === "all" ? L("All in progress", "ทั้งหมดที่ยังไม่จบ") : A.enrStatusName(s)) + " <span>" + A.visibleEnrolments().filter(function (e) { return (s === "all" || e.status === s) && !A.isFinished(e); }).length + "</span></a>";
     }).join("") + (needFit.length ? '<a class="tab tab--warn' + (status === "fit" ? " is-on" : "") + '" href="#/enrolments?status=fit">⚠ ' + L("Needs fixing", "ต้องแก้ไข") + " <span>" + needFit.length + "</span></a>" : "");
     var rows = list.map(function (e) {
       var st = A.stats(e), fi = A.fitIssue(e);
       return { attrs: ' data-enrolment="' + e.id + '"', cells: [
-        "<b>" + esc(A.userName(e.studentId)) + "</b>" + A.exTag(e) + "<br><span class=muted>" + esc(A.courseName(e.courseCode)) + "</span>",
+        "<b>" + esc(A.userName(e.studentId)) + "</b>" + A.exTag(e) + "<br><span class=muted>" + esc(A.courseName(e.courseCode)) + "</span>" +
+          (e.start ? '<br><small class="muted">' + L("Enrolled ", "ลงทะเบียน ") + esc(A.fmtDate(e.start)) + "</small>" : ""),
         esc(A.userName(e.teacherId)),
         A.bar(st) + '<span class="muted">' + A.num(st.used) + " / " + A.num(st.total) + " " + L("h used", "ชม. ที่ใช้") + "</span>",
-        "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : ""),
+        "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : "") +
+          (function () { var d = daysLeft(e); return d == null ? "" : '<br><small class="muted">' + (d === 0 ? L("last lesson today", "คาบสุดท้ายวันนี้") : L(d + " days to the last lesson", "อีก " + d + " วันถึงคาบสุดท้าย")) + "</small>"; })(),
         A.isAdmin() ? (e.feeTBD ? '<span class="badge badge--scheduled">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>" : st.balance > 0.009 ? '<span class="neg">' + A.money(st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
         A.badge(e.status, A.enrStatusName(e.status)) + (fi ? '<br><span class="fit-mark" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h" + (fi.dups ? " · " + fi.dups + " double" : ""), "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม." + (fi.dups ? " · ซ้ำ " + fi.dups + " คาบ" : ""))) + '">⚠ ' + L("timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>" : "")
       ] };
@@ -781,7 +803,7 @@
         (status !== "fit" ? '<a class="btn btn--sm" href="#/enrolments?status=fit">' + L("Show them", "ดูรายการ") + "</a>" : "") +
         '<button class="btn btn--primary btn--sm" data-act="fit-all">' + L("Fit all " + needFit.length + " to their packages…", "ปรับทั้ง " + needFit.length + " คอร์สให้ตรงแพ็กเกจ…") + "</button></div>" : "") +
       (fin ? '<p class="hist-note">🎓 ' + L("Finished courses are not listed here — " + fin + " are in ", "คอร์สที่จบแล้วไม่แสดงที่นี่ — " + fin + " คอร์สอยู่ในเมนู ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
-      '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
+      '<div class="toolbar"><div class="tabs">' + tabs + '</div>' + sortSel + '<input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
       (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ")], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Courses in progress", "คอร์สที่กำลังเรียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
   };

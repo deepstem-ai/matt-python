@@ -162,7 +162,7 @@
       medical:    { new: ["PY101", "MTH110"], some: ["DS210", "ML220"], adv: ["DL310", "CV320", "SI430"] },
       business:   { new: ["PY101", "SQL120", "INN120"], some: ["SQL120", "DS210", "ENT230"], adv: ["WEB340", "MLO350"] },
       innovation: { new: ["RES101", "INN120", "INNO"], some: ["RES210", "ENT230", "INNO"], adv: ["RES320", "RES330", "INNO"] },
-      aieng:      { new: ["PY101", "GIT110", "ACE110"], some: ["ACE220", "WEB230"], adv: ["ACE330"] },
+      aieng:      { new: ["PY101", "GIT110", "ACE110"], some: ["ACE220", "WEB230"], adv: ["ACE330", "FDE310"] },
       exam:       { new: ["PY101", "EXM110"], some: ["EXM210", "EXM220"], adv: ["CP230", "EXM230", "EXM220"] }
     },
     goalAdds: { skills: [], compete: ["RES330"], publish: ["RES320", "RES450"], portfolio: ["INNO"], career: ["MLO350"] }

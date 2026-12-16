@@ -62,7 +62,8 @@
           '<a class="btn btn--xs btn--primary" href="#/notify">' + L("Paste the Channel secret again", "วาง Channel secret ใหม่") + "</a>" +
           '<br><small class="muted">' + L("LINE Developers → your channel → Basic settings → Channel secret. Until then no chats, no menu replies and no new people arrive.", "LINE Developers → channel ของเรา → Basic settings → Channel secret จนกว่าจะแก้ แชท การตอบเมนู และรายชื่อคนใหม่จะไม่เข้าระบบ") + "</small>"]);
       var wh = ""; try { wh = r.webhookUrl ? new URL(r.webhookUrl).host : ""; } catch (e) {}
-      if (wh && wh !== location.host)       // r77.006: this back office is not where LINE sends the chats (e.g. the copy on this computer)
+      var LIVE = ["deepdistrict.si", "www.deepdistrict.si", "deepdistrict.pythonanywhere.com"];   // one server: deepdistrict.si is served by the hosting address
+      if (wh && wh !== location.host && !(LIVE.indexOf(wh) >= 0 && LIVE.indexOf(location.host) >= 0))       // r77.006: this back office is not where LINE sends the chats (e.g. the copy on this computer)
         rows.splice(2, 0, [false, L("People and chats from LINE go to", "คนและแชทจาก LINE ถูกส่งไปที่"), esc(wh),
           '<a class="btn btn--xs btn--primary" href="https://' + esc(wh) + '/admin/#/line" target="_blank" rel="noopener">' + L("Open that back office", "เปิดหลังบ้านนั้น") + "</a>" +
           '<br><small class="muted">' + L("This back office (" + esc(location.host) + ") is a copy: new LINE people and chats show up only there.", "หลังบ้านนี้ (" + esc(location.host) + ") เป็นสำเนา คนใหม่และแชทจาก LINE จะขึ้นที่นั่นเท่านั้น") + "</small>"]);
