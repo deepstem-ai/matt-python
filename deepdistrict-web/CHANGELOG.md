@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r77.008 — 16 Dec 2026, 17:27 (Bangkok)
+
+- **"ชั่วโมง" / "ตาราง" / "สรุป" in LINE show every learner connected to that LINE.** Before, when one LINE was connected to more than one person (e.g. a parent and a learner, or staff testing), the chat only read the first one, which could answer "No active course" even when the others had courses.
+- When there really is no active course, the card now says who the LINE is connected to, and to ask staff to connect the right learner.
+- No stored record is changed.
+
 ## 6.5 r77.007 — 16 Dec 2026, 17:17 (Bangkok)
 
 - **LINE menu shows for every student again.**

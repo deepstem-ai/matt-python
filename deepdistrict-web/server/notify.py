@@ -1658,9 +1658,17 @@ def new_code(con, uid, ttl=1800):
     return code
 
 
+def _kids(con, uids):
+    """The learners whose courses a LINE chat may see: a parent's children, or the learner; several people can share one LINE (r77.008)."""
+    out = []
+    for uid in ([uids] if isinstance(uids, str) else list(uids or [])):
+        u = _rec(con, "users", uid) or {}
+        out += [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    return list(dict.fromkeys(out))
+
+
 def _summary(con, uid, what):
-    u = _rec(con, "users", uid) or {}
-    kids = [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    kids = _kids(con, uid)
     enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")]
     if not enrs:
         return "ยังไม่มีหลักสูตรที่กำลังเรียน / No active course."
@@ -1680,8 +1688,7 @@ def _summary(con, uid, what):
 def info_card(con, uid, what, site=""):
     """ตาราง / ชั่วโมง as a picture-like card: one block per course, with buttons for the other things."""
     T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
-    u = _rec(con, "users", uid) or {}
-    kids = [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    kids = _kids(con, uid)
     enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")][:6]
     hours = what == "hours"
     col, light = ("#D97706", "#FEF3C7") if hours else ("#2563EB", "#DBEAFE")
@@ -1719,7 +1726,10 @@ def info_card(con, uid, what, site=""):
         blocks.append({"type": "box", "layout": "vertical", "paddingAll": "12px", "cornerRadius": "14px", "backgroundColor": "#FFFFFF",
                        "borderWidth": "1px", "borderColor": "#E2E8F0", "contents": inner})
     if not blocks:
-        blocks = [T(tr("ยังไม่มีคอร์สที่กำลังเรียนค่ะ", "No active course yet."), size="sm", color="#475569")]
+        who = ", ".join(n for n in (_name(con, x) for x in ([uid] if isinstance(uid, str) else uid)) if n) or "–"
+        blocks = [T(tr("ยังไม่มีคอร์สที่กำลังเรียนค่ะ", "No active course yet."), size="sm", weight="bold", color="#475569"),
+                  T(tr(f"LINE นี้เชื่อมกับ: {who}\nถ้าไม่ใช่คนที่ต้องการ แจ้งเจ้าหน้าที่ให้เชื่อมชื่อนักเรียนเพิ่มได้ค่ะ",
+                       f"This LINE is connected to: {who}\nIf that is not the right learner, ask our staff to connect them."), size="xs", color="#64748B")]
     other = [(tr("⏳ ชั่วโมงคงเหลือ", "⏳ Hours left"), wd("ชั่วโมง")), (tr("📝 สรุปการเรียน", "📝 Lesson summary"), wd("สรุป"))] if not hours else [(tr("📅 ตารางเรียน", "📅 Schedule"), wd("ตาราง")), (tr("📝 สรุปการเรียน", "📝 Lesson summary"), wd("สรุป"))]
     bub = {"type": "bubble", "size": "mega",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
@@ -1735,8 +1745,7 @@ def info_card(con, uid, what, site=""):
 
 def last_summary(con, uid, site=""):
     """The latest lesson summary for each course the person follows (asked for with "สรุป")."""
-    u = _rec(con, "users", uid) or {}
-    kids = [x["id"] for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [uid]
+    kids = _kids(con, uid)
     enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")]
     today = datetime.now(TZ).date().isoformat()
     out = []
@@ -2006,7 +2015,9 @@ def webhook(con, events, cfg, site=""):
             return
         text = (ev["message"].get("text") or "").strip()
         low = text.lower()
-        linked = con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchone()
+        rows = con.execute("SELECT user_id FROM line_users WHERE line_user_id=? ORDER BY linked_at", (src,)).fetchall()
+        mine = [r["user_id"] for r in rows if consent(con, r["user_id"])]      # everyone this LINE follows (agreed)
+        linked = next((r for r in rows if r["user_id"] in mine), rows[0] if rows else None)
         to = "en" if low in LANG_EN_WORDS else "th" if low in LANG_TH_WORDS else ("th" if cur_lang() == "en" else "en") if low in LANG_TOGGLE else ""
         if to:                                       # Thai or English, any time: the replies and the menu follow
             set_lang(con, src, to)
@@ -2065,11 +2076,11 @@ def webhook(con, events, cfg, site=""):
         elif low in LINK_HOW_WORDS and not linked:
             replies.append((token, note_card(con, False, site, "🔗", tr("เชื่อมข้อมูลนักเรียน", "Connect the learner"), tr(*LINK_HOW))))
         elif linked and consent(con, linked["user_id"]) and low in SCHED_WORDS:
-            replies.append((token, info_card(con, linked["user_id"], "schedule", site)))
+            replies.append((token, info_card(con, mine, "schedule", site)))
         elif linked and consent(con, linked["user_id"]) and low in HOURS_WORDS:
-            replies.append((token, info_card(con, linked["user_id"], "hours", site)))
+            replies.append((token, info_card(con, mine, "hours", site)))
         elif linked and consent(con, linked["user_id"]) and low in SUM_WORDS:
-            replies.append((token, with_buttons(con, last_summary(con, linked["user_id"], site), True, site)))
+            replies.append((token, with_buttons(con, last_summary(con, mine, site), True, site)))
         elif low in STAFF_WORDS:
             replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", tr("เจ้าหน้าที่พร้อมตอบค่ะ", "Our staff will answer"), tr(*STAFF_TEXT), "#7C3AED")))
         elif (en := linekit.enrol_reply(con, text, site, src)):                # "สมัครเรียน [CODE]": a personal form link
