@@ -39,7 +39,8 @@
       html: A.lineTabs("linekit") + '<div class="lk" data-lk><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: function () {
         A.api("GET", "line/kit").then(function (d) {
-          S = { cfg: d.config, enquiries: d.enquiries, people: d.people || [], site: d.site || "", tool: tool, picked: {}, q: "", filter: "new", dirty: false };
+          var keep = S && S.dirty ? S : null;   // unsaved changes stay when moving between the four tools
+          S = { cfg: keep ? keep.cfg : d.config, enquiries: d.enquiries, people: d.people || [], site: d.site || "", tool: tool, picked: keep ? keep.picked : {}, q: "", filter: keep ? keep.filter : "new", dirty: !!keep, to: keep ? keep.to : "all" };
           A.db.enquiriesNew = d.enquiries.filter(function (x) { return x.status === "new"; }).length;
           draw();
         }).catch(function (e) { var el = $("[data-lk]"); if (el) el.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
@@ -57,6 +58,7 @@
         (badge[t[0]] ? '<i class="lk__badge' + (t[0] === "forms" && n ? " is-hot" : "") + '">' + esc(badge[t[0]]) + "</i>" : "") + "</a>";
     }).join("") + "</nav><div data-lk-body></div>";
     var body = $("[data-lk-body]", el);
+    body.oninput = body.onchange = body.onclick = null;   // each tool sets its own handlers
     if (S.tool === "menu") { body.innerHTML = '<section class="box sea" data-sea></section>'; A.seasonMount($("[data-sea]", body)); }
     else if (S.tool === "cards") cardsTool(body);
     else if (S.tool === "reply") replyTool(body);
@@ -119,7 +121,7 @@
       }).join("") + "</div></div>" +
       '<div><span class="muted small">' + L("Title size", "ขนาดหัวข้อ") + '</span><div class="seg">' + [["md", "S"], ["lg", "M"], ["xl", "L"]].map(function (z) { return '<button type="button" data-lk-look="size" data-v="' + z[0] + '"' + (((S.cfg.look || {}).size || "lg") === z[0] ? ' aria-pressed="true"' : "") + ">" + z[1] + "</button>"; }).join("") + "</div></div>" +
       '<div><span class="muted small">' + L("Enrol button", "ปุ่มสมัคร") + '</span><div class="seg">' + [["fill", L("Solid", "สีเข้ม")], ["soft", L("Soft", "สีอ่อน")]].map(function (z) { return '<button type="button" data-lk-look="btn" data-v="' + z[0] + '"' + (((S.cfg.look || {}).btn || "fill") === z[0] ? ' aria-pressed="true"' : "") + ">" + esc(z[1]) + "</button>"; }).join("") + "</div></div>" +
-      '<div><span class="muted small">' + L("One colour for all cards", "ใช้สีเดียวทุกการ์ด") + '</span><div class="lk__sw">' + COLORS.map(function (x) { return '<button type="button" style="background:' + x + '" data-lk-allc="' + x + '" aria-label="' + x + '"></button>'; }).join("") + '<button type="button" class="lk__rainbow" data-lk-allc="mix" title="' + esc(L("Different colours", "หลายสี")) + '">🌈</button></div></div></div></section>' +
+      '<div><span class="muted small">' + L("One colour for all cards", "ใช้สีเดียวทุกการ์ด") + '</span><div class="lk__sw">' + COLORS.map(function (x) { var all = S.cfg.cards.length && S.cfg.cards.every(function (c) { return c.color === x; }); return '<button type="button" class="' + (all ? "is-on" : "") + '" style="background:' + x + '" data-lk-allc="' + x + '" aria-label="' + x + '" title="' + esc(L("All cards in this colour", "ทุกการ์ดใช้สีนี้")) + '"></button>'; }).join("") + '<button type="button" class="lk__rainbow" data-lk-allc="mix" title="' + esc(L("Different colours", "หลายสี")) + '">🌈</button></div></div></div></section>' +
       '<section class="box"><h3 class="lk__h"><i>3</i>' + L("Edit each card", "แก้ไขแต่ละการ์ด") + ' <span class="muted small">' + L("tap a card to open it", "แตะการ์ดเพื่อแก้") + "</span></h3>" +
       (S.cfg.cards.length ? '<div class="lk__cards">' + S.cfg.cards.map(function (c, i) {
         return '<details class="lk__card" data-lk-card="' + i + '"><summary><span class="lk__dot" style="background:' + esc(c.color) + '">' + esc(c.emoji) + "</span><b>" + esc(c.title) + "</b><code>" + esc(c.code) + "</code>" +
@@ -147,7 +149,7 @@
   }
   function sendTo() {
     return '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="lk-to" value="all"' + (S.to !== "some" ? " checked" : "") + '><span><b>👥 ' + L("Everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") + '</b></span></label><label class="wz__opt"><input type="radio" name="lk-to" value="some"' + (S.to === "some" ? " checked" : "") + '><span><b>🎯 ' + L("Chosen people", "เลือกบางคน") + "</b></span></label></div>" +
-      '<div class="sea__pick" data-lk-pick' + (S.to === "some" ? "" : " hidden") + '><input type="search" data-lk-pq placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '"><div class="sea__list" data-lk-plist></div><p class="muted small" data-lk-pcount></p></div>';
+      '<div class="sea__pick" data-lk-who' + (S.to === "some" ? "" : " hidden") + '><input type="search" data-lk-pq placeholder="' + esc(L("Search a name…", "ค้นหาชื่อ…")) + '"><div class="sea__list" data-lk-plist></div><p class="muted small" data-lk-pcount></p></div>';
   }
   function peopleList(root) {
     var el = $("[data-lk-plist]", root); if (!el) return;
@@ -170,7 +172,7 @@
   }
   function wireCards(root) {
     var later = 0;
-    root.addEventListener("input", function (e) {
+    root.oninput = function (e) {
       var t = e.target;
       if (t.matches("[data-lk-q]")) { S.q = t.value; clearTimeout(later); later = setTimeout(function () { var p = t.selectionStart; cardsTool(root); var n = $("[data-lk-q]", root); n.focus(); n.setSelectionRange(p, p); }, 200); return; }
       if (t.matches("[data-lk-pq]")) { peopleList(root); return; }
@@ -181,22 +183,22 @@
         if (t.getAttribute("data-cf") === "title" || t.getAttribute("data-cf") === "emoji") { $("summary b", cd).textContent = c.title; $(".lk__dot", cd).textContent = c.emoji; }
         clearTimeout(later); later = setTimeout(function () { refreshPreview(root); }, 150);
       }
-    });
-    root.addEventListener("change", function (e) {
+    };
+    root.onchange = function (e) {
       var t = e.target;
       if (t.matches("[data-lk-pick]")) {
         var code = t.value;
         if (t.checked) {
           if (S.cfg.cards.length >= 10) { t.checked = false; A.toast(L("Up to 10 cards", "ได้สูงสุด 10 การ์ด"), "err"); return; }
-          S.cfg.cards.push(cardFor(code, S.cfg.cards.length));
+          if (!S.cfg.cards.some(function (c) { return c.code === code; })) S.cfg.cards.push(cardFor(code, S.cfg.cards.length));
         } else S.cfg.cards = S.cfg.cards.filter(function (c) { return c.code !== code; });
         dirty(root); cardsTool(root); return;
       }
       if (t.matches("[data-lk-cpick]")) { var cd2 = t.closest("[data-lk-card]"), c2 = S.cfg.cards[+cd2.getAttribute("data-lk-card")]; c2.color = t.value.toUpperCase(); $(".lk__dot", cd2).style.background = c2.color; $$("[data-lk-color]", cd2).forEach(function (b) { b.classList.remove("is-on"); }); dirty(root); refreshPreview(root); return; }
-      if (t.name === "lk-to") { S.to = t.value; $("[data-lk-pick]", root).hidden = S.to !== "some"; return; }
+      if (t.name === "lk-to") { S.to = t.value; $("[data-lk-who]", root).hidden = S.to !== "some"; return; }
       if (t.closest("[data-lk-plist]")) { if (t.checked) S.picked[t.value] = true; else delete S.picked[t.value]; peopleList(root); }
-    });
-    root.addEventListener("click", function (e) {
+    };
+    root.onclick = function (e) {
       var t = e.target.closest("[data-lk-color],[data-lk-mv],[data-lk-rm],[data-lk-save],[data-lk-send],[data-lk-look],[data-lk-allc]"); if (!t) return;
       if (t.hasAttribute("data-lk-look")) { S.cfg.look = S.cfg.look || {}; S.cfg.look[t.getAttribute("data-lk-look")] = t.getAttribute("data-v"); dirty(root); cardsTool(root); return; }
       if (t.hasAttribute("data-lk-allc")) { var v = t.getAttribute("data-lk-allc"); S.cfg.cards.forEach(function (c, k) { c.color = v === "mix" ? COLORS[k % COLORS.length] : v; }); dirty(root); cardsTool(root); return; }
@@ -206,7 +208,7 @@
       else if (t.hasAttribute("data-lk-rm")) { e.preventDefault(); S.cfg.cards.splice(i, 1); dirty(root); cardsTool(root); }
       else if (t.hasAttribute("data-lk-save")) save(root, t);
       else if (t.hasAttribute("data-lk-send")) sendCards(root, t);
-    });
+    };
   }
   function sendCards(root, btn) {
     if (!S.cfg.cards.length) { A.toast(L("Choose at least one course", "เลือกคอร์สอย่างน้อย 1 คอร์ส"), "err"); return; }

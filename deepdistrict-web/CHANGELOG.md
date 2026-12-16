@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r73 — 16 Dec 2026, 11:23 (Bangkok)
+
+- **Fixed: LINE course cards page froze Chrome.** Each redraw stacked the click handlers again, so one click ran many times — courses were added twice or more, buttons misbehaved, and the browser became unresponsive. Handlers are now set once.
+- **Fixed: "Chosen people" picker** did not open when sending course cards; sending now asks once and sends once.
+- A course can only be added once; unsaved card changes are kept when switching between the four LINE tools.
+- "One colour for all cards" shows which colour is in use; swatches have a ring so dark colours are visible in dark mode.
+- **Sidebar groups are easier to tell apart**: each group is its own panel with a colour edge, a bold heading and an icon (light and dark).
+- Course groups in the card checklist have clear sticky headings.
+
 ## 6.5 r72 — 16 Dec 2026, 11:09 (Bangkok)
 
 - **New LINE page "LINE menu & course cards"** (LINE → 📲) with four tools: rich menu, course cards, auto reply, enrolment forms.
