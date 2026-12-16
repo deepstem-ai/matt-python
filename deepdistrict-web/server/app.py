@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 from pathlib import Path
 from socketserver import ThreadingMixIn
-from urllib.parse import parse_qs, quote as url_quote
+from urllib.parse import parse_qs
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -3079,10 +3079,6 @@ def application(environ, start):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
-        host = environ.get("HTTP_HOST", "").lower().split(":")[0]
-        if host.endswith("pythonanywhere.com") and environ.get("HTTP_X_FORWARDED_HOST", "") != "deepdistrict.si" and not os.environ.get("DD_NO_REDIRECT"):
-            qs = environ.get("QUERY_STRING", "")       # pages opened at the hosting address go to the centre's own address
-            return respond(start, "301 Moved Permanently", "", "text/plain", [("Location", notify.public_site() + url_quote(path, safe="/-._~") + ("?" + url_quote(qs, safe="=&-._~%+") if qs else ""))])
         if path.startswith("/f/lm/"):                    # a saved LINE menu as a picture in the chat (imagemap)
             fp = linelib.image_file(path[6:])
             if not fp:

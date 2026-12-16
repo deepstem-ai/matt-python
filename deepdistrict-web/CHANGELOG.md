@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.004 — 16 Dec 2026, 14:36 (Bangkok)
+
+- **Urgent fix: the website opens again.**
+  - In r77.003, pages opened at the hosting address were sent on to deepdistrict.si. The hosting company passes every visit through that same address, so deepdistrict.si kept redirecting to itself ("redirected you too many times").
+  - That redirect is removed.
+  - Links sent to customers still always use https://deepdistrict.si: the final link check on LINE and e-mail stays in place.
+- No stored record is changed.
+
 ## 6.5 r77.003 — 16 Dec 2026, 13:38 (Bangkok)
 
 - **No more stopping lesson news by accident.**
@@ -15,7 +23,6 @@
 - **Links always go to https://deepdistrict.si.**
   - Every link sent on LINE, in e-mails, PDFs (verify QR), exam share links, calendar feeds, live-class links and sign-up links uses deepdistrict.si.
   - A final check before anything goes to LINE or e-mail replaces any hosting address (pythonanywhere.com, localhost) with deepdistrict.si, even in text typed by staff.
-  - Pages opened at the hosting address are sent to deepdistrict.si.
 - No stored record is changed.
 
 ## 6.5 r77.002 — 16 Dec 2026, 13:09 (Bangkok)
