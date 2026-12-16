@@ -2122,3 +2122,12 @@ body.nav-mini .side .nav-cat[data-cat] { padding: 2px 0; border-left-width: 3px;
 
 /* r77.007: bot cards show their full words in the LINE chat */
 .lcc-m__b { white-space: pre-line; }
+
+/* r77.011: rarely used, risky actions (disconnect) live behind a small ⋯ menu */
+.dots { display: inline-block; position: relative; vertical-align: middle; margin-left: 4px; }
+.dots > summary { list-style: none; cursor: pointer; padding: 2px 9px; border-radius: 8px; color: var(--text-faint); font-weight: 700; line-height: 1.4; user-select: none; }
+.dots > summary::-webkit-details-marker { display: none; }
+.dots > summary:hover, .dots[open] > summary { background: var(--surface-2); color: var(--text); }
+.dots__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgba(15,23,42,.14); white-space: nowrap; }
+.btn--danger-text { color: #B91C1C; border-color: transparent; background: transparent; }
+.btn--danger-text:hover { background: #FEF2F2; }

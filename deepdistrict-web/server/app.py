@@ -2783,12 +2783,11 @@ def api(environ, start, path):
                 st = notify.settings(con)
                 if notify.line_used(con) >= int(st.get("quota") or 300):
                     return respond(start, "400 Bad Request", {"error": "monthly LINE limit reached"})
-                con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
-                            (src, uid, time.time()))
+                notify.add_pending(con, src, uid)
                 con.commit()
                 code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify.consent_card(con, uid, notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", "")), match=True)]})
                 if code != 200:
-                    con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+                    con.execute("DELETE FROM line_pending WHERE line_user_id=? AND user_id=?", (src, uid))
                     return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept the message ({code})"})
                 notify.apply_updates(con, [], 1)
                 audit(con, me, f"Asked LINE contact \"{label}\" to confirm they are {u.get('name', uid)}")
@@ -2809,7 +2808,7 @@ def api(environ, start, path):
                     return respond(start, "400 Bad Request", {"error": "under 10: choose “parent of …” instead"})
                 con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
                             (u["id"], src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
-                con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+                con.execute("DELETE FROM line_pending WHERE line_user_id=? AND user_id=?", (src, u["id"]))
                 notify.consent_log(con, u["id"], "given", "back office: staff confirmed" + (" (parent's LINE)" if as_parent else ""), src)
                 audit(con, me, f"Connected LINE contact \"{label}\" to {u.get('name', u['id'])}" + (" (parent)" if as_parent else ""))
                 return respond(start, "200 OK", {"ok": True, "userId": u["id"]})

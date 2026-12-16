@@ -416,6 +416,12 @@ def contacts(con):
     for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
         linked.setdefault(r["line_user_id"], []).append({"userId": r["user_id"], "agreed": consent(con, r["user_id"])})
     pend = {r["line_user_id"]: {"userId": r["user_id"], "at": r["at"]} for r in con.execute("SELECT * FROM line_pending WHERE at > ?", (time.time() - PENDING_SECS,))}
+    try:   # r77.011: the others this LINE also waits for
+        for r in con.execute("SELECT * FROM line_pending_more WHERE at > ?", (time.time() - PENDING_SECS,)):
+            if r["line_user_id"] in pend:
+                pend[r["line_user_id"]].setdefault("more", []).append(r["user_id"])
+    except Exception:
+        pass
     con.execute("CREATE TABLE IF NOT EXISTS line_suggest (line_user_id TEXT PRIMARY KEY, data TEXT NOT NULL, at REAL NOT NULL)")
     sug = {r["line_user_id"]: json.loads(r["data"]) for r in con.execute("SELECT * FROM line_suggest")}
     stopped = {}
@@ -1648,6 +1654,34 @@ def verify_signature(secret, body, signature):
     return hmac.compare_digest(base64.b64encode(mac).decode(), signature or "")
 
 
+def add_pending(con, src, uid, at=None):
+    """r77.011: one LINE can wait for "ยินยอม" for several people (a parent with two children sends two codes):
+    the newest stays in line_pending, earlier ones move to line_pending_more, and one "ยินยอม" connects them all."""
+    at = at or time.time()
+    con.execute("CREATE TABLE IF NOT EXISTS line_pending_more (line_user_id TEXT NOT NULL, user_id TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (line_user_id, user_id))")
+    old = con.execute("SELECT user_id, at FROM line_pending WHERE line_user_id=?", (src,)).fetchone()
+    if old and old["user_id"] != uid and at - old["at"] < PENDING_SECS:
+        con.execute("INSERT OR REPLACE INTO line_pending_more (line_user_id, user_id, at) VALUES (?,?,?)", (src, old["user_id"], old["at"]))
+    con.execute("DELETE FROM line_pending_more WHERE line_user_id=? AND user_id=?", (src, uid))
+    con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
+                (src, uid, at))
+
+
+def pending_all(con, src):
+    """Everyone this LINE is waiting to connect (newest first)."""
+    con.execute("CREATE TABLE IF NOT EXISTS line_pending_more (line_user_id TEXT NOT NULL, user_id TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (line_user_id, user_id))")
+    lim = time.time() - PENDING_SECS
+    ids = [r["user_id"] for r in con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, lim))]
+    ids += [r["user_id"] for r in con.execute("SELECT user_id FROM line_pending_more WHERE line_user_id=? AND at > ? ORDER BY at DESC", (src, lim))]
+    return list(dict.fromkeys(ids))
+
+
+def clear_pending(con, src):
+    con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+    con.execute("CREATE TABLE IF NOT EXISTS line_pending_more (line_user_id TEXT NOT NULL, user_id TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (line_user_id, user_id))")
+    con.execute("DELETE FROM line_pending_more WHERE line_user_id=?", (src,))
+
+
 def new_code(con, uid, ttl=1800):
     con.execute("DELETE FROM line_codes WHERE expires < ? OR user_id = ?", (time.time(), uid))
     while True:
@@ -1656,6 +1690,17 @@ def new_code(con, uid, ttl=1800):
             break
     con.execute("INSERT INTO line_codes (code, user_id, expires) VALUES (?,?,?)", (code, uid, time.time() + ttl))
     return code
+
+
+def _finished(con, e):
+    """Same rule as the back office (A.isFinished): every hour used and nothing booked any more."""
+    if e.get("status") == "completed":
+        return True
+    ls = [x for x in _col(con, "sessions") if x.get("enrolmentId") == e.get("id") and x.get("status") not in ("cancelled", "rescheduled")]
+    if not ls or any(x.get("status") == "scheduled" for x in ls):
+        return False
+    st = stats(con, e)
+    return float(st["total"] or 0) > 0 and float(st["used"] or 0) + 0.001 >= float(st["total"] or 0)
 
 
 def _kids(con, uids):
@@ -1669,7 +1714,7 @@ def _kids(con, uids):
 
 def _summary(con, uid, what):
     kids = _kids(con, uid)
-    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")]
+    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused") and not _finished(con, e)]
     if not enrs:
         return "ยังไม่มีหลักสูตรที่กำลังเรียน / No active course."
     lines = []
@@ -1689,7 +1734,7 @@ def info_card(con, uid, what, site=""):
     """ตาราง / ชั่วโมง as a picture-like card: one block per course, with buttons for the other things."""
     T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
     kids = _kids(con, uid)
-    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")][:6]
+    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused") and not _finished(con, e)][:6]
     hours = what == "hours"
     col, light = ("#D97706", "#FEF3C7") if hours else ("#2563EB", "#DBEAFE")
     today = datetime.now(TZ).date().isoformat()
@@ -2058,20 +2103,21 @@ def webhook(con, events, cfg, site=""):
             elif u.get("role") == "student" and (_age(u) is not None and _age(u) < 10):
                 replies.append((token, note_card(con, False, site, "👨‍👩‍👧", tr("ให้ผู้ปกครองเชื่อมแทน", "A parent connects instead"), tr("นักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE นะคะ 🙏", "For learners under 10, a parent connects LINE instead 🙏"), "#7C3AED", (tr("🔗 วิธีเชื่อม", "🔗 How to connect"), wd("เชื่อมต่อ")))))
             else:
-                con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
-                            (src, u["id"], now))
+                add_pending(con, src, u["id"], now)
                 con.execute("DELETE FROM line_codes WHERE code=?", (text,))
                 replies.append((token, consent_card(con, u["id"], site)))
         elif low in YES and (pend or (linked and not consent(con, linked["user_id"]))):
-            uid = pend["user_id"] if pend else linked["user_id"]
-            con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
-                        (uid, src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
-            con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
-            consent_log(con, uid, "given", "LINE chat", src)
-            replies.append((token, [note_card(con, True, site, "✅", tr("เชื่อมต่อเรียบร้อยแล้ว", "Connected"), tr(f"เชื่อมกับ {_name(con, uid)} แล้ว ขอบคุณค่ะ สรุปผลการเรียนและการแจ้งเตือนจะส่งมาที่แชทนี้", f"Connected to {_name(con, uid)} — thank you. Lesson summaries and reminders will arrive in this chat."), "#059669"),
+            uids = (pending_all(con, src) if pend else []) or [linked["user_id"]]
+            for uid in uids:
+                con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
+                            (uid, src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                consent_log(con, uid, "given", "LINE chat", src)
+            clear_pending(con, src)
+            names = ", ".join(_name(con, x) for x in uids)
+            replies.append((token, [note_card(con, True, site, "✅", tr("เชื่อมต่อเรียบร้อยแล้ว", "Connected"), tr(f"เชื่อมกับ {names} แล้ว ขอบคุณค่ะ สรุปผลการเรียนและการแจ้งเตือนจะส่งมาที่แชทนี้", f"Connected to {names} — thank you. Lesson summaries and reminders will arrive in this chat."), "#059669"),
                                    chat_menu(con, True, site)]))
         elif low in NO and pend:
-            con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+            clear_pending(con, src)
             replies.append((token, note_card(con, False, site, "👌", tr("ไม่เป็นไรค่ะ", "No problem"), tr("ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ เปลี่ยนใจเมื่อไรแตะปุ่มด้านล่างได้เลย", "Not connected — no lesson news will be sent here. Tap below if you change your mind."), "#64748B", (tr("🔗 เชื่อมภายหลัง", "🔗 Connect later"), wd("เชื่อมต่อ")))))
         elif low in SETTINGS_WORDS:
             ok = linked if linked and consent(con, linked["user_id"]) else None
@@ -2084,8 +2130,7 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, note_card(con, False, site, "⏸", tr("หยุดส่งข้อความแล้ว", "Messages stopped"), tr("ยกเลิกการเชื่อมเรียบร้อย จะไม่มีข่าวการเรียนส่งมาอีก ถ้าต้องการรับอีก แตะปุ่มด้านล่างได้ทุกเมื่อ", "Disconnected — no more lesson news. Tap below to connect again any time."), "#64748B", (tr("🔄 เชื่อมอีกครั้ง", "🔄 Connect again"), tr("เชื่อมอีกครั้ง", "reconnect")))))
         elif low in RECONNECT_WORDS and not linked and last_stopped(con, src):
             uid = last_stopped(con, src)
-            con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
-                        (src, uid, now))
+            add_pending(con, src, uid, now)
             replies.append((token, consent_card(con, uid, site)))
         elif low in LINK_HOW_WORDS and not linked:
             replies.append((token, note_card(con, False, site, "🔗", tr("เชื่อมข้อมูลนักเรียน", "Connect the learner"), tr(*LINK_HOW))))

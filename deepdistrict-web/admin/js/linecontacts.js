@@ -145,7 +145,8 @@
     var s = state(c), st = ST[s];
     var link = c.linked.map(function (l) { return '<li>→ <b>' + esc(who(l.userId)) + "</b> " + (l.agreed ? '<span class="muted">✓ ' + L("agreed ", "ยินยอม ") + esc(A.fmtDate(l.agreed.slice(0, 10), { day: "numeric", month: "short", year: "numeric" })) + "</span>" : '<span class="muted">' + L("not agreed yet", "ยังไม่กดยินยอม") + "</span>") +
       (l.agreed ? ' <button class="btn btn--xs btn--primary" data-act="line-send" data-id="' + esc(l.userId) + '">💬 ' + L("Send message / picture / PDF", "ส่งข้อความ / รูป / PDF") + "</button>" : "") +
-      ' <button class="btn btn--xs" data-lca="unlink" data-uid="' + esc(l.userId) + '">' + L("Disconnect", "ยกเลิกการเชื่อม") + "</button></li>"; }).join("");
+      ' <details class="dots"><summary title="' + esc(L("More", "เพิ่มเติม")) + '" aria-label="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div class="dots__menu">' +   // r77.011: away from Send, so it is not pressed by mistake
+      '<button class="btn btn--xs btn--danger-text" data-lca="unlink" data-uid="' + esc(l.userId) + '">⛓️‍💥 ' + L("Disconnect", "ยกเลิกการเชื่อม") + "</button></div></details></li>"; }).join("");
     var wait = c.waiting && !c.linked.some(function (l) { return l.agreed; }) ? '<li>⏳ ' + L("Asked to confirm as ", "ส่งคำขอยืนยันเป็น ") + "<b>" + esc(who(c.waiting.userId)) + "</b> · " + esc(ago(new Date(c.waiting.at * 1000).toISOString())) +
       ' <button class="btn btn--xs" data-lca="cancel">' + L("Cancel", "ยกเลิก") + "</button></li>" : "";
     if (s === "stopped") link += '<li class="lcx__stop">⏸ ' + L("Stopped messages ", "หยุดรับข้อความเมื่อ ") + esc(ago(c.stopped.at)) +
@@ -316,5 +317,8 @@
     var t = e.target; if (!t || !t.matches || !t.matches("img.lcx__pic")) return;
     var sp = document.createElement("span"); sp.className = "lcx__pic lcx__pic--txt"; sp.setAttribute("aria-hidden", "true"); sp.textContent = t.getAttribute("data-i") || "?"; t.replaceWith(sp);
   }, true);
+  document.addEventListener("click", function (e) {   // r77.011: a click elsewhere closes an open ⋯ menu
+    Array.prototype.forEach.call(document.querySelectorAll("details.dots[open]"), function (d) { if (!d.contains(e.target)) d.open = false; });
+  });
   document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("[data-lcq]")) { term = e.target.value; var pos = e.target.selectionStart; draw(); var i = $("[data-lcq]"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
 })();

@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.011 — 16 Dec 2026, 20:10 (Bangkok)
+
+- **A parent with several children can connect them all on one LINE.** Before, if a parent sent a second child's code before tapping "ยินยอม", the second code replaced the first and only one child was connected. Now every code waits, and one "ยินยอม" connects them all ("Connected to A, B").
+  - The same applies when staff ask a LINE contact to confirm, or connect someone directly.
+- **Hours / schedule in LINE:** finished courses (all hours used, nothing booked) are no longer listed, the same as in Courses in progress. Lesson summaries still include them.
+- **"Disconnect" is now behind a small ⋯ button**, away from "Send message", so it is not pressed by mistake. This applies on Everyone on LINE and on Lesson summaries & settings. It still asks before disconnecting.
+- No stored record is changed.
+
 ## 6.5 r77.010 — 16 Dec 2026, 17:49 (Bangkok)
 
 - **📲 LINE code: a full message ready to send, for each person.** The code window now writes the whole invitation with the parent's child (or the learner's) name, the tap-to-connect link and that person's own code, plus the Beta note. Staff press **📋 คัดลอกข้อความ (ไทย)** or **📋 Copy (English)** and paste it in a chat — nothing to fill in.
