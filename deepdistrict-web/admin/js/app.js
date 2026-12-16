@@ -713,9 +713,23 @@
     return { title: L("Home", "หน้าแรก"), actions: A.isAdmin() ? "" : '<button class="btn btn--primary" data-act="new-session">+ ' + L("Log a lesson", "บันทึกคาบเรียน") + "</button>", html: html };
   };
 
+  /* the courses a learner is taking now (code · name · hours left), then finished ones — since r71 */
+  function studyCell(u, enrs, nowN, rem, finN) {
+    var mine = enrs.filter(function (e) { return e.studentId === u.id; }), html = "";
+    mine.filter(function (e) { return !A.isFinished(e); }).forEach(function (e) {
+      var c = A.course(e.courseCode), left = e.status === "active" ? A.stats(e).remaining : null;
+      html += '<a class="pcourse" href="#/enrolment/' + esc(e.id) + '"><span class="pcourse__code">' + esc(e.courseCode || "–") + '</span><span class="pcourse__name">' + esc(c ? A.tx(c.title) : (e.courseCode || "")) + "</span>" +
+        (left != null ? '<span class="pcourse__left">' + L("left ", "เหลือ ") + A.hrs(left) + "</span>" : '<span class="pcourse__left muted">' + esc(e.status || "") + "</span>") + "</a>";
+    });
+    if (!nowN) html += '<span class="muted">' + L("none in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>";
+    var fin = mine.filter(function (e) { return A.isFinished(e); });
+    if (fin.length) html += '<div class="pcourse__done muted">🎓 ' + L("Finished: ", "จบแล้ว: ") + fin.map(function (e) { var c = A.course(e.courseCode); return esc(c ? A.tx(c.title) : e.courseCode); }).join(" · ") + "</div>";
+    return '<div class="pcourses">' + html + "</div>";
+  }
+  function courseWords(u) { return A.db.enrolments.filter(function (e) { return e.studentId === u.id; }).map(function (e) { var c = A.course(e.courseCode); return (e.courseCode || "") + " " + (c ? A.tx(c.title) : ""); }).join(" "); }
   P.people = function (q) {
     var role = q.get("role") || "student", term = (q.get("q") || "").toLowerCase();
-    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "")).toLowerCase().indexOf(term) !== -1; })
+    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.role === "student" ? courseWords(u) : "")).toLowerCase().indexOf(term) !== -1; })
       .sort(function (a, b) { return a.name.localeCompare(b.name); });
     var tabs = ["student", "parent", "teacher", "admin", "all"].map(function (r) {
       var n = r === "all" ? A.db.users.length : A.people(r).length;
@@ -727,13 +741,13 @@
       return { attrs: ' data-person="' + u.id + '"', cells: [
         "<b>" + esc(u.name) + "</b>" + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + A.exTag(u) + (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : ""),
         esc(A.roleName(u.role)), esc(u.email || "–") + (u.phone ? "<br><span class=muted>" + esc(u.phone) + "</span>" : ""),
-        u.role === "student" ? (nowN ? nowN + " " + L("in progress", "กำลังเรียน") + " · " + L("left ", "เหลือ ") + A.hrs(rem) : '<span class="muted">' + L("none in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>") + (finN ? '<br><span class="muted">🎓 ' + finN + L(" finished", " จบแล้ว") + "</span>" : "") : u.role === "teacher" || u.role === "admin" ? enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"),
+        u.role === "student" ? studyCell(u, enrs, nowN, rem, finN) : u.role === "teacher" || u.role === "admin" ? enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"),
         u.consentDate ? "✓ " + esc(A.fmtDate(u.consentDate)) : '<span class="muted">–</span>',
         u.role === "student" ? '<a class="btn btn--xs" href="#/reports?student=' + u.id + '">' + L("Report", "รายงาน") + "</a>" : ""
       ] };
     });
-    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search name, email, phone…", "ค้นหาชื่อ อีเมล โทรศัพท์…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
-      (rows.length ? table([L("Name", "ชื่อ"), L("Role", "บทบาท"), L("Contact", "ติดต่อ"), L("Learning", "การเรียน"), "PDPA", ""], rows, "tbl--click") : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
+    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search name, email, phone, course…", "ค้นหาชื่อ อีเมล โทรศัพท์ คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
+      (rows.length ? table([L("Name", "ชื่อ"), L("Role", "บทบาท"), L("Contact", "ติดต่อ"), L("Courses now", "คอร์สที่เรียน"), "PDPA", ""], rows, "tbl--click") : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
     var addLabel = { student: L("Add a student", "เพิ่มนักเรียน"), parent: L("Add a parent", "เพิ่มผู้ปกครอง"), teacher: L("Add a teacher", "เพิ่มครู"), admin: L("Add an admin", "เพิ่มผู้ดูแลระบบ") }[role] || L("Add a student", "เพิ่มนักเรียน");
     return { title: L("Students & parents", "นักเรียนและผู้ปกครอง"), actions: '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + addLabel + "</button>", html: html };
   };
@@ -1292,6 +1306,7 @@
       else if (A.onAct) A.onAct(act, b, ev);
       return;
     }
+    if (t.closest(".pcourse")) return;                      // a course link in the people list opens that course
     if ((b = t.closest("[data-person]"))) {
       var pu = A.byId("users", b.getAttribute("data-person"));
       if (pu && pu.role === "student" && A.isStaff()) { location.hash = "#/student/" + pu.id; return; }   // a learner opens their full timetable

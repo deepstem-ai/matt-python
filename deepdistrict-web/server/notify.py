@@ -544,6 +544,24 @@ def season_end(token, season):
     return True
 
 
+def season_check(token, season, people):
+    """Ask LINE what is really set: the menu everyone gets, and which menu each given person gets
+    (people = [(name, LINE user id)], at most 40). Read-only."""
+    code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
+    names = {m["richMenuId"]: m.get("name", "") for m in (lst.get("richmenus") or [])} if code == 200 else {}
+    if code != 200:
+        return {"ok": False, "info": f"LINE {code}: " + str(lst.get("message") or "")[:120]}
+    code, d = line_call(token, "GET", "/v2/bot/user/all/richmenu")
+    default = d.get("richMenuId") if code == 200 else None
+    kind = lambda rid: "festival" if names.get(rid) == SEASON_NAME else "normal" if names.get(rid) == RICH_NAME else ("other" if rid else "none")
+    out = []
+    for name, uid in people[:40]:
+        c, r = line_call(token, "GET", "/v2/bot/user/" + uid + "/richmenu")
+        rid = r.get("richMenuId") if c == 200 else None            # 404 = no menu of their own: they see the default
+        out.append({"name": name, "own": kind(rid) if rid else "", "sees": kind(rid or default)})
+    return {"ok": True, "default": kind(default), "menus": [names[k] for k in names], "season": bool(season) and season.get("id") in names, "people": out}
+
+
 def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None):
     """Make the festival menu and give it to everyone (line_ids None) or to the given LINE users.
     An earlier festival menu is ended first. Returns (ok, steps, rich menu id)."""

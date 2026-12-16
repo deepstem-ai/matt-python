@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r71 — 16 Dec 2026, 10:43 (Bangkok)
+
+- **Courses in the learner list.** Learners → the "Courses now" column lists each course being taken (code · name · hours left,
+  tap to open it) and the finished ones by name; the search box also finds learners by course.
+- **Choose courses for the LINE menu.** Step 2 → "📚 Courses on the menu": tick up to 5 courses from the course list and they fill
+  buttons 1–5 (button 6 stays for questions); long course names are shortened on the picture.
+- **Check with LINE.** A new "🔍 Check with LINE" button asks LINE which menu everyone gets and which menu each linked person
+  sees now (special / normal / none) — read-only. It warns when LINE has no menu for everyone.
+- **Tell them in the chat (optional).** Step 5 sends a short chat message with the new menu, so people open the chat and see it
+  (counts towards the LINE message plan; changing the menu alone does not). A note explains that menus show only in the LINE app
+  on a phone or tablet, after the chat is opened again.
+- **Update log redesigned**: a summary card (installed release, total, this month, minor fixes), filters (all / new features /
+  minor fixes), a timeline grouped by month, each change with its headline, and long releases folded behind "show all".
+
 ## 6.5 r70 — 16 Dec 2026, 09:02 (Bangkok)
 
 - **Gen Z picture styles for LINE menus**: "Picture style" chips under the occasions — 🔥 Pop (neo-brutalist bento: cream dot grid,

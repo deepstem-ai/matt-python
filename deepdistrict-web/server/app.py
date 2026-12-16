@@ -1462,7 +1462,15 @@ def line_admin_request(environ, start, path, body=None):
         body = body or {}
         if environ.get("REQUEST_METHOD") == "GET":
             with _lock, db() as con:
-                return respond(start, "200 OK", {"season": season_public(get_kv(con, "lineSeason", None)), "people": season_people(con)})
+                season = get_kv(con, "lineSeason", None)
+                if "check=1" not in environ.get("QUERY_STRING", ""):
+                    return respond(start, "200 OK", {"season": season_public(season), "people": season_people(con)})
+                ppl = []
+                for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
+                    u = get_rec(con, "users", r["user_id"]) or {}
+                    if u.get("active") is not False:
+                        ppl.append((u.get("nick") or u.get("name") or "?", r["line_user_id"]))
+            return respond(start, "200 OK", notify.season_check(lc["token"], season, ppl))
         with _lock, db() as con:
             old = get_kv(con, "lineSeason", None)
             site = site_url(environ)
@@ -1502,6 +1510,20 @@ def line_admin_request(environ, start, path, body=None):
                 set_kv(con, "lineSeason", None)        # the old one was ended before the new one failed
             audit(con, me, f"LINE festival menu \"{title}\" to " + ("everyone" if ids is None else f"{len(ids)} people") + ": " +
                   ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
+        note = str(body.get("announce") or "").strip()[:500]
+        if ok and note:                     # optional: a chat message so people open the chat and see the new menu
+            msg = {"messages": [{"type": "text", "text": note}]}
+            if ids is None:
+                code, _ = notify.line_request(lc["token"], "/v2/bot/message/broadcast", msg)
+                steps.append({"step": "announce", "ok": code == 200, "info": "" if code == 200 else f"LINE {code}"})
+            else:
+                okn = 0
+                for i in range(0, len(ids), 500):
+                    code, _ = notify.line_request(lc["token"], "/v2/bot/message/multicast", dict(msg, to=ids[i:i + 500]))
+                    okn += len(ids[i:i + 500]) if code == 200 else 0
+                steps.append({"step": "announce", "ok": okn == len(ids), "info": f"{okn}/{len(ids)}"})
+            with _lock, db() as con:
+                audit(con, me, "LINE festival menu announced in chat: " + ("ok" if steps[-1]["ok"] else "failed " + steps[-1]["info"]))
         return respond(start, "200 OK", {"ok": ok, "steps": steps})
     if path == "line/setup":
         site = site_url(environ)

@@ -286,7 +286,8 @@
     var cur = d.season;
     state = { theme: THEMES[0], headline: THEMES[0].h, sub: THEMES[0].s, promoLabel: "", promoUrl: "", seed: 7, own: null, to: "all", picked: {}, people: d.people || [], until: "", mode: "std", slots: null, style: "classic" };
     var thm = THEMES.map(function (t, i) { return '<button type="button" class="chip' + (i ? "" : " is-on") + '" data-sea-theme="' + t.id + '">' + t.e + " " + esc(L(t.en, t.th)) + "</button>"; }).join("");
-    box.innerHTML = '<header><h2>🎉 ' + L("Festival & special menus", "เมนูตามเทศกาล / วาระพิเศษ") + "</h2></header>" +
+    box.innerHTML = '<header><h2>🎉 ' + L("Festival & special menus", "เมนูตามเทศกาล / วาระพิเศษ") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Check with LINE: who sees which menu", "ตรวจกับ LINE: ใครเห็นเมนูไหน") + "</button></header>" +
+      '<div data-sea-checkout hidden></div>' +
       (cur ? '<div class="note sea__now"><b>🎉 ' + L("Now in LINE: ", "ตอนนี้ใช้เมนูพิเศษ: ") + esc(cur.title) + "</b> · " +
         (cur.mode === "all" ? L("everyone", "ทุกคน") : L(cur.count + " people", cur.count + " คน")) +
         (cur.buttons && cur.buttons.length ? '<br><span class="small">' + L("Buttons: ", "ปุ่ม: ") + esc(cur.buttons.join(" · ")) + "</span>" : "") +
@@ -305,7 +306,7 @@
       '<button type="button" class="btn btn--sm btn--ghost" data-sea-drawn hidden>' + L("Back to the drawn picture", "กลับไปใช้รูปที่ระบบวาด") + "</button></div>" +
       '<details class="rmx__prompt"><summary>' + L("Make the picture with an AI image tool (ready prompt)", "ทำรูปด้วย AI วาดรูป (มี prompt ให้พร้อม)") + '</summary><textarea readonly rows="6" class="rmx__text" data-sea-prompt></textarea><button type="button" class="btn btn--xs" data-sea-copy>📋 ' + L("Copy", "คัดลอก") + "</button></details>" +
       '<div class="sea__h">2 · ' + L("The six buttons", "ปุ่ม 6 ช่องในเมนู") + "</div>" +
-      '<div class="sea__to"><label><input type="radio" name="sea-mode" value="std" checked> ' + L("Normal buttons (schedule, hours …)", "ปุ่มปกติ (ตารางเรียน ชั่วโมง …)") + '</label><label><input type="radio" name="sea-mode" value="pick"> ' + L("Choose courses / my own buttons", "เลือกคอร์ส / ปุ่มเอง") + "</label></div>" +
+      '<div class="sea__to"><label><input type="radio" name="sea-mode" value="std" checked> ' + L("Normal buttons (schedule, hours …)", "ปุ่มปกติ (ตารางเรียน ชั่วโมง …)") + '</label><label><input type="radio" name="sea-mode" value="pick"> ' + L("📚 Courses on the menu (choose which)", "📚 ใส่คอร์สในเมนู (เลือกได้ว่าคอร์สไหน)") + "</label></div>" +
       '<div class="sea__slots" data-sea-slots hidden></div>' +
       '<div class="sea__h">3 · ' + L("Who gets it", "ส่งให้ใคร") + "</div>" +
       '<div class="sea__to"><label><input type="radio" name="sea-to" value="all" checked> ' + L("Everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") + '</label><label><input type="radio" name="sea-to" value="some"> ' + L("Chosen people", "เลือกบางคน") + "</label></div>" +
@@ -313,6 +314,11 @@
       '<button type="button" class="btn btn--xs" data-sea-grp="parent">' + L("All parents", "ผู้ปกครองทั้งหมด") + '</button><button type="button" class="btn btn--xs" data-sea-grp="student">' + L("All learners", "นักเรียนทั้งหมด") + '</button><button type="button" class="btn btn--xs" data-sea-grp="friend">' + L("Friends not linked", "เพื่อนที่ยังไม่เชื่อม") + '</button><button type="button" class="btn btn--xs btn--ghost" data-sea-grp="">' + L("Clear", "ล้าง") + "</button></div>" +
       '<div class="sea__list" data-sea-list></div><p class="muted small" data-sea-count></p></div>' +
       '<div class="sea__h">4 · ' + L("Until", "ใช้ถึงวันที่") + '</div><label class="field"><span>' + L("Last day (optional) — after it, everyone has the normal menu again by itself", "วันสุดท้าย (ไม่ใส่ก็ได้) — หลังวันนี้ระบบกลับเป็นเมนูปกติให้เอง") + '</span><input type="date" data-sea-until min="' + A.today() + '"></label>' +
+      '<div class="sea__h">5 · ' + L("Tell them in the chat (optional)", "แจ้งในแชทด้วย (ไม่บังคับ)") + "</div>" +
+      '<label class="sea__ann"><input type="checkbox" data-sea-ann> ' + L("Also send a chat message, so people open the chat and see the new menu", "ส่งข้อความในแชทด้วย ลูกค้าจะเปิดแชทแล้วเห็นเมนูใหม่ทันที") + "</label>" +
+      '<textarea data-sea-anntext rows="3" maxlength="500" hidden>' + esc("🎉 เมนูใหม่มาแล้ว! แตะแถบ \"เมนู\" ด้านล่างแชทเพื่อดูคอร์สและบริการทั้งหมดค่ะ\n\nOur new menu is here — tap \"Menu\" at the bottom of this chat.") + "</textarea>" +
+      '<p class="muted small" data-sea-annnote hidden>' + L("Each person who gets it counts as one message in your LINE plan (the free plan has 300 a month). Changing the menu alone costs nothing.", "ข้อความนี้นับโควตาข้อความของ LINE คนละ 1 ข้อความ (แพ็กเกจฟรีได้ 300 ข้อความต่อเดือน) การเปลี่ยนเมนูอย่างเดียวไม่เสียโควตา") + "</p>" +
+      '<p class="note small">📱 ' + L("Menus show only in the LINE app on a phone or tablet — not in LINE on a computer. People see the change when they open the chat again (it can take a minute).", "เมนูแสดงเฉพาะในแอป LINE บนมือถือหรือแท็บเล็ต — LINE บนคอมพิวเตอร์ไม่แสดงเมนู ลูกค้าจะเห็นเมื่อปิดแล้วเปิดแชทใหม่ (อาจใช้เวลาประมาณ 1 นาที)") + "</p>" +
       '<div class="btnrow"><button type="button" class="btn btn--primary" data-sea-send>🚀 ' + L("Send this menu to LINE", "ส่งเมนูนี้เข้า LINE") + "</button></div></div>" +
       '<figure class="sea__pic"><img alt="" data-sea-img><figcaption class="muted small">' + L("Preview · the top band and each of the six boxes is a button", "ตัวอย่าง · แถบด้านบนและ 6 ช่องคือปุ่มที่แตะได้") + "</figcaption></figure></div>";
     paint(box); list(box);
@@ -320,7 +326,7 @@
   }
 
   /* ---------- the six buttons chosen here: courses from the back office, free tests, a message to staff */
-  function shortTitle(c) { return String(A.tx(c.title) || c.code).split(" · ")[0].replace(/\s*\(.*\)\s*$/, "").trim(); }
+  function shortTitle(c) { return String(A.tx(c.title) || c.code).split(" · ")[0].split(": ")[0].replace(/\s*\(.*\)\s*$/, "").trim(); }
   function courseList() {
     return A.coursesByGroup(A.courses().filter(function (c) { return c.status === "open" && c.visible !== false; }));
   }
@@ -410,6 +416,12 @@
     }
     el.innerHTML = '<div class="sea__presets"><span class="muted small">' + L("Ready-made menus:", "เมนูสำเร็จรูป:") + "</span>" +
       PRESETS.map(function (P) { return '<button type="button" class="chip' + (state.preset === P[0] ? " is-on" : "") + '" data-sea-preset="' + P[0] + '">' + esc(P[1]) + "</button>"; }).join("") + "</div>" +
+      '<details class="sea__cpick"' + (state.cpickOpen ? " open" : "") + '><summary>📚 ' + L("Choose courses for the menu (tick up to 5)", "เลือกคอร์สลงเมนู (ติ๊กได้สูงสุด 5 คอร์ส)") + ' <span class="muted small">· ' +
+        L("on the menu now: ", "อยู่บนเมนูตอนนี้: ") + state.slots.filter(function (b) { return b.k === "c"; }).length + "</span></summary>" +
+        order.map(function (g) { return '<div class="sea__cgrp"><b>' + esc(g) + "</b>" + groups[g].map(function (c) {
+          var on = state.slots.some(function (b) { return b.k === "c" && b.code === c.code; });
+          return '<label class="sea__cc' + (on ? " is-on" : "") + '"><input type="checkbox" data-sea-pickc value="' + esc(c.code) + '"' + (on ? " checked" : "") + "> <span>" + esc(c.code) + "</span> " + esc(A.tx(c.title)) + "</label>";
+        }).join("") + "</div>"; }).join("") + "</details>" +
       state.slots.map(function (b, i) {
         var msg = b.k === "msg" || (b.k === "c" && b.text);
         return '<div class="sea__slot" data-slot="' + i + '"><div class="sea__slotTop"><span class="sea__n">' + (i + 1) + '</span><select data-sl="pick" aria-label="' + esc(L("Button ", "ปุ่มที่ ") + (i + 1)) + '">' + opts(b) + "</select>" +
@@ -448,8 +460,9 @@
     box._wired = true;
     var later = 0;
     box.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style]");
+      var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check]");
       if (!t) return;
+      if (t.hasAttribute("data-sea-check")) { check(box, t); return; }
       if (t.hasAttribute("data-sea-style")) { setStyle(box, t.getAttribute("data-sea-style")); paint(box); return; }
       if (t.hasAttribute("data-sea-preset")) { usePreset(box, t.getAttribute("data-sea-preset")); renderSlots(box); paint(box); return; }
       if (t.hasAttribute("data-sea-theme")) {
@@ -483,6 +496,7 @@
         A.api("POST", "line/season", { action: "end" }).then(function () { A.toast("✅ " + L("Back to the normal menu", "กลับเป็นเมนูปกติแล้ว")); A.seasonMount(box); }).catch(function (er) { A.toast(er.message, "err"); });
       } else send(box, t);
     });
+    box.addEventListener("toggle", function (e) { if (e.target.matches && e.target.matches(".sea__cpick")) state.cpickOpen = e.target.open; }, true);
     box.addEventListener("input", function (e) {
       var sl = e.target.closest("[data-slot]");
       if (sl && e.target.matches("input[data-sl]:not([type=checkbox])")) {
@@ -505,6 +519,8 @@
         else if (w === "hot") { state.slots[i].hot = e.target.checked; paint(box); }
         return;
       }
+      if (e.target.matches("[data-sea-ann]")) { $("[data-sea-anntext]", box).hidden = $("[data-sea-annnote]", box).hidden = !e.target.checked; return; }
+      if (e.target.matches("[data-sea-pickc]")) { pickCourse(box, e.target.value, e.target.checked); return; }
       if (e.target.name === "sea-mode") { state.mode = e.target.value; if (state.mode === "pick" && !state.slots) preset("rec"); renderSlots(box); paint(box); return; }
       if (e.target.name === "sea-to") { state.to = e.target.value; $("[data-sea-pick]", box).hidden = state.to !== "some"; }
       else if (e.target.closest("[data-sea-list]")) { if (e.target.checked) state.picked[e.target.value] = true; else delete state.picked[e.target.value]; list(box); }
@@ -524,6 +540,38 @@
     };
     img.src = url;
   }
+  /* what LINE really has: the menu for everyone and the menu each linked person sees */
+  function check(box, btn) {
+    var out = $("[data-sea-checkout]", box); out.hidden = false; out.innerHTML = '<p class="muted">' + L("Asking LINE…", "กำลังถาม LINE…") + "</p>"; btn.disabled = true;
+    var K = { festival: ["🎉 special menu", "🎉 เมนูพิเศษ"], normal: ["📋 normal menu", "📋 เมนูปกติ"], other: ["another menu (made in LINE OA Manager)", "เมนูอื่น (ตั้งใน LINE OA Manager)"], none: ["no menu", "ไม่มีเมนู"] };
+    var k = function (x) { var v = K[x] || K.none; return L(v[0], v[1]); };
+    A.api("GET", "line/season?check=1").then(function (d) {
+      btn.disabled = false;
+      if (!d.ok) { out.innerHTML = '<p class="alert">' + esc(d.info || "LINE") + "</p>"; return; }
+      var warn = d.default === "none" ? '<p class="alert">' + L("LINE has no menu for everyone. Set up the normal menu first (LINE menu section above → Make the menu), or send a special menu to everyone.", "LINE ยังไม่มีเมนูสำหรับทุกคน ให้ตั้งเมนูปกติก่อน (ส่วน \"เมนูใน LINE\" ด้านบน → สร้างเมนู) หรือส่งเมนูพิเศษแบบทุกคน") + "</p>" : "";
+      out.innerHTML = '<div class="sea__check"><p><b>' + L("Everyone (default): ", "ทุกคน (ค่าเริ่มต้น): ") + "</b>" + k(d.default) + "</p>" + warn +
+        (d.people.length ? '<table class="tbl tbl--sm"><thead><tr><th>' + L("Linked person", "คนที่เชื่อม LINE") + "</th><th>" + L("Sees now", "เห็นตอนนี้") + "</th></tr></thead><tbody>" +
+          d.people.map(function (p) { return "<tr><td>" + esc(p.name) + "</td><td>" + k(p.sees) + (p.own ? ' <span class="muted small">(' + L("set for this person", "ตั้งเฉพาะคนนี้") + ")</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table>"
+          : '<p class="muted small">' + L("No one has linked their LINE yet — the default above is what every friend sees.", "ยังไม่มีใครเชื่อม LINE — ทุกคนที่เป็นเพื่อนเห็นตามค่าเริ่มต้นด้านบน") + "</p>") +
+        '<p class="muted small">' + L("If LINE says the special menu but the phone shows nothing: open LINE on the phone (not the computer), close the DeepDistrict chat and open it again; make sure the person has not blocked the account.",
+          "ถ้า LINE บอกว่าเป็นเมนูพิเศษแล้วแต่มือถือยังไม่เห็น: เปิดแอป LINE บนมือถือ (ไม่ใช่คอมพิวเตอร์) ปิดแชท DeepDistrict แล้วเปิดใหม่ และตรวจว่าไม่ได้บล็อกบัญชี") + "</p></div>";
+    }).catch(function (e) { btn.disabled = false; out.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
+  }
+  /* tick courses to put them on the menu: they fill buttons 1–5 in the order ticked; button 6 stays */
+  function pickCourse(box, code, on) {
+    var cur = state.slots.slice(0, 5), keep = state.slots[5];
+    var courses = cur.filter(function (b) { return b.k === "c" && b.code !== code; });
+    if (on) {
+      if (courses.length >= 5) { A.toast(L("Up to 5 courses — button 6 is for questions", "เลือกได้สูงสุด 5 คอร์ส — ปุ่มที่ 6 ไว้สำหรับสอบถาม"), "err"); renderSlots(box); return; }
+      courses.push(slotFor("c:" + code));
+    }
+    var others = cur.filter(function (b) { return b.k !== "c"; });
+    var fill = [slotFor("test:"), slotFor("std:4"), slotFor("std:0"), slotFor("std:1"), slotFor("std:2")];
+    var next = courses.concat(others).slice(0, 5);
+    while (next.length < 5) next.push(fill.shift());
+    state.slots = next.concat([keep]); state.preset = null;
+    renderSlots(box); paint(box);
+  }
   function send(box, btn) {
     var keys = Object.keys(state.picked);
     if (state.to === "some" && !keys.length) { A.toast(L("Choose at least one person", "เลือกผู้รับอย่างน้อย 1 คน"), "err"); return; }
@@ -535,9 +583,12 @@
     var t = state.theme, title = (state.headline || t.th).trim();
     btn.disabled = true; btn.textContent = L("Sending…", "กำลังส่ง…");
     A.api("POST", "line/season", { action: "start", image: state.own || jpeg(draw(state)), title: title, bar: (t.e + " " + (t.id === "custom" ? title : t.th)).slice(0, 14), theme: t.id,
-      promo: state.promoUrl ? { label: state.promoLabel || L("Open", "เปิดดู"), url: state.promoUrl } : null, to: state.to === "all" ? "all" : keys, until: state.until, tiles: state.mode === "pick" ? toTiles() : null })
+      promo: state.promoUrl ? { label: state.promoLabel || L("Open", "เปิดดู"), url: state.promoUrl } : null, to: state.to === "all" ? "all" : keys, until: state.until, tiles: state.mode === "pick" ? toTiles() : null,
+      announce: $("[data-sea-ann]", box).checked ? $("[data-sea-anntext]", box).value : "" })
       .then(function (r) {
-        if (r.ok) { A.toast("✅ " + L("The menu is in LINE for ", "ส่งเมนูเข้า LINE ให้ ") + who + L(" (open the chat again to see it)", " แล้ว (ปิดแล้วเปิดแชทใหม่เพื่อดู)")); A.seasonMount(box); return; }
+        var an = r.steps.filter(function (x) { return x.step === "announce"; })[0];
+        if (an && !an.ok) A.toast(L("The menu is in LINE, but the chat message failed: ", "ส่งเมนูแล้ว แต่ส่งข้อความแจ้งไม่สำเร็จ: ") + an.info, "err");
+        if (r.ok) { A.toast("✅ " + L("The menu is in LINE for ", "ส่งเมนูเข้า LINE ให้ ") + who + L(" — on a phone, close and open the chat again to see it", " แล้ว — บนมือถือ ปิดแล้วเปิดแชทใหม่เพื่อดู")); A.seasonMount(box); return; }
         var N = { site: L("web address (https)", "ที่อยู่เว็บไซต์ (https)"), promo: L("promotion link", "ลิงก์โปรโมชัน"), image: L("picture", "รูป"), create: L("create the menu", "สร้างเมนู"), picture: L("upload the picture", "อัปโหลดรูป"), "default": L("show it to everyone", "ตั้งให้ทุกคน"), link: L("give it to the chosen people", "ส่งให้คนที่เลือก") };
         alert(L("The menu was not sent:", "ส่งเมนูไม่สำเร็จ:") + "\n" + r.steps.map(function (x) { return (x.ok ? "✅ " : "❌ ") + (N[x.step] || x.step) + (x.info ? " — " + x.info : ""); }).join("\n"));
         btn.disabled = false; btn.textContent = "🚀 " + L("Send this menu to LINE", "ส่งเมนูนี้เข้า LINE");
