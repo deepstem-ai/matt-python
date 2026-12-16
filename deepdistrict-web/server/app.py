@@ -1372,6 +1372,9 @@ def line_webhook(environ, start):
     with _lock, db() as con:
         cfg = notify.line_config(con)
         if not cfg.get("secret") or not notify.verify_signature(cfg["secret"], raw, environ.get("HTTP_X_LINE_SIGNATURE")):
+            # r77.006: remember that LINE knocked but the saved channel secret did not match (shown on the LINE page)
+            if environ.get("HTTP_X_LINE_SIGNATURE") and time.time() - float(get_kv(con, "line_bad_sig", 0) or 0) > 60:
+                set_kv(con, "line_bad_sig", time.time())
             return respond(start, "401 Unauthorized", {"error": "bad signature"})
         try:
             events = json.loads(raw or b"{}").get("events", [])
@@ -1499,7 +1502,7 @@ def line_admin_request(environ, start, path, body=None):
             out = {"configured": True, "tokenOk": code == 200, "tokenCode": code, "account": {"name": bot.get("displayName", ""), "basicId": bot.get("basicId", "")} if code == 200 else {},
                    "webhookUrl": wh.get("endpoint", ""), "webhookActive": bool(wh.get("active")),
                    "webhookOk": str(wh.get("endpoint", "")).startswith("https://") and str(wh.get("endpoint", "")).endswith("/api/line/webhook"),
-                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0),
+                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0), "badSecretAt": get_kv(con, "line_bad_sig", 0),
                    "used": notify.line_used(con), "quota": st.get("quota", 300), "toMatch": notify.to_match_count(con)}
         out["richMenu"] = notify.richmenu_status(lc["token"])[0] if code == 200 else False
         return respond(start, "200 OK", out)
@@ -2686,6 +2689,24 @@ def api(environ, start, path):
         if path == "line/contacts" and method == "GET":
             return respond(start, "200 OK", {"contacts": notify.contacts(con), "configured": bool(notify.line_config(con).get("token")),
                                              "used": notify.line_used(con), "quota": notify.settings(con)["quota"]})
+        if path == "line/contacts/hello":   # r77.006: one message to EVERY friend so they tap and show up here
+            lc = notify.line_config(con)
+            if not lc.get("token"):
+                return respond(start, "400 Bad Request", {"error": "LINE is not set up yet"})
+            friends, left = notify.friend_reach(lc["token"])
+            if method == "GET":
+                return respond(start, "200 OK", {"friends": friends, "left": left, "lastSent": get_kv(con, "lineHelloAt", None)})
+            if method != "POST":
+                return respond(start, "405 Method Not Allowed", {"error": "method"})
+            if friends is not None and left is not None and left >= 0 and left < friends:
+                return respond(start, "400 Bad Request", {"error": f"not enough LINE messages left this month ({left} left, about {friends} needed)"})
+            code, r = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": [notify.hello_card()]})
+            if code != 200:
+                return respond(start, "502 Bad Gateway", {"error": "LINE: " + notify.line_err(code, r)})
+            notify.apply_updates(con, [], int(friends or 0))
+            set_kv(con, "lineHelloAt", datetime.now(timezone.utc).isoformat(timespec="seconds"))
+            audit(con, me, f"Sent the 'tap to connect' message to every LINE friend (about {friends if friends is not None else '?'})")
+            return respond(start, "200 OK", {"ok": True, "friends": friends})
         if path == "line/contacts/invite" and method == "POST":   # ask everyone not connected yet to reply with the learner's name
             lc = notify.line_config(con)
             if not lc.get("token"):

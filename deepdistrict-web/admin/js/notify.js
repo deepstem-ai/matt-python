@@ -447,12 +447,12 @@
   var RM_PROMPT = "Design a LINE Official Account rich menu image, exactly 2500 × 1686 pixels (landscape), for \"DeepDistrict\", a learning & research lab in Bangkok. " +
     "Layout: a 3 × 2 grid of six equal buttons (each about 833 × 843 px) with small even gaps; keep every button's picture and words inside its own cell, because the tap areas are fixed. " +
     "Top row, left to right: 1) \"ตารางเรียน\" (Schedule) with a calendar icon, 2) \"ชั่วโมงคงเหลือ\" (Hours left) with a clock icon, 3) \"สรุปการเรียน\" (Lesson summary) with an open-book icon. " +
-    "Bottom row: 4) \"แบบทดสอบฟรี\" (Free practice tests) with a checklist icon, 5) \"เว็บไซต์\" (Courses & website) with a globe icon, 6) \"ติดต่อเจ้าหน้าที่\" (Talk to our staff) with a chat-bubble icon. " +
-    "Style: deep navy-blue background with a soft glowing blue horizon light at the top, glassy rounded cards, one bright colour per icon tile (blue, cyan, violet, green, amber, pink), " +
-    "large bold white Thai words with smaller light-blue English underneath, modern, clean, high contrast, easy to read on a phone. No other text, no other brands' logos, no people. JPEG under 1 MB.";
+    "Bottom row: 4) \"แบบทดสอบฟรี\" (Free practice tests) with a checklist icon, 5) \"เมนูทั้งหมด\" (All menus) with a four-squares icon, highlighted in dark navy with a lime icon, 6) \"ติดต่อเจ้าหน้าที่\" (Talk to our staff) with a chat-bubble icon. " +
+    "Style: bright, friendly pastel cards on a soft lavender background (light blue, mint, lilac, lemon, pink), white rounded icon tiles, " +
+    "large bold dark-navy Thai words with a small English pill underneath, modern, clean, high contrast, easy to read on a phone. No other text, no other brands' logos, no people. JPEG under 1 MB.";
   var RM_BTNS = [["📅", "ตารางเรียน", "Schedule", "next lessons", "คาบเรียนถัดไป"], ["⏳", "ชั่วโมงคงเหลือ", "Hours left", "hours used and left", "ชั่วโมงที่เรียนแล้วและคงเหลือ"],
     ["📘", "สรุปการเรียน", "Lesson summary", "the latest lesson summary", "สรุปการเรียนครั้งล่าสุด"], ["📝", "แบบทดสอบฟรี", "Free tests", "opens the practice tests page", "เปิดหน้าแบบทดสอบฟรี"],
-    ["🌐", "เว็บไซต์", "Website", "opens deepdistrict.si", "เปิดเว็บไซต์"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff", "a polite reply; staff answer in the chat", "ตอบรับสุภาพ แล้วเจ้าหน้าที่ตอบในแชท"]];
+    ["☰", "เมนูทั้งหมด", "All menus", "opens the full chat menu (courses, enrol, website, settings)", "เปิดเมนูทั้งหมดในแชท (คอร์ส สมัครเรียน เว็บไซต์ ตั้งค่า)"], ["💬", "ติดต่อเจ้าหน้าที่", "Talk to staff", "a polite reply; staff answer in the chat", "ตอบรับสุภาพ แล้วเจ้าหน้าที่ตอบในแชท"]];
   function richHtml() {
     return '<section class="box rmx" id="line-menu"><header><h2>🧩 ' + L("Menu in LINE (bottom of the chat)", "เมนูใน LINE (ด้านล่างแชท)") + "</h2></header>" +
       '<div class="rmx__grid"><figure class="rmx__pic"><img src="../assets/images/line/richmenu.jpg?v=77005" alt="" data-rm-img><figcaption class="muted small" data-rm-cap>' + L("DeepDistrict's ready-made menu", "เมนูสำเร็จรูปของ DeepDistrict") + "</figcaption></figure>" +

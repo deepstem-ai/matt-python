@@ -22,7 +22,7 @@
     var raw = null;
     try { raw = (persist() ? localStorage : sessionStorage).getItem(KEY); } catch (e) {}
     var v = {}; try { v = JSON.parse(raw || "{}") || {}; } catch (e) {}
-    return { b: clamp(+v.b || 100, 60, 120), s: clamp(+v.s || 100, 85, 150), f: FONTS.hasOwnProperty(v.f) ? v.f : "std" };
+    return { b: clamp(+v.b || 100, 50, 140), s: clamp(+v.s || 100, 85, 150), f: FONTS.hasOwnProperty(v.f) ? v.f : "std" };
   }
   function save(v) { try { (persist() ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(v)); } catch (e) {} }
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
@@ -36,10 +36,12 @@
     var ov = document.getElementById("dd-dim");
     if (v.b === 100) { if (ov) ov.remove(); return; }
     if (!ov) { ov = document.createElement("div"); ov.id = "dd-dim"; ov.setAttribute("aria-hidden", "true"); (document.body || doc).appendChild(ov); }
-    ov.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483000;" + (v.b < 100
-      ? "background:#000;opacity:" + ((100 - v.b) / 100).toFixed(2)
-      : "background:#fff;mix-blend-mode:screen;opacity:" + ((v.b - 100) / 100 * 1.4).toFixed(2));
+    // r77.006: a see-through layer that really changes the brightness of what is under it (darker AND brighter)
+    var k = (v.b / 100).toFixed(2), base = "position:fixed;inset:0;pointer-events:none;z-index:2147483000;";
+    ov.style.cssText = BD ? base + BD + ":brightness(" + k + ")" + (v.b > 100 ? " contrast(" + (1 - (v.b - 100) / 400).toFixed(3) + ")" : "")
+      : base + (v.b < 100 ? "background:#000;opacity:" + ((100 - v.b) / 100).toFixed(2) : "background:#fff;opacity:" + ((v.b - 100) / 100 * .6).toFixed(2));
   }
+  var BD = window.CSS && CSS.supports ? (CSS.supports("backdrop-filter", "brightness(1)") ? "backdrop-filter" : CSS.supports("-webkit-backdrop-filter", "brightness(1)") ? "-webkit-backdrop-filter" : "") : "";
   var css = document.createElement("style");
   css.textContent = ".dd-disp{position:relative;display:inline-flex}" +
     ".dd-disp__btn{min-width:36px;height:36px;padding:0 8px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.35));background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer;letter-spacing:-.02em}" +
@@ -61,17 +63,19 @@
 
   function panel() {
     return '<div class="dd-disp__p" role="dialog" aria-label="' + T("Display", "การแสดงผล") + '">' +
-      '<label class="dd-disp__r"><span>☀️ ' + T("Brightness", "ความสว่าง") + ' <b data-ddv="b"></b></span><input type="range" min="60" max="120" step="5" data-dd="b"></label>' +
-      '<label class="dd-disp__r"><span>🔠 ' + T("Text size", "ขนาดตัวอักษร") + ' <b data-ddv="s"></b></span><span class="dd-disp__sl"><small>A</small><input type="range" min="85" max="150" step="5" data-dd="s"><big>A</big></span></label>' +
+      '<label class="dd-disp__r"><span>☀️ ' + T("Brightness", "ความสว่าง") + ' <b data-ddv="b"></b></span><input type="range" min="50" max="140" step="1" data-dd="b"></label>' +
+      '<label class="dd-disp__r"><span>🔠 ' + T("Text size", "ขนาดตัวอักษร") + ' <b data-ddv="s"></b></span><span class="dd-disp__sl"><small>A</small><input type="range" min="85" max="150" step="1" data-dd="s"><big>A</big></span></label>' +
       '<div class="dd-disp__r"><span>🔤 ' + T("Font", "ฟอนต์") + '</span><div class="dd-disp__f">' +
         [["std", T("Standard", "มาตรฐาน")], ["round", T("Rounded", "ตัวกลม")], ["sys", T("Device", "ฟอนต์เครื่อง")]].map(function (x) {
           return '<button type="button" data-ddf="' + x[0] + '" style="' + (FONTS[x[0]] ? "font-family:" + FONTS[x[0]].replace(/"/g, "'") : "") + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
       '<button type="button" class="dd-disp__reset" data-ddreset>↺ ' + T("Back to normal", "กลับค่าเดิม") + "</button></div>";
   }
-  function paint(root) {
-    var p = root.querySelector(".dd-disp__p"); if (!p) return;
-    p.querySelector('[data-dd="b"]').value = cur.b; p.querySelector('[data-ddv="b"]').textContent = cur.b + "%";
-    p.querySelector('[data-dd="s"]').value = cur.s; p.querySelector('[data-ddv="s"]').textContent = cur.s + "%";
+  function paint(root, live) {
+    var p = root && root.querySelector(".dd-disp__p"); if (!p) return;
+    ["b", "s"].forEach(function (k) {         // never touch the slider being dragged (that made it stick)
+      var r = p.querySelector('[data-dd="' + k + '"]'); if (r !== live) r.value = cur[k];
+      p.querySelector('[data-ddv="' + k + '"]').textContent = cur[k] + "%";
+    });
     Array.prototype.forEach.call(p.querySelectorAll("[data-ddf]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-ddf") === cur.f)); });
   }
   function button() {
@@ -95,9 +99,18 @@
     var f = e.target.closest("[data-ddf]"); if (f) { cur.f = f.getAttribute("data-ddf"); apply(cur); save(cur); paint(w); return; }
     if (e.target.closest("[data-ddreset]")) { cur = { b: DEF.b, s: DEF.s, f: DEF.f }; apply(cur); save(cur); paint(w); }
   });
+  /* sliders: brightness changes at once; text size in the back office changes when the slider is let go
+     (the back office is zoomed as a whole, which would move the slider under the finger) */
+  var raf = 0;
   document.addEventListener("input", function (e) {
     var k = e.target.getAttribute && e.target.getAttribute("data-dd"); if (!k) return;
-    cur[k] = +e.target.value; apply(cur); save(cur); paint(e.target.closest(".dd-disp"));
+    cur[k] = +e.target.value; paint(e.target.closest(".dd-disp"), e.target);
+    if (k === "s" && !SITE) return;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { apply(cur); });
+  });
+  document.addEventListener("change", function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute("data-dd"); if (!k) return;
+    cur[k] = +e.target.value; apply(cur); save(cur);
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 

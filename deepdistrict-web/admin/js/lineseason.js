@@ -879,7 +879,19 @@
     var keys = Object.keys(state.picked);
     if (state.to === "some" && !keys.length) { A.toast(L("Choose at least one person", "เลือกผู้รับอย่างน้อย 1 คน"), "err"); return; }
     if (state.promoUrl && !/^(https:\/\/|\/)/.test(state.promoUrl)) { A.toast(L("The link must start with https://", "ลิงก์ต้องขึ้นต้นด้วย https://"), "err"); return; }
-    if (state.mode === "pick" && state.slots.some(function (b) { return !String(b.t || "").trim(); })) { A.toast(L("Give every button a name", "ใส่ชื่อให้ทุกปุ่ม"), "err"); return; }
+    if (state.mode === "pick") {        // r77.006: only the buttons that show count; a button with a message but no name takes the message as its name
+      var miss = -1;
+      shown(state).forEach(function (i, n) {
+        var b = state.slots[i]; if (!b || String(b.t || "").trim()) return;
+        if (String(b.text || "").trim()) b.t = String(b.text).trim().slice(0, 24); else if (miss < 0) miss = n;
+      });
+      if (miss >= 0) {
+        A.toast(L("Button " + (miss + 1) + " has no name yet — type one (step 2)", "ปุ่มที่ " + (miss + 1) + " ยังไม่มีชื่อ — พิมพ์ชื่อปุ่มก่อน (ขั้นที่ 2)"), "err");
+        var inp = $('[data-slot="' + shown(state)[miss] + '"] [data-sl="t"]', box); if (inp) { inp.focus(); inp.scrollIntoView({ block: "center" }); }
+        return;
+      }
+      paint(box);
+    }
     var tabs = state.tabs && state.mode === "pick";
     if (tabs && state.own) { A.toast(L("Two tabs work with the drawn pictures — press “Back to the drawn picture”", "แบบ 2 แท็บใช้กับรูปที่ระบบวาด — กด “กลับไปใช้รูปที่ระบบวาด” ก่อน"), "err"); return; }
     if (tabs && !(state.tabLabels[0].trim() && state.tabLabels[1].trim())) { A.toast(L("Give both tabs a name", "ใส่ชื่อทั้ง 2 แท็บ"), "err"); return; }

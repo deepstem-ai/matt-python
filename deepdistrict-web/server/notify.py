@@ -1598,6 +1598,42 @@ def invite_card():
     return {"type": "flex", "altText": tr("DeepDistrict: พิมพ์ชื่อนักเรียนตอบกลับ เพื่อรับสรุปการเรียนทาง LINE", "DeepDistrict: reply with the learner's name to get lesson news on LINE"), "contents": bub}
 
 
+def hello_card():
+    """r77.006: one broadcast to EVERY friend of the account (LINE does not give unverified accounts the friends list).
+    Whoever taps a button writes to us, so they appear in the back office (Everyone on LINE) and staff can connect them."""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    btn = lambda label, text, style, color: {"type": "button", "style": style, "color": color, "height": "sm", "action": {"type": "message", "label": label, "text": text}}
+    bub = {"type": "bubble", "size": "kilo",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "16px", "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#1C3FAE", "endColor": "#7C3AED"},
+                      "contents": [T("DeepDistrict", size="xs", color="#C7D2FE", weight="bold"), T("👋 รับข่าวการเรียนทาง LINE", size="lg", weight="bold", color="#FFFFFF"),
+                                   T("Lesson news on LINE", size="xs", color="#E0E7FF")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "16px", "contents": [
+               T("เป็นผู้ปกครองหรือนักเรียนของ DeepDistrict ไหมคะ? แตะปุ่มด้านล่าง แล้วพิมพ์ชื่อนักเรียน เจ้าหน้าที่จะเชื่อมให้ รับตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ในแชทนี้", size="sm", color="#0F172A"),
+               T("Are you a DeepDistrict parent or learner? Tap below and type the learner's name — we'll connect you for schedules, hours left and lesson summaries.", size="xs", color="#475569"),
+               T("ใช้เพื่อการเรียนเท่านั้น · Used only for lessons", size="xxs", color="#94A3B8", margin="md")]},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": [
+               btn("🔗 ใช่ เชื่อมข้อมูล", "เชื่อมต่อ", "primary", "#1C3FAE"), btn("🔗 Yes, connect (English)", "connect", "secondary", "#E0E7FF")]}}
+    return {"type": "flex", "altText": "DeepDistrict: แตะเพื่อรับข่าวการเรียนทาง LINE · Tap to get lesson news on LINE", "contents": bub}
+
+
+def friend_reach(token):
+    """(number of friends who can get a broadcast, messages left this month from LINE itself) — either may be None."""
+    friends = left = None
+    for back in (1, 2, 3):                 # LINE counts friends a day late (Japan time)
+        day = (datetime.now(timezone(timedelta(hours=9))) - timedelta(days=back)).strftime("%Y%m%d")
+        code, r = line_call(token, "GET", "/v2/bot/insight/followers?date=" + day)
+        if code == 200 and r.get("status") == "ready":
+            friends = r.get("targetedReaches") if isinstance(r.get("targetedReaches"), int) else r.get("followers")
+            break
+    code, q = line_call(token, "GET", "/v2/bot/message/quota")
+    code2, u = line_call(token, "GET", "/v2/bot/message/quota/consumption")
+    if code == 200 and code2 == 200 and q.get("type") == "limited" and isinstance(q.get("value"), int):
+        left = max(0, q["value"] - int(u.get("totalUsage") or 0))
+    elif code == 200 and q.get("type") == "none":
+        left = -1                          # no limit
+    return friends, left
+
+
 # ---------------------------------------------------------------- LINE webhook (replies are free)
 def verify_signature(secret, body, signature):
     mac = hmac.new(secret.encode(), body, hashlib.sha256).digest()
@@ -1724,8 +1760,8 @@ STAFF_TEXT = ("พิมพ์คำถามหรือเรื่องท�
 COURSE = ("เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
           "ถ้าสะดวก พิมพ์ชั้นเรียนของนักเรียน วัน/เวลาที่สะดวก และสิ่งที่อยากเน้นไว้ได้เลยค่ะ",
           "Thank you for your interest! Our staff will reply here soon — feel free to add the learner's grade and the days that suit you.")
-NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่",
-              "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
+NOT_LINKED = ("กรุณาพิมพ์ชื่อ-นามสกุล หรือชื่อเล่นของนักเรียน ตอบกลับมาในแชทนี้ เจ้าหน้าที่จะเชื่อมข้อมูลให้ แล้วดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียน (ของลูกหรือของตัวเอง) ได้ที่นี่",
+              "This LINE account is not connected yet. Please reply with the learner's full name or nickname — our staff will connect it, then you can check the schedule, hours left and lesson summaries here.")
 RECONNECT_WORDS = ("เชื่อมอีกครั้ง", "เชื่อมใหม่", "เชื่อมต่อใหม่", "reconnect")
 LINK_HOW_WORDS = ("เชื่อมต่อ", "เชื่อมข้อมูล", "เชื่อม line", "connect")
 LINK_HOW = ("พิมพ์ชื่อ-นามสกุล หรือชื่อเล่นของนักเรียนในแชทนี้ได้เลยค่ะ เจ้าหน้าที่จะเชื่อมข้อมูลให้ แล้วสรุปการเรียน ตาราง และการแจ้งเตือนจะเริ่มส่งมาที่นี่\n"
@@ -1849,6 +1885,8 @@ def chat_menu(con, linked, site, name="", sub=""):
         guide = linelib.GUIDE_TEXT if len(linelib.pick_sets(linelib.load(con))) >= 3 else ""
     except Exception:            # the library is optional
         pick = guide = ""
+    # r77.006: checking the timetable (a child's or one's own) is on every version of the menu
+    sched = [tile("📅", "ตารางเรียน · ของลูก / ของฉัน", "Schedule · my child's / mine", "ตาราง", "#E0F2FE")]
     if linked:
         rows = [[tile("📅", "ตารางเรียน", "Next lessons", "ตาราง", "#DBEAFE"), tile("⏳", "ชั่วโมงคงเหลือ", "Hours left", "ชั่วโมง", "#FEF3C7")],
                 [tile("📝", "สรุปการเรียน", "Last summary", "สรุป", "#DCFCE7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
@@ -1856,10 +1894,10 @@ def chat_menu(con, linked, site, name="", sub=""):
             rows.append([tile("📚", "เลือกคอร์สเรียนเพิ่ม", "More courses", pick, "#FCE7F3")])
     elif guide:                  # new friends / not registered yet: find a course first; families of the centre connect below
         rows = [[tile("🧭", "ช่วยเลือกคอร์ส", "Help me choose", guide, "#FEF3C7"), tile("📚", "ดูหมวดคอร์ส", "Browse courses", pick, "#DBEAFE")],
-                [tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
+                [tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")], sched]
     else:
         rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
-                [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")]]
+                [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")], sched]
     hello = (tr("สวัสดีค่ะ ", "Hello ") + name + " 👋") if name else tr("สวัสดีค่ะ 👋", "Hello 👋")
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
             T(sub or (tr("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์", "Tap a button below — no need to type") if linked else tr("เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ", "Choose what you need — just tap")), size="sm", color="#E0E7FF")]

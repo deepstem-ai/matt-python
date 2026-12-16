@@ -1062,15 +1062,15 @@
   }
 
   /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
-  var CATS = [
+  var CATS = [   // r77.006: LINE right under Home; one group open at a time (the one you are in) so the menu stays short
     ["start", "", "", "", ["dashboard", "search"], true],
-    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], true],
-    ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], true],
-    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], true],
-    ["comms", "💬", "LINE & notifications", "LINE และการแจ้งเตือน", ["linechat", "line", "linekit", "inbox", "notify"], true],
+    ["comms", "💬", "LINE", "LINE", ["linechat", "line", "linekit", "notify"], true],
+    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false],
+    ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false],
+    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], false],
     ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
     ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
-    ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["data", "rawdata", "updates", "settings"], false]
+    ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["settings", "inbox", "data", "rawdata", "updates"], false]
   ];
 
   function catOf(p) { var c = CATS.filter(function (x) { return x[4].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
@@ -1102,7 +1102,7 @@
     var top = '<div class="nav-find"><input type="search" data-navq placeholder="' + esc(L("Find a menu…", "ค้นหาเมนู…")) + '" aria-label="' + esc(L("Find a menu", "ค้นหาเมนู")) + '"><kbd>Ctrl K</kbd></div>' +
       '<p class="nav-none" data-navnone hidden>' + L("No menu with that name", "ไม่พบเมนูนี้") + "</p>" +
       (pl.length ? '<p class="nav-mini-h">⭐ ' + L("Pinned", "ปักหมุด") + '</p><div class="nav-cat nav-cat--top nav-pins">' + pl.map(function (id) { return navItem(NAV.filter(function (x) { return x[0] === id; })[0]); }).join("") + "</div>" : "") +
-      '<div data-nav-recent>' + recentHtml() + "</div>";
+      "";
     CATS.forEach(function (c) { c[4].forEach(function (id) { seen[id] = 1; }); });
     var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
     var cats = CATS.map(function (c, i) {
@@ -1110,7 +1110,7 @@
       var links = ids.filter(function (id) { return pl.indexOf(id) === -1; }).map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navItem(n) : ""; }).join("");
       if (!links) return "";
       if (!c[2]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
-      var open = st[c[0]] != null ? st[c[0]] : c[5];
+      var open = c[5];
       return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + '><summary title="' + esc(L(c[2], c[3])) + '"><span class="nav-cat__i" aria-hidden="true">' + c[1] + '</span><span class="nav-cat__t">' + esc(L(c[2], c[3])) + '</span><b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
     }).join("");
     return top + '<div data-navcats>' + cats + "</div>";
@@ -1159,7 +1159,7 @@
   }, true);
   document.addEventListener("toggle", function (e) {
     var d = e.target; if (!d.classList || !d.classList.contains("nav-cat") || !d.getAttribute("data-cat")) return;
-    var st = catState(); st[d.getAttribute("data-cat")] = d.open; try { localStorage.setItem("dd-nav-cats", JSON.stringify(st)); } catch (x) {}
+    if (d.open && !$("#side").classList.contains("is-finding")) $$("details.nav-cat[data-cat]").forEach(function (o) { if (o !== d && o.open) o.open = false; });   // one group open at a time
     var n = d.querySelector(".nav-cat__n"), sum = 0; $$(".nav-badge", d).forEach(function (b) { sum += +b.textContent || 0; });
     if (n) { n.hidden = d.open || !sum; n.textContent = sum; }
   }, true);
@@ -1246,7 +1246,8 @@
     $$("[data-nav]").forEach(function (a) { if (a.classList.contains("is-on")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $$(".nav-sec").forEach(function (sec) { sec.classList.toggle("is-here", !!sec.querySelector("a.is-on")); });
     var onMore = $(".nav-more a.is-on"); if (onMore) onMore.closest("details").open = true;   // the page you are on is never hidden
-    var onCat = $(".nav-cat a.is-on"); if (onCat && onCat.closest("details")) onCat.closest("details").open = true;
+    var onCat = $$(".nav-cat a.is-on").filter(function (x) { return !x.closest(".nav-pins"); })[0], here = onCat && onCat.closest("details.nav-cat[data-cat]");
+    $$("details.nav-cat[data-cat]").forEach(function (d) { d.open = here ? d === here : d.getAttribute("data-cat") === "comms"; });
     $$("details.nav-cat").forEach(function (d) { var n = d.querySelector(".nav-cat__n"), sum = 0; $$(".nav-badge", d).forEach(function (b) { sum += +b.textContent || 0; }); if (n) { n.hidden = d.open || !sum; n.textContent = sum; } });
     document.body.classList.remove("nav-open");
     if (out.after) out.after();

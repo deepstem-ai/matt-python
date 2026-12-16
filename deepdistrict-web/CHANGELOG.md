@@ -1,5 +1,24 @@
 # Changelog
 
+## 6.5 r77.006 — 16 Dec 2026, 16:47 (Bangkok)
+
+- **See everyone on DeepDistrict's LINE.** LINE gives the friends list only to verified (badge) accounts, so "Load LINE friends" found only people who had already written.
+  - New: **📣 Send to every friend** (Everyone on LINE). One card goes to every friend of the account with a "tap to connect" button. Whoever taps shows up in the list at once; then press 🔗 Connect.
+  - Before sending, it shows how many friends LINE counts and how many messages are left this month (from LINE itself).
+- **Clearer LINE check box:**
+  - It now says when LINE messages are refused because the saved Channel secret does not match. When that happens, no chats, menu replies or new people get in.
+  - It also says when this back office is a copy (e.g. on this computer) and LINE sends people and chats to another address, with a button to open that back office.
+- **Chat menu:** "📅 ตารางเรียน · ของลูก / ของฉัน" is on every version of the menu. People not connected yet are told to reply with the learner's name.
+- **Special menu sender:** the "Give every button a name" error is fixed. Only the buttons that show count, and a button with a message but no name uses the message as its name.
+- **Display (Aa):** the sliders no longer stick while dragging. Brightness now really makes the screen darker or brighter (50–140%).
+- **Back-office menu, simpler:**
+  - LINE is right under Home.
+  - Only one group is open at a time (the one you are in).
+  - The "recently opened" list is gone.
+- **New ready-made card set "🌟 คอร์สหลัก DeepDistrict"** (added to the library by itself, no hours): IELTS, SAT Math, SAT EBRW, English for M.1 entrance (Suankularb · Prasarnmit), English for M.4 entrance (Triam Udom · Suankularb), STEM & AI research project, STEM & AI, Python Coding, VIBE Coding, FDE.
+- The LINE menu page lists the new "เมนูทั้งหมด" button instead of "เว็บไซต์".
+- No stored record is changed.
+
 ## 6.5 r77.005 — 16 Dec 2026, 16:09 (Bangkok)
 
 - **LINE bottom menu has a new look.** Bright pastel cards with big, clear words, made for young learners and their parents.
