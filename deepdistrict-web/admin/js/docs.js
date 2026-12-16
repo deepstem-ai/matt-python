@@ -144,11 +144,26 @@
   };
 
   /* ------------------------------------------------------------ exporters */
+  /* html2canvas cannot read modern colours (color-mix() is computed as "color(srgb …)"); give the copy it draws
+     the same colours written as rgba(), so PNG / PDF / LINE pictures never fail on them. */
+  var COLOR_PROPS = ["color", "backgroundColor", "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor", "outlineColor", "textDecorationColor", "boxShadow", "backgroundImage", "fill", "stroke"];
+  function rgba(v) {
+    return v.replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+%?))?\)/g, function (m, r, g, b, a) {
+      var al = a == null ? 1 : /%$/.test(a) ? parseFloat(a) / 100 : +a;
+      return "rgba(" + Math.round(r * 255) + ", " + Math.round(g * 255) + ", " + Math.round(b * 255) + ", " + al + ")";
+    });
+  }
+  function plainColors(doc) {
+    Array.prototype.forEach.call(doc.querySelectorAll("*"), function (n) {
+      var cs = doc.defaultView.getComputedStyle(n);
+      COLOR_PROPS.forEach(function (k) { var v = cs[k]; if (v && v.indexOf("color(") >= 0) n.style[k] = rgba(v); });
+    });
+  }
   A.canvasOf = function (el) {
     if (!window.html2canvas) return Promise.reject(new Error(L("Export library missing (admin/vendor).", "ไม่พบไลบรารีสำหรับส่งออก (admin/vendor)")));
     document.body.classList.add("is-exporting");
     return document.fonts.ready.then(function () {
-      return html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false,
+      return html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, onclone: plainColors,
         ignoreElements: function (n) { return (n.classList && n.classList.contains("no-export")) || (location.protocol === "file:" && (n.tagName === "IMG" || n.tagName === "image")); } });
     }).finally(function () { document.body.classList.remove("is-exporting"); });
   };
@@ -226,6 +241,7 @@
     if (kind === "png") return A.pngBlob(el).then(function (b) { A.download(base + ".png", b); }).catch(fail);
     if (kind === "print") return window.print();
     if (kind === "email") return A.emailDoc(el, base, emailOpts);
+    if (kind === "line") return A.sendDocLine(el, base, emailOpts || {});
     if (kind === "text") {
       var txt = A.brandText(emailOpts && emailOpts.text ? emailOpts.text() : el.innerText);
       A.download(base + ".txt", txt, "text/plain;charset=utf-8");
@@ -234,7 +250,8 @@
   };
   A.exportBar = function (extra) {
     return '<div class="btnrow export"><span class="muted">' + L("Export:", "ส่งออก:") + '</span><button class="btn btn--primary" data-doc="pdf">PDF</button><button class="btn" data-doc="png">' + L("Image (PNG)", "รูปภาพ (PNG)") + "</button>" + (extra || "") +
-      '<button class="btn" data-doc="print">' + L("Print", "พิมพ์") + "</button>" + '<button class="btn" data-doc="text">' + L("Text", "ข้อความ") + "</button>" + (A.isStaff() ? '<button class="btn" data-doc="email">✉ ' + L("Email", "ส่งอีเมล") + "</button>" : "") + "</div>";
+      '<button class="btn" data-doc="print">' + L("Print", "พิมพ์") + "</button>" + '<button class="btn" data-doc="text">' + L("Text", "ข้อความ") + "</button>" + (A.isStaff() ? '<button class="btn" data-doc="email">✉ ' + L("Email", "ส่งอีเมล") + "</button>" : "") +
+      (A.isAdmin() ? '<button class="btn btn--line" data-doc="line">📤 ' + L("Send to LINE", "ส่งเข้า LINE") + ' <small class="beta-tag">BETA</small></button>' : "") + "</div>";
   };
 
   /* Full-screen document viewer used for receipts, schedules and enrolment packs */
@@ -270,22 +287,26 @@
     });
     dlg.showModal();
   };
+  A.lineIds = function (e) {      // who gets a document on LINE: the parent, then the learner
+    var stu = e && A.byId("users", e.studentId);
+    return stu ? [stu.guardianId, stu.id].filter(Boolean) : [];
+  };
   A.guardianEmails = function (e) {
     var stu = A.byId("users", e.studentId) || {}, g = stu.guardianId && A.byId("users", stu.guardianId);
     return [g && g.email, stu.email].filter(Boolean);
   };
   A.openReceipt = function (p) {
     var e = A.byId("enrolments", p.enrolmentId) || {};
-    A.showDoc(A.receiptHTML(p), "receipt-" + (p.ref || p.id), { to: e.id ? A.guardianEmails(e) : [], subject: L("Receipt ", "ใบเสร็จรับเงิน ") + (p.ref || "") + " · " + A.db.org.name });
+    A.showDoc(A.receiptHTML(p), "receipt-" + (p.ref || p.id), { to: e.id ? A.guardianEmails(e) : [], lineTo: A.lineIds(e), subject: L("Receipt ", "ใบเสร็จรับเงิน ") + (p.ref || "") + " · " + A.db.org.name });
   };
   A.openSchedule = function (e, from, asOf, ver) {
-    var opts = { to: A.guardianEmails(e), subject: L("Learning schedule · ", "ตารางเรียน · ") + A.courseName(e.courseCode), ver: ver || "full",
+    var opts = { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Learning schedule · ", "ตารางเรียน · ") + A.courseName(e.courseCode), ver: ver || "full",
       version: function (v) { return A.scheduleReportHTML(e, from, asOf, v); },
       text: function () { return A.scheduleReportText(e, from, asOf, opts.ver); } };
     A.showDoc("", "schedule-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode + (from ? "-from-" + from : ""), opts);
   };
   A.openPack = function (e, ver) {
-    var opts = { to: A.guardianEmails(e), subject: L("Enrolment confirmation · ", "ยืนยันการลงทะเบียนเรียน · ") + A.courseName(e.courseCode), ver: ver || "full",
+    var opts = { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Enrolment confirmation · ", "ยืนยันการลงทะเบียนเรียน · ") + A.courseName(e.courseCode), ver: ver || "full",
       version: function (v) { return A.enrolmentPackHTML(e, v); } };
     A.showDoc("", "enrolment-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode, opts);
   };
@@ -394,7 +415,7 @@
   };
   A.openPaymentNotice = function (e) {
     A.showDoc(A.paymentNoticeHTML(e), "payment-notice-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode,
-      { to: A.guardianEmails(e), subject: L("Payment notice · ", "แจ้งชำระค่าเรียน · ") + A.courseName(e.courseCode) + " · " + A.db.org.name, text: function () { return A.paymentNoticeText(e); } });
+      { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Payment notice · ", "แจ้งชำระค่าเรียน · ") + A.courseName(e.courseCode) + " · " + A.db.org.name, text: function () { return A.paymentNoticeText(e); } });
   };
 
   var prev = A.onAct;

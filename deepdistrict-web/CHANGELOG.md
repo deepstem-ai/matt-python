@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r66 — 16 Dec 2026, 08:07 (Bangkok)
+
+- **📤 Send to LINE (beta).** Every document (learner report, receipt, schedule, enrolment confirmation, payment
+  notice) has a new admin button: the document is turned into a picture and sent to the parent and the learner on
+  LINE with a short message. Choose who gets it and edit the message first; people without LINE get it in the
+  inbox / by email.
+- The picture carries a small note at the bottom, in Thai and English: "Beta version · made automatically by our
+  system (please confirm the latest, correct information with our admin)". The message says the same.
+- Fixed: PNG / PDF export failed on reports that show moved or replaced lessons (a colour the picture library
+  could not read). Exports now convert those colours first.
+- Nothing in the centre's records changes; the picture is stored like any other LINE attachment.
+
 ## 6.5 r65 — 16 Dec 2026, 07:59 (Bangkok)
 
 - Signature: **"Admin" is now the default.** A new signature starts with the words "Admin", the signer's name

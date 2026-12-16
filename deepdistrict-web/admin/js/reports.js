@@ -157,6 +157,6 @@
     if (!b || b.closest(".docview") || !A.me) return;
     var m = A._report, to = [];
     if (m) { if (m.guardian && m.guardian.email) to.push(m.guardian.email); if (m.stu.email) to.push(m.stu.email); }
-    A.docExport(b.getAttribute("data-doc"), document.getElementById("report"), A._docBase || fileBase(), { to: to, subject: (m ? L("Progress report · ", "รายงานความก้าวหน้า · ") + m.stu.name : L("Report", "รายงาน")) + " · " + A.db.org.name });
+    A.docExport(b.getAttribute("data-doc"), document.getElementById("report"), A._docBase || fileBase(), { to: to, lineTo: m ? [m.guardian && m.guardian.id, m.stu.id].filter(Boolean) : [], subject: (m ? L("Progress report · ", "รายงานความก้าวหน้า · ") + m.stu.name : L("Report", "รายงาน")) + " · " + A.db.org.name });
   });
 })();
