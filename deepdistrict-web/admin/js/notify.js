@@ -211,7 +211,7 @@
     var el = $("[data-nadmin]"); if (!el) return;
     var st = d.settings, ln = d.line, pct = Math.min(100, Math.round(100 * d.used / Math.max(1, st.quota)));
     var name = function (id) { var u = A.byId("users", id); return u ? u.name : id; };
-    el.innerHTML = summariesHtml(d) + richHtml() +
+    el.innerHTML = summariesHtml(d) + richHtml() + '<section class="box sea" id="line-season" data-sea></section>' +
       '<div class="grid2"><section class="box"><header><h2>LINE Official Account</h2><button class="btn" data-act="line-config">' + L("Set up", "ตั้งค่า") + "</button></header>" +
       (ln.configured
         ? '<dl class="dl"><dt>' + L("Status", "สถานะ") + "</dt><dd>✅ " + L("Connected", "เชื่อมต่อแล้ว") + (ln.hasSecret ? "" : " · ⚠ " + L("channel secret missing (needed for linking)", "ยังไม่ได้ใส่ channel secret (จำเป็นสำหรับการเชื่อมบัญชี)")) + "</dd>" +
@@ -237,6 +237,7 @@
           return "<tr><td>" + esc(when(n.at)) + "</td><td>" + esc(name(n.user_id)) + "</td><td>" + (EV_ICON[n.event] || "") + " " + esc(A.lang === "en" ? n.text_en : n.text_th) + (n.error ? '<br><small class="txt-err">' + esc(n.error) + "</small>" : "") +
             '</td><td class="ctr" title="' + esc(n.email) + '">' + CH[n.email] + '</td><td class="ctr" title="' + esc(n.line) + '">' + CH[n.line] + "</td></tr>";
         }).join("") + "</tbody></table></div>" : A.empty("Nothing sent yet.", "ยังไม่มีการส่ง")) + "</section>";
+    if (A.seasonMount) A.seasonMount($("[data-sea]"));
   }
   var TO = { parent: ["Parent (or the learner if no parent)", "ผู้ปกครอง (ถ้าไม่มี ส่งถึงนักเรียน)"], student: ["Learner", "นักเรียน"], both: ["Parent and learner", "ผู้ปกครองและนักเรียน"] };
   var SST = { waiting: ["⏳ waiting", "⏳ รอส่ง"], sent: ["✓ sent", "✓ ส่งแล้ว"], skipped: ["– not sent", "– ไม่ได้ส่ง"] };

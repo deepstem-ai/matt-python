@@ -428,6 +428,115 @@ def setup_richmenu(token, site, image=None):
     return steps
 
 
+# ---------------------------------------------------------------- menus for a festival or a special occasion
+# A second menu, made in the back office with its own picture: a headline band at the top (taps open the promotion
+# link, or the website) above the same six buttons. It goes to everyone (it becomes the default for a while) or to
+# chosen people only (linked to them; everyone else keeps the normal menu). "Back to the normal menu" undoes it.
+SEASON_NAME = "DeepDistrict season"
+SEASON_TOP = 330                     # height of the headline band in the 2500 x 1686 picture
+
+
+def season_def(site, title="", promo=None):
+    web = _https(site)
+    cells = richmenu_def(site)["areas"]
+    rows = [SEASON_TOP, SEASON_TOP + (RICH_H - SEASON_TOP) // 2, RICH_H]
+    areas = []
+    head = {"type": "uri", "label": (promo or {}).get("label") or "DeepDistrict", "uri": (promo or {}).get("url") or web + "/"}
+    areas.append({"bounds": {"x": 0, "y": 0, "width": RICH_W, "height": SEASON_TOP}, "action": head})
+    for i, c in enumerate(cells):
+        y0, y1 = (rows[0], rows[1]) if i < 3 else (rows[1], rows[2])
+        b = dict(c["bounds"], y=y0, height=y1 - y0)
+        areas.append({"bounds": b, "action": c["action"]})
+    return {"size": {"width": RICH_W, "height": RICH_H}, "selected": True, "name": SEASON_NAME,
+            "chatBarText": (title or "เมนูพิเศษ")[:14], "areas": areas}
+
+
+def _make_menu(token, definition, data):
+    """Create a menu and upload its picture. Returns (rich menu id or None, steps)."""
+    steps = []
+    kind = image_size(data or b"")
+    if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:
+        return None, [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}]
+    code, d = line_call(token, "POST", "/v2/bot/richmenu", definition)
+    rid = d.get("richMenuId")
+    steps.append({"step": "create", "ok": code == 200 and bool(rid), "info": "" if rid else (d.get("message") or f"LINE {code}")})
+    if not rid:
+        return None, steps
+    req = urllib.request.Request(LINE_DATA_API + "/v2/bot/richmenu/" + rid + "/content", data=data, method="POST",
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": kind[0]})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            ok, info = r.status == 200, ""
+    except urllib.error.HTTPError as e:
+        ok, info = False, f"LINE {e.code}"
+    except (urllib.error.URLError, OSError) as e:
+        ok, info = False, str(e)[:120]
+    steps.append({"step": "picture", "ok": ok, "info": info})
+    if not ok:
+        line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+        return None, steps
+    return rid, steps
+
+
+def _bulk(token, what, ids, rid=None):
+    """Link / unlink a menu for many people, 500 at a time. Returns how many LINE accepted."""
+    done = 0
+    for i in range(0, len(ids), 500):
+        part = ids[i:i + 500]
+        body = {"userIds": part, **({"richMenuId": rid} if rid else {})}
+        code, _ = line_call(token, "POST", "/v2/bot/richmenu/bulk/" + what, body)
+        if code in (200, 202):
+            done += len(part)
+    return done
+
+
+def season_end(token, season):
+    """Back to the normal menu: unlink the chosen people (or put the normal menu back as the default),
+    then delete DeepDistrict's festival menus. Safe to run twice."""
+    season = season or {}
+    if season.get("mode") == "some" and season.get("lineIds"):
+        _bulk(token, "unlink", list(season["lineIds"]))
+    code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")
+    menus = (lst.get("richmenus") or []) if code == 200 else []
+    if season.get("mode") == "all":
+        normal = [m["richMenuId"] for m in menus if m.get("name") == RICH_NAME]
+        if normal:
+            line_call(token, "POST", "/v2/bot/user/all/richmenu/" + normal[0])
+        else:
+            line_call(token, "DELETE", "/v2/bot/user/all/richmenu")
+    for m in menus:
+        if m.get("name") == SEASON_NAME:
+            line_call(token, "DELETE", "/v2/bot/richmenu/" + m["richMenuId"])
+    return True
+
+
+def season_start(token, site, data, title, promo, line_ids, old=None):
+    """Make the festival menu and give it to everyone (line_ids None) or to the given LINE users.
+    An earlier festival menu is ended first. Returns (ok, steps, rich menu id)."""
+    if not _https(site):
+        return False, [{"step": "site", "ok": False, "info": "needs the https web address (Settings → Website address)"}], None
+    if promo and not str(promo.get("url", "")).startswith("https://"):
+        return False, [{"step": "promo", "ok": False, "info": "the promotion link must start with https://"}], None
+    kind = image_size(data or b"")
+    if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:   # check before the old one goes
+        return False, [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}], None
+    if old:
+        season_end(token, old)
+    rid, steps = _make_menu(token, season_def(site, title, promo), data)
+    if not rid:
+        return False, steps, None
+    if line_ids is None:
+        code, d = line_call(token, "POST", "/v2/bot/user/all/richmenu/" + rid)
+        steps.append({"step": "default", "ok": code == 200, "info": "" if code == 200 else (d.get("message") or f"LINE {code}")})
+    else:
+        n = _bulk(token, "link", line_ids, rid)
+        steps.append({"step": "link", "ok": n == len(line_ids) and n > 0, "info": f"{n}/{len(line_ids)}"})
+    ok = all(x["ok"] for x in steps)
+    if not ok:
+        line_call(token, "DELETE", "/v2/bot/richmenu/" + rid)
+    return ok, steps, rid
+
+
 def remove_richmenu(token):
     line_call(token, "DELETE", "/v2/bot/user/all/richmenu")
     code, lst = line_call(token, "GET", "/v2/bot/richmenu/list")

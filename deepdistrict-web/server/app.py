@@ -1364,6 +1364,55 @@ def line_webhook(environ, start):
     return respond(start, "200 OK", {"ok": True})
 
 
+def season_public(season):
+    """The festival menu as the back office shows it (without LINE user ids)."""
+    return {k: v for k, v in season.items() if k != "lineIds"} if season else None
+
+
+def season_people(con):
+    """Everyone who can get a festival menu: people linked to LINE (with their names and roles), then LINE
+    friends who have not linked yet. Keys only — no LINE ids leave the server."""
+    out, seen, users = [], set(), load_col(con, "users")
+    for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
+        u = get_rec(con, "users", r["user_id"]) or {}
+        if u.get("active") is False:
+            continue
+        seen.add(r["line_user_id"])
+        kids = [x.get("nick") or x.get("name") for x in users if x.get("guardianId") == r["user_id"]] if u.get("role") == "parent" else []
+        out.append({"key": "u:" + r["user_id"], "name": u.get("name") or "?", "role": u.get("role") or "", "kids": [k for k in kids if k][:4]})
+    for r in con.execute("SELECT line_user_id, display_name FROM line_contacts WHERE hidden=0 AND followed=1 ORDER BY last_at DESC"):
+        if r["line_user_id"] not in seen:
+            out.append({"key": "c:" + r["line_user_id"], "name": r["display_name"] or "LINE", "role": "friend", "kids": []})
+    return out
+
+
+def season_line_ids(con, keys):
+    ids = []
+    for k in [str(x) for x in keys][:5000]:
+        if k.startswith("u:"):
+            r = con.execute("SELECT line_user_id FROM line_users WHERE user_id=?", (k[2:],)).fetchone()
+            if r:
+                ids.append(r["line_user_id"])
+        elif k.startswith("c:") and con.execute("SELECT 1 FROM line_contacts WHERE line_user_id=?", (k[2:],)).fetchone():
+            ids.append(k[2:])
+    return list(dict.fromkeys(ids))
+
+
+def season_tick():
+    """After its last day, a festival menu goes away by itself and everyone has the normal menu again."""
+    with _lock, db() as con:
+        season = get_kv(con, "lineSeason", None)
+        if not season or not season.get("until") or season["until"] >= datetime.now(BKK).strftime("%Y-%m-%d"):
+            return
+        token = notify.line_config(con).get("token")
+    if token:
+        notify.season_end(token, season)
+    with _lock, db() as con:
+        if (get_kv(con, "lineSeason", None) or {}).get("id") == season.get("id"):
+            set_kv(con, "lineSeason", None)
+            audit(con, {"id": "system", "name": "System", "role": "admin"}, f"LINE festival menu \"{season.get('title')}\" ended after its last day ({season['until']})")
+
+
 def line_admin_request(environ, start, path, body=None):
     """LINE set-up and loading friends' names: the calls to LINE run without holding the site lock."""
     with _lock, db() as con:
@@ -1409,6 +1458,47 @@ def line_admin_request(environ, start, path, body=None):
         with _lock, db() as con:
             audit(con, me, "LINE menu: " + ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
         return respond(start, "200 OK", {"steps": steps, "ok": all(x["ok"] for x in steps)})
+    if path == "line/season":          # a menu for a festival or occasion: to everyone or to chosen people
+        body = body or {}
+        if environ.get("REQUEST_METHOD") == "GET":
+            with _lock, db() as con:
+                return respond(start, "200 OK", {"season": season_public(get_kv(con, "lineSeason", None)), "people": season_people(con)})
+        with _lock, db() as con:
+            old = get_kv(con, "lineSeason", None)
+            site = site_url(environ)
+            if not site.startswith("https://"):
+                site = get_kv(con, "siteUrl", "") or site
+            to = body.get("to")
+            ids = None if to == "all" else season_line_ids(con, to if isinstance(to, list) else [])
+        if body.get("action") == "end":
+            if old:
+                notify.season_end(lc["token"], old)
+            with _lock, db() as con:
+                set_kv(con, "lineSeason", None)
+                audit(con, me, "LINE festival menu ended" + (f": {old.get('title')}" if old else ""))
+            return respond(start, "200 OK", {"ok": True})
+        if ids is not None and not ids:
+            return respond(start, "400 Bad Request", {"error": "choose at least one person who is on LINE"})
+        title = str(body.get("title") or "").strip()[:60] or "เมนูพิเศษ"
+        promo = body.get("promo") if isinstance(body.get("promo"), dict) else None
+        promo = {"label": str(promo.get("label") or "")[:20], "url": str(promo.get("url") or "").strip()[:900]} if promo and promo.get("url") else None
+        until = str(body.get("until") or "")
+        until = until if re.fullmatch(r"\d{4}-\d{2}-\d{2}", until) else ""
+        try:
+            img = binascii.a2b_base64(str(body.get("image") or "").split(",")[-1])
+        except (binascii.Error, ValueError):
+            return respond(start, "400 Bad Request", {"error": "picture not readable"})
+        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old)
+        with _lock, db() as con:
+            if ok:
+                set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo,
+                                           "mode": "all" if ids is None else "some", "lineIds": ids or [], "count": len(ids or []),
+                                           "until": until, "at": time.time(), "by": me.get("name", "")})
+            elif old:
+                set_kv(con, "lineSeason", None)        # the old one was ended before the new one failed
+            audit(con, me, f"LINE festival menu \"{title}\" to " + ("everyone" if ids is None else f"{len(ids)} people") + ": " +
+                  ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
+        return respond(start, "200 OK", {"ok": ok, "steps": steps})
     if path == "line/setup":
         site = site_url(environ)
         local = site.startswith("http://localhost") or site.startswith("http://127.")
@@ -1751,7 +1841,7 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if (path in ("line/setup", "line/friends/load", "line/richmenu") and method == "POST") or (path == "line/check" and method == "GET"):
+    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
         return line_admin_request(environ, start, path, body)
     with _lock, db() as con:
         me = session_user(con, environ)
@@ -2641,6 +2731,10 @@ def main():
                 print("auto-complete error", repr(e), file=sys.stderr)
             run_notifications(with_reminders=True)
             learning.tick()
+            try:
+                season_tick()
+            except Exception as e:  # noqa: BLE001
+                print("festival menu error", repr(e), file=sys.stderr)
 
     def copies():   # checked copies outside the program folder: at start, then every 10 minutes if anything changed
         while True:

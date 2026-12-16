@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.5 r67 — 16 Dec 2026, 08:44 (Bangkok)
+
+- **🎉 Festival & special LINE menus.** LINE and notifications → a new section under the normal menu. Make a second
+  menu for New Year, Chinese New Year, Songkran, back to school, exams, Mother's / Father's Day, Loy Krathong,
+  Christmas, a promotion, or your own occasion:
+  - the picture is drawn for you (headline, small line, festive decoration, the same six buttons) — 🎲 for another
+    decoration, or use your own picture (a ready prompt for AI image tools is included);
+  - an optional promotion button with a link: tapping the headline band opens it;
+  - send it to **everyone on LINE**, or to **chosen people** (search, all parents, all learners, LINE friends not
+    linked yet) — everyone else keeps the normal menu;
+  - an optional last day: after it the normal menu comes back by itself; "Back to the normal menu now" any time.
+- Only LINE settings change; no learner, lesson or payment records are touched.
+
 ## 6.5 r66 — 16 Dec 2026, 08:07 (Bangkok)
 
 - **📤 Send to LINE (beta).** Every document (learner report, receipt, schedule, enrolment confirmation, payment
