@@ -2102,3 +2102,10 @@ body.nav-mini .side .nav-cat[data-cat] { padding: 2px 0; border-left-width: 3px;
 .sea__enrow input { min-width: 0; }
 .sea__ene { text-align: center; }
 @media (max-width: 520px) { .sea__enrow { grid-template-columns: 26px 24px minmax(0, 1fr); } .sea__enrow input[data-sea-en="s"] { grid-column: 3; } }
+
+/* 6.5 r77.003 — connect a LINE contact directly */
+.lcm__mode { display: flex; width: 100%; }
+.lcm__mode button { flex: 1 1 0; }
+.lcm__sum { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, transparent); min-height: 0; }
+.lcm__sum:empty { display: none; }
+.lcm .btnrow .linkbtn { font-size: .82rem; font-weight: 500; color: var(--text-dim, var(--muted)); }

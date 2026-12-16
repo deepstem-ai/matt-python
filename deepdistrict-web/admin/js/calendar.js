@@ -240,7 +240,7 @@
 (function () {
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc;
-  function feedUrl(f) { return location.origin + "/api/cal/" + f.token + ".ics"; }
+  function feedUrl(f) { return A.SITE + "/api/cal/" + f.token + ".ics"; }
   function googleUrl(f) { return "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(feedUrl(f).replace(/^https?:/, "webcal:")); }
   function scopeName(sc) {
     var k = sc.split(":")[0], id = sc.split(":")[1];

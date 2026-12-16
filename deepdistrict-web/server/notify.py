@@ -64,16 +64,39 @@ def _lab(s, n=20):
         s = s[:-1]
     return s
 
-def public_site(s):
-    """Links in LINE messages and menus use the centre's own address. Online the hosting company's address
-    (…pythonanywhere.com) is never shown to customers: it becomes https://deepdistrict.si (or DD_PUBLIC_ORIGIN)."""
+SITE = "https://deepdistrict.si"          # the only address customers are ever sent to
+
+
+def ours(u):
+    """True for https://deepdistrict.si and its sub-addresses only."""
+    return bool(re.fullmatch(r"https://([a-z0-9-]+\.)*deepdistrict\.si", (u or "").strip().rstrip("/").lower()))
+
+
+def public_site(s=None):
+    """Every link sent to customers (LINE messages, menus, cards, files) starts with https://deepdistrict.si — never
+    the hosting company's address (…pythonanywhere.com) and never the address the page happened to be opened with.
+    DD_PUBLIC_ORIGIN may only name an address under deepdistrict.si."""
     fixed = os.environ.get("DD_PUBLIC_ORIGIN", "").strip().rstrip("/")
-    if re.fullmatch(r"https://[a-z0-9.-]{3,100}", fixed):
-        return fixed
-    s = (s or "").rstrip("/")
-    if s.startswith("https://") and "pythonanywhere.com" in s:
-        return "https://deepdistrict.si"
-    return s
+    return fixed if ours(fixed) else SITE
+
+
+_HOSTING = re.compile(r"https?://(?:[a-z0-9-]+\.)*(?:pythonanywhere\.com|localhost|127\.0\.0\.1)(?::\d+)?", re.I)
+
+
+def own_text(t):
+    """The same safety net for e-mails and other text: the hosting company's address becomes https://deepdistrict.si."""
+    return re.sub(r"https?://(?:[a-z0-9-]+\.)*pythonanywhere\.com(?::\d+)?", public_site(), t or "", flags=re.I)
+
+
+def own_links(payload):
+    """Last safety net before anything goes to LINE: a hosting-company (or this-computer) address anywhere in a
+    message — even one typed by staff — is replaced with https://deepdistrict.si."""
+    if payload is None:
+        return None
+    raw = json.dumps(payload, ensure_ascii=False)
+    if not _HOSTING.search(raw):
+        return payload
+    return json.loads(_HOSTING.sub(public_site(), raw))
 
 def init(con):
     con.executescript("""
@@ -278,7 +301,7 @@ def notice(con, uid, site=""):
     u = _rec(con, "users", uid) or {}
     kids = [x for x in _col(con, "users") if x.get("guardianId") == uid] if u.get("role") == "parent" else [u]
     names = ", ".join(x.get("nick") or x.get("name") or "" for x in kids) or (u.get("nick") or u.get("name") or "")
-    link = (site.rstrip("/") + "/pages/legal.html#line") if site else ""
+    link = public_site() + "/pages/legal.html#line"
     return (f"📲 รับข่าวการเรียนของ {names} ทาง LINE\n"
             "DeepDistrict จะส่ง: สรุปการเรียนแต่ละครั้ง การเตือนก่อนเรียน การเลื่อน/ยกเลิกคาบ และชั่วโมงคงเหลือ\n"
             "ข้อมูลที่ใช้: ชื่อเล่น คอร์ส วันเวลาเรียน และบันทึกจากครู — ใช้เพื่อการเรียนเท่านั้น ไม่ขายหรือส่งต่อ\n"
@@ -411,8 +434,9 @@ def match_text(con, uid):
             f"Hello from DeepDistrict. Is this LINE account {who}'s? Tap \"ยินยอม\" (agree) to get lesson news, or \"ไม่ใช่\" (not me).")
 
 
-def _https(site):
-    return site.rstrip("/") if site and site.startswith("https://") else ""
+def _https(site=None):
+    """The address for links sent to customers: always the centre's own (https://deepdistrict.si)."""
+    return public_site()
 
 
 def consent_card(con, uid, site="", match=False):
@@ -479,7 +503,7 @@ RICH_NAME_EN = "DeepDistrict menu EN"
 SEASON_NAME_EN = "DeepDistrict season EN"
 RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
 EN_TEXT = {"ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
-           "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
+           "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
 EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
             "เว็บไซต์": "Website", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
 
@@ -921,7 +945,7 @@ def file_list(con, tokens):
 
 
 def file_url(site, f, preview=False):
-    return f"{(site or '').rstrip('/')}/f/{f['token']}{'.p' if preview else ''}.{f['ext']}"
+    return f"{public_site()}/f/{f['token']}{'.p' if preview else ''}.{f['ext']}"
 
 
 def file_path(con, name):
@@ -1168,7 +1192,7 @@ def summary_text(con, s, site=""):
         if nxt:
             lines.append(T("คาบถัดไป: ", "Next lesson: ") + (_when(nxt[0])[0] if lang == "th" else _when(nxt[0])[1]))
         if site:
-            lines.append(T("ดูรายละเอียด: ", "Details: ") + site.rstrip("/") + "/admin/")
+            lines.append(T("ดูรายละเอียด: ", "Details: ") + public_site() + "/admin/")
         out.append("\n".join(lines)[:1900])
     return out[0], out[1]
 
@@ -1235,7 +1259,7 @@ def summary_card(con, s, site="", lang="th"):
         {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("📅 ตารางเรียน", "📅 Schedule"), "text": "ตาราง"}},
         {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("⏳ ชั่วโมง", "⏳ Hours"), "text": "ชั่วโมง"}}]})
     if site.startswith("https://"):
-        foot.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": L("ดูรายละเอียดในระบบ", "Open DeepDistrict"), "uri": site.rstrip("/") + "/admin/"}})
+        foot.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": L("ดูรายละเอียดในระบบ", "Open DeepDistrict"), "uri": public_site() + "/admin/"}})
     bub["footer"] = {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "10px", "contents": foot}
     alt = (L("📘 สรุปการเรียน ", "📘 Lesson summary ") + who + " · " + (w[0] if th else w[1]))[:390]
     return {"type": "flex", "altText": alt, "contents": bub}
@@ -1380,6 +1404,7 @@ def reminders(con, smtp_ready, force=False):
 
 # ---------------------------------------------------------------- sending
 def line_request(token, path, payload):
+    payload = own_links(payload)
     req = urllib.request.Request(LINE_API + path, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
     try:
@@ -1404,6 +1429,7 @@ def line_get(token, path):
 
 def line_call(token, method, path, payload=None):
     """Any LINE API call (GET / PUT / POST). Returns (status, parsed JSON or {})."""
+    payload = own_links(payload) if "/webhook" not in path else payload    # the webhook address is not a customer link
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(LINE_API + path, data=data, method=method,
                                  headers={"Authorization": "Bearer " + token, **({"Content-Type": "application/json"} if data else {})})
@@ -1700,6 +1726,59 @@ def lang_button():
     return _q("🌐 English", "🌐 English") if cur_lang() != "en" else _q("🌐 ภาษาไทย", "🌐 ภาษาไทย")
 
 
+def lang_switch():
+    """🌐 ไทย | English — the language in use is filled in, the other one is tapped to switch."""
+    def seg(label, text, on):
+        b = {"type": "box", "layout": "vertical", "cornerRadius": "999px", "paddingTop": "5px", "paddingBottom": "5px", "paddingStart": "12px", "paddingEnd": "12px",
+             "backgroundColor": "#1C3FAE" if on else "#FFFFFF", "borderWidth": "1px", "borderColor": "#1C3FAE", "flex": 0,
+             "contents": [{"type": "text", "text": ("✓ " if on else "") + label, "size": "xs", "weight": "bold", "color": "#FFFFFF" if on else "#1C3FAE", "align": "center"}]}
+        if not on:
+            b["action"] = {"type": "message", "label": label, "text": text}
+        return b
+    en = cur_lang() == "en"
+    return {"type": "box", "layout": "horizontal", "spacing": "xs", "flex": 0, "alignItems": "center", "contents": [
+        {"type": "text", "text": "🌐", "size": "sm", "flex": 0, "gravity": "center"},
+        seg("ไทย", "🌐 ภาษาไทย", not en), seg("English", "🌐 English", en)]}
+
+
+SETTINGS_WORDS = ("ตั้งค่า", "⚙️ ตั้งค่า", "settings", "⚙️ settings", "setting")
+STOP_SURE = ("ยืนยันหยุดรับข่าว", "confirm stop")
+
+
+def settings_card(con, linked, site):
+    """⚙️ Settings: language, and (for connected families) lesson news — where stopping is, behind a confirm."""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    rows = [T(tr("ภาษา", "Language"), size="xs", color="#64748B", weight="bold"), lang_switch()]
+    if linked:
+        rows += [{"type": "separator", "margin": "lg"},
+                 T(tr("ข่าวการเรียน", "Lesson news"), size="xs", color="#64748B", weight="bold", margin="lg"),
+                 T(tr("✅ เปิดรับอยู่ — ", "✅ On — ") + _name(con, linked["user_id"]), size="sm", color="#0F172A"),
+                 T(tr("สรุปการเรียน ตาราง และการแจ้งเตือนส่งมาที่แชทนี้", "Lesson summaries, schedule and reminders come to this chat"), size="xxs", color="#94A3B8")]
+    bub = {"type": "bubble", "size": "kilo",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "14px", "backgroundColor": "#F1F5F9",
+                      "contents": [T(tr("⚙️ ตั้งค่า LINE", "⚙️ LINE settings"), weight="bold", size="md", color="#0F172A")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "16px", "contents": rows},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents":
+                      [{"type": "button", "style": "primary", "color": "#1C3FAE", "height": "sm", "action": {"type": "message", "label": tr("☰ กลับเมนู", "☰ Back to menu"), "text": wd("เมนู")}}] +
+                      ([{"type": "text", "text": tr("หยุดรับข่าวการเรียน…", "Stop lesson news…"), "size": "xxs", "color": "#94A3B8", "align": "center", "margin": "lg",
+                         "action": {"type": "message", "label": tr("หยุดรับข่าว", "Stop news"), "text": tr("หยุด", "stop")}}] if linked else [])}}
+    return with_buttons(con, {"type": "flex", "altText": tr("ตั้งค่า LINE: ภาษา · ข่าวการเรียน", "LINE settings: language · lesson news"), "contents": bub}, bool(linked), site)
+
+
+def stop_confirm(con, linked, site):
+    """Asked before stopping — a slip of the finger must never stop a family's lesson news."""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    bub = {"type": "bubble", "size": "kilo",
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "18px", "contents": [
+               T("⏸", size="xxl"), T(tr("หยุดรับข่าวการเรียน?", "Stop lesson news?"), weight="bold", size="md", color="#0F172A"),
+               T(tr(f"จะไม่ได้รับสรุปการเรียน ตาราง และการแจ้งเตือนของ {_name(con, linked['user_id'])} ที่แชทนี้อีก (เปิดรับใหม่ได้ทุกเมื่อ)",
+                    f"No more lesson summaries, schedule or reminders for {_name(con, linked['user_id'])} in this chat (you can turn them on again any time)."), size="sm", color="#475569")]},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "md", "paddingAll": "12px", "contents": [
+               {"type": "button", "style": "primary", "color": "#1C3FAE", "height": "sm", "action": {"type": "message", "label": tr("ไม่ใช่ · รับข่าวต่อ", "No · keep the news"), "text": wd("เมนู")}},
+               {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": tr("ใช่ หยุดรับ", "Yes, stop"), "text": tr(STOP_SURE[0], STOP_SURE[1])}}]}}
+    return with_buttons(con, {"type": "flex", "altText": tr("หยุดรับข่าวการเรียน? แตะ ใช่ หรือ ไม่ใช่", "Stop lesson news? Tap Yes or No"), "contents": bub}, True, site)
+
+
 def chat_quick(con, linked, site):
     """Buttons under every automatic reply, so people tap instead of typing."""
     items = ([_q(tr("📅 ตารางเรียน", "📅 Schedule"), wd("ตาราง")), _q(tr("⏳ ชั่วโมงคงเหลือ", "⏳ Hours left"), wd("ชั่วโมง")), _q(tr("📝 สรุปการเรียน", "📝 Summary"), wd("สรุป"))] if linked
@@ -1775,18 +1854,21 @@ def chat_menu(con, linked, site, name="", sub=""):
                                     ([T(ver_label(), size="xxs", color="#A5B4FC", align="end", gravity="center", flex=0)] if ver_label() else [])}] + body},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px",
                     "contents": [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": r} for r in rows]}}
-    lb = lang_button()["action"]
-    langrow = {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": lb["label"], "text": lb["text"]}}
-    if linked:
-        bub["footer"] = {"type": "box", "layout": "horizontal", "paddingAll": "8px", "contents": [langrow,
-            {"type": "button", "style": "link", "height": "sm", "color": "#94A3B8", "action": {"type": "message", "label": tr("หยุดรับข้อความ", "Stop messages"), "text": tr("หยุด", "stop")}}]}
+    langrow = lang_switch()
+    if linked:                   # stopping lesson news lives in ⚙️ Settings (with a confirm), never next to other buttons
+        bub["footer"] = {"type": "box", "layout": "horizontal", "paddingAll": "10px", "alignItems": "center", "contents": [
+            langrow, {"type": "box", "layout": "vertical", "flex": 1, "contents": []},
+            {"type": "text", "text": tr("⚙️ ตั้งค่า", "⚙️ Settings"), "size": "xs", "color": "#64748B", "flex": 0, "gravity": "center",
+             "action": {"type": "message", "label": tr("ตั้งค่า", "Settings"), "text": wd("ตั้งค่า")}}]}
     elif guide:
-        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
-            {"type": "text", "text": tr("เป็นนักเรียน / ผู้ปกครองของศูนย์อยู่แล้ว?", "Already a DeepDistrict family?"), "size": "xxs", "color": "#94A3B8", "align": "center"},
-            {"type": "box", "layout": "horizontal", "contents": [
-                {"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": tr("🔗 เชื่อมข้อมูลนักเรียน", "🔗 Connect learner"), "text": wd("เชื่อมต่อ")}}, langrow]}]}
+        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "10px", "spacing": "sm", "contents": [
+            {"type": "box", "layout": "horizontal", "alignItems": "center", "contents": [
+                {"type": "text", "text": tr("เป็นครอบครัว DeepDistrict อยู่แล้ว?", "Already a DeepDistrict family?"), "size": "xxs", "color": "#94A3B8", "flex": 1, "gravity": "center"},
+                {"type": "text", "text": tr("🔗 เชื่อมข้อมูล", "🔗 Connect"), "size": "xs", "color": "#1C3FAE", "weight": "bold", "flex": 0, "gravity": "center",
+                 "action": {"type": "message", "label": tr("เชื่อมข้อมูล", "Connect"), "text": wd("เชื่อมต่อ")}}]},
+            langrow]}
     else:
-        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [langrow]}
+        bub["footer"] = {"type": "box", "layout": "vertical", "paddingAll": "10px", "contents": [langrow]}
     alt = (tr("เมนู DeepDistrict: ตารางเรียน ชั่วโมงคงเหลือ สรุปการเรียน", "DeepDistrict menu: schedule, hours left, lesson summary") if linked
            else tr("ยินดีต้อนรับสู่ DeepDistrict 🎉 ช่วยเลือกคอร์ส · ดูหมวดคอร์ส · สมัครเรียน · คุยกับเจ้าหน้าที่", "Welcome to DeepDistrict 🎉 Help me choose · Browse courses · Enrol · Talk to staff") if guide
            else tr("DeepDistrict: คอร์สแนะนำ · สมัครเรียน · คุยกับเจ้าหน้าที่", "DeepDistrict: courses · enrol · talk to staff"))
@@ -1904,7 +1986,12 @@ def webhook(con, events, cfg, site=""):
         elif low in NO and pend:
             con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
             replies.append((token, note_card(con, False, site, "👌", tr("ไม่เป็นไรค่ะ", "No problem"), tr("ยังไม่ได้เชื่อม และจะไม่ส่งข่าวการเรียนมาที่นี่ เปลี่ยนใจเมื่อไรแตะปุ่มด้านล่างได้เลย", "Not connected — no lesson news will be sent here. Tap below if you change your mind."), "#64748B", (tr("🔗 เชื่อมภายหลัง", "🔗 Connect later"), wd("เชื่อมต่อ")))))
+        elif low in SETTINGS_WORDS:
+            ok = linked if linked and consent(con, linked["user_id"]) else None
+            replies.append((token, settings_card(con, ok, site)))
         elif low in STOP and linked:
+            replies.append((token, stop_confirm(con, linked, site)))
+        elif low in STOP_SURE and linked:
             for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=?", (src,)).fetchall():   # everyone on this LINE stops
                 disconnect(con, r["user_id"], "LINE chat")
             replies.append((token, note_card(con, False, site, "⏸", tr("หยุดส่งข้อความแล้ว", "Messages stopped"), tr("ยกเลิกการเชื่อมเรียบร้อย จะไม่มีข่าวการเรียนส่งมาอีก ถ้าต้องการรับอีก แตะปุ่มด้านล่างได้ทุกเมื่อ", "Disconnected — no more lesson news. Tap below to connect again any time."), "#64748B", (tr("🔄 เชื่อมอีกครั้ง", "🔄 Connect again"), tr("เชื่อมอีกครั้ง", "reconnect")))))

@@ -1,5 +1,23 @@
 # Changelog
 
+## 6.5 r77.003 — 16 Dec 2026, 13:38 (Bangkok)
+
+- **No more stopping lesson news by accident.**
+  - The "หยุดรับข้อความ" button is gone from the ☰ menu card. Stopping now lives in **⚙️ ตั้งค่า**, as a small grey line.
+  - Stopping always asks "หยุดรับข่าวการเรียน?". The big button is **ไม่ใช่ · รับข่าวต่อ**; only **ใช่ หยุดรับ** stops.
+  - Typing `หยุด`, `ยกเลิก` or `stop` also asks first.
+- **Clearer language switch.** The menu card shows `🌐 ✓ ไทย | English`: the language in use is filled in, and the other one is tapped to switch. ⚙️ ตั้งค่า sits at the far end of the same row.
+- **Connect LINE people without a code.** In ผู้ปกครองใน LINE, press **🔗 เชื่อม**, choose 👪 ผู้ปกครอง or 🎓 นักเรียนเอง, then tap the learner's name.
+  - The connection is made at once. Nothing is sent to the person and no LINE message is used.
+  - Choosing a parent connects the parent's record, which covers all their children.
+  - The old "ask them to confirm" way is kept as a small link.
+- **Everyone on the LINE account is pulled in automatically** when the page opens, 150 at a time until all are loaded. LINE allows the full friends list only for verified accounts; otherwise people appear as soon as they add or write to the account, and the page says so.
+- **Links always go to https://deepdistrict.si.**
+  - Every link sent on LINE, in e-mails, PDFs (verify QR), exam share links, calendar feeds, live-class links and sign-up links uses deepdistrict.si.
+  - A final check before anything goes to LINE or e-mail replaces any hosting address (pythonanywhere.com, localhost) with deepdistrict.si, even in text typed by staff.
+  - Pages opened at the hosting address are sent to deepdistrict.si.
+- No stored record is changed.
+
 ## 6.5 r77.002 — 16 Dec 2026, 13:09 (Bangkok)
 
 - **LINE in English or Thai, any time.**

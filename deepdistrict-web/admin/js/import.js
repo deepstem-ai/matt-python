@@ -268,7 +268,7 @@
     var d = new Date(iso); if (isNaN(d)) return "";
     return new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16);
   }
-  function link(tok) { return location.origin + location.pathname.replace(/[^/]*$/, "") + "exam.html?share=" + encodeURIComponent(tok); }
+  function link(tok) { return A.SITE + "/admin/exam.html?share=" + encodeURIComponent(tok); }
   function panel(x) {
     var imp = x.source === "import";
     return '<details class="qacc"' + (imp && x.unapproved ? " open" : "") + "><summary>" + L("Access and sharing", "การเปิดให้ทำและลิงก์") + " · " +

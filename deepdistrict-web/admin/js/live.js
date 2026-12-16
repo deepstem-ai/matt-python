@@ -26,7 +26,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; throw e; } return j; }); });
   }
   /* The link learners type: always the centre's own address online (never the hosting company's), short and easy. */
-  function origin() { return /(^|\.)pythonanywhere\.com$/i.test(location.hostname) || /(^|\.)deepdistrict\.si$/i.test(location.hostname) ? "https://deepdistrict.si" : location.origin; }
+  function origin() { return "https://deepdistrict.si"; }   // the centre's own address, never the hosting one
   function shortUrl() { return origin().replace(/^https?:\/\//, "") + "/live"; }
   function joinLink() { return origin() + "/live?code=" + encodeURIComponent(S.code); }
   function inviteText() { return L("Join the live class: ", "เข้าห้องเรียนสด: ") + joinLink() + "\n" + L("or go to ", "หรือเข้า ") + shortUrl() + L(" and type the code ", " แล้วพิมพ์รหัส ") + S.code; }

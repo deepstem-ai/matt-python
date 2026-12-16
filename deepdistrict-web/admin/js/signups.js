@@ -21,7 +21,7 @@
 
   function draw() {
     var el = $("[data-signups]"); if (!el || !state) return;
-    var on = state.open, link = location.origin + "/admin/#/signup";
+    var on = state.open, link = A.SITE + "/admin/#/signup";
     el.innerHTML =
       '<section class="box popups-switch' + (on ? " is-on" : "") + '"><div><h2>' + L("“Create a new account” on the sign-in screen", "ลิงก์ “สร้างบัญชีผู้ใช้ใหม่” ที่หน้าเข้าสู่ระบบ") + " · " +
         (on ? '<span class="ok">' + L("ON", "เปิด") + "</span>" : '<span class="off">' + L("OFF", "ปิด") + "</span>") + "</h2>" +

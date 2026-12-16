@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 from pathlib import Path
 from socketserver import ThreadingMixIn
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote as url_quote
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -559,9 +559,8 @@ RESET_MINUTES = 30
 def public_origin(environ):
     """The address put in emailed links. Online: always the centre's own address (or DD_PUBLIC_ORIGIN), never taken
     from request headers, so nobody can make a real email point to another site. On this computer: localhost."""
-    fixed = os.environ.get("DD_PUBLIC_ORIGIN", "").strip().rstrip("/")
-    if re.fullmatch(r"https://[a-z0-9.-]{3,100}", fixed):
-        return fixed
+    if notify.ours(os.environ.get("DD_PUBLIC_ORIGIN", "")):
+        return notify.public_site()
     h = environ.get("HTTP_HOST", "").lower()
     if BOOT and re.fullmatch(r"(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d{2,5})?", h):
         return "http://" + h                       # the back office running on this computer / office network
@@ -1205,7 +1204,7 @@ def send_mail(con, me, body):
     org = get_kv(con, "org", DEFAULT_ORG)
     if org.get("email"):
         msg["Reply-To"] = org["email"]
-    msg.set_content((body.get("text") or "")[:20000])
+    msg.set_content(notify.own_text((body.get("text") or "")[:20000]))
     for a in (body.get("attachments") or [])[:5]:
         data = base64.b64decode(a.get("data") or "")
         maintype, _, subtype = (a.get("mime") or "application/octet-stream").partition("/")
@@ -1237,7 +1236,7 @@ def text_mail(cfg, to, subject, text):
         return "email not set up"
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = cfg.get("sender") or cfg.get("user"), to, subject[:200]
-    msg.set_content(text + "\n\n— DeepDistrict")
+    msg.set_content(notify.own_text(text) + "\n\n— DeepDistrict")
     try:
         smtp_send(cfg, msg)
     except MailError as e:
@@ -2712,6 +2711,26 @@ def api(environ, start, path):
                 notify.apply_updates(con, [], 1)
                 audit(con, me, f"Asked LINE contact \"{label}\" to confirm they are {u.get('name', uid)}")
                 return respond(start, "200 OK", {"ok": True})
+            if act == "link":           # staff know who this is: connect now — no code, no message, nothing to tap
+                uid = str(body.get("userId") or "")
+                u = get_rec(con, "users", uid)
+                if not u or u.get("role") not in ("student", "parent") or u.get("active", True) is False:
+                    return respond(start, "400 Bad Request", {"error": "choose a learner or parent"})
+                if c["hidden"] or not c["followed"]:
+                    return respond(start, "400 Bad Request", {"error": "this LINE account has blocked us or is hidden"})
+                as_parent = body.get("as") == "parent"
+                if as_parent and u.get("role") == "student":
+                    g = get_rec(con, "users", u.get("guardianId") or "")
+                    if g and g.get("role") == "parent" and g.get("active", True) is not False:
+                        u = g                     # the parent's own record: one LINE then covers all their children
+                elif u.get("role") == "student" and notify._age(u) is not None and notify._age(u) < 10:
+                    return respond(start, "400 Bad Request", {"error": "under 10: choose “parent of …” instead"})
+                con.execute("INSERT INTO line_users (user_id, line_user_id, linked_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET line_user_id=excluded.line_user_id, linked_at=excluded.linked_at",
+                            (u["id"], src, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
+                notify.consent_log(con, u["id"], "given", "back office: staff confirmed" + (" (parent's LINE)" if as_parent else ""), src)
+                audit(con, me, f"Connected LINE contact \"{label}\" to {u.get('name', u['id'])}" + (" (parent)" if as_parent else ""))
+                return respond(start, "200 OK", {"ok": True, "userId": u["id"]})
             if act == "cancel":
                 con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
                 audit(con, me, f"Cancelled the LINE confirmation request to \"{label}\"")
@@ -3060,6 +3079,10 @@ def application(environ, start):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
+        host = environ.get("HTTP_HOST", "").lower().split(":")[0]
+        if host.endswith("pythonanywhere.com") and environ.get("HTTP_X_FORWARDED_HOST", "") != "deepdistrict.si" and not os.environ.get("DD_NO_REDIRECT"):
+            qs = environ.get("QUERY_STRING", "")       # pages opened at the hosting address go to the centre's own address
+            return respond(start, "301 Moved Permanently", "", "text/plain", [("Location", notify.public_site() + url_quote(path, safe="/-._~") + ("?" + url_quote(qs, safe="=&-._~%+") if qs else ""))])
         if path.startswith("/f/lm/"):                    # a saved LINE menu as a picture in the chat (imagemap)
             fp = linelib.image_file(path[6:])
             if not fp:

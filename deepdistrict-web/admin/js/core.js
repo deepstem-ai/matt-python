@@ -7,6 +7,8 @@
   "use strict";
 
   var A = window.DDA = {};
+  /* every link given to customers (shared, copied, printed, QR) uses the centre's own address — never the hosting address */
+  A.SITE = "https://deepdistrict.si";
   var LANG_KEY = "dd-admin-lang", THEME_KEY = "dd-admin-theme";
 
   /* ------------------------------------------------------------ i18n */

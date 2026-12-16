@@ -533,7 +533,7 @@
     try { var q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ""; }
   }
   function formsTool(body) {
-    var link = (S.site || location.origin).replace(/\/$/, "") + "/pages/enrol.html";
+    var link = A.SITE + "/pages/enrol.html";
     var list = S.enquiries.filter(function (q) { return S.filter === "all" || q.status === S.filter; });
     var cnt = function (k) { return S.enquiries.filter(function (q) { return k === "all" || q.status === k; }).length; };
     body.innerHTML = '<section class="box lk__formbar"><label class="lk__switch"><input type="checkbox" data-lk-fon' + (S.cfg.form.on ? " checked" : "") + '><span class="lk__knob"></span><span><b>' + L("Enrolment form is open", "เปิดรับใบสมัครเรียน") + "</b><small>" +

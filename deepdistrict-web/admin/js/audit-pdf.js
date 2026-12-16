@@ -36,7 +36,7 @@
   var CRIT = { ta: "Task Achievement / Response", cc: "Coherence & Cohesion", lr: "Lexical Resource", gra: "Grammatical Range & Accuracy" };
 
   function base() { var p = location.pathname, i = p.indexOf("/admin/"); return location.origin + (i === -1 ? "/" : p.slice(0, i + 1)); }
-  function verifyUrl(code) { return base() + "pages/verify.html?c=" + encodeURIComponent(code); }
+  function verifyUrl(code) { return "https://deepdistrict.si/pages/verify.html?c=" + encodeURIComponent(code); }
   function qr(text) {
     if (!window.qrcode) return "";
     var q = window.qrcode(0, "M"); q.addData(text); q.make();

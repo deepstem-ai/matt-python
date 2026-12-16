@@ -71,9 +71,10 @@ def _set_kv(con, key, value):
     con.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(value, ensure_ascii=False)))
 
 
-def _https(site):
-    site = (site or "").rstrip("/")
-    return site if site.startswith("https://") else ""
+def _https(site=None):
+    """The address for links in cards: always the centre's own (https://deepdistrict.si)."""
+    import notify
+    return notify.public_site()
 
 
 def _txt(v, n):
