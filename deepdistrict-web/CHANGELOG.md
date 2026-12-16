@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r63 — 16 Dec 2026, 07:46 (Bangkok)
+
+- **Signatures that look truly handwritten.** "From the name" now offers 16 handwriting styles at once
+  (20 handwriting fonts: 16 for English, 4 for Thai). Each one is drawn the way people really sign: a natural slant,
+  a slightly rising line, squeezed letters, sometimes a bigger first letter, an uneven baseline and a pen
+  flourish (underline swoosh, loop back, tail, double line) that is thin at the ends and full in the middle.
+- **🎲 New styles** makes a fresh set every time it is pressed; the one you picked stays in the first box.
+- Thai words get four Thai handwriting fonts, each drawn four different ways.
+- Choice cards draw at half size, so they appear quickly. Nothing else changed; no records are touched.
+
 ## 6.5 r62 — 16 Dec 2026, 07:01 (Bangkok)
 
 - **Signature on documents.** Settings → ✍️ Signature on documents: make a signature from the signer's name

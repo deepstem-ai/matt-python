@@ -15,6 +15,9 @@ site work fully offline.
 | Anuphan (Cadson Demak) | Thai headings | 500, 600, 700 | SIL OFL 1.1 |
 | Great Vibes, Allura | Signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
 | Charmonman, Sriracha (Cadson Demak) | Thai signature styles (back office, since 6.5 r62) | 400 | SIL OFL 1.1 |
+| Herr Von Muellerhoff, Mrs Saint Delafield, Monsieur La Doulaise, Mr Dafoe, Kristi, La Belle Aurore, Cedarville Cursive, Meow Script, Whisper, Qwigley, Sacramento, Zeyada | Handwritten signature styles (back office, since 6.5 r63) | 400 | SIL OFL 1.1 |
+| Homemade Apple, Yellowtail | Handwritten signature styles (back office, since 6.5 r63) | 400 | Apache 2.0 |
+| Charm, Srisakdi (Cadson Demak) | Thai handwritten signature styles (back office, since 6.5 r63) | 400 | SIL OFL 1.1 |
 
 The `@font-face` rules live in `assets/css/fonts.css`. Licence texts are in `licenses/`.
 The OFL allows free commercial use, embedding and self-hosting; the fonts may not be
