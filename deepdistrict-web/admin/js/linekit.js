@@ -8,6 +8,15 @@
 (function () {
   "use strict";
   var A = window.DDA, L = A.L, esc = A.esc, $ = A.$, $$ = A.$$;
+  /* a ⋯ menu closes on any click outside it, or once something in it is chosen */
+  if (!window.__ddLkMore) {
+    window.__ddLkMore = true;
+    document.addEventListener("click", function (e) {
+      Array.prototype.forEach.call(document.querySelectorAll("details.lk-more[open]"), function (d) {
+        if (!d.contains(e.target) || (e.target.closest("button,a") && !e.target.closest("summary"))) d.open = false;
+      });
+    }, true);
+  }
   var COLORS = ["#1C3FAE", "#7C3AED", "#DB2777", "#EA580C", "#059669", "#0891B2", "#111827", "#CA8A04"];
   var GROUP_E = { programming: "💻", software: "📱", ai: "🧠", hardware: "🤖", research: "🔬", tests: "🎯", custom: "📘" };
   var TOOLS = [
@@ -33,36 +42,115 @@
 
   A.pages.linekit = function (params) {
     if (!A.isAdmin()) return A.pages.dashboard(new URLSearchParams());
-    var tool = (params && params.get && params.get("t")) || "menu";
+    var g = function (k) { return (params && params.get && params.get(k)) || ""; };
+    var tool = g("t") || "home", id = g("id"), go = g("go");
     return {
       title: L("LINE: menu & course cards", "LINE: เมนูและคอร์สในแชท"),
       html: A.lineTabs("linekit") + '<div class="lk" data-lk><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
       after: function () {
-        A.api("GET", "line/kit").then(function (d) {
-          var keep = S && S.dirty ? S : null;   // unsaved changes stay when moving between the four tools
-          S = { cfg: keep ? keep.cfg : d.config, enquiries: d.enquiries, people: d.people || [], site: d.site || "", tool: tool, picked: keep ? keep.picked : {}, q: "", filter: keep ? keep.filter : "new", dirty: !!keep, to: keep ? keep.to : "all" };
-          A.db.enquiriesNew = d.enquiries.filter(function (x) { return x.status === "new"; }).length;
+        Promise.all([A.api("GET", "line/lib"), A.api("GET", "line/kit")]).then(function (x) {
+          var lib = x[0], d = x[1];
+          S = { lib: lib.items, main: lib.main, season: lib.season, conf: d.config, cfg: d.config, enquiries: d.enquiries, people: d.people || [], site: d.site || lib.site || "",
+            tool: tool, go: go, picked: {}, q: "", filter: "new", dirty: false, to: "all", kind: "all", item: null };
+          A.db.enquiriesNew = d.enquiries.filter(function (q) { return q.status === "new"; }).length;
+          if (tool === "cards") {
+            var it = S.lib.filter(function (z) { return z.id === id && z.kind === "cards"; })[0];
+            S.item = it ? JSON.parse(JSON.stringify(it)) : { id: "", kind: "cards", name: "", keyword: "", data: { cards: [], look: { tpl: "gradient", size: "lg", btn: "fill" }, intro: "" } };
+            S.cfg = { cards: S.item.data.cards, look: S.item.data.look || {}, intro: S.item.data.intro || "", form: d.config.form, qr: d.config.qr };
+          }
+          if (tool === "menu") S.item = S.lib.filter(function (z) { return z.id === id && z.kind === "menu"; })[0] || null;
           draw();
         }).catch(function (e) { var el = $("[data-lk]"); if (el) el.innerHTML = '<p class="alert">' + esc(e.message) + "</p>"; });
       }
     };
   };
 
-  /* ------------------------------------------------------------ page frame: four big tool buttons */
+  /* ------------------------------------------------------------ page frame */
   function draw() {
     var el = $("[data-lk]"); if (!el || !S) return;
-    var n = S.enquiries.filter(function (x) { return x.status === "new"; }).length;
-    var badge = { cards: S.cfg.cards.length ? S.cfg.cards.length + L(" cards", " ใบ") : L("not set", "ยังไม่ตั้ง"), reply: S.cfg.qr.on ? L("on", "เปิด") : L("off", "ปิด"), forms: n ? n + L(" new", " ใหม่") : (S.cfg.form.on ? L("on", "เปิด") : L("off", "ปิด")), menu: "" };
-    el.innerHTML = '<nav class="lk__tools">' + TOOLS.map(function (t) {
-      return '<a href="#/linekit?t=' + t[0] + '" class="lk__tool' + (S.tool === t[0] ? " is-on" : "") + '" data-lk-tool="' + t[0] + '"><span class="lk__ico">' + t[1] + "</span><span><b>" + esc(L(t[2], t[3])) + "</b><small>" + esc(L(t[4], t[5])) + "</small></span>" +
-        (badge[t[0]] ? '<i class="lk__badge' + (t[0] === "forms" && n ? " is-hot" : "") + '">' + esc(badge[t[0]]) + "</i>" : "") + "</a>";
-    }).join("") + "</nav><div data-lk-body></div>";
+    var T = { cards: ["🃏", L("Course-card set", "ชุดการ์ดคอร์ส")], menu: ["📲", L("Menu at the bottom of the chat", "เมนูด้านล่างแชท")], reply: ["💬", L("Words customers type", "คำที่ลูกค้าพิมพ์")], forms: ["📝", L("Enrolment forms", "ใบสมัครเรียน")] };
+    if (S.tool === "home" || !T[S.tool]) { el.innerHTML = '<div data-lk-body></div>'; home($("[data-lk-body]", el)); return; }
+    el.innerHTML = '<div class="lk-crumb"><a href="#/linekit" class="btn btn--sm" data-lk-back>‹ ' + L("Back to my LINE library", "กลับไปที่คลัง LINE") + '</a><b>' + T[S.tool][0] + " " + esc(T[S.tool][1]) +
+      (S.item && S.item.name ? ' · <span class="muted">' + esc(S.item.name) + "</span>" : "") + "</b></div><div data-lk-body></div>";
+    $("[data-lk-back]", el).onclick = function (e) { if (S.dirty && !confirm(L("Leave without saving?", "ออกโดยไม่บันทึกไหม? การแก้ไขที่ยังไม่บันทึกจะหายไป"))) e.preventDefault(); };
     var body = $("[data-lk-body]", el);
-    body.oninput = body.onchange = body.onclick = null;   // each tool sets its own handlers
-    if (S.tool === "menu") { body.innerHTML = '<section class="box sea" data-sea></section>'; A.seasonMount($("[data-sea]", body)); }
+    body.oninput = body.onchange = body.onclick = body.onkeydown = null;   // each tool sets its own handlers
+    if (S.tool === "menu") {
+      body.innerHTML = '<section class="box sea" data-sea></section>';
+      A.seasonMount($("[data-sea]", body), { item: S.item, go: +S.go || 0, onSaved: function (it) { S.item = it; history.replaceState(null, "", "#/linekit?t=menu&id=" + it.id); } });
+    }
     else if (S.tool === "cards") cardsTool(body);
-    else if (S.tool === "reply") replyTool(body);
-    else formsTool(body);
+    else if (S.tool === "reply") { S.cfg = S.conf; replyTool(body); }
+    else { S.cfg = S.conf; formsTool(body); }
+  }
+
+  /* ------------------------------------------------------------ 🏠 home: what customers see now + my library */
+  function ago(ts) { if (!ts) return ""; try { return new Date(ts * 1000).toLocaleDateString(A.lang === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } }
+  function miniCards(it) {
+    var cs = (it.data && it.data.cards || []).slice(0, 3);
+    if (!cs.length) return '<span class="lk-it__empty">🃏</span>';
+    return '<span class="lk-it__cards">' + cs.map(function (c, k) { return '<i style="background:linear-gradient(135deg,' + c.color + "," + darker(c.color) + ");--k:" + k + '"><em>' + esc(c.emoji || "📘") + "</em><b>" + esc(shortT(c.title, 16)) + "</b></i>"; }).join("") + "</span>";
+  }
+  function home(body) {
+    var se = S.season, n = S.enquiries.filter(function (q) { return q.status === "new"; }).length;
+    var items = S.lib.filter(function (it) { return S.kind === "all" || it.kind === S.kind; });
+    var words = S.lib.filter(function (it) { return it.keyword; });
+    body.innerHTML =
+      '<section class="lk-how"><h2>' + L("Your LINE in 3 steps", "LINE ของ DeepDistrict ใน 3 ขั้น") + '</h2><ol>' +
+        "<li><b>1</b><span><strong>" + L("Make", "สร้าง") + "</strong>" + L("a chat menu or a set of course cards", "เมนูด้านล่างแชท หรือชุดการ์ดคอร์ส") + "</span></li>" +
+        "<li><b>2</b><span><strong>" + L("Keep", "เก็บในคลัง") + "</strong>" + L("use again, change, copy or delete any time", "ใช้ซ้ำ แก้ไข ทำสำเนา หรือลบได้ตลอด") + "</span></li>" +
+        "<li><b>3</b><span><strong>" + L("Send", "ส่ง") + "</strong>" + L("to everyone / chosen people — or customers type its word", "ให้ทุกคน / บางคน — หรือให้ลูกค้าพิมพ์คำเรียกเอง") + "</span></li></ol></section>" +
+      '<section class="lk-now">' +
+        '<a class="lk-now__t" href="#/linekit?t=menu' + (se && se.libId ? "&id=" + esc(se.libId) : "") + '"><span>📲</span><div><small>' + L("Chat menu now", "เมนูด้านล่างแชทตอนนี้") + "</small><b>" + (se ? esc(se.title) : L("Normal menu", "เมนูปกติ")) + "</b><em>" + (se ? (se.mode === "all" ? L("everyone", "ทุกคน") : L(se.count + " people", se.count + " คน")) : L("everyone", "ทุกคน")) + "</em></div></a>" +
+        '<a class="lk-now__t" href="#/linekit?t=reply"><span>💬</span><div><small>' + L("Words customers type", "คำที่ลูกค้าพิมพ์เรียก") + "</small><b>" + (words.length ? words.length + L(" words", " คำ") : L("none yet", "ยังไม่มี")) + "</b><em>" + esc(words.slice(0, 3).map(function (w) { return "“" + w.keyword + "”"; }).join(" ")) + "</em></div></a>" +
+        '<a class="lk-now__t' + (n ? " is-hot" : "") + '" href="#/linekit?t=forms"><span>📝</span><div><small>' + L("Enrolment forms", "ใบสมัครเรียน") + "</small><b>" + (n ? n + L(" new", " ใบใหม่") : L("no new forms", "ไม่มีใบใหม่")) + "</b><em>" + (S.conf.form.on ? L("form open", "เปิดรับอยู่") : L("form closed", "ปิดรับอยู่")) + "</em></div></a></section>" +
+      '<section class="box lk-lib"><header class="lk-lib__h"><h3>📚 ' + L("My LINE library", "คลังของฉัน") + ' <small class="muted">' + S.lib.length + L(" items", " รายการ") + "</small></h3>" +
+        '<div class="btnrow"><a class="btn btn--primary" href="#/linekit?t=menu">＋ 📲 ' + L("New chat menu", "เมนูใหม่") + '</a><a class="btn btn--primary" href="#/linekit?t=cards">＋ 🃏 ' + L("New course cards", "ชุดการ์ดใหม่") + "</a></div></header>" +
+        '<nav class="lk__filter">' + [["all", L("All", "ทั้งหมด")], ["menu", "📲 " + L("Menus", "เมนู")], ["cards", "🃏 " + L("Course cards", "การ์ดคอร์ส")]].map(function (k) {
+          return '<button type="button" class="chip' + (S.kind === k[0] ? " is-on" : "") + '" data-lk-kind="' + k[0] + '">' + k[1] + "</button>"; }).join("") + "</nav>" +
+        (items.length ? '<div class="lk-items">' + items.map(function (it) {
+          var main = it.kind === "cards" && S.main === it.id, live = it.kind === "menu" && se && se.libId === it.id;
+          return '<article class="lk-it lk-it--' + it.kind + '" data-lk-it="' + esc(it.id) + '">' +
+            '<a class="lk-it__pic" href="#/linekit?t=' + it.kind + "&id=" + esc(it.id) + '">' + (it.thumb ? '<img alt="" src="' + esc(it.thumb) + '">' : miniCards(it)) + "</a>" +
+            '<div class="lk-it__b"><p class="lk-it__type">' + (it.kind === "menu" ? "📲 " + L("Chat menu", "เมนูด้านล่างแชท") : "🃏 " + L("Course cards", "การ์ดคอร์ส") + " · " + (it.data.cards || []).length + L("", " ใบ")) +
+              (main ? ' <span class="lk-badge lk-badge--main">⭐ ' + L("main set", "ชุดหลัก") + "</span>" : "") + (live ? ' <span class="lk-badge lk-badge--live">● ' + L("in LINE now", "ใช้อยู่ตอนนี้") + "</span>" : "") + "</p>" +
+              "<h4>" + esc(it.name) + "</h4>" +
+              '<p class="lk-it__kw">' + (it.keyword ? L("Customers type ", "ลูกค้าพิมพ์ ") + "<code>" + esc(it.keyword) + "</code>" + L(" to get it", " เพื่อเรียก") : '<span class="muted">' + L("No word yet — only sent by staff", "ยังไม่มีคำเรียก — ส่งโดยเจ้าหน้าที่เท่านั้น") + "</span>") + "</p>" +
+              '<p class="muted small">' + L("Changed ", "แก้ล่าสุด ") + esc(ago(it.updated)) + (it.sent ? " · " + L("sent ", "ส่งล่าสุด ") + esc(ago(it.sent.at)) : "") + "</p></div>" +
+            '<div class="lk-it__act"><a class="btn btn--sm btn--primary" href="#/linekit?t=' + it.kind + "&id=" + esc(it.id) + "&go=" + (it.kind === "menu" ? "4" : "send") + '">🚀 ' + L("Send", "ส่ง") + "</a>" +
+              '<a class="btn btn--sm" href="#/linekit?t=' + it.kind + "&id=" + esc(it.id) + '">✏️ ' + L("Edit", "แก้ไข") + "</a>" +
+              '<button type="button" class="btn btn--sm" data-lk-copyit>⧉ ' + L("Copy", "ทำสำเนา") + "</button>" +
+              '<details class="lk-more"><summary class="btn btn--sm btn--ghost" title="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div class="lk-more__m">' +
+                (it.kind === "cards" && !main ? '<button type="button" data-lk-main>⭐ ' + L("Use for auto reply & form", "ใช้เป็นชุดหลัก (ตอบอัตโนมัติ/ใบสมัคร)") + "</button>" : "") +
+                '<button type="button" class="is-danger" data-lk-delit>🗑 ' + L("Delete…", "ลบ…") + "</button></div></details></div></article>";
+        }).join("") + "</div>"
+          : '<div class="lk-emptylib"><p>' + L("Nothing saved yet. Make your first menu or set of course cards — it is kept here to use again.", "ยังไม่มีอะไรในคลัง สร้างเมนูหรือชุดการ์ดแรกได้เลย จะเก็บไว้ที่นี่ใช้ซ้ำได้") + "</p></div>") + "</section>" +
+      '<section class="box lk-ask"><h3>🙋 ' + L("How customers get them — without staff", "ลูกค้าเรียกเองได้ยังไง — ไม่ต้องรอเจ้าหน้าที่") + "</h3>" +
+        '<div class="lk-ask__g"><div><ol class="lk-ask__l">' +
+          "<li><code>เมนู</code> → " + L("a card with big buttons + a button for every item that has a word", "การ์ดปุ่มใหญ่ + ปุ่มของทุกรายการในคลังที่มีคำเรียก") + "</li>" +
+          (words.length ? words.map(function (w) { return "<li><code>" + esc(w.keyword) + "</code> → " + (w.kind === "menu" ? "📲 " + L("the menu picture to tap", "รูปเมนูที่แตะได้") : "🃏 " + L("the course cards", "การ์ดคอร์ส")) + " “" + esc(w.name) + "”</li>"; }).join("")
+            : "<li class=\"muted\">" + L("Give an item a word (Edit → word customers type) and it appears here.", "ใส่คำเรียกให้รายการในคลัง (แก้ไข → คำที่ลูกค้าพิมพ์) แล้วจะขึ้นที่นี่") + "</li>") +
+          "<li><code>สมัครเรียน</code> → 📝 " + L("their own form link (no LINE ID to type)", "ลิงก์ใบสมัครของเขาเอง (ไม่ต้องพิมพ์ LINE ID)") + "</li>" +
+          "<li><code>ตาราง</code> · <code>ชั่วโมง</code> · <code>สรุป</code> → " + L("for connected parents and learners", "สำหรับผู้ปกครอง/นักเรียนที่เชื่อม LINE แล้ว") + "</li></ol>" +
+          '<p class="muted small">' + L("Every automatic reply has tap-buttons under it, so customers rarely need to type. Replies are free.", "ทุกคำตอบอัตโนมัติมีปุ่มให้แตะด้านล่าง ลูกค้าแทบไม่ต้องพิมพ์ การตอบกลับไม่เสียโควตา") + "</p></div>" +
+          phone('<p class="phone__msg phone__msg--me">เมนู</p><div class="phone__card"><b>สวัสดีค่ะ 👋</b><div class="phone__tiles"><i>📚 คอร์สแนะนำ</i><i>📝 สมัครเรียน</i><i>🔗 เชื่อมข้อมูล</i><i>💬 เจ้าหน้าที่</i></div></div>',
+            '<div class="phone__qr">' + words.slice(0, 6).map(function (w) { return "<span>" + (w.kind === "menu" ? "📲 " : "🃏 ") + esc(shortT(w.name, 16)) + "</span>"; }).join("") + "<span>📝 สมัครเรียน</span><span>💬 คุยกับเจ้าหน้าที่</span></div>") + "</div></section>";
+    body.onclick = function (e) {
+      var k = e.target.closest("[data-lk-kind]"); if (k) { S.kind = k.getAttribute("data-lk-kind"); home(body); return; }
+      var t = e.target.closest("[data-lk-copyit],[data-lk-delit],[data-lk-main]"); if (!t) return;
+      var art = t.closest("[data-lk-it]"), id = art.getAttribute("data-lk-it"), it = S.lib.filter(function (z) { return z.id === id; })[0];
+      if (t.hasAttribute("data-lk-delit")) {
+        if (!confirm(L("Delete “" + it.name + "” from the library?\nIt cannot be brought back. (What is already in LINE stays until you change it.)", "ลบ “" + it.name + "” ออกจากคลังไหม?\nลบแล้วกู้คืนไม่ได้ (สิ่งที่ส่งไปใน LINE แล้วยังอยู่จนกว่าจะเปลี่ยน)"))) return;
+      }
+      t.disabled = true;
+      var call = t.hasAttribute("data-lk-copyit") ? A.api("POST", "line/lib/copy", { id: id }) : t.hasAttribute("data-lk-main") ? A.api("POST", "line/lib/main", { id: id }) : A.api("POST", "line/lib/delete", { id: id });
+      call.then(function (r) {
+        if (t.hasAttribute("data-lk-copyit")) { S.lib.unshift(r.item); A.toast("✅ " + L("Copied — the copy is first in the list", "ทำสำเนาแล้ว — สำเนาอยู่บนสุด")); }
+        else if (t.hasAttribute("data-lk-main")) { S.main = id; A.toast("⭐ " + L("Main set changed", "ตั้งเป็นชุดหลักแล้ว")); }
+        else { S.lib = S.lib.filter(function (z) { return z.id !== id; }); if (S.main === id) S.main = ""; A.toast("🗑 " + L("Deleted", "ลบแล้ว")); }
+        home(body);
+      }).catch(function (er) { t.disabled = false; A.toast(er.message, "err"); });
+    };
   }
 
   /* ------------------------------------------------------------ the phone preview */
@@ -106,7 +194,10 @@
       var g = A.groupName(c.group); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c);
     });
     var on = {}; S.cfg.cards.forEach(function (c) { on[c.code] = true; });
-    body.innerHTML = '<div class="lk__grid"><div class="lk__main">' +
+    body.innerHTML = '<div class="lk-ed"><label class="field lk-ed__name"><span>' + L("Name of this set (only staff see it)", "ชื่อชุดนี้ (เห็นเฉพาะเจ้าหน้าที่)") + '</span><input data-lk-name maxlength="60" value="' + esc(S.item.name) + '" placeholder="' + esc(L("e.g. Lower-secondary courses", "เช่น คอร์ส ม.ต้น")) + '"></label>' +
+      '<label class="field lk-ed__kw"><span>' + L("Word customers type to get these cards (optional)", "คำที่ลูกค้าพิมพ์เพื่อเรียกการ์ดชุดนี้ (ไม่ใส่ก็ได้)") + '</span><input data-lk-kw maxlength="30" value="' + esc(S.item.keyword) + '" placeholder="' + esc(L("e.g. M.1", "เช่น ม.ต้น")) + '"></label>' +
+      '<button type="button" class="btn btn--primary" data-lk-save>💾 ' + L("Save to my library", "บันทึกลงคลัง") + '</button><span class="muted small" data-lk-saved>' + (S.dirty ? L("Not saved yet", "ยังไม่ได้บันทึก") : S.item.id ? "✓ " + L("Saved", "บันทึกแล้ว") : L("Not saved yet", "ยังไม่ได้บันทึก")) + "</span></div>" +
+      '<div class="lk__grid"><div class="lk__main">' +
       '<section class="box"><h3 class="lk__h"><i>1</i>' + L("Choose courses", "เลือกคอร์ส") + ' <span class="muted small">' + L("up to 10 · ", "สูงสุด 10 · ") + L("chosen ", "เลือกแล้ว ") + S.cfg.cards.length + "</span></h3>" +
       '<input type="search" class="lk__search" data-lk-q placeholder="' + esc(L("Search a course or code…", "ค้นหาคอร์สหรือรหัส…")) + '" value="' + esc(S.q) + '">' +
       '<div class="lk__clist">' + order.map(function (g) {
@@ -138,14 +229,15 @@
           '<label class="field"><span>🖼 ' + L("Picture link (optional, https://…)", "ลิงก์รูป (ไม่ใส่ก็ได้ https://…)") + '</span><input data-cf="img" maxlength="900" value="' + esc(c.img) + '"></label></div></details>';
       }).join("") + "</div>" : A.empty("Tick courses above to make their cards.", "ติ๊กคอร์สด้านบนเพื่อสร้างการ์ด")) +
       '<label class="field"><span>' + L("Message above the cards (optional)", "ข้อความเหนือการ์ด (ไม่ใส่ก็ได้)") + '</span><input data-lk-intro maxlength="300" value="' + esc(S.cfg.intro || "") + '" placeholder="' + esc(L("e.g. New term courses are open 🎉 swipe to see more", "เช่น เปิดรับสมัครเทอมใหม่แล้ว 🎉 ปัดดูคอร์สได้เลย")) + '"></label>' +
-      '<div class="btnrow"><button type="button" class="btn btn--primary" data-lk-save>💾 ' + L("Save the cards", "บันทึกการ์ด") + '</button><span class="muted small" data-lk-saved>' + (S.dirty ? L("Not saved yet", "ยังไม่ได้บันทึก") : "") + "</span></div></section>" +
-      '<section class="box"><h3 class="lk__h"><i>4</i>' + L("Send the cards in the chat", "ส่งการ์ดเข้าแชท") + "</h3>" +
+      "</section>" +
+      '<section class="box" id="lk-send"><h3 class="lk__h"><i>4</i>' + L("Send the cards in the chat", "ส่งการ์ดเข้าแชท") + "</h3>" +
       '<p class="muted small">' + L("Saved cards are also the answers of the auto reply — people can see them any time, free. Sending them now is a push message: it counts one message per person in your LINE plan.",
         "การ์ดที่บันทึกแล้วจะใช้ตอบอัตโนมัติด้วย ลูกค้าเรียกดูเองได้ตลอดโดยไม่เสียโควตา การส่งตอนนี้เป็นข้อความ push นับโควตาคนละ 1 ข้อความ") + "</p>" +
       sendTo() + '<div class="btnrow"><button type="button" class="btn btn--primary" data-lk-send>🚀 ' + L("Send the cards now", "ส่งการ์ดตอนนี้") + "</button></div></section>" +
       '</div>' + '<div class="lk__side" data-lk-pv>' + cardsPreview() + "</div></div>";
     peopleList(body);
     wireCards(body);
+    if (S.go === "send") { S.go = ""; setTimeout(function () { var x = document.getElementById("lk-send"); if (x) x.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
   }
   function sendTo() {
     return '<div class="wz__opts"><label class="wz__opt"><input type="radio" name="lk-to" value="all"' + (S.to !== "some" ? " checked" : "") + '><span><b>👥 ' + L("Everyone on LINE", "ทุกคนที่เป็นเพื่อน LINE") + '</b></span></label><label class="wz__opt"><input type="radio" name="lk-to" value="some"' + (S.to === "some" ? " checked" : "") + '><span><b>🎯 ' + L("Chosen people", "เลือกบางคน") + "</b></span></label></div>" +
@@ -162,10 +254,24 @@
   }
   function refreshPreview(root) { var pv = $("[data-lk-pv]", root); if (pv) pv.innerHTML = S.tool === "reply" ? replyPreview() : cardsPreview(); }
   function dirty(root) { S.dirty = true; var s = $("[data-lk-saved]", root); if (s) s.textContent = L("Not saved yet", "ยังไม่ได้บันทึก"); }
+  var WORD_ERR = { "word used": ["Another item already uses this word — choose another word", "คำนี้มีรายการอื่นใช้แล้ว — เปลี่ยนเป็นคำอื่น"], "word reserved": ["This word is used by the system (e.g. stop, schedule) — choose another", "คำนี้ระบบใช้อยู่แล้ว (เช่น หยุด ตาราง) — เปลี่ยนเป็นคำอื่น"] };
   function save(root, btn, then) {
     btn.disabled = true;
+    if (S.tool === "cards") {
+      var nm = $("[data-lk-name]", root), kw = $("[data-lk-kw]", root);
+      S.item.name = (nm && nm.value.trim()) || (S.cfg.cards[0] ? L("Course cards", "การ์ดคอร์ส") + " · " + shortT(S.cfg.cards[0].title, 24) : L("Course cards", "การ์ดคอร์ส"));
+      S.item.keyword = kw ? kw.value.trim() : S.item.keyword;
+      return A.api("POST", "line/lib/save", { id: S.item.id, kind: "cards", name: S.item.name, keyword: S.item.keyword, data: { cards: S.cfg.cards, look: S.cfg.look, intro: S.cfg.intro } }).then(function (r) {
+        S.item = r.item; S.main = r.main; S.cfg.cards = r.item.data.cards; S.cfg.look = r.item.data.look; S.dirty = false; btn.disabled = false;
+        if (nm) nm.value = S.item.name;
+        history.replaceState(null, "", "#/linekit?t=cards&id=" + S.item.id);
+        A.toast("✅ " + L("Saved in my library", "บันทึกลงคลังแล้ว"));
+        var sv = $("[data-lk-saved]", root); if (sv) sv.textContent = "✓ " + L("Saved", "บันทึกแล้ว");
+        if (then) then();
+      }).catch(function (e) { btn.disabled = false; var w = WORD_ERR[e.message]; A.toast(w ? L(w[0], w[1]) : e.message, "err"); });
+    }
     return A.api("POST", "line/kit", S.cfg).then(function (r) {
-      S.cfg = r.config; S.dirty = false; btn.disabled = false; A.toast("✅ " + L("Saved", "บันทึกแล้ว"));
+      S.cfg = S.conf = r.config; S.dirty = false; btn.disabled = false; A.toast("✅ " + L("Saved", "บันทึกแล้ว"));
       var s = $("[data-lk-saved]", root); if (s) s.textContent = "✓ " + L("Saved", "บันทึกแล้ว");
       if (then) then();
     }).catch(function (e) { btn.disabled = false; A.toast(e.message, "err"); });
@@ -177,6 +283,7 @@
       if (t.matches("[data-lk-q]")) { S.q = t.value; clearTimeout(later); later = setTimeout(function () { var p = t.selectionStart; cardsTool(root); var n = $("[data-lk-q]", root); n.focus(); n.setSelectionRange(p, p); }, 200); return; }
       if (t.matches("[data-lk-pq]")) { peopleList(root); return; }
       if (t.matches("[data-lk-intro]")) { S.cfg.intro = t.value; dirty(root); refreshPreview(root); return; }
+      if (t.matches("[data-lk-name],[data-lk-kw]")) { dirty(root); return; }
       var cd = t.closest("[data-lk-card]");
       if (cd && t.matches("[data-cf]")) {
         var c = S.cfg.cards[+cd.getAttribute("data-lk-card")]; c[t.getAttribute("data-cf")] = t.value; dirty(root);
@@ -218,12 +325,12 @@
     if (!confirm(L("Send " + S.cfg.cards.length + " course cards to " + who + "? Each person counts one message in your LINE plan.", "ส่งการ์ด " + S.cfg.cards.length + " คอร์สให้ " + who + " ไหม? นับโควตาคนละ 1 ข้อความ"))) return;
     var go = function () {
       btn.disabled = true; btn.textContent = L("Sending…", "กำลังส่ง…");
-      A.api("POST", "line/kit/send", { to: S.to === "some" ? keys : "all", intro: S.cfg.intro || "" }).then(function (r) {
+      A.api("POST", "line/kit/send", { id: S.item && S.item.id || "", to: S.to === "some" ? keys : "all", intro: S.cfg.intro || "" }).then(function (r) {
         btn.disabled = false; btn.textContent = "🚀 " + L("Send the cards now", "ส่งการ์ดตอนนี้");
         if (r.ok) A.toast("✅ " + L("Sent to ", "ส่งให้ ") + who); else alert(L("Not sent: ", "ส่งไม่สำเร็จ: ") + r.info);
       }).catch(function (e) { btn.disabled = false; btn.textContent = "🚀 " + L("Send the cards now", "ส่งการ์ดตอนนี้"); A.toast(e.message, "err"); });
     };
-    if (S.dirty) save(root, $("[data-lk-save]", root), go); else go();
+    if (S.dirty || (S.tool === "cards" && !S.item.id)) save(root, $("[data-lk-save]", root), go); else go();
   }
 
   /* ------------------------------------------------------------ 💬 auto reply */
@@ -235,7 +342,13 @@
   }
   function replyTool(body) {
     var qr = S.cfg.qr;
-    body.innerHTML = '<div class="lk__grid"><div class="lk__main"><section class="box">' +
+    var words = S.lib.filter(function (it) { return it.keyword; });
+    body.innerHTML = '<div class="lk__grid"><div class="lk__main"><section class="box lk-words"><h3>🔤 ' + L("Words that bring up your library items", "คำเรียกของรายการในคลัง") + "</h3>" +
+      (words.length ? '<table class="tbl tbl--sm"><thead><tr><th>' + L("Customer types", "ลูกค้าพิมพ์") + "</th><th>" + L("They get", "ได้รับ") + "</th><th></th></tr></thead><tbody>" + words.map(function (w) {
+        return "<tr><td><code>" + esc(w.keyword) + "</code></td><td>" + (w.kind === "menu" ? "📲 " : "🃏 ") + esc(w.name) + '</td><td><a class="btn btn--xs" href="#/linekit?t=' + w.kind + "&id=" + esc(w.id) + '">✏️ ' + L("Change", "เปลี่ยน") + "</a></td></tr>"; }).join("") + "</tbody></table>"
+        : '<p class="muted">' + L("No words yet. Open an item in the library → Edit → “word customers type”.", "ยังไม่มีคำเรียก เปิดรายการในคลัง → แก้ไข → ช่อง “คำที่ลูกค้าพิมพ์”") + "</p>") +
+      '<p class="muted small">' + L("Always on: เมนู (big-button card + all words), สมัครเรียน (personal form link), ตาราง · ชั่วโมง · สรุป (connected people), หยุด (stop).", "ใช้ได้เสมอ: เมนู (การ์ดปุ่มใหญ่ + ปุ่มทุกคำเรียก), สมัครเรียน (ลิงก์ใบสมัครส่วนตัว), ตาราง · ชั่วโมง · สรุป (คนที่เชื่อมแล้ว), หยุด (หยุดรับข้อความ)") + "</p></section>" +
+      '<section class="box"><h3>💬 ' + L("Course buttons for general questions", "ปุ่มคอร์สเมื่อลูกค้าถามทั่วไป") + "</h3>" +
       '<label class="lk__switch"><input type="checkbox" data-lk-qon' + (qr.on ? " checked" : "") + (S.cfg.cards.length ? "" : " disabled") + '><span class="lk__knob"></span><span><b>' + L("Answer automatically with course buttons", "ตอบอัตโนมัติพร้อมปุ่มคอร์ส") + "</b><small>" +
         L("When someone types one of the words below, LINE answers with your question and a button for each course card. Tapping a course shows its card. Replies are free.", "เมื่อลูกค้าพิมพ์คำด้านล่าง LINE จะตอบคำถามของคุณพร้อมปุ่มของแต่ละคอร์ส แตะแล้วเห็นการ์ดคอร์สนั้น การตอบกลับไม่เสียโควตา") + "</small></span></label>" +
       (S.cfg.cards.length ? "" : '<p class="alert">' + L("Make the course cards first (🃏 Course cards) — the buttons come from them.", "สร้างการ์ดคอร์สก่อน (🃏 การ์ดคอร์ส) — ปุ่มจะมาจากการ์ด") + ' <a href="#/linekit?t=cards">' + L("Go", "ไปที่การ์ดคอร์ส") + " ›</a></p>") +
@@ -267,45 +380,78 @@
   /* ------------------------------------------------------------ 📝 enrolment forms */
   var ST = { "new": ["New", "ใหม่"], contacted: ["Contacted", "ติดต่อแล้ว"], done: ["Done", "เสร็จแล้ว"] };
   function when(iso) { try { return new Date(iso).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } }
+  function qrSvg(text) {
+    if (!window.qrcode) return "";
+    try { var q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ""; }
+  }
   function formsTool(body) {
     var link = (S.site || location.origin).replace(/\/$/, "") + "/pages/enrol.html";
     var list = S.enquiries.filter(function (q) { return S.filter === "all" || q.status === S.filter; });
     var cnt = function (k) { return S.enquiries.filter(function (q) { return k === "all" || q.status === k; }).length; };
     body.innerHTML = '<section class="box lk__formbar"><label class="lk__switch"><input type="checkbox" data-lk-fon' + (S.cfg.form.on ? " checked" : "") + '><span class="lk__knob"></span><span><b>' + L("Enrolment form is open", "เปิดรับใบสมัครเรียน") + "</b><small>" +
-        L("The “📝 สมัครเรียน” button on the cards opens it. Anyone with the link can send it; nothing is added to the learner list until staff do it.", "ปุ่ม \"📝 สมัครเรียน\" บนการ์ดจะเปิดฟอร์มนี้ ใครมีลิงก์ก็ส่งได้ ระบบจะไม่เพิ่มรายชื่อนักเรียนเอง เจ้าหน้าที่เป็นผู้เพิ่ม") + "</small></span></label>" +
-      '<div class="lk__link"><code>' + esc(link) + '</code><button type="button" class="btn btn--sm" data-lk-copy>📋 ' + L("Copy link", "คัดลอกลิงก์") + '</button><a class="btn btn--sm" target="_blank" rel="noopener" href="../pages/enrol.html">↗ ' + L("Open the form", "เปิดดูฟอร์ม") + "</a></div></section>" +
+        L("A form is only a request: nothing is added to the learner list until staff do it.", "ใบสมัครเป็นแค่คำขอ ระบบจะไม่เพิ่มรายชื่อนักเรียนเอง เจ้าหน้าที่เป็นผู้เพิ่ม") + "</small></span></label></section>" +
+      '<section class="box lk-ways"><h3>📮 ' + L("How customers get the form", "ลูกค้าได้ใบสมัครทางไหน") + '</h3><div class="lk-ways__g">' +
+        '<div class="lk-way"><b>1</b><h4>💬 ' + L("In the LINE chat (best)", "ในแชท LINE (ดีที่สุด)") + "</h4><p>" + L("They tap “📝 สมัครเรียน” on a course card, or type สมัครเรียน. LINE answers with their own link, so the form is tied to their LINE: no LINE ID to type or get wrong, you reply in the same chat, and they get a “received” note.",
+          "ลูกค้าแตะ “📝 สมัครเรียน” บนการ์ดคอร์ส หรือพิมพ์ สมัครเรียน ระบบตอบลิงก์ส่วนตัวให้ ใบสมัครจึงผูกกับ LINE ของเขา ไม่ต้องพิมพ์ LINE ID (พิมพ์ผิดไม่ได้) เจ้าหน้าที่ตอบในแชทเดิมได้เลย และลูกค้าได้ข้อความ “ได้รับใบสมัครแล้ว”") + "</p></div>" +
+        '<div class="lk-way"><b>2</b><h4>🔗 ' + L("Link or QR code", "ลิงก์ หรือ QR code") + "</h4><p>" + L("Post it on Facebook, the website, a poster. They type a phone or LINE ID themselves.", "โพสต์ใน Facebook เว็บไซต์ หรือโปสเตอร์ ลูกค้ากรอกเบอร์โทร/LINE ID เอง") + "</p>" +
+          '<div class="lk__link"><code>' + esc(link) + '</code><button type="button" class="btn btn--sm" data-lk-copy>📋 ' + L("Copy", "คัดลอก") + '</button><a class="btn btn--sm" target="_blank" rel="noopener" href="../pages/enrol.html">↗ ' + L("Open", "เปิดดู") + "</a></div></div>" +
+        '<div class="lk-way lk-way--qr"><div class="lk-qr">' + qrSvg(link) + '</div><small class="muted">' + L("Scan with a phone camera · right-click to save", "สแกนด้วยกล้องมือถือ · คลิกขวาเพื่อบันทึกรูป") + "</small></div></div>" +
+        '<p class="muted small">❓ ' + L("Wrong phone or LINE ID? Press ✏️ Correct on the form below. A customer who used the LINE link can simply fill in the form again — it updates their first one.",
+          "เบอร์หรือ LINE ID ผิด? กด ✏️ แก้ไขข้อมูล ที่ใบสมัครด้านล่าง ลูกค้าที่กรอกจากลิงก์ใน LINE กรอกใหม่ได้เลย ระบบจะแก้ใบเดิมให้") + "</p></section>" +
       '<nav class="lk__filter">' + ["new", "contacted", "done", "all"].map(function (k) { return '<button type="button" class="chip' + (S.filter === k ? " is-on" : "") + '" data-lk-f="' + k + '">' + esc(k === "all" ? L("All", "ทั้งหมด") : L(ST[k][0], ST[k][1])) + " <b>" + cnt(k) + "</b></button>"; }).join("") + "</nav>" +
       (list.length ? '<div class="lk__enq">' + list.map(function (q) {
         var rows = [[L("Course", "คอร์ส"), (q.courseCode ? q.courseCode + " · " : "") + (q.course || "")], [L("Grade", "ชั้น"), q.grade], [L("School", "โรงเรียน"), q.school], [L("Parent", "ผู้ปกครอง"), q.parent],
           [L("Online / onsite", "เรียนแบบ"), { online: L("Online", "ออนไลน์"), onsite: L("At the centre", "ที่ศูนย์"), either: L("Either", "ได้ทั้งสองแบบ") }[q.mode] || ""], [L("Days & times", "วัน/เวลาที่สะดวก"), q.days], [L("Note", "ข้อความ"), q.note], ["LINE ID", q.line], [L("Email", "อีเมล"), q.email]].filter(function (r) { return r[1]; });
         var tel = String(q.phone || "").replace(/[^\d+]/g, "");
+        var F = [["learner", L("Learner", "ชื่อผู้เรียน")], ["nick", L("Nickname", "ชื่อเล่น")], ["grade", L("Grade", "ชั้น")], ["parent", L("Parent", "ผู้ปกครอง")], ["phone", L("Phone", "เบอร์โทร")], ["line", "LINE ID"], ["email", L("Email", "อีเมล")]];
         return '<article class="lk__q is-' + esc(q.status) + '" data-lk-qid="' + esc(q.id) + '"><header><b>' + esc(q.learner) + (q.nick ? " (" + esc(q.nick) + ")" : "") + '</b><span class="lk__st">' + esc(L(ST[q.status][0], ST[q.status][1])) + "</span>" +
-          '<span class="muted small">' + esc(when(q.at)) + " · " + (q.src === "line" ? "LINE" : L("website", "เว็บไซต์")) + "</span></header>" +
+          '<span class="muted small">' + esc(when(q.at)) + " · " + (q.src === "line" ? "LINE" : L("website", "เว็บไซต์")) + (q.edited ? " · " + L("edited", "แก้ไขแล้ว") : "") + "</span></header>" +
+          (q.lineLinked ? '<p class="lk-linked">💚 ' + L("Sent from LINE", "ส่งมาจาก LINE") + (q.lineName ? " · <b>" + esc(q.lineName) + "</b>" : "") + ' — ' + L("you can answer in their chat", "ตอบในแชทของเขาได้เลย") + "</p>" : "") +
           (q.phone ? '<a class="lk__tel" href="tel:' + esc(tel) + '">📞 ' + esc(q.phone) + "</a>" : "") +
           '<dl class="su-dl">' + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
+          (q.lineLinked ? '<div class="lk-reply"><textarea data-lk-ltext rows="2" maxlength="2000" placeholder="' + esc(L("Write to them in LINE… e.g. Thank you! Is Saturday 10:00 good for a trial lesson?", "พิมพ์ข้อความถึงลูกค้าใน LINE… เช่น ขอบคุณค่ะ สะดวกทดลองเรียนเสาร์ 10:00 ไหมคะ")) + '"></textarea><button type="button" class="btn btn--sm btn--primary" data-lk-lsend>💬 ' + L("Send in LINE", "ส่งใน LINE") + "</button></div>" : "") +
           '<input class="lk__note" data-lk-note maxlength="300" placeholder="' + esc(L("Staff note (e.g. called, trial on Sat 10:00)", "บันทึกของเจ้าหน้าที่ (เช่น โทรแล้ว นัดทดลองเรียนเสาร์ 10:00)")) + '" value="' + esc(q.staffNote || "") + '">' +
+          '<details class="lk-fix"><summary>✏️ ' + L("Correct contact details", "แก้ไขข้อมูลติดต่อ") + '</summary><div class="lk-fix__g">' + F.map(function (f) { return '<label class="field"><span>' + esc(f[1]) + '</span><input data-fx="' + f[0] + '" value="' + esc(q[f[0]] || "") + '"></label>'; }).join("") +
+            '</div><button type="button" class="btn btn--sm btn--primary" data-lk-fixsave>💾 ' + L("Save the correction", "บันทึกการแก้ไข") + "</button></details>" +
           '<div class="btnrow">' + (q.status !== "contacted" ? '<button type="button" class="btn btn--sm" data-lk-mark="contacted">📞 ' + L("Contacted", "ติดต่อแล้ว") + "</button>" : "") +
             (q.status !== "done" ? '<button type="button" class="btn btn--sm btn--primary" data-lk-mark="done">✓ ' + L("Done", "เสร็จแล้ว") + "</button>" : '<button type="button" class="btn btn--sm" data-lk-mark="new">↩ ' + L("Back to new", "กลับเป็นใหม่") + "</button>") +
-            '<button type="button" class="btn btn--sm btn--ghost" data-lk-del>🗑 ' + L("Delete", "ลบ") + "</button></div></article>";
+            '<details class="lk-more"><summary class="btn btn--sm btn--ghost" title="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div class="lk-more__m"><button type="button" class="is-danger" data-lk-del>🗑 ' + L("Delete this form…", "ลบใบสมัครนี้…") + "</button></div></details></div></article>";
       }).join("") + "</div>" : A.empty(S.filter === "new" ? "No new enrolment forms." : "Nothing here.", S.filter === "new" ? "ยังไม่มีใบสมัครใหม่" : "ไม่มีรายการ")) +
       '<p class="muted small">' + L("To make a learner from a form: add them in Students (the form is only a request), then mark it Done.", "ต้องการเพิ่มเป็นนักเรียน: เพิ่มที่เมนู นักเรียน (ใบสมัครเป็นแค่คำขอ) แล้วกด เสร็จแล้ว") + "</p>";
     body.onclick = function (e) {
-      var t = e.target.closest("[data-lk-f],[data-lk-mark],[data-lk-del],[data-lk-copy]"); if (!t) return;
+      var t = e.target.closest("[data-lk-f],[data-lk-mark],[data-lk-del],[data-lk-copy],[data-lk-lsend],[data-lk-fixsave]"); if (!t) return;
       if (t.hasAttribute("data-lk-copy")) { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { A.toast(L("Copied", "คัดลอกแล้ว")); }, function () { prompt("", link); }); return; }
       if (t.hasAttribute("data-lk-f")) { S.filter = t.getAttribute("data-lk-f"); formsTool(body); return; }
-      var art = t.closest("[data-lk-qid]"), id = art.getAttribute("data-lk-qid"), note = $("[data-lk-note]", art).value;
-      if (t.hasAttribute("data-lk-del") && !confirm(L("Delete this form? It cannot be brought back.", "ลบใบสมัครนี้ไหม? ลบแล้วกู้คืนไม่ได้"))) return;
+      var art = t.closest("[data-lk-qid]"), id = art.getAttribute("data-lk-qid"), note = $("[data-lk-note]", art).value, q = S.enquiries.filter(function (x) { return x.id === id; })[0];
+      if (t.hasAttribute("data-lk-lsend")) {
+        var tx = $("[data-lk-ltext]", art).value.trim(); if (!tx) { A.toast(L("Write a message first", "พิมพ์ข้อความก่อน"), "err"); return; }
+        t.disabled = true;
+        A.api("POST", "enquiries/line", { id: id, text: tx }).then(function (r) {
+          t.disabled = false;
+          if (!r.ok) { alert(L("Not sent: ", "ส่งไม่สำเร็จ: ") + r.info); return; }
+          A.toast("✅ " + L("Sent in LINE — marked as contacted", "ส่งใน LINE แล้ว — ทำเครื่องหมายว่าติดต่อแล้ว")); q.status = "contacted"; formsTool(body);
+        }).catch(function (er) { t.disabled = false; A.toast(er.message, "err"); });
+        return;
+      }
+      if (t.hasAttribute("data-lk-fixsave")) {
+        var dat = {}; $$("[data-fx]", art).forEach(function (x) { dat[x.getAttribute("data-fx")] = x.value; });
+        t.disabled = true;
+        A.api("POST", "enquiries/edit", { id: id, data: dat }).then(function () { Object.keys(dat).forEach(function (k) { q[k] = dat[k]; }); q.edited = true; A.toast("✅ " + L("Corrected", "แก้ไขแล้ว")); formsTool(body); })
+          .catch(function (er) { t.disabled = false; A.toast(er.message, "err"); });
+        return;
+      }
+      if (t.hasAttribute("data-lk-del") && !confirm(L("Delete the form of “" + q.learner + "”?\nIt cannot be brought back.", "ลบใบสมัครของ “" + q.learner + "” ไหม?\nลบแล้วกู้คืนไม่ได้"))) return;
       t.disabled = true;
       var call = t.hasAttribute("data-lk-del") ? A.api("POST", "enquiries/delete", { id: id }) : A.api("POST", "enquiries/mark", { id: id, status: t.getAttribute("data-lk-mark"), note: note });
       call.then(function (r) {
         A.db.enquiriesNew = r["new"];
-        if (t.hasAttribute("data-lk-del")) S.enquiries = S.enquiries.filter(function (q) { return q.id !== id; });
-        else S.enquiries.forEach(function (q) { if (q.id === id) { q.status = t.getAttribute("data-lk-mark"); q.staffNote = note; } });
+        if (t.hasAttribute("data-lk-del")) S.enquiries = S.enquiries.filter(function (x) { return x.id !== id; });
+        else { q.status = t.getAttribute("data-lk-mark"); q.staffNote = note; }
         draw();
       }).catch(function (er) { t.disabled = false; A.toast(er.message, "err"); });
     };
     body.onchange = function (e) {
-      if (e.target.matches("[data-lk-fon]")) { S.cfg.form.on = e.target.checked; A.api("POST", "line/kit", S.cfg).then(function (r) { S.cfg = r.config; A.toast(S.cfg.form.on ? L("Form is open", "เปิดรับใบสมัครแล้ว") : L("Form is closed", "ปิดรับใบสมัครแล้ว")); draw(); }).catch(function (er) { A.toast(er.message, "err"); }); }
+      if (e.target.matches("[data-lk-fon]")) { S.cfg.form.on = e.target.checked; A.api("POST", "line/kit", S.cfg).then(function (r) { S.cfg = S.conf = r.config; A.toast(S.cfg.form.on ? L("Form is open", "เปิดรับใบสมัครแล้ว") : L("Form is closed", "ปิดรับใบสมัครแล้ว")); draw(); }).catch(function (er) { A.toast(er.message, "err"); }); }
       else if (e.target.matches("[data-lk-note]")) {
         var art = e.target.closest("[data-lk-qid]"), id = art.getAttribute("data-lk-qid"), q = S.enquiries.filter(function (x) { return x.id === id; })[0];
         A.api("POST", "enquiries/mark", { id: id, status: q.status, note: e.target.value }).then(function () { q.staffNote = e.target.value; A.toast("✓ " + L("Note saved", "บันทึกแล้ว")); }).catch(function (er) { A.toast(er.message, "err"); });

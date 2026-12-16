@@ -634,7 +634,7 @@
           (A.isAdmin() && e.renewOf ? '<button class="btn btn--sm" data-act="doc-paynotice" data-enr="' + e.id + '">💳 ' + L("Payment notice", "แจ้งชำระค่าเรียน") + "</button>" : "") +
           '<button class="btn btn--sm" data-act="doc-schedule" data-enr="' + e.id + '">' + L("Schedule report · PDF / image / text", "ใบรายงานวันเวลาเรียน · PDF / รูปภาพ / ข้อความ") + "</button>" +
           (A.canEditEnrolment(e) ? '<button class="btn btn--sm" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" : "") +
-          (A.isAdmin() ? '<button class="btn btn--sm btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove", "นำออก") + "</button>" : "") + "</div></header>" +
+          (A.isAdmin() ? '<details class="menu-dd menu-dd--end"><summary class="btn btn--sm" title="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div><button class="neg" data-act="remove-enrolment" data-enr="' + e.id + '">🗑 ' + L("Remove this enrolment…", "นำการลงทะเบียนนี้ออก…") + "</button></div></details>" : "") + "</div></header>" +
           '<p class="muted">' + esc(L("Teacher: ", "ครู: ") + A.userName(e.teacherId)) + (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + (e.goal ? " · " + esc(e.goal) : "") + "</p>" +
           A.fitBanner(e) +
           A.timelineCard(e).replace('<section class="box tlc"', '<section class="tlc tlc--inner"') +
@@ -770,8 +770,7 @@
         A.bar(st) + '<span class="muted">' + A.num(st.used) + " / " + A.num(st.total) + " " + L("h used", "ชม. ที่ใช้") + "</span>",
         "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : ""),
         A.isAdmin() ? (e.feeTBD ? '<span class="badge badge--scheduled">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>" : st.balance > 0.009 ? '<span class="neg">' + A.money(st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
-        A.badge(e.status, A.enrStatusName(e.status)) + (fi ? '<br><span class="fit-mark" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h" + (fi.dups ? " · " + fi.dups + " double" : ""), "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม." + (fi.dups ? " · ซ้ำ " + fi.dups + " คาบ" : ""))) + '">⚠ ' + L("timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>" : ""),
-        A.isAdmin() ? '<button class="btn btn--xs btn--danger" data-act="remove-enrolment" data-enr="' + e.id + '" title="' + esc(L("Remove this enrolment", "นำการลงทะเบียนนี้ออก")) + '">🗑</button>' : ""
+        A.badge(e.status, A.enrStatusName(e.status)) + (fi ? '<br><span class="fit-mark" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h" + (fi.dups ? " · " + fi.dups + " double" : ""), "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม." + (fi.dups ? " · ซ้ำ " + fi.dups + " คาบ" : ""))) + '">⚠ ' + L("timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>" : "")
       ] };
     });
     var fin = A.visibleEnrolments().filter(A.isFinished).length;
@@ -781,7 +780,7 @@
         '<button class="btn btn--primary btn--sm" data-act="fit-all">' + L("Fit all " + needFit.length + " to their packages…", "ปรับทั้ง " + needFit.length + " คอร์สให้ตรงแพ็กเกจ…") + "</button></div>" : "") +
       (fin ? '<p class="hist-note">🎓 ' + L("Finished courses are not listed here — " + fin + " are in ", "คอร์สที่จบแล้วไม่แสดงที่นี่ — " + fin + " คอร์สอยู่ในเมนู ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
       '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
-      (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ"), ""], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
+      (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ")], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Courses in progress", "คอร์สที่กำลังเรียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
   };
 

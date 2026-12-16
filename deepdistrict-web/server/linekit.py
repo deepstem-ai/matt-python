@@ -14,6 +14,7 @@
 import json
 import re
 import secrets
+import time
 from datetime import datetime, timezone
 
 MAX_CARDS = 10                      # a carousel holds 12 bubbles; quick replies 13 buttons (10 courses + 3)
@@ -27,9 +28,17 @@ INTEREST = ("ขอบคุณที่สนใจค่ะ 🙏 เจ้า�
             "Thank you! Our staff will reply here soon. You can also fill in the short form below (1 minute).")
 
 
+def notify_lab(s, n=20):
+    s = " ".join(str(s or "").split())
+    while len(s.encode("utf-16-le")) // 2 > n:
+        s = s[:-1]
+    return s
+
+
 def init(con):
     con.executescript("""
     CREATE TABLE IF NOT EXISTS enquiries (id TEXT PRIMARY KEY, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS enrol_links (tok TEXT PRIMARY KEY, uid TEXT NOT NULL, at REAL NOT NULL);
     """)
 
 
@@ -162,12 +171,12 @@ def bubble(site, c, form_on=True, look=None):
         head_bg = {"backgroundColor": col}
         ttl, sub, chip_bg, chip_fg, body_bg, txt, dim = "#FFFFFF", "#FFFFFFD9", "#00000033", "#FFFFFF", _tint(col, .9), "#1E293B", "#64748B"
     tsize = {"gradient": size, "clean": size, "soft": size, "dark": size, "bold": {"md": "lg", "lg": "xl", "xl": "xxl"}[size]}[tpl]
-    top = [{"type": "box", "layout": "vertical", "height": "5px", "backgroundColor": col, "contents": [{"type": "filler"}]}] if tpl == "clean" else []
+    top = [{"type": "box", "layout": "vertical", "height": "5px", "backgroundColor": col, "contents": []}] if tpl == "clean" else []
     head = dict({"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "sm",
                  "contents": top + [
                      {"type": "box", "layout": "horizontal", "contents": [
                          {"type": "text", "text": c["emoji"], "size": "3xl", "flex": 0},
-                         {"type": "filler"},
+                         {"type": "box", "layout": "vertical", "flex": 1, "contents": []},
                          {"type": "box", "layout": "vertical", "flex": 0, "cornerRadius": "12px", "paddingAll": "4px", "paddingStart": "10px", "paddingEnd": "10px",
                           "backgroundColor": chip_bg, "contents": [{"type": "text", "text": ("🔥 " + c["tag"]) if c.get("tag") else c["code"], "size": "xs", "color": chip_fg, "weight": "bold"}]}]},
                      {"type": "text", "text": c["title"], "weight": "bold", "size": tsize, "color": ttl, "wrap": True, "maxLines": 3}]
@@ -186,7 +195,7 @@ def bubble(site, c, form_on=True, look=None):
     fill = look.get("btn") != "soft"
     if form_on and web:
         buttons.append(dict({"type": "button", "style": "primary" if fill else "secondary", "height": "sm",
-                             "action": {"type": "uri", "label": "📝 สมัครเรียน", "uri": enrol_url(site, c["code"])}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
+                             "action": {"type": "message", "label": "📝 สมัครเรียน", "text": "สมัครเรียน " + c["code"]}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
     if web:
         buttons.append({"type": "button", "style": "secondary" if tpl != "dark" else "primary", "height": "sm", **({"color": "#334155"} if tpl == "dark" else {}),
                         "action": {"type": "uri", "label": "รายละเอียดคอร์ส", "uri": web + "/pages/programs.html#course-" + c["code"]}})
@@ -211,7 +220,7 @@ def single(site, c, form_on=True, look=None):
 
 def quick_items(site, cfg):
     """Buttons under a chat message (at most 13): each course, all courses, the form, talk to staff."""
-    items = [{"type": "action", "action": {"type": "message", "label": (c["emoji"] + " " + _short(c["title"], 17))[:20], "text": "คอร์ส " + c["code"]}}
+    items = [{"type": "action", "action": {"type": "message", "label": notify_lab(c["emoji"] + " " + _short(c["title"], 15)), "text": "คอร์ส " + c["code"]}}
              for c in cfg["cards"][:MAX_CARDS]]
     if len(cfg["cards"]) > 1:
         items.append({"type": "action", "action": {"type": "message", "label": "📚 ดูทั้งหมด", "text": ALL_TEXT}})
@@ -263,6 +272,79 @@ def interest_reply(con, text, site):
 
 
 # ---------------------------------------------------------------- the enrolment form
+# A link sent in a chat reply carries a token (u=…) that stands for that person's LINE account, so the form knows
+# who sent it: no LINE ID to type (or to get wrong), staff answer in the same chat, and a "received" note goes back.
+LINK_DAYS = 30
+ENROL_RE = re.compile(r"(?:📝\s*)?(?:สมัครเรียน|สมัคร|กรอกใบสมัคร|enrol|enroll)(?:\s+([A-Za-z0-9_-]{2,16}))?", re.I)
+
+
+def personal_token(con, uid):
+    now = time.time()
+    r = con.execute("SELECT tok FROM enrol_links WHERE uid=? AND at > ? ORDER BY at DESC LIMIT 1", (uid, now - LINK_DAYS * 86400 + 86400)).fetchone()
+    if r:
+        return r["tok"]
+    con.execute("DELETE FROM enrol_links WHERE at < ?", (now - LINK_DAYS * 86400,))
+    tok = secrets.token_urlsafe(12)
+    con.execute("INSERT INTO enrol_links (tok, uid, at) VALUES (?,?,?)", (tok, uid, now))
+    return tok
+
+
+def uid_of(con, tok):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,40}", tok or ""):
+        return ""
+    r = con.execute("SELECT uid FROM enrol_links WHERE tok=? AND at > ?", (tok, time.time() - LINK_DAYS * 86400)).fetchone()
+    return r["uid"] if r else ""
+
+
+def personalize(con, msg, uid):
+    """Adds the person's token to every enrolment-form link in a reply."""
+    if not uid or not msg:
+        return msg
+    tok = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            return {k: (add(v) if k in ("uri", "linkUri") and isinstance(v, str) else walk(v)) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(x) for x in o]
+        return o
+
+    def add(u):
+        if "/pages/enrol.html" not in u:
+            return u
+        if not tok:
+            tok.append(personal_token(con, uid))
+        return u + ("&" if "?" in u else "?") + "u=" + tok[0]
+    return walk(msg)
+
+
+def enrol_reply(con, text, site, uid):
+    """"สมัครเรียน [CODE]" in the chat (the card's button, or typed): a personal link to the form."""
+    m = ENROL_RE.fullmatch(text.strip())
+    if not m:
+        return None
+    cfg = config(con)
+    web = _https(site)
+    if not web:
+        return None
+    if not cfg["form"]["on"]:
+        return INTEREST.split("\n\n")[0].split("\n")[0] + "\nพิมพ์ชื่อผู้เรียน ชั้นเรียน และวัน/เวลาที่สะดวกไว้ในแชทนี้ได้เลยค่ะ"
+    code = (m.group(1) or "").upper()
+    card = next((c for c in cfg["cards"] if c["code"] == code), None)
+    title = card["title"] if card else ""
+    T = lambda t, **k: {"type": "text", "text": t, "wrap": True, **k}
+    bub = {"type": "bubble", "size": "kilo",
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "18px", "contents": [
+               T("📝 ใบสมัครเรียน", weight="bold", size="lg", color="#0F172A"),
+               *([T("คอร์ส " + title, size="sm", color="#1C3FAE", weight="bold")] if title else []),
+               T("กรอกสั้น ๆ 1 นาที ใบสมัครจะผูกกับ LINE นี้ เจ้าหน้าที่ตอบกลับในแชทนี้ ไม่ต้องพิมพ์ LINE ID", size="sm", color="#475569"),
+               T("Fill in the 1-minute form — we reply in this chat.", size="xxs", color="#94A3B8")]},
+           "footer": {"type": "box", "layout": "vertical", "paddingAll": "12px", "contents": [
+               {"type": "button", "style": "primary", "color": "#1C3FAE", "height": "sm",
+                "action": {"type": "uri", "label": "เปิดใบสมัคร", "uri": enrol_url(site, code)}}]}}
+    return personalize(con, {"type": "flex", "altText": "ใบสมัครเรียน DeepDistrict", "contents": bub}, uid)
+
+
 FIELDS = {"course": 120, "courseCode": 16, "learner": 120, "nick": 40, "grade": 40, "school": 120, "parent": 120,
           "phone": 40, "line": 60, "email": 254, "mode": 20, "days": 200, "note": 600, "src": 20}
 
@@ -282,7 +364,7 @@ def clean(body):
         return None, "course"
     if len(d["learner"]) < 2:
         return None, "learner"
-    if len(re.sub(r"\D", "", d["phone"])) < 9 and len(d["line"]) < 3:
+    if len(re.sub(r"\D", "", d["phone"])) < 9 and len(d["line"]) < 3 and not body.get("u"):
         return None, "phone"
     if d["email"] and not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,24}", d["email"]):
         return None, "email"
@@ -292,9 +374,14 @@ def clean(body):
 
 
 def add(con, d):
-    """Stores one enquiry (a new row; nothing else changes). A copy sent twice within a day is kept once."""
-    for r in con.execute("SELECT data FROM enquiries WHERE at > ?", (datetime.now(timezone.utc).replace(hour=0, minute=0, second=0).isoformat(),)).fetchall():
+    """Stores one enquiry (a new row; nothing else changes). A copy sent twice within a day is kept once; the same
+    LINE account sending the form again within a week (e.g. to correct a phone number) updates its own enquiry."""
+    for r in con.execute("SELECT id, data FROM enquiries WHERE at > ?", (datetime.fromtimestamp(time.time() - 7 * 86400, timezone.utc).isoformat(timespec="seconds"),)).fetchall():
         o = json.loads(r["data"])
+        if d.get("lineUser") and o.get("lineUser") == d["lineUser"] and o.get("courseCode") == d["courseCode"]:
+            d = dict(d, staffNote=o.get("staffNote", ""), edited=_now())
+            con.execute("UPDATE enquiries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), r["id"]))
+            return "updated"
         if o.get("learner") == d["learner"] and o.get("phone") == d["phone"] and o.get("courseCode") == d["courseCode"] and o.get("course") == d["course"]:
             return "same"
     n = con.execute("SELECT COUNT(*) FROM enquiries").fetchone()[0]
@@ -311,6 +398,7 @@ def listing(con):
     out = []
     for r in con.execute("SELECT id, at, status, data FROM enquiries ORDER BY at DESC").fetchall():
         d = json.loads(r["data"])
+        d["lineLinked"] = bool(d.pop("lineUser", ""))
         d.update(id=r["id"], at=r["at"], status=r["status"])
         out.append(d)
     return out
@@ -332,6 +420,29 @@ def mark(con, qid, status, note=None):
         con.execute("UPDATE enquiries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), qid))
     con.execute("UPDATE enquiries SET status=? WHERE id=?", (status, qid))
     return True
+
+
+EDITABLE = ("learner", "nick", "grade", "school", "parent", "phone", "line", "email")
+
+
+def edit(con, qid, body):
+    """Staff correct the contact details of an enquiry (e.g. a wrong LINE ID or phone)."""
+    r = con.execute("SELECT data FROM enquiries WHERE id=?", (qid,)).fetchone()
+    if not r:
+        return False
+    d = json.loads(r["data"])
+    for k in EDITABLE:
+        if k in body:
+            d[k] = _txt(body.get(k), FIELDS[k])
+    d["email"] = (d.get("email") or "").lower()
+    d["edited"] = _now()
+    con.execute("UPDATE enquiries SET data=? WHERE id=?", (json.dumps(d, ensure_ascii=False), qid))
+    return True
+
+
+def line_user_of(con, qid):
+    r = con.execute("SELECT data FROM enquiries WHERE id=?", (qid,)).fetchone()
+    return (json.loads(r["data"]).get("lineUser") or "") if r else ""
 
 
 def remove(con, qid):

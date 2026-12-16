@@ -38,6 +38,7 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notify  # noqa: E402
+import linelib  # noqa: E402  (saved LINE menus and card sets, since 6.5 r74)
 import popups  # noqa: E402
 import learning  # noqa: E402  (AI news blog + SAT / IELTS exams)
 import gcal  # noqa: E402  (direct Google Calendar update)
@@ -1354,11 +1355,11 @@ def line_webhook(environ, start):
         except json.JSONDecodeError:
             return respond(start, "400 Bad Request", {"error": "bad json"})
         set_kv(con, "line_last_webhook", time.time())
-        replies = notify.webhook(con, events, cfg, get_kv(con, "siteUrl", ""))
+        replies = notify.webhook(con, events, cfg, notify.public_site(get_kv(con, "siteUrl", "")))
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
     for token, msg in replies:   # reply messages are free on LINE OA
-        notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}]})
+        notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
     if want and cfg.get("token"):   # the person's LINE name and picture, so staff can recognise them (free)
         profs = notify.fetch_profiles(cfg["token"], want)
         with _lock, db() as con:
@@ -1416,6 +1417,13 @@ def season_tick():
             audit(con, {"id": "system", "name": "System", "role": "admin"}, f"LINE festival menu \"{season.get('title')}\" ended after its last day ({season['until']})")
 
 
+def _line_why(code, raw):
+    try:
+        return notify.line_err(code, json.loads(raw))
+    except (ValueError, TypeError):
+        return f"LINE {code}: {str(raw)[:200]}"
+
+
 def line_admin_request(environ, start, path, body=None):
     """LINE set-up and loading friends' names: the calls to LINE run without holding the site lock."""
     with _lock, db() as con:
@@ -1442,7 +1450,7 @@ def line_admin_request(environ, start, path, body=None):
         return respond(start, "200 OK", out)
     if path == "line/richmenu":        # the default menu at the bottom of the chat: make it, or take it away
         body = body or {}
-        site = site_url(environ)
+        site = notify.public_site(site_url(environ))
         if body.get("remove"):
             notify.remove_richmenu(lc["token"])
             with _lock, db() as con:
@@ -1456,7 +1464,7 @@ def line_admin_request(environ, start, path, body=None):
                 return respond(start, "400 Bad Request", {"error": "picture not readable"})
         if not site.startswith("https://"):
             with _lock, db() as con:
-                site = get_kv(con, "siteUrl", "") or site
+                site = notify.public_site(get_kv(con, "siteUrl", "")) or site
         steps = notify.setup_richmenu(lc["token"], site, img)
         with _lock, db() as con:
             audit(con, me, "LINE menu: " + ", ".join(f"{x['step']} {'ok' if x['ok'] else 'failed'}" for x in steps))
@@ -1476,9 +1484,9 @@ def line_admin_request(environ, start, path, body=None):
             return respond(start, "200 OK", notify.season_check(lc["token"], season, ppl))
         with _lock, db() as con:
             old = get_kv(con, "lineSeason", None)
-            site = site_url(environ)
+            site = notify.public_site(site_url(environ))
             if not site.startswith("https://"):
-                site = get_kv(con, "siteUrl", "") or site
+                site = notify.public_site(get_kv(con, "siteUrl", "")) or site
             to = body.get("to")
             ids = None if to == "all" else season_line_ids(con, to if isinstance(to, list) else [])
         if body.get("action") == "end":
@@ -1522,7 +1530,7 @@ def line_admin_request(environ, start, path, body=None):
         ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles, tabs, layout)
         with _lock, db() as con:
             if ok:
-                set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo,
+                set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo, "libId": re.sub(r"[^A-Za-z0-9]", "", str(body.get("libId") or ""))[:20],
                                            "mode": "all" if ids is None else "some", "lineIds": ids or [], "count": len(ids or []),
                                            "until": until, "at": time.time(), "by": me.get("name", ""),
                                            "buttons": [str((x or {}).get("label") or "")[:20] for x in tiles] if tiles else [],
@@ -1550,11 +1558,14 @@ def line_admin_request(environ, start, path, body=None):
         body = body or {}
         with _lock, db() as con:
             cfg = linekit.config(con)
-            site = site_url(environ)
+            site = notify.public_site(site_url(environ))
             if not site.startswith("https://"):
-                site = get_kv(con, "siteUrl", "") or site
+                site = notify.public_site(get_kv(con, "siteUrl", "")) or site
             to = body.get("to")
             ids = None if to == "all" else season_line_ids(con, to if isinstance(to, list) else [])
+            item = linelib.find(linelib.load(con), str(body.get("id") or "")) if body.get("id") else None
+        if item and item["kind"] == "cards":
+            cfg = dict(cfg, cards=item["data"]["cards"], look=item["data"]["look"])
         codes = body.get("codes") if isinstance(body.get("codes"), list) else None
         cards = [c for c in cfg["cards"] if codes is None or c["code"] in codes]
         if not cards:
@@ -1572,17 +1583,32 @@ def line_admin_request(environ, start, path, body=None):
         if ids is None:
             code, info = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": msgs})
             ok, sent = code == 200, "everyone"
-            info = "" if ok else f"LINE {code}: {info[:200]}"
+            info = "" if ok else _line_why(code, info)
         else:
             okn, info = 0, ""
             for i in range(0, len(ids), 500):
                 code, t = notify.line_request(lc["token"], "/v2/bot/message/multicast", {"to": ids[i:i + 500], "messages": msgs})
                 okn += len(ids[i:i + 500]) if code == 200 else 0
-                info = info or ("" if code == 200 else f"LINE {code}: {t[:200]}")
+                info = info or ("" if code == 200 else _line_why(code, t))
             ok, sent = okn == len(ids), f"{okn}/{len(ids)} people"
         with _lock, db() as con:
+            if ok and item:
+                linelib.mark_sent(con, item["id"], "all" if ids is None else f"{len(ids)}")
             audit(con, me, f"LINE course cards sent ({len(cards)} cards) to {sent}: " + ("ok" if ok else "failed " + info))
         return respond(start, "200 OK", {"ok": ok, "info": info, "sent": sent})
+    if path == "enquiries/line":       # staff answer an applicant in their LINE chat (the form came from LINE)
+        body = body or {}
+        text = str(body.get("text") or "").strip()[:2000]
+        with _lock, db() as con:
+            uid = linekit.line_user_of(con, str(body.get("id") or "")[:40])
+        if not uid or not text:
+            return respond(start, "400 Bad Request", {"error": "this form is not linked to LINE" if not uid else "write a message"})
+        code, info = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": uid, "messages": [{"type": "text", "text": text}]})
+        with _lock, db() as con:
+            audit(con, me, "LINE message to an applicant: " + ("ok" if code == 200 else f"failed {code}"))
+            if code == 200:
+                linekit.mark(con, str(body.get("id") or "")[:40], "contacted")
+        return respond(start, "200 OK", {"ok": code == 200, "info": "" if code == 200 else _line_why(code, info)})
     if path == "line/setup":
         site = site_url(environ)
         local = site.startswith("http://localhost") or site.startswith("http://127.")
@@ -1925,7 +1951,7 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season", "line/kit/send") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
+    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season", "line/kit/send", "enquiries/line") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
         return line_admin_request(environ, start, path, body)
     with _lock, db() as con:
         me = session_user(con, environ)
@@ -1985,16 +2011,26 @@ def api(environ, start, path):
 
         if path == "enrol" and method == "GET":
             # public: what the enrolment form needs (is it open, the courses on the LINE cards) — no personal data
-            return respond(start, "200 OK", linekit.public_info(con), extra=[("Cache-Control", "no-store")])
+            info = dict(linekit.public_info(con))
+            tok = (parse_qs(environ.get("QUERY_STRING", "")).get("u") or [""])[0]
+            if tok:
+                info["linked"] = bool(linekit.uid_of(con, tok))             # only yes/no: never who
+            return respond(start, "200 OK", info, extra=[("Cache-Control", "no-store")])
         if path == "enrol" and method == "POST":
             # the enrolment form opened from LINE or the website: stores ONE enquiry for staff; no record is added or changed
             if not linekit.config(con)["form"]["on"]:
                 return respond(start, "403 Forbidden", {"error": "closed"})
             if body.get("website"):                                     # hidden field: only robots fill it in
                 return respond(start, "200 OK", {"ok": True})
+            uid = linekit.uid_of(con, str(body.get("u") or ""))       # opened from a LINE chat reply: who sent it
+            if not uid:
+                body.pop("u", None)
             d, bad = linekit.clean(body)
             if bad:
                 return respond(start, "400 Bad Request", {"error": "check", "field": bad})
+            if uid:
+                c = con.execute("SELECT display_name FROM line_contacts WHERE line_user_id=?", (uid,)).fetchone()
+                d.update(lineUser=uid, lineName=(c["display_name"] if c else "") or "", src="line")
             ipkey, everyone = ("enrol-ip", client_ip(environ)), ("enrol", "*")
             if too_many_attempts(ipkey, 6) or too_many_attempts(everyone, 80):   # per 15 minutes
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
@@ -2011,7 +2047,15 @@ def api(environ, start, path):
                                      "📝 New enrolment form — see LINE → Course cards & form",
                                      key="enrol-" + hour, smtp_ready=bool(get_kv(con, "smtp", {}).get("host")))
                 kick()
-            return respond(start, "200 OK", {"ok": True})
+            if uid and got in ("new", "updated"):
+                lc = notify.line_config(con)
+                if lc.get("token"):
+                    note = {"type": "text", "text": ("✅ ได้รับใบสมัครเรียนแล้วค่ะ" if got == "new" else "✅ แก้ไขใบสมัครเรียนแล้วค่ะ") +
+                            (f"\nคอร์ส: {d.get('course') or d.get('courseCode')}" if (d.get("course") or d.get("courseCode")) else "") +
+                            f"\nผู้เรียน: {d['learner']}\nเจ้าหน้าที่จะติดต่อกลับในแชทนี้ ถ้าข้อมูลผิด แตะ “📝 สมัครเรียน” แล้วกรอกใหม่ได้เลย (จะแก้ใบเดิม)\n\n"
+                            "Received — we will reply in this chat. To correct it, fill in the form again."}
+                    threading.Thread(target=notify.line_request, args=(lc["token"], "/v2/bot/message/push", {"to": uid, "messages": [note]}), daemon=True).start()
+            return respond(start, "200 OK", {"ok": True, "linked": bool(uid), "updated": got == "updated"})
 
         if path == "signup" and method == "POST":
             # a learner or parent asks for an account; nothing is added until an admin approves
@@ -2100,7 +2144,7 @@ def api(environ, start, path):
             return respond(start, "403 Forbidden", {"error": "admin only"})
         if path == "line/kit" and method == "GET":
             return respond(start, "200 OK", {"config": linekit.config(con), "enquiries": linekit.listing(con), "people": season_people(con),
-                                             "site": site_url(environ) if site_url(environ).startswith("https://") else get_kv(con, "siteUrl", "")},
+                                             "site": notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))},
                            extra=[("Cache-Control", "no-store")])
         if path == "line/kit" and method == "POST":
             cfg, why = linekit.save(con, body)
@@ -2114,6 +2158,48 @@ def api(environ, start, path):
                 return respond(start, "404 Not Found", {"error": "not found"})
             audit(con, me, "Enrolment form marked " + str(body.get("status")))
             return respond(start, "200 OK", {"ok": True, "new": linekit.count_new(con)})
+        if path == "enquiries/edit" and method == "POST":
+            if not linekit.edit(con, str(body.get("id") or "")[:40], body.get("data") if isinstance(body.get("data"), dict) else {}):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "Enrolment form contact details corrected")
+            return respond(start, "200 OK", {"ok": True})
+        if path.startswith("line/lib") and me["role"] != "admin":
+            return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path == "line/lib" and method == "GET":
+            lib = linelib.with_current_cards(con)
+            se = get_kv(con, "lineSeason", None)
+            return respond(start, "200 OK", {"items": [linelib.public(x) for x in lib["items"]], "main": lib["main"], "people": season_people(con),
+                                             "season": season_public(se), "config": linekit.config(con), "newEnquiries": linekit.count_new(con),
+                                             "site": notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))},
+                           extra=[("Cache-Control", "no-store")])
+        if path == "line/lib/save" and method == "POST":
+            site = notify.public_site(site_url(environ))
+            if not site.startswith("https://"):
+                site = notify.public_site(get_kv(con, "siteUrl", "")) or "https://deepdistrict.si"
+            it, why = linelib.save(con, body, site)
+            if why:
+                return respond(start, "400 Bad Request", {"error": why})
+            audit(con, me, f"LINE library: saved {it['kind']} “{it['name']}”")
+            return respond(start, "200 OK", {"item": linelib.public(it), "main": linelib.load(con)["main"]})
+        if path == "line/lib/copy" and method == "POST":
+            it, why = linelib.copy(con, str(body.get("id") or "")[:20])
+            if why:
+                return respond(start, "400 Bad Request", {"error": why})
+            audit(con, me, f"LINE library: copied “{it['name']}”")
+            return respond(start, "200 OK", {"item": linelib.public(it)})
+        if path == "line/lib/delete" and method == "POST":
+            if not linelib.remove(con, str(body.get("id") or "")[:20]):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "LINE library: deleted an item")
+            return respond(start, "200 OK", {"ok": True})
+        if path == "line/lib/main" and method == "POST":
+            if not linelib.set_main(con, str(body.get("id") or "")[:20]):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "LINE library: main card set changed")
+            return respond(start, "200 OK", {"ok": True})
+        if path == "line/lib/sent" and method == "POST":
+            linelib.mark_sent(con, str(body.get("id") or "")[:20], str(body.get("to") or "")[:40])
+            return respond(start, "200 OK", {"ok": True})
         if path == "enquiries/delete" and method == "POST":
             if not linekit.remove(con, str(body.get("id") or "")[:40]):
                 return respond(start, "404 Not Found", {"error": "not found"})
@@ -2213,7 +2299,7 @@ def api(environ, start, path):
             if not s or not e or (me["role"] == "teacher" and e.get("teacherId") != me["id"]):
                 return respond(start, "403 Forbidden", {"error": "not your student"})
             if path.endswith("preview"):
-                th, en = notify.summary_text(con, s, get_kv(con, "siteUrl", ""))
+                th, en = notify.summary_text(con, s, notify.public_site(get_kv(con, "siteUrl", "")))
                 to = notify.summary_to(con, e)
                 return respond(start, "200 OK", {"th": th, "en": en, "to": [{"id": x, "linked": notify.line_ok(con, x)} for x in to]})
             if method != "POST" or s.get("status") not in ("done", "noshow"):
@@ -2227,7 +2313,7 @@ def api(environ, start, path):
             if me["role"] not in ("admin", "teacher"):
                 return respond(start, "403 Forbidden", {"error": "staff only"})
             host = site_url(environ)
-            if host.startswith("https://") and get_kv(con, "siteUrl", "") != host:
+            if host.startswith("https://") and notify.public_site(get_kv(con, "siteUrl", "")) != host:
                 set_kv(con, "siteUrl", host)
             try:
                 data = base64.b64decode(str(body.get("data") or ""), validate=True)
@@ -2235,7 +2321,7 @@ def api(environ, start, path):
                 f = notify.save_file(con, body.get("name"), data, prev, me["id"])
             except (ValueError, binascii.Error) as e:
                 return respond(start, "400 Bad Request", {"error": str(e) if isinstance(e, ValueError) and not isinstance(e, binascii.Error) else "bad file"})
-            site = get_kv(con, "siteUrl", "")
+            site = notify.public_site(get_kv(con, "siteUrl", ""))
             audit(con, me, f"Uploaded a {f['kind']} for LINE: {f['name']}")
             return respond(start, "200 OK", dict(f, url=notify.file_url(site, f) if site else "", https=site.startswith("https://")))
         if me["role"] != "admin":
@@ -2371,7 +2457,7 @@ def api(environ, start, path):
             if not key:
                 key = secrets.token_urlsafe(18); set_kv(con, "cron_key", key)
             host = site_url(environ)
-            if not host.startswith("http://localhost") and not host.startswith("http://127.") and get_kv(con, "siteUrl", "") != host:
+            if not host.startswith("http://localhost") and not host.startswith("http://127.") and notify.public_site(get_kv(con, "siteUrl", "")) != host:
                 set_kv(con, "siteUrl", host)      # links in LINE messages point here
             lc = notify.line_config(con)
             log = [dict(r) for r in con.execute("SELECT n.id, n.at, n.user_id, n.event, n.text_th, n.text_en, n.email, n.line, n.error FROM notifications n ORDER BY at DESC LIMIT 300")]
@@ -2454,7 +2540,7 @@ def api(environ, start, path):
                 con.execute("INSERT INTO line_pending (line_user_id, user_id, at) VALUES (?,?,?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id, at=excluded.at",
                             (src, uid, time.time()))
                 con.commit()
-                code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify.consent_card(con, uid, site_url(environ) if site_url(environ).startswith("https://") else get_kv(con, "siteUrl", ""), match=True)]})
+                code, resp = notify.line_request(lc["token"], "/v2/bot/message/push", {"to": src, "messages": [notify.consent_card(con, uid, notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", "")), match=True)]})
                 if code != 200:
                     con.execute("DELETE FROM line_pending WHERE line_user_id=?", (src,))
                     return respond(start, "502 Bad Gateway", {"error": f"LINE did not accept the message ({code})"})
@@ -2494,7 +2580,7 @@ def api(environ, start, path):
                 audit(con, me, "LINE message to every friend of the account: " + text[:80])
                 con.commit()
                 code, resp = notify.line_request(lc["token"], "/v2/bot/message/broadcast", {"messages": notify._line_messages(
-                    text + "".join(f"\n📎 {f['name']}: {notify.file_url(get_kv(con, 'siteUrl', ''), f)}" for f in files), files, get_kv(con, "siteUrl", ""))})
+                    text + "".join(f"\n📎 {f['name']}: {notify.file_url(notify.public_site(get_kv(con, 'siteUrl', '')), f)}" for f in files), files, notify.public_site(get_kv(con, "siteUrl", "")))})
                 if code != 200:
                     return respond(start, "502 Bad Gateway", {"error": f"LINE: {code} {resp[:200]}"})
                 return respond(start, "200 OK", {"broadcast": True})
@@ -2809,6 +2895,13 @@ def application(environ, start):
             return api(environ, start, path[5:].strip("/"))
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
+        if path.startswith("/f/lm/"):                    # a saved LINE menu as a picture in the chat (imagemap)
+            fp = linelib.image_file(path[6:])
+            if not fp:
+                return respond(start, "404 Not Found", "Not found.", "text/plain; charset=utf-8")
+            with open(fp, "rb") as fh:
+                data = fh.read()
+            return respond(start, "200 OK", data, "image/jpeg", [("Cache-Control", "public, max-age=604800"), ("X-Robots-Tag", "noindex")])
         if path.startswith("/f/"):                       # a picture / PDF sent on LINE (private link, expires)
             with _lock, db() as con:
                 fp = notify.file_path(con, path[3:])

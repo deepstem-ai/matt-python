@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var $ = function (s) { return document.querySelector(s); };
-  var q = new URLSearchParams(location.search), code = (q.get("c") || "").toUpperCase(), src = q.get("src") === "line" ? "line" : "web";
+  var q = new URLSearchParams(location.search), code = (q.get("c") || "").toUpperCase(), src = q.get("src") === "line" ? "line" : "web", tok = (q.get("u") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), linked = false;
   var D = window.DD_CONTENT || {}, courses = (D.courses || []).slice();
   var th = function (x) { return x && typeof x === "object" ? (x.th || x.en || "") : String(x || ""); };
   var form = $("#enrol"), sel = $("#course"), err = $("#err");
@@ -53,12 +53,18 @@
     var body = { courseCode: c === "OTHER" ? "" : c, course: c === "OTHER" ? "ยังไม่แน่ใจ / อื่น ๆ" : (card ? card.title : sc ? th(sc.title) : ""), learner: f.learner.value, nick: f.nick.value,
       grade: f.grade.value, school: f.school.value, parent: f.parent.value, phone: f.phone.value, line: f.line.value, email: f.email.value,
       mode: picked("mode")[0] || "", days: days.trim(), note: f.note.value, website: f.website.value, agree: f.agree.checked, src: src };
+    if (linked) body.u = tok;
     var btn = $("#go"); btn.disabled = true; btn.textContent = "กำลังส่ง…";
     fetch("../api/enrol", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-DD": "1" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
       .then(function (x) {
         btn.disabled = false; btn.textContent = "ส่งใบสมัคร · Send";
-        if (x.ok) { form.hidden = true; $("#done").hidden = false; window.scrollTo(0, 0); return; }
+        if (x.ok) {
+          form.hidden = true; $("#done").hidden = false; window.scrollTo(0, 0);
+          if (x.d.updated) { $("#done h2").textContent = "แก้ไขใบสมัครเดิมให้แล้ว ขอบคุณค่ะ"; }
+          if (x.d.linked) $("#done-line").hidden = false;
+          return;
+        }
         var k = x.d.field || (x.d.error === "closed" ? "closed" : "");
         err.textContent = MSG[k] || (x.status === 429 ? "ส่งบ่อยเกินไป ลองใหม่ใน 15 นาที · Try again later" : "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง · Please try again");
         var el = { course: sel, learner: f.learner, phone: f.phone, email: f.email, agree: f.agree }[k]; if (el) { el.classList.add("bad"); el.focus(); }
@@ -66,9 +72,13 @@
       .catch(function () { btn.disabled = false; btn.textContent = "ส่งใบสมัคร · Send"; err.textContent = "ไม่มีการเชื่อมต่อ ลองใหม่อีกครั้ง · No connection, try again"; });
   });
 
-  fetch("../api/enrol", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  fetch("../api/enrol" + (tok ? "?u=" + encodeURIComponent(tok) : ""), { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (d) { info.open = d.open; info.cards = d.cards || []; if (d.grades && d.grades.length) info.grades = d.grades; }
     if (!info.open) { form.hidden = true; $("#closed").hidden = false; return; }
+    if (d && d.linked) {
+      linked = true; $("#linked").hidden = false;
+      $("#ph-star").textContent = ""; $("#hint").textContent = "* ต้องกรอก · ไม่ต้องใส่เบอร์หรือ LINE ID ก็ได้ เราจะตอบในแชท LINE ของคุณ";
+    }
     fill();
   }).catch(fill);
 })();

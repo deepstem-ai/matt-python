@@ -26,11 +26,12 @@
     if (!c.followed) return "blocked";
     if (c.linked.some(function (l) { return l.agreed; })) return "linked";
     if (c.waiting || c.linked.length) return "waiting";
+    if (c.stopped) return "stopped";
     return "todo";
   }
   var ST = {
     todo: ["Not matched", "ยังไม่จับคู่", ""], waiting: ["Waiting for their OK", "รอเขากดยินยอม", "badge--noshow"],
-    linked: ["Connected", "เชื่อมแล้ว", "badge--done"], blocked: ["Blocked us", "บล็อกเราแล้ว", ""], hidden: ["Hidden", "ซ่อนอยู่", ""]
+    linked: ["Connected", "เชื่อมแล้ว", "badge--done"], blocked: ["Blocked us", "บล็อกเราแล้ว", ""], stopped: ["Stopped messages", "หยุดรับข้อความแล้ว", "badge--stopped"], hidden: ["Hidden", "ซ่อนอยู่", ""]
   };
   function avatar(c) {
     return c.picture ? '<img class="lcx__pic" src="' + esc(c.picture) + '" alt="" data-i="' + esc((c.name || "?").slice(0, 1).toUpperCase()) + '" referrerpolicy="no-referrer" loading="lazy">'
@@ -100,7 +101,7 @@
   function draw() {
     var el = $("[data-lcx]"); if (!el || !data) return;
     if (!data.configured) { el.innerHTML = '<p class="note note--warn">' + L("LINE is not set up yet. ", "ยังไม่ได้ตั้งค่า LINE ") + '<a href="#/notify">' + L("Set it up first", "ตั้งค่าก่อน") + "</a></p>"; return; }
-    var n = { all: 0, todo: 0, waiting: 0, linked: 0, blocked: 0, hidden: 0 };
+    var n = { all: 0, todo: 0, waiting: 0, linked: 0, stopped: 0, blocked: 0, hidden: 0 };
     data.contacts.forEach(function (c) { var s = state(c); n[s]++; if (s !== "hidden") n.all++; });
     var q = term.toLowerCase().trim();
     var list = data.contacts.filter(function (c) {
@@ -109,7 +110,7 @@
       if (!q) return true;
       return ((c.name || "") + " " + c.text + " " + c.linked.map(function (l) { return who(l.userId); }).join(" ")).toLowerCase().indexOf(q) !== -1;
     });
-    var tabs = [["todo", L("To match", "รอจับคู่")], ["waiting", L("Waiting", "รอยืนยัน")], ["linked", L("Connected", "เชื่อมแล้ว")], ["all", L("All", "ทั้งหมด")], ["blocked", L("Blocked us", "บล็อกเรา")], ["hidden", L("Hidden", "ซ่อน")]];
+    var tabs = [["todo", L("To match", "รอจับคู่")], ["waiting", L("Waiting", "รอยืนยัน")], ["linked", "💚 " + L("Connected", "เชื่อมแล้ว")], ["stopped", "⏸ " + L("Stopped", "หยุดรับแล้ว")], ["all", L("All", "ทั้งหมด")], ["blocked", L("Blocked us", "บล็อกเรา")], ["hidden", L("Hidden", "ซ่อน")]];
     el.innerHTML = '<div class="lcx-bar"><div class="seg lcx-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button type="button" role="tab" data-lcf="' + t[0] + '" aria-selected="' + (filter === t[0]) + '"' + (filter === t[0] ? ' class="is-on"' : "") + ">" + t[1] + " <small>" + n[t[0]] + "</small></button>"; }).join("") + "</div>" +
       '<input type="search" data-lcq placeholder="' + esc(L("Search name or message…", "ค้นหาชื่อหรือข้อความ…")) + '" value="' + esc(term) + '"></div>' +
@@ -124,8 +125,12 @@
       ' <button class="btn btn--xs" data-lca="unlink" data-uid="' + esc(l.userId) + '">' + L("Disconnect", "ยกเลิกการเชื่อม") + "</button></li>"; }).join("");
     var wait = c.waiting && !c.linked.some(function (l) { return l.agreed; }) ? '<li>⏳ ' + L("Asked to confirm as ", "ส่งคำขอยืนยันเป็น ") + "<b>" + esc(who(c.waiting.userId)) + "</b> · " + esc(ago(new Date(c.waiting.at * 1000).toISOString())) +
       ' <button class="btn btn--xs" data-lca="cancel">' + L("Cancel", "ยกเลิก") + "</button></li>" : "";
+    if (s === "stopped") link += '<li class="lcx__stop">⏸ ' + L("Stopped messages ", "หยุดรับข้อความเมื่อ ") + esc(ago(c.stopped.at)) +
+      (c.stopped.userId ? L(" — was connected as ", " — เคยเชื่อมเป็น ") + "<b>" + esc(who(c.stopped.userId)) + "</b>" : "") +
+      '<br><span class="muted small">' + L("“Ask to reconnect” sends them one message with an OK button. They can also type เชื่อมอีกครั้ง in the chat.", "“ขอเชื่อมใหม่” จะส่งข้อความ 1 ข้อความพร้อมปุ่มยินยอมให้เขากด หรือเขาพิมพ์ เชื่อมอีกครั้ง ในแชทเองก็ได้") + "</span></li>";
     var acts = s === "hidden" ? btn("unhide", L("Show again", "แสดงอีกครั้ง")) + btn("delete", L("Delete", "ลบ"), "danger")
       : s === "blocked" ? btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger")
+      : s === "stopped" ? (c.stopped.userId ? '<button type="button" class="btn btn--sm btn--primary" data-lca="match" data-uid="' + esc(c.stopped.userId) + '">🔄 ' + L("Ask to reconnect", "ขอเชื่อมใหม่") + "</button>" : btn("match", "🔗 " + L("Match", "จับคู่"), "primary")) + btn("hide", L("Hide", "ซ่อน"))
       : (s === "linked" ? "" : btn("match", "🔗 " + (s === "waiting" ? L("Match again", "จับคู่ใหม่") : L("Match", "จับคู่")), "primary")) + btn("hide", L("Hide", "ซ่อน")) + btn("delete", L("Delete", "ลบ"), "danger");
     var why = { phone: L("phone number matches", "เบอร์โทรตรงกัน"), name: L("wrote the name", "พิมพ์ชื่อมา"), "first name": L("wrote the first name", "พิมพ์ชื่อจริงมา"), nickname: L("wrote the nickname", "พิมพ์ชื่อเล่นมา") };
     var sug = (s === "todo" || s === "waiting") && !c.waiting ? (c.suggest || []).map(function (x) {

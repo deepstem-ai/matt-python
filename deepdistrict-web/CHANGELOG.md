@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r74 — 16 Dec 2026, 11:58 (Bangkok)
+
+- **LINE library.** Every chat menu and set of course cards is saved in one library: send it again, edit, copy or delete (behind ⋯, always asks first). The LINE page opens on a simple home: 3 steps, what is live now, the library, and how customers call each item.
+- **Words customers type.** Any library item can have its own word (e.g. "โปร"); `เมนู` replies with a graphic card of big buttons plus a button for every word; every automatic reply now carries tap-buttons.
+- **Links use deepdistrict.si**, never the pythonanywhere address.
+- **Enrolment form tied to LINE.** "📝 สมัครเรียน" in a chat gives the customer their own link: no LINE ID to type, refilling it corrects the first form, they get a "received" note, and staff answer in the same chat. Staff can correct contact details; the forms page explains the 3 ways to hand the form out, with a QR code.
+- **Stopped / reconnect.** People who typed หยุด show as "หยุดรับแล้ว" in LINE contacts with an "ขอเชื่อมใหม่" button; customers can type เชื่อมอีกครั้ง. Stop now stops every person linked to that LINE. Connected / stopped / how-to messages are graphic cards with buttons.
+- **Safer lists.** The 🗑 buttons on the enrolments list and the student page are gone or moved into a ⋯ menu; removing always asks first.
+- **Sidebar.** Each group has a solid coloured header bar, clear gaps, and a marked active item (light and dark).
+- When LINE refuses a menu, the message now shows LINE's exact reason.
+- No learner, lesson, payment or settings record is changed by this update.
+
 ## 6.5 r73 — 16 Dec 2026, 11:23 (Bangkok)
 
 - **Fixed: LINE course cards page froze Chrome.** Each redraw stacked the click handlers again, so one click ran many times — courses were added twice or more, buttons misbehaved, and the browser became unresponsive. Handlers are now set once.

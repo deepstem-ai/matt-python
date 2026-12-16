@@ -353,8 +353,9 @@
 
   /* ---------- the section on the Notifications page */
   var state = null;
-  A.seasonMount = function (box) {
+  A.seasonMount = function (box, opts) {
     if (!box) return;
+    if (opts) box._opts = opts;
     box.innerHTML = '<p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p>";
     var fonts = document.fonts ? Promise.all(["700 60px Anuphan", "500 60px Anuphan", "600 60px Kanit", "800 60px Kanit", "italic 900 60px Kanit"].map(function (f) { return document.fonts.load(f, "กขAa"); })).catch(function () {}) : Promise.resolve();
     Promise.all([A.api("GET", "line/season"), fonts]).then(function (x) { render(box, x[0]); }).catch(function (e) {
@@ -372,7 +373,11 @@
         (n < 4 ? '<button type="button" class="btn btn--primary" data-sea-go="' + (n + 1) + '">' + L("Next", "ถัดไป") + " · " + esc(STEPS[n]) + " ›</button>"
           : '<button type="button" class="btn btn--primary btn--lg" data-sea-send>🚀 ' + L("Send this menu to LINE", "ส่งเมนูนี้เข้า LINE") + "</button>") + "</div>";
     };
-    box.innerHTML = '<header><h2>📲 ' + L("Menu at the bottom of the LINE chat", "เมนูด้านล่างแชท LINE") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Who sees which menu?", "ใครเห็นเมนูไหน?") + "</button></header>" +
+    var O = box._opts, it = O && O.item;
+    box.innerHTML = (O ? '<div class="lk-ed"><label class="field lk-ed__name"><span>' + L("Name of this menu (only staff see it)", "ชื่อเมนูนี้ (เห็นเฉพาะเจ้าหน้าที่)") + '</span><input data-sea-name maxlength="60" value="' + esc(it && it.name || "") + '" placeholder="' + esc(L("e.g. New-term promotion", "เช่น เมนูโปรเปิดเทอม")) + '"></label>' +
+      '<label class="field lk-ed__kw"><span>' + L("Word customers type to get it (optional)", "คำที่ลูกค้าพิมพ์เพื่อเรียกเมนูนี้ (ไม่ใส่ก็ได้)") + '</span><input data-sea-kw maxlength="30" value="' + esc(it && it.keyword || "") + '" placeholder="' + esc(L("e.g. promo", "เช่น โปร")) + '"></label>' +
+      '<button type="button" class="btn btn--primary" data-sea-save>💾 ' + L("Save to my library", "บันทึกลงคลัง") + '</button><span class="muted small" data-sea-saved>' + (it && it.id ? "✓ " + L("Saved", "บันทึกแล้ว") : L("Not saved yet", "ยังไม่ได้บันทึก")) + "</span></div>" : "") +
+      '<header><h2>📲 ' + L("Menu at the bottom of the LINE chat", "เมนูด้านล่างแชท LINE") + '</h2><button type="button" class="btn btn--sm" data-sea-check>🔍 ' + L("Who sees which menu?", "ใครเห็นเมนูไหน?") + "</button></header>" +
       '<div data-sea-checkout hidden></div>' +
       (cur ? '<div class="note sea__now"><span><b>✅ ' + L("In LINE now: ", "ตอนนี้ใน LINE: ") + esc(cur.title) + "</b> · " +
         (cur.mode === "all" ? L("everyone", "ทุกคน") : L(cur.count + " people", cur.count + " คน")) +
@@ -431,6 +436,62 @@
     paint(box); list(box);
     if (!box._wired) wire(box);
     var ct = $('[data-sea-theme="courses"]', box); if (ct) ct.click();        // most menus sell courses: start there
+    if (it && it.data && it.data.headline !== undefined) applySaved(box, it);
+    if (O && O.go) { goStep(box, O.go); O.go = 0; }
+  }
+
+  /* ---------- my library: a saved menu comes back exactly as it was (since r74) */
+  var KEEP = ["headline", "sub", "promoLabel", "promoUrl", "seed", "mode", "slots", "style", "tabs", "tabLabels", "pal", "custom", "font", "layout", "preset", "until"];
+  function snapshot() {
+    var o = { themeId: state.theme.id, ownSaved: !!state.own };
+    KEEP.forEach(function (k) { if (state[k] !== undefined) o[k] = state[k]; });
+    return JSON.parse(JSON.stringify(o));
+  }
+  function applySaved(box, it) {
+    var d = it.data;
+    KEEP.forEach(function (k) { if (d[k] !== undefined) state[k] = JSON.parse(JSON.stringify(d[k])); });
+    state.theme = THEMES.filter(function (x) { return x.id === d.themeId; })[0] || state.theme;
+    var on = function (attr, v) { $$("[" + attr + "]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute(attr) === v); }); };
+    on("data-sea-theme", state.theme.id); on("data-sea-style", state.style); on("data-sea-font", fontOf(state)[0]); on("data-sea-layout", state.layout || "g6");
+    if (state.pal === "custom") { $$("[data-sea-pal]", box).forEach(function (b) { b.classList.remove("is-on"); }); var ow = $(".sea__own", box); if (ow) ow.classList.add("is-on"); } else on("data-sea-pal", state.pal || "auto");
+    var val = function (sel, v) { var x = $(sel, box); if (x) x.value = v || ""; };
+    val("[data-sea-head]", state.headline); val("[data-sea-sub]", state.sub); val("[data-sea-plabel]", state.promoLabel); val("[data-sea-purl]", state.promoUrl); val("[data-sea-until]", state.until);
+    $$("[name=sea-mode]", box).forEach(function (r) { r.checked = r.value === state.mode; });
+    var tb = $("[data-sea-tabs]", box); if (tb) { tb.checked = !!state.tabs; $("[data-sea-tabnames]", box).hidden = !state.tabs; }
+    $$("[data-sea-tl]", box).forEach(function (x) { x.value = (state.tabLabels || [])[+x.getAttribute("data-sea-tl")] || ""; });
+    renderSlots(box); paint(box);
+    if (d.ownSaved && it.full) {             // the admin's own picture: fetch it back so it can be sent again
+      fetch(it.full).then(function (r) { return r.blob(); }).then(function (b) {
+        var fr = new FileReader(); fr.onload = function () { state.own = fr.result; var dr = $("[data-sea-drawn]", box); if (dr) dr.hidden = false; paint(box); }; fr.readAsDataURL(b);
+      }).catch(function () {});
+    }
+  }
+  function scaled(src, w, h) {
+    return new Promise(function (ok) {
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      if (src.tagName === "CANVAS") { c.getContext("2d").drawImage(src, 0, 0, w, h); ok(c.toDataURL("image/jpeg", .82)); return; }
+      var img = new Image(); img.onload = function () { c.getContext("2d").drawImage(img, 0, 0, w, h); ok(c.toDataURL("image/jpeg", .82)); }; img.onerror = function () { ok(""); }; img.src = src;
+    });
+  }
+  function saveLib(box, quiet) {
+    var O = box._opts; if (!O) return Promise.resolve(null);
+    var name = ($("[data-sea-name]", box).value || "").trim(), kw = ($("[data-sea-kw]", box).value || "").trim();
+    if (!name) { name = (state.headline || L("New menu", "เมนูใหม่")).trim().slice(0, 60); $("[data-sea-name]", box).value = name; }
+    var full = state.own || jpeg(draw(tabState(0))), src = state.own || draw(tabState(0)), tabs = state.tabs && state.mode === "pick";
+    var btn = $("[data-sea-save]", box); btn.disabled = true;
+    return Promise.all([scaled(src, 1040, 701), scaled(src, 360, 243)]).then(function (x) {
+      return A.api("POST", "line/lib/save", { id: O.item && O.item.id || "", kind: "menu", name: name, keyword: kw, data: snapshot(), image: full, im1040: x[0], thumb: x[1],
+        menu: { layout: state.layout || "g6", tiles: state.mode === "pick" || (state.layout || "g6") !== "g6" ? toTiles() : null, promo: state.promoUrl ? { label: state.promoLabel || "เปิดดู", url: state.promoUrl } : null }, tabs: tabs });
+    }).then(function (r) {
+      btn.disabled = false; O.item = r.item; $("[data-sea-saved]", box).textContent = "✓ " + L("Saved", "บันทึกแล้ว");
+      if (!quiet) A.toast("✅ " + L("Saved in my library", "บันทึกลงคลังแล้ว"));
+      if (O.onSaved) O.onSaved(r.item);
+      return r.item;
+    }).catch(function (e) {
+      btn.disabled = false;
+      var M = { "word used": L("Another item already uses this word — choose another word", "คำนี้มีรายการอื่นใช้แล้ว — เปลี่ยนเป็นคำอื่น"), "word reserved": L("This word is used by the system (e.g. stop, schedule) — choose another", "คำนี้ระบบใช้อยู่แล้ว (เช่น หยุด ตาราง) — เปลี่ยนเป็นคำอื่น") };
+      A.toast(M[e.message] || e.message, "err"); throw e;
+    });
   }
 
   /* ---------- the six buttons chosen here: courses from the back office, free tests, a message to staff */
@@ -590,9 +651,10 @@
     box.addEventListener("click", function (e) {
       var gs = e.target.closest("[data-sea-go]");
       if (gs) { goStep(box, +gs.getAttribute("data-sea-go")); return; }
-      var t = e.target.closest("[data-sea-pal],[data-sea-font],[data-sea-layout],[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check]");
+      var t = e.target.closest("[data-sea-pal],[data-sea-font],[data-sea-layout],[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset],[data-sea-style],[data-sea-check],[data-sea-save]");
       if (!t) return;
       if (t.hasAttribute("data-sea-check")) { check(box, t); return; }
+      if (t.hasAttribute("data-sea-save")) { saveLib(box).catch(function () {}); return; }
       if (t.hasAttribute("data-sea-style")) { setStyle(box, t.getAttribute("data-sea-style")); paint(box); return; }
       if (t.hasAttribute("data-sea-pal")) { state.pal = t.getAttribute("data-sea-pal"); $$("[data-sea-pal],.sea__own", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }
       if (t.hasAttribute("data-sea-font")) { state.font = t.getAttribute("data-sea-font"); $$("[data-sea-font]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); }); paint(box); return; }
@@ -712,6 +774,10 @@
     renderSlots(box); paint(box);
   }
   function send(box, btn) {
+    if (box._opts) { saveLib(box, true).then(function () { sendNow(box, btn); }, function () {}); return; }
+    sendNow(box, btn);
+  }
+  function sendNow(box, btn) {
     var keys = Object.keys(state.picked);
     if (state.to === "some" && !keys.length) { A.toast(L("Choose at least one person", "เลือกผู้รับอย่างน้อย 1 คน"), "err"); return; }
     if (state.promoUrl && !/^(https:\/\/|\/)/.test(state.promoUrl)) { A.toast(L("The link must start with https://", "ลิงก์ต้องขึ้นต้นด้วย https://"), "err"); return; }
@@ -724,13 +790,14 @@
     if (!confirm(L("Send this menu to " + who + "?", "ส่งเมนูนี้ให้ " + who + " ไหม?") + (state.until ? "\n" + L("Back to the normal menu after ", "กลับเป็นเมนูปกติหลัง ") + A.fmtDate(state.until) : ""))) return;
     var t = state.theme, title = (state.headline || t.th).trim();
     btn.disabled = true; btn.textContent = L("Sending…", "กำลังส่ง…");
-    A.api("POST", "line/season", { action: "start", image: state.own || jpeg(draw(tabState(0))),
+    A.api("POST", "line/season", { action: "start", libId: box._opts && box._opts.item ? box._opts.item.id : "", image: state.own || jpeg(draw(tabState(0))),
       tabs: tabs ? { labels: state.tabLabels.map(function (x) { return x.trim(); }), image: jpeg(draw(tabState(1))), tiles: null } : null, title: title, bar: (t.e + " " + (t.id === "custom" ? title : t.th)).slice(0, 14), theme: t.id,
       promo: state.promoUrl ? { label: state.promoLabel || L("Open", "เปิดดู"), url: state.promoUrl } : null, to: state.to === "all" ? "all" : keys, until: state.until, tiles: state.mode === "pick" || (state.layout || "g6") !== "g6" ? toTiles() : null, layout: state.layout || "g6",
       announce: $("[data-sea-ann]", box).checked ? $("[data-sea-anntext]", box).value : "" })
       .then(function (r) {
         var an = r.steps.filter(function (x) { return x.step === "announce"; })[0];
         if (an && !an.ok) A.toast(L("The menu is in LINE, but the chat message failed: ", "ส่งเมนูแล้ว แต่ส่งข้อความแจ้งไม่สำเร็จ: ") + an.info, "err");
+        if (r.ok && box._opts && box._opts.item) A.api("POST", "line/lib/sent", { id: box._opts.item.id, to: state.to === "all" ? "all" : String(keys.length) }).catch(function () {});
         if (r.ok) { A.toast("✅ " + L("The menu is in LINE for ", "ส่งเมนูเข้า LINE ให้ ") + who + L(" — on a phone, close and open the chat again to see it", " แล้ว — บนมือถือ ปิดแล้วเปิดแชทใหม่เพื่อดู")); A.seasonMount(box); return; }
         var N = { site: L("web address (https)", "ที่อยู่เว็บไซต์ (https)"), promo: L("promotion link", "ลิงก์โปรโมชัน"), image: L("picture", "รูป"), create: L("create the menu", "สร้างเมนู"), picture: L("upload the picture", "อัปโหลดรูป"), "default": L("show it to everyone", "ตั้งให้ทุกคน"), link: L("give it to the chosen people", "ส่งให้คนที่เลือก") };
         alert(L("The menu was not sent:", "ส่งเมนูไม่สำเร็จ:") + "\n" + r.steps.map(function (x) { return (x.ok ? "✅ " : "❌ ") + (N[x.step] || x.step) + (x.info ? " — " + x.info : ""); }).join("\n"));
