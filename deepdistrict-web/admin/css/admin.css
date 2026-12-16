@@ -1551,3 +1551,6 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 .sea__slot p { margin: 0; }
 .sea__msg { width: 100%; }
 @media (max-width: 560px) { .sea__slotRow { grid-template-columns: 52px 1fr; } .sea__slotRow input:last-child { grid-column: 1 / -1; } }
+.sea__presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sea__presets .chip { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .88rem; cursor: pointer; }
+.sea__presets .chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }

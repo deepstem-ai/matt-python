@@ -227,18 +227,52 @@
     return sl;
   }
   function slotValue(b) { return b.k === "std" ? "std:" + b.i : b.k === "c" ? "c:" + b.code : b.k === "test" ? "test:" + (b.exam || "") : "msg"; }
-  // the set the owner asked for: English M.1 / lower secondary, English for the M.4 entrance (Suankularb / Triam Udom), AI innovation, STEM AI
-  function preset() {
-    var has = function (code) { return A.course(code) ? code : null; };
-    var eng = has("ENG130") || has("ENG-LSB2"), inno = has("INNO"), stem = has("EDG220");
-    var a = eng ? slotFor("c:" + eng) : slotFor("msg");
-    a.e = "📗"; a.t = "อังกฤษ ม.1 · ม.ต้น"; a.s = "English M.1–M.3"; if (!eng) a.text = "สนใจคอร์สภาษาอังกฤษ ม.1 / ม.ต้น";
-    var b = slotFor("msg"); b.e = "🏫"; b.t = "อังกฤษสอบเข้า ม.4"; b.s = "สวนกุหลาบ · เตรียมอุดม"; b.text = "สนใจคอร์สอังกฤษสอบเข้า ม.4 (สวนกุหลาบ / เตรียมอุดม)"; b.hot = true;
-    var c = inno ? slotFor("c:" + inno) : slotFor("msg"); c.e = "💡"; c.t = "AI Innovation"; c.s = "วิจัย · นวัตกรรม · ตีพิมพ์"; c.hot = true; if (!inno) c.text = "สนใจคอร์ส AI Innovation";
-    var d = stem ? slotFor("c:" + stem) : slotFor("msg"); d.e = "🤖"; d.t = "STEM AI"; d.s = "สร้าง AI จริงบน Raspberry Pi 5"; d.hot = true; if (!stem) d.text = "สนใจคอร์ส STEM AI";
-    var e = slotFor("test:sk4"); e.t = "ลองข้อสอบ ม.4 ฟรี"; e.s = "สวนกุหลาบ · เตรียมอุดม"; e.exam = "";
-    var f = slotFor("std:5"); f.t = "สอบถาม · สมัครเรียน"; f.s = "คุยกับเจ้าหน้าที่";
-    state.slots = [a, b, c, d, e, f];
+  /* ready-made menus: [id, chip, headline, small line, six buttons]; a button = [what, icon, name, small line, popular]
+     what = a course code, "test:<exam>", "std:<0-5>". A course that is not open falls back to a message to staff. */
+  var PRESETS = [
+    ["rec", "✨ คอร์สแนะนำ", "คอร์สแนะนำ เปิดรับสมัครแล้ว", "Recommended courses · enrol now", [
+      ["ENG130", "📗", "อังกฤษ ม.1 · ม.ต้น", "English M.1–M.3"], ["SKT140", "🏫", "อังกฤษสอบเข้า ม.4", "สวนกุหลาบ · เตรียมอุดม", 1],
+      ["INNO", "💡", "AI Innovation", "วิจัย · นวัตกรรม · ตีพิมพ์", 1], ["EDG220", "🤖", "STEM AI", "สร้าง AI จริงบน Raspberry Pi 5", 1],
+      ["test:", "📝", "ลองข้อสอบ ม.4 ฟรี", "สวนกุหลาบ · เตรียมอุดม"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]],
+    ["eng", "🇬🇧 ภาษาอังกฤษ", "คอร์สภาษาอังกฤษ ทุกระดับ", "English · M.1 to university", [
+      ["ENG130", "📗", "อังกฤษ ม.ต้น", "ม.1–ม.3 · พื้นฐานแน่น"], ["SKT140", "🏫", "อังกฤษสอบเข้า ม.4", "สวนกุหลาบ · เตรียมอุดม", 1],
+      ["ENG230", "📘", "อังกฤษ ม.ปลาย", "TGAT1 · A-Level"], ["IEL200", "🌏", "IELTS", "Band 6.5 → 7.5+", 1],
+      ["SAT220", "✍️", "SAT EBRW", "Reading & Writing"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]],
+    ["abroad", "🎓 IELTS · SAT", "เตรียมสอบ IELTS · SAT", "International programmes & study abroad", [
+      ["IEL200", "🌏", "IELTS Academic", "Band 6.5 → 7.5+", 1], ["SAT210", "📐", "SAT Math", "Digital SAT · Desmos", 1],
+      ["SAT220", "✍️", "SAT EBRW", "Reading & Writing"], ["AAT210", "🧮", "CU-AAT Math", "จุฬาฯ นานาชาติ"],
+      ["test:sat", "📝", "ลองข้อสอบ SAT ฟรี", "Reading & Writing"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]],
+    ["sci", "🔬 ฟิสิกส์ · คณิต", "ฟิสิกส์ · คณิต ม.ต้น ม.ปลาย", "Physics & Maths · M.1–M.6", [
+      ["PHY130", "🧲", "ฟิสิกส์ ม.ต้น", "เข้าใจจริงก่อนขึ้น ม.4"], ["PHY230", "⚛️", "ฟิสิกส์ ม.ปลาย", "A-Level · TPAT3 · TBAT", 1],
+      ["MTH130", "➗", "คณิต ม.ต้น", "เข้มข้น ม.1–ม.3"], ["MTH230", "📈", "คณิต ม.ปลาย", "A-Level · SAT · CU-AAT", 1],
+      ["SAT210", "📐", "SAT Math", "Digital SAT"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]],
+    ["ai", "🤖 AI · STEM", "AI · STEM · นวัตกรรม", "Build real AI projects", [
+      ["INNO", "💡", "AI Innovation", "วิจัย · นวัตกรรม · ตีพิมพ์", 1], ["EDG220", "🤖", "STEM AI", "สร้าง AI จริงบน Raspberry Pi 5", 1],
+      ["ACE110", "⚡", "Vibe Coding", "สร้างแอปจริงด้วย AI"], ["GEN120", "🎨", "Generative AI", "สำหรับนักเรียน"],
+      ["RES330", "🏆", "เตรียมแข่งขัน", "โปสเตอร์ · Pitch · งานประกวด"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]],
+    ["entry", "🏫 สอบเข้า ม.1 · ม.4", "ติวสอบเข้า ม.1 · ม.4", "Entrance English · Suankularb · Triam Udom", [
+      ["SKB110", "🎒", "สอบเข้า ม.1", "สวนกุหลาบ GATE / EPLUS+"], ["SKT140", "🏫", "สอบเข้า ม.4", "สวนกุหลาบ · เตรียมอุดม", 1],
+      ["test:sk1", "📝", "ข้อสอบ ม.1 ฟรี", "สวนกุหลาบ"], ["test:sk4", "📝", "ข้อสอบ ม.4 ฟรี", "สวนกุหลาบ"],
+      ["test:tu4", "📝", "ข้อสอบ ม.4 ฟรี", "เตรียมอุดม"], ["std:5", "💬", "สอบถาม · สมัครเรียน", "คุยกับเจ้าหน้าที่"]]]
+  ];
+  function preset(id) {
+    var P = PRESETS.filter(function (x) { return x[0] === id; })[0] || PRESETS[0];
+    var open = {}; courseList().forEach(function (c) { open[c.code] = true; });
+    state.preset = P[0];
+    state.slots = P[4].map(function (b) {
+      var what = b[0], sl;
+      if (/^(test|std):/.test(what)) sl = slotFor(what);
+      else if (open[what]) sl = slotFor("c:" + what);
+      else { sl = slotFor("msg"); sl.text = "สนใจคอร์ส " + b[2]; }
+      sl.e = b[1]; sl.t = b[2]; sl.s = b[3]; sl.hot = !!b[4];
+      if (what === "std:5") sl.t = b[2];
+      return sl;
+    });
+    return P;
+  }
+  function usePreset(box, id) {
+    var P = preset(id);
+    state.headline = P[2]; state.sub = P[3]; $("[data-sea-head]", box).value = state.headline; $("[data-sea-sub]", box).value = state.sub;
   }
   function tapNote(b) {
     if (b.k === "std") return L("Same as the normal button", "ทำงานเหมือนปุ่มปกติ");
@@ -260,7 +294,8 @@
       html += '<optgroup label="' + esc(L("Normal buttons", "ปุ่มปกติ")) + '">' + TILES.map(function (x, i) { return o("std:" + i, x[0] + " " + L(x[2], x[1])); }).join("") + "</optgroup>";
       return html + '<optgroup label="' + esc(L("Other", "อื่น ๆ")) + '">' + o("msg", "💬 " + L("My own message to staff…", "ข้อความถึงเจ้าหน้าที่ (พิมพ์เอง)…")) + "</optgroup>";
     }
-    el.innerHTML = '<div class="btnrow"><button type="button" class="btn btn--sm" data-sea-preset>✨ ' + L("Recommended set: English M.1 · M.4 entrance · AI Innovation · STEM AI", "ชุดแนะนำ: อังกฤษ ม.1 · สอบเข้า ม.4 · AI Innovation · STEM AI") + "</button></div>" +
+    el.innerHTML = '<div class="sea__presets"><span class="muted small">' + L("Ready-made menus:", "เมนูสำเร็จรูป:") + "</span>" +
+      PRESETS.map(function (P) { return '<button type="button" class="chip' + (state.preset === P[0] ? " is-on" : "") + '" data-sea-preset="' + P[0] + '">' + esc(P[1]) + "</button>"; }).join("") + "</div>" +
       state.slots.map(function (b, i) {
         var msg = b.k === "msg" || (b.k === "c" && b.text);
         return '<div class="sea__slot" data-slot="' + i + '"><div class="sea__slotTop"><span class="sea__n">' + (i + 1) + '</span><select data-sl="pick" aria-label="' + esc(L("Button ", "ปุ่มที่ ") + (i + 1)) + '">' + opts(b) + "</select>" +
@@ -301,13 +336,14 @@
     box.addEventListener("click", function (e) {
       var t = e.target.closest("[data-sea-theme],[data-sea-shuffle],[data-sea-grp],[data-sea-send],[data-sea-end],[data-sea-copy],[data-sea-drawn],[data-sea-preset]");
       if (!t) return;
-      if (t.hasAttribute("data-sea-preset")) { preset(); renderSlots(box); paint(box); return; }
+      if (t.hasAttribute("data-sea-preset")) { usePreset(box, t.getAttribute("data-sea-preset")); renderSlots(box); paint(box); return; }
       if (t.hasAttribute("data-sea-theme")) {
         state.theme = THEMES.filter(function (x) { return x.id === t.getAttribute("data-sea-theme"); })[0];
         $$("[data-sea-theme]", box).forEach(function (b) { b.classList.toggle("is-on", b === t); });
-        if (state.theme.id !== "custom") { state.headline = state.theme.h; state.sub = state.theme.s; $("[data-sea-head]", box).value = state.headline; $("[data-sea-sub]", box).value = state.sub; }
+        if (state.theme.pick && !state.slots) { usePreset(box, "rec"); }
+        else if (state.theme.id !== "custom") { state.headline = state.theme.h; state.sub = state.theme.s; $("[data-sea-head]", box).value = state.headline; $("[data-sea-sub]", box).value = state.sub; }
         if (state.theme.pick) {
-          state.mode = "pick"; if (!state.slots) preset();
+          state.mode = "pick";
           $$("[name=sea-mode]", box).forEach(function (r) { r.checked = r.value === "pick"; });
           if (!state.promoLabel && !state.promoUrl) {
             state.promoLabel = "ดูคอร์สทั้งหมด"; state.promoUrl = "/pages/programs.html#catalog";
@@ -353,7 +389,7 @@
         else if (w === "hot") { state.slots[i].hot = e.target.checked; paint(box); }
         return;
       }
-      if (e.target.name === "sea-mode") { state.mode = e.target.value; if (state.mode === "pick" && !state.slots) preset(); renderSlots(box); paint(box); return; }
+      if (e.target.name === "sea-mode") { state.mode = e.target.value; if (state.mode === "pick" && !state.slots) preset("rec"); renderSlots(box); paint(box); return; }
       if (e.target.name === "sea-to") { state.to = e.target.value; $("[data-sea-pick]", box).hidden = state.to !== "some"; }
       else if (e.target.closest("[data-sea-list]")) { if (e.target.checked) state.picked[e.target.value] = true; else delete state.picked[e.target.value]; list(box); }
       else if (e.target.matches("[data-sea-until]")) state.until = e.target.value;

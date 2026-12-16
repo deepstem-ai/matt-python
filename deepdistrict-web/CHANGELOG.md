@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r69 — 16 Dec 2026, 08:59 (Bangkok)
+
+- **New course SKT140 — English for the M.4 entrance · Suankularb (GATE / EPLUS+) & Triam Udom** on the website (Programs →
+  Standard Tests & Admissions) with modules, outcomes and the test facts; it appears in the back office course list too.
+  IELTS (IEL200), SAT Math (SAT210), SAT EBRW (SAT220), Physics M.1–3 (PHY130) and M.4–6 (PHY230) were already in the catalogue.
+- **Ready-made LINE course menus** (Festival menus → 📚 Recommended courses → step 2): ✨ Recommended · 🇬🇧 English ·
+  🎓 IELTS · SAT · 🔬 Physics · Maths · 🤖 AI · STEM · 🏫 M.1 / M.4 entrance. One tap fills the six buttons, the headline and the picture;
+  every button can still be changed. A course that is closed falls back to a message to staff.
+
 ## 6.5 r68 — 16 Dec 2026, 08:51 (Bangkok)
 
 - **Course menu in LINE.** The festival / special menu can now show chosen courses instead of the six normal buttons:
