@@ -1538,3 +1538,16 @@ button.tab { border: 0; background: none; cursor: pointer; font: inherit; font-w
 @media (max-width: 900px) { .sea__grid { grid-template-columns: 1fr; } .sea__pic { position: static; order: -1; } }
 .sea__to label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; }
 .sea__to input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* r68: course buttons in a special LINE menu */
+.sea__slots { display: grid; gap: 8px; }
+.sea__slot { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; gap: 6px; background: var(--surface); }
+.sea__slotTop { display: flex; align-items: center; gap: 8px; }
+.sea__slotTop select { flex: 1; min-width: 0; }
+.sea__n { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .85rem; }
+.sea__hot { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: .88rem; cursor: pointer; }
+.sea__hot input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.sea__slotRow { display: grid; grid-template-columns: 52px minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px; }
+.sea__emo { text-align: center; font-size: 1.15rem; }
+.sea__slot p { margin: 0; }
+.sea__msg { width: 100%; }
+@media (max-width: 560px) { .sea__slotRow { grid-template-columns: 52px 1fr; } .sea__slotRow input:last-child { grid-column: 1 / -1; } }

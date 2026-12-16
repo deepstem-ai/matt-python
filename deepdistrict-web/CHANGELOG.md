@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r68 — 16 Dec 2026, 08:51 (Bangkok)
+
+- **Course menu in LINE.** The festival / special menu can now show chosen courses instead of the six normal buttons:
+  new occasion "📚 Recommended courses", step 2 "The six buttons" → *Choose courses / my own buttons*. Each of the six buttons is a
+  course from the back office (opens its page on the website; a course added only in the back office sends "สนใจคอร์ส …" in the chat),
+  a free test, a normal button, or your own message to staff. Name, small line, icon and a 🔥 "Popular" badge per button; the picture is drawn to match.
+- Ready set: English M.1 / lower secondary (ENG130) · English for the M.4 entrance (Suankularb / Triam Udom, a message to staff) ·
+  AI Innovation (INNO) · STEM AI (EDG220) · free M.4 practice tests · talk to staff. The top band opens all courses.
+- LINE replies to "สนใจ…" messages with a short thank-you so the family knows staff will answer.
+- Promotion links can also be a page of our own website ("/pages/…").
+
 ## 6.5 r67 — 16 Dec 2026, 08:44 (Bangkok)
 
 - **🎉 Festival & special LINE menus.** LINE and notifications → a new section under the normal menu. Make a second

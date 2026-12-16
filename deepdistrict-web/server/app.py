@@ -1488,12 +1488,16 @@ def line_admin_request(environ, start, path, body=None):
             img = binascii.a2b_base64(str(body.get("image") or "").split(",")[-1])
         except (binascii.Error, ValueError):
             return respond(start, "400 Bad Request", {"error": "picture not readable"})
-        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old)
+        tiles, why = notify.season_tiles(site, body.get("tiles"))
+        if why:
+            return respond(start, "400 Bad Request", {"error": why})
+        ok, steps, rid = notify.season_start(lc["token"], site, img, str(body.get("bar") or title)[:14], promo, ids, old, tiles)
         with _lock, db() as con:
             if ok:
                 set_kv(con, "lineSeason", {"id": rid, "title": title, "theme": str(body.get("theme") or "")[:20], "promo": promo,
                                            "mode": "all" if ids is None else "some", "lineIds": ids or [], "count": len(ids or []),
-                                           "until": until, "at": time.time(), "by": me.get("name", "")})
+                                           "until": until, "at": time.time(), "by": me.get("name", ""),
+                                           "buttons": [str((x or {}).get("label") or "")[:20] for x in tiles] if tiles else []})
             elif old:
                 set_kv(con, "lineSeason", None)        # the old one was ended before the new one failed
             audit(con, me, f"LINE festival menu \"{title}\" to " + ("everyone" if ids is None else f"{len(ids)} people") + ": " +

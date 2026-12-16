@@ -436,17 +436,51 @@ SEASON_NAME = "DeepDistrict season"
 SEASON_TOP = 330                     # height of the headline band in the 2500 x 1686 picture
 
 
-def season_def(site, title="", promo=None):
+def season_tiles(site, raw):
+    """The six buttons of a festival menu chosen in the back office (e.g. recommended courses).
+    Each item: {"std": 0-5} = a normal button, or {"label", "path"} = a page of our website, {"label", "url"} = an https link,
+    {"label", "text"} = a message sent in the chat. Returns (actions or None, error)."""
+    if raw in (None, "", []):
+        return None, ""
+    if not isinstance(raw, list) or len(raw) != 6:
+        return None, "six buttons are needed"
+    web, std, out = _https(site), richmenu_def(site)["areas"], []
+    for t in raw:
+        t = t if isinstance(t, dict) else {}
+        label = re.sub(r"\s+", " ", str(t.get("label") or "")).strip()[:20] or "DeepDistrict"
+        if isinstance(t.get("std"), int) and 0 <= t["std"] < 6:
+            out.append(std[t["std"]]["action"])
+        elif t.get("path"):
+            path = str(t["path"]).strip()
+            if not re.fullmatch(r"/[A-Za-z0-9/._~\-]*(\?[A-Za-z0-9=&._~\-]*)?(#[A-Za-z0-9._~\-]*)?", path) or len(path) > 300:
+                return None, "a button has a wrong page address"
+            out.append({"type": "uri", "label": label, "uri": web + path})
+        elif t.get("url"):
+            url = str(t["url"]).strip()
+            if not re.fullmatch(r"https://[^\s\"'<>]+", url) or len(url) > 900:
+                return None, "a button link must start with https://"
+            out.append({"type": "uri", "label": label, "uri": url})
+        elif str(t.get("text") or "").strip():
+            out.append({"type": "message", "label": label, "text": str(t["text"]).strip()[:300]})
+        else:
+            return None, "a button has nothing to do"
+    return out, ""
+
+
+def season_def(site, title="", promo=None, tiles=None):
     web = _https(site)
     cells = richmenu_def(site)["areas"]
     rows = [SEASON_TOP, SEASON_TOP + (RICH_H - SEASON_TOP) // 2, RICH_H]
     areas = []
-    head = {"type": "uri", "label": (promo or {}).get("label") or "DeepDistrict", "uri": (promo or {}).get("url") or web + "/"}
+    url = (promo or {}).get("url") or web + "/"
+    if url.startswith("/"):
+        url = web + url
+    head = {"type": "uri", "label": (promo or {}).get("label") or "DeepDistrict", "uri": url}
     areas.append({"bounds": {"x": 0, "y": 0, "width": RICH_W, "height": SEASON_TOP}, "action": head})
     for i, c in enumerate(cells):
         y0, y1 = (rows[0], rows[1]) if i < 3 else (rows[1], rows[2])
         b = dict(c["bounds"], y=y0, height=y1 - y0)
-        areas.append({"bounds": b, "action": c["action"]})
+        areas.append({"bounds": b, "action": tiles[i] if tiles else c["action"]})
     return {"size": {"width": RICH_W, "height": RICH_H}, "selected": True, "name": SEASON_NAME,
             "chatBarText": (title or "เมนูพิเศษ")[:14], "areas": areas}
 
@@ -510,19 +544,19 @@ def season_end(token, season):
     return True
 
 
-def season_start(token, site, data, title, promo, line_ids, old=None):
+def season_start(token, site, data, title, promo, line_ids, old=None, tiles=None):
     """Make the festival menu and give it to everyone (line_ids None) or to the given LINE users.
     An earlier festival menu is ended first. Returns (ok, steps, rich menu id)."""
     if not _https(site):
         return False, [{"step": "site", "ok": False, "info": "needs the https web address (Settings → Website address)"}], None
-    if promo and not str(promo.get("url", "")).startswith("https://"):
+    if promo and not (str(promo.get("url", "")).startswith("https://") or re.fullmatch(r"/[^\s\"'<>]*", str(promo.get("url", "")))):
         return False, [{"step": "promo", "ok": False, "info": "the promotion link must start with https://"}], None
     kind = image_size(data or b"")
     if not kind or (kind[1], kind[2]) != (RICH_W, RICH_H) or len(data) > 1024 * 1024:   # check before the old one goes
         return False, [{"step": "image", "ok": False, "info": f"picture must be PNG or JPEG, {RICH_W}×{RICH_H} px, up to 1 MB"}], None
     if old:
         season_end(token, old)
-    rid, steps = _make_menu(token, season_def(site, title, promo), data)
+    rid, steps = _make_menu(token, season_def(site, title, promo, tiles), data)
     if not rid:
         return False, steps, None
     if line_ids is None:
@@ -1124,6 +1158,9 @@ SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", 
 STAFF_WORDS = ("ติดต่อเจ้าหน้าที่", "ติดต่อ", "เจ้าหน้าที่", "contact", "contact staff")
 STAFF = ("รับทราบค่ะ 🙏 พิมพ์คำถามหรือเรื่องที่ต้องการได้เลย เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุดค่ะ\n\n"
          "Please type your question — our staff will reply in this chat as soon as possible.")
+COURSE = ("ขอบคุณที่สนใจค่ะ 🙏 เจ้าหน้าที่ DeepDistrict จะตอบกลับในแชทนี้โดยเร็วที่สุด\n"
+          "ถ้าสะดวก พิมพ์ชั้นเรียนของนักเรียน วัน/เวลาที่สะดวก และสิ่งที่อยากเน้นไว้ได้เลยค่ะ\n\n"
+          "Thank you for your interest! Our staff will reply here soon — feel free to add the learner's grade and the days that suit you.")
 NOT_LINKED = ("บัญชี LINE นี้ยังไม่ได้เชื่อมกับข้อมูลนักเรียนค่ะ\n"
               "กรุณาพิมพ์ชื่อ-นามสกุลของนักเรียน เจ้าหน้าที่จะส่งคำยืนยันให้กด \"ยินยอม\" ครั้งเดียว แล้วจะดูตารางเรียน ชั่วโมงคงเหลือ และสรุปการเรียนได้ที่นี่\n\n"
               "This LINE account is not connected yet. Please type the learner's full name; we will send one message to confirm.")
@@ -1222,6 +1259,8 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, last_summary(con, linked["user_id"], site)))
         elif low in STAFF_WORDS:
             replies.append((token, STAFF))
+        elif text.startswith("สนใจ") and len(text) < 200:      # a course button of a special menu
+            replies.append((token, COURSE))
         elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
             replies.append((token, NOT_LINKED))
         elif linked and not consent(con, linked["user_id"]):
