@@ -40,6 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import notify  # noqa: E402
 import linelib  # noqa: E402  (saved LINE menus and card sets, since 6.5 r74)
 import linechat  # noqa: E402  (LINE chat history + staff replies, since 6.5 r78)
+import staffalert  # noqa: E402  (r77.017: tell staff when someone on LINE needs a person)
 import popups  # noqa: E402
 import learning  # noqa: E402  (AI news blog + SAT / IELTS exams)
 import gcal  # noqa: E402  (direct Google Calendar update)
@@ -129,6 +130,7 @@ def init_db():
         notify.init(con)
         signup.init(con)
         linekit.init(con)
+        staffalert.init(con)
         learning.init(con)
         history.init(con)          # last, so every table gets its keep-forever triggers
         if os.environ.get("DD_SEED", "1") != "0":
@@ -1209,6 +1211,8 @@ def bootstrap(con, me):
     data["lineToMatch"] = notify.to_match_count(con) if me["role"] == "admin" else 0
     data["enquiriesNew"] = linekit.count_new(con) if me["role"] == "admin" else 0
     data["lineChatUnread"] = linechat.unread_total(con) if me["role"] == "admin" else 0
+    data["alertsOpen"] = staffalert.count_open(con) if me["role"] == "admin" else 0      # r77.017: waiting for a reply
+    data["alertsTs"] = staffalert.latest_ts(con) if me["role"] == "admin" else 0
     data["signature"] = get_kv(con, "signature", None)       # the signature printed on documents (optional; set by an admin)
     data["held"] = notify.held_list(con) if me["role"] == "admin" else []     # r77.014: payment / renewal messages waiting for an admin
     data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0 AND email NOT LIKE 'held:%' AND line NOT LIKE 'held:%' AND email<>'skipped'", (me["id"],)).fetchone()[0]
@@ -1278,6 +1282,30 @@ def text_mail(cfg, to, subject, text):
     except MailError as e:
         return str(e)
     return None
+
+
+ASK_WORDS = ("?", "？", "ไหม", "มั้ย", "หรือเปล่า", "เท่าไหร่", "เท่าไร", "ยังไง", "อย่างไร", "สอบถาม", "ขอทราบ", "ขอข้อมูล", "รบกวน", "ช่วย", "ราคา", "ค่าเรียน",
+             "how ", "what ", "when ", "where ", "price", "cost", "can i", "could you", "please")
+
+
+def _alert_send(job, token, smtp_cfg, site):
+    """r77.017: sends one staff alert (LINE push to staff + email) in the background; problems are noted on the alert."""
+    try:
+        errs = staffalert.deliver(job, token, notify.line_request, smtp_cfg or {}, text_mail, site)
+        if errs:
+            print("staff alert delivery:", errs, file=sys.stderr)
+            with _lock, db() as con:
+                set_kv(con, "staffAlertErr", {"at": now_iso(), "errors": errs[:5]})
+                con.commit()
+    except Exception as e:  # noqa: BLE001
+        print("staff alert send error", repr(e), file=sys.stderr)
+
+
+def _alert_now(con, kind, src=None, name="", text="", link=""):
+    job = staffalert.fire(con, kind, src, name, text, link)
+    if job:
+        threading.Thread(target=_alert_send, args=(job, notify.line_config(con).get("token"), get_kv(con, "smtp", {}),
+                                                   notify.public_site(get_kv(con, "siteUrl", ""))), daemon=True).start()
 
 
 # ---------------------------------------------------------------- notification worker
@@ -1439,11 +1467,40 @@ def line_webhook(environ, start):
                 linechat.log(con, src, "note", "note", "⚠️ ไม่ได้ตอบอัตโนมัติ: " + why)
         except Exception:
             pass
+        alert_jobs = []
+        try:   # r77.017: someone asked for a person, or typed something the automatic replies did not answer
+            answered = {t for t, _ in replies} - notify.UNANSWERED
+            for e in events:
+                src, m = (e.get("source") or {}).get("userId"), (e.get("message") or {})
+                if e.get("type") != "message" or not src or (e.get("source") or {}).get("type", "user") != "user":
+                    continue
+                c = con.execute("SELECT display_name, hidden FROM line_contacts WHERE line_user_id=?", (src,)).fetchone()
+                if c and c["hidden"]:
+                    continue
+                text = (m.get("text") or "").strip()
+                low = text.lower()
+                asks = len(text) > 6 and any(w in low for w in ASK_WORDS)     # a real question, even if a card answered it
+                kind = "staff" if low in notify.STAFF_WORDS else "message" if ((e.get("replyToken") not in answered or asks) and low not in notify.COMMAND_WORDS) else None
+                if kind == "message" and not text:
+                    text = {"image": "📷 (รูปภาพ)", "sticker": "(สติกเกอร์)", "file": "📎 (ไฟล์)", "audio": "🎤 (เสียง)", "video": "🎬 (วิดีโอ)", "location": "📍 (ตำแหน่ง)"}.get(m.get("type"), "")
+                    if m.get("type") == "sticker":
+                        kind = None                    # a sticker alone is not worth an alert
+                if kind:
+                    job = staffalert.fire(con, kind, src, (c["display_name"] if c else "") or "", "" if kind == "staff" else text, "#/linechat?u=" + src)
+                    if job:
+                        alert_jobs.append(job)
+            if alert_jobs:
+                alert_site, alert_smtp = notify.public_site(get_kv(con, "siteUrl", "")), get_kv(con, "smtp", {})
+        except Exception as ex:  # noqa: BLE001
+            print("staff alert error", repr(ex), file=sys.stderr)
+            alert_jobs = []
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
         menu_jobs = notify.take_menu_jobs()
         season = get_kv(con, "lineSeason", None) if menu_jobs else None
         msite = notify.public_site(get_kv(con, "siteUrl", "")) if menu_jobs else ""
+    for job in alert_jobs:
+        threading.Thread(target=_alert_send, args=(job, cfg.get("token"), alert_smtp, alert_site), daemon=True).start()
     failed = []
     for token, msg in replies:   # reply messages are free on LINE OA
         code, body = notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
@@ -2190,6 +2247,8 @@ def api(environ, start, path):
                                      "📝 New enrolment form — see LINE → Course cards & form",
                                      key="enrol-" + hour, smtp_ready=bool(get_kv(con, "smtp", {}).get("host")))
                 kick()
+                _alert_now(con, "enquiry", uid or None, d.get("lineName") or d.get("learner") or "",
+                           " · ".join(x for x in (d.get("learner"), d.get("course") or d.get("courseCode"), d.get("phone")) if x), "#/linekit")
             if uid and got in ("new", "updated"):
                 lc = notify.line_config(con)
                 if lc.get("token"):
@@ -2285,6 +2344,39 @@ def api(environ, start, path):
 
         if (path.startswith("line/kit") or path.startswith("enquiries")) and me["role"] != "admin":
             return respond(start, "403 Forbidden", {"error": "admin only"})
+        if path.startswith("alerts"):             # r77.017: staff alerts — who asked for a person on LINE, new forms
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admin only"})
+            if path == "alerts" and method == "GET":
+                staff = []
+                for u in load_col(con, "users"):
+                    if u.get("role") in STAFF and u.get("active", True) is not False and not u.get("example"):
+                        staff.append({"id": u["id"], "name": u.get("nick") or u.get("name") or "", "role": u["role"], "line": notify.line_ok(con, u["id"])})
+                return respond(start, "200 OK", {"open": staffalert.listing(con), "recent": staffalert.listing(con, False, 20), "count": staffalert.count_open(con),
+                                                 "settings": staffalert.settings(con), "staff": staff, "smtp": bool(get_kv(con, "smtp", {}).get("host")),
+                                                 "lineOk": bool(notify.line_config(con).get("token")), "lastError": get_kv(con, "staffAlertErr", None)},
+                               extra=[("Cache-Control", "no-store")])
+            if path == "alerts/count" and method == "GET":
+                return respond(start, "200 OK", {"count": staffalert.count_open(con), "ts": staffalert.latest_ts(con),
+                                                 "latest": (staffalert.listing(con, True, 1) or [None])[0]}, extra=[("Cache-Control", "no-store")])
+            if path == "alerts/done" and method == "POST":
+                staffalert.mark_done(con, str(body.get("id") or "")[:40], me.get("nick") or me.get("name") or "staff")
+                return respond(start, "200 OK", {"ok": True, "count": staffalert.count_open(con)})
+            if path == "alerts/settings" and method == "POST":
+                cfg = staffalert.clean_settings(body)
+                set_kv(con, "staffAlerts", cfg)
+                audit(con, me, "Staff alerts saved (LINE to " + str(len(cfg["line"])) + " staff, email to " + str(len(cfg["email"])) + ")")
+                return respond(start, "200 OK", {"settings": staffalert.settings(con)})
+            if path == "alerts/test" and method == "POST":
+                job = staffalert.fire(con, "message", None, me.get("nick") or me.get("name") or "", "ทดสอบการแจ้งเตือนเจ้าหน้าที่ · Staff alert test", "#/dashboard")
+                if not job:
+                    return respond(start, "400 Bad Request", {"error": "turn on 'new messages' first"})
+                errs = []
+                set_kv(con, "staffAlertErr", None)
+                threading.Thread(target=_alert_send, args=(job, notify.line_config(con).get("token"), get_kv(con, "smtp", {}),
+                                                           notify.public_site(get_kv(con, "siteUrl", ""))), daemon=True).start()
+                return respond(start, "200 OK", {"ok": True, "line": len(job["line"]), "email": len(job["email"]), "errors": errs})
+            return respond(start, "404 Not Found", {"error": "not found"})
         if path == "line/kit" and method == "GET":
             return respond(start, "200 OK", {"config": linekit.config(con), "enquiries": linekit.listing(con), "people": season_people(con),
                                              "site": notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))},
@@ -2784,6 +2876,7 @@ def api(environ, start, path):
             notify.apply_updates(con, [], 1)
             linechat.log_out(con, src, msgs, "out", me.get("nick") or me.get("name") or "staff")
             linechat.mark_seen(con, src)
+            staffalert.done_for_src(con, src, me.get("nick") or me.get("name") or "staff")
             return respond(start, "200 OK", {"ok": True, "messages": linechat.thread(con, src), "used": notify.line_used(con)})
         if path == "line/chat/lang" and method == "POST":         # staff switch a customer's language (replies + menu)
             src = str(body.get("lineUserId") or "")

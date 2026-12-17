@@ -32,7 +32,9 @@
     });
     return out;
   }
-  var SUBJ = { math: ["Mathematics", "คณิตศาสตร์"], sci: ["Science", "วิทยาศาสตร์"], eng: ["English", "ภาษาอังกฤษ"], thai: ["Thai", "ภาษาไทย"] };
+  var SUBJ = { math: ["Mathematics", "คณิตศาสตร์"], sci: ["Science", "วิทยาศาสตร์"], eng: ["English", "ภาษาอังกฤษ"], thai: ["Thai", "ภาษาไทย"],
+    social: ["Social studies", "สังคมศึกษา"], comp: ["Computing", "คอมพิวเตอร์"], apt: ["Aptitude", "ความถนัด"] };
+  function subjName(k) { var x = SUBJ[k]; return x ? L(x[0], x[1]) : String(k || ""); }
   function setTitle(x) { return A.lang === "th" && x.titleTh ? x.titleTh : x.title; }
   function modeName(a) { return a.mode === "set" ? (a.setTitle || L("Test set", "ชุดข้อสอบ")) : a.mode === "mock" ? L("Full test", "ข้อสอบเต็ม") : L("Practice", "ฝึกทำ"); }
   var STAT = { draft: ["Draft", "ฉบับร่าง", "paused"], review: ["To review", "รอตรวจ", "scheduled"], approved: ["Approved", "อนุมัติแล้ว", "done"], retired: ["Retired", "เลิกใช้", "cancelled"] };
@@ -141,7 +143,7 @@
     }
     if (kind === "m1") {
       var subs = home.m1.programs[program].subjects;
-      fields = [{ name: "subjects", label: L("Subjects", "วิชา"), type: "checks", value: subs, options: subs.map(function (k) { return [k, L(SUBJ[k][0], SUBJ[k][1])]; }) },
+      fields = [{ name: "subjects", label: L("Subjects", "วิชา"), type: "checks", value: subs, options: subs.map(function (k) { return [k, subjName(k)]; }) },
         { name: "count", label: L("Number of questions (5–40)", "จำนวนข้อ (5–40)"), type: "number", min: 5, value: 10 }];
     }
     A.form({ title: (kind === "m1" ? A.tx(home.m1.programs[program]) : kname(kind)) + " · " + (mode === "mock" ? L("Full test", "ข้อสอบเต็ม") : L("Practice", "ฝึกทำ")), intro: intro, fields: fields, submit: L("Start now", "เริ่มทำข้อสอบ"),
@@ -166,7 +168,7 @@
 
   function summary(it) {
     if (it.kind === "sat") return esc((bank.domains[it.domain] || {}).en || it.domain) + " · " + esc(it.skill) + " · " + L(DIFF[it.difficulty][0], DIFF[it.difficulty][1]) + (it.pretest ? " · <i>pretest</i>" : "") + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
-    if (it.kind === "m1") return esc(it.program.toUpperCase()) + (it.part ? " · " + esc(it.part) : "") + " · " + L(SUBJ[it.subject][0], SUBJ[it.subject][1]) + " · " + L(DIFF[it.difficulty][0], DIFF[it.difficulty][1]) + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
+    if (it.kind === "m1") return esc(it.program.toUpperCase()) + (it.part ? " · " + esc(it.part) : "") + " · " + subjName(it.subject) + " · " + (DIFF[it.difficulty] ? L(DIFF[it.difficulty][0], DIFF[it.difficulty][1]) : esc(it.difficulty || "")) + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
     if (it.kind === "sat-m") return esc((MDOM[it.domain] || [it.domain])[0]) + " · " + (it.format === "spr" ? L("typed answer", "เติมคำตอบ") : L("4 choices", "4 ตัวเลือก")) + " · " + L((DIFF[it.difficulty] || DIFF.m)[0], (DIFF[it.difficulty] || DIFF.m)[1]) + '<br><small class="muted">' + esc((it.stem || "").slice(0, 110)) + "</small>";
     if (it.kind === "toefl-r") return "<b>" + esc(it.title || "") + "</b> · " + esc((TTASK[it.task] || [it.task])[0]) + '<br><small class="muted">' + esc((it.text || "").slice(0, 110)) + "</small>";
     if (it.kind === "ielts-r") return "<b>" + esc(it.title) + "</b> · " + it.words + L(" words", " คำ") + '<br><small class="muted">' + it.groups.map(function (g) { return esc(g.type) + " ×" + g.n; }).join(" · ") + "</small>";
@@ -183,7 +185,7 @@
       '<br><small class="muted">' + L("Aim for about 250+ so students rarely see the same question twice. Pretest (unscored) items: ", "ควรมี 250 ข้อขึ้นไปเพื่อไม่ให้นักเรียนเจอข้อซ้ำบ่อย ข้อ pretest (ไม่นับคะแนน): ") + r.sat.pretest + "</small></p>" +
       "<p><b>IELTS Reading</b> " + (r["ielts-r"].mock ? "✅" : "⏳") + " " + r["ielts-r"].sets + L(" approved passages · a full test needs 3 that add up to exactly 40 questions and 2,150–2,750 words", " บทอ่านที่อนุมัติ · ข้อสอบเต็มต้องมี 3 บทที่รวมกันได้ 40 ข้อพอดี และ 2,150–2,750 คำ") + "</p>" +
       "<p><b>IELTS Writing</b> " + (r["ielts-w"].mock ? "✅" : "⏳") + " Task 1: " + r["ielts-w"].task1 + " · Task 2: " + r["ielts-w"].task2 + "</p>" +
-      ["sk1", "sp1", "sk4", "sp4", "tu4", "alevel"].map(function (p) { var x = (r.m1 || {})[p] || {}; return "<p><b>M.1 " + p.toUpperCase() + "</b> " + Object.keys(x).map(function (k) { return L(SUBJ[k][0], SUBJ[k][1]) + ": " + x[k]; }).join(" · ") + "</p>"; }).join("") +
+      ["sk1", "sp1", "sk4", "sp4", "tu4", "alevel"].map(function (p) { var x = (r.m1 || {})[p] || {}; return "<p><b>M.1 " + p.toUpperCase() + "</b> " + Object.keys(x).map(function (k) { return subjName(k) + ": " + x[k]; }).join(" · ") + "</p>"; }).join("") +
       '<p><button class="btn" data-act="bank-ready">' + L("Load ready-made sets (SAT, IELTS, GATE, EP)", "โหลดชุดข้อสอบสำเร็จรูป (SAT, IELTS, GATE, EP)") + '</button> <small class="muted">' + L("Adds anything missing; never overwrites your edits.", "เพิ่มเฉพาะที่ยังไม่มี ไม่เขียนทับที่แก้ไขไว้") + "</small></p>" +
       (bank.items.length ? "" : '<button class="btn" data-act="bank-samples">' + L("Load sample items to try the system", "โหลดข้อสอบตัวอย่างเพื่อทดลองระบบ") + "</button>") + "</section>" +
       '<div class="filters" data-filters><select name="kind"><option value="">' + L("All types", "ทุกประเภท") + "</option>" + Object.keys(KIND).map(function (k) { return '<option value="' + k + '"' + (k === kind ? " selected" : "") + ">" + kname(k) + "</option>"; }).join("") + "</select>" +
@@ -266,7 +268,7 @@
           { name: "unit", label: L("Unit (optional)", "หน่วย (ถ้ามี)"), value: it.unit },
           { name: "skillTh", label: L("What it measures (Thai)", "วัดอะไร (ไทย)"), value: (it.skill || {}).th }, { name: "skillEn", label: L("What it measures (English)", "วัดอะไร (อังกฤษ)"), value: (it.skill || {}).en },
           { name: "topicTh", label: L("Topic (Thai)", "เรื่อง (ไทย)"), value: (it.topic || {}).th }, { name: "topicEn", label: L("Topic (English)", "เรื่อง (อังกฤษ)"), value: (it.topic || {}).en },
-          { name: "subject", label: L("Subject", "วิชา"), type: "select", value: it.subject || "math", options: Object.keys(SUBJ).map(function (k) { return [k, L(SUBJ[k][0], SUBJ[k][1])]; }), hint: L("EP has no Thai paper.", "EP ไม่มีวิชาภาษาไทย") },
+          { name: "subject", label: L("Subject", "วิชา"), type: "select", value: it.subject || "math", options: Object.keys(SUBJ).map(function (k) { return [k, subjName(k)]; }), hint: L("EP has no Thai paper.", "EP ไม่มีวิชาภาษาไทย") },
           { name: "difficulty", label: L("Difficulty", "ความยาก"), type: "select", value: it.difficulty || "m", options: [["e", L("Easy", "ง่าย")], ["m", L("Medium", "กลาง")], ["h", L("Hard", "ยาก")]] },
           { name: "passage", label: L("Reading text / situation (optional, shared by the question)", "บทอ่าน / สถานการณ์ (ถ้ามี)"), type: "textarea", value: it.passage, full: true },
           { name: "table", label: L("Data table (optional; one row per line, cells separated by |)", "ตารางข้อมูล (ถ้ามี; บรรทัดละแถว คั่นช่องด้วย |)"), type: "textarea", value: tableToText(it.table), full: true },

@@ -122,7 +122,7 @@
     asOf = asOf || A.today();
     var s = stu(e), p = par(e), x = A.asOfStats(e, asOf), st = A.stats(e), lines = [];
     var rule = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
-    lines.push(rule, L("DEEPDISTRICT · LEARNING SCHEDULE REPORT", "DEEPDISTRICT · ใบรายงานวันเวลาเรียน") + (ver === "summary" ? L(" (summary)", " (ฉบับสรุป)") : L(" (full)", " (ฉบับเต็ม)")), L("As of ", "ณ วันที่ ") + d(asOf, { day: "numeric", month: "long", year: "numeric" }), rule);
+    lines.push(rule, L("DeepDistrict · Learning Schedule Report", "DeepDistrict · ใบรายงานวันเวลาเรียน") + (ver === "summary" ? L(" (summary)", " (ฉบับสรุป)") : L(" (full)", " (ฉบับเต็ม)")), L("As of ", "ณ วันที่ ") + d(asOf, { day: "numeric", month: "long", year: "numeric" }), rule);
     lines.push(L("Student: ", "นักเรียน: ") + (s.name || "–") + (s.nick ? " (" + s.nick + ")" : "") + ([s.school, s.grade].filter(Boolean).length ? " · " + [s.school, s.grade].filter(Boolean).join(" · ") : ""));
     if (p) lines.push(L("Parent: ", "ผู้ปกครอง: ") + p.name + (p.phone ? " · " + p.phone : ""));
     lines.push(L("Course: ", "หลักสูตร: ") + A.courseName(e.courseCode));

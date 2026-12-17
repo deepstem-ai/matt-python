@@ -1,5 +1,32 @@
 # Changelog
 
+## 6.5 r77.018 — 17 Dec 2026, 12:18 (Bangkok)
+
+- **Staff alerts from LINE and the enrol form.** These raise an alert:
+  - a customer taps *Contact staff*;
+  - an enrol form is sent;
+  - a question the bot cannot answer.
+
+  The dashboard shows a "Waiting for a reply" panel, with Reply on LINE, Open form and Done for each item. While the back office is open there is also a chime, a pop-up and a count on the browser tab. Alerts can go to the LINE and email of chosen staff (Settings → Staff alerts, with a test button). An alert closes by itself when staff reply from the back office.
+- **Design styles for the website and the back office:** Original (default), Clean, Soft, Bold, Glass AI and Editorial. Each style changes fonts, corners, borders, shadows and the page frame, and works with every colour theme in light and dark. Choose under *Theme* in the website footer or *Look* in the back office.
+- **New back-office sidebar:**
+  - shortcut tiles at the top;
+  - each group has its own colour, icon and a short hint;
+  - the group you are in is highlighted;
+  - red badges for new items, and a wider menu.
+- **Bank accounts as cards with the bank's logo.**
+  - When you add or edit an account, pick from 17 Thai banks plus PromptPay. The bank name fills in by itself.
+  - You can upload the bank's own logo file.
+  - Older accounts show their logo from the bank name.
+  - The account number is shown in large type, with a copy button.
+- **Clearer dialogs.** The email dialog says whether email is ready to send directly.
+- **Footer headings in Title Case.** The brand is always written "DeepDistrict".
+- **Fixes from a full button check:**
+  - The Exam item bank page no longer stops at "Loading…" (subjects such as Social studies are now known).
+  - Emailing a schedule report puts the report text in the message, not program code.
+  - Menu badges update straight away after a LINE chat is read.
+- No stored record is changed.
+
 ## 6.5 r77.016 — 17 Dec 2026, 11:25 (Bangkok)
 
 - **New colour themes:** AI (indigo, violet, cyan), Gen Z (lavender and lime), Kids (sunny yellow, sky blue, coral) and Y2K (silver, hot pink, aqua). Each one works in light and dark.

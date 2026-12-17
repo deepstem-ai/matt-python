@@ -1283,14 +1283,55 @@
   }
 
   /* r77.015: bank accounts for payment notices: add, edit, delete, choose the default (★) */
+  /* r77.017: each account looks like a small bank card in the bank's own colour */
+  /* r77.017: Thai banks with their colour and a short mark. Picked in the account form; an uploaded logo file wins.
+     Older accounts have no code: the bank is recognised from its name when shown (nothing stored is changed). */
+  A.BANK_LIST = [
+    ["kbank", "ธนาคารกสิกรไทย", "Kasikornbank (KBank)", "K", "#138f2d", /kasikorn|kbank|กสิกร/],
+    ["scb", "ธนาคารไทยพาณิชย์", "Siam Commercial Bank (SCB)", "SCB", "#4e2a84", /\bscb\b|siam commercial|ไทยพาณิชย์/],
+    ["bbl", "ธนาคารกรุงเทพ", "Bangkok Bank (BBL)", "BBL", "#1e4598", /bangkok bank|\bbbl\b|ธนาคารกรุงเทพ/],
+    ["ktb", "ธนาคารกรุงไทย", "Krungthai Bank (KTB)", "KTB", "#00a3e0", /krungthai|\bktb\b|กรุงไทย/],
+    ["bay", "ธนาคารกรุงศรีอยุธยา", "Krungsri (Bank of Ayudhya)", "BAY", "#b8920a", /krungsri|ayudhya|\bbay\b|กรุงศรี/],
+    ["ttb", "ธนาคารทหารไทยธนชาต", "TMBThanachart Bank (ttb)", "ttb", "#0a4bd6", /\btmb|\bttb\b|ทีเอ็มบี|ทหารไทย|ธนชาต/],
+    ["gsb", "ธนาคารออมสิน", "Government Savings Bank (GSB)", "GSB", "#d6197f", /\bgsb\b|government savings|ออมสิน/],
+    ["baac", "ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)", "BAAC", "ธกส", "#3f8f2a", /\bbaac\b|ธ\.ก\.ส|เพื่อการเกษตร/],
+    ["ghb", "ธนาคารอาคารสงเคราะห์ (ธอส.)", "Government Housing Bank (GHB)", "GHB", "#e8641b", /\bghb\b|government housing|อาคารสงเคราะห์|ธอส/],
+    ["uob", "ธนาคารยูโอบี", "UOB Thailand", "UOB", "#14317a", /\buob\b|ยูโอบี/],
+    ["cimb", "ธนาคารซีไอเอ็มบี ไทย", "CIMB Thai", "CIMB", "#c8102e", /\bcimb\b|ซีไอเอ็มบี/],
+    ["kkp", "ธนาคารเกียรตินาคินภัทร", "Kiatnakin Phatra Bank (KKP)", "KKP", "#5f4b8b", /\bkkp\b|kiatnakin|เกียรตินาคิน/],
+    ["tisco", "ธนาคารทิสโก้", "TISCO Bank", "TISCO", "#12428c", /tisco|ทิสโก้/],
+    ["lhb", "ธนาคารแลนด์ แอนด์ เฮ้าส์", "LH Bank", "LHB", "#4d6b57", /lh bank|land and houses|แลนด์ แอนด์ เฮ้าส์/],
+    ["icbc", "ธนาคารไอซีบีซี (ไทย)", "ICBC (Thai)", "ICBC", "#b5121b", /icbc|ไอซีบีซี/],
+    ["tcr", "ธนาคารไทยเครดิต", "Thai Credit Bank", "TCR", "#e5761e", /thai credit|ไทยเครดิต/],
+    ["pp", "พร้อมเพย์", "PromptPay", "PP", "#1b3d6d", /promptpay|พร้อมเพย์/]
+  ];
+  A.bankInfo = function (b) {
+    b = b || {};
+    var i, code = b.code, t = [b.bank, b.bankEn].join(" ").toLowerCase();
+    for (i = 0; i < A.BANK_LIST.length; i++) if (code && A.BANK_LIST[i][0] === code) return A.BANK_LIST[i];
+    for (i = 0; i < A.BANK_LIST.length; i++) if (A.BANK_LIST[i][5].test(t)) return A.BANK_LIST[i];
+    return null;
+  };
+  /* the logo as HTML: uploaded image, else the bank's mark in its colour, else ฿ */
+  A.bankLogo = function (b, cls) {
+    var k = A.bankInfo(b), c = "banklogo" + (cls ? " " + cls : "");
+    if (b && b.logo && /^data:image\//.test(b.logo)) return '<span class="' + c + ' banklogo--img" aria-hidden="true"><img src="' + esc(b.logo) + '" alt=""></span>';
+    return '<span class="' + c + '" aria-hidden="true" style="--bk:' + (k ? k[4] : "#475569") + '"><b' + (k && k[3].length > 3 ? ' class="is-long"' : "") + ">" + esc(k ? k[3] : "฿") + "</b></span>";
+  };
+  A.bankColor = function (b) { var k = A.bankInfo(b); return k ? k[4] : "#475569"; };
   function bankBox() {
     var list = A.banks();
     return '<section class="box bankbox" id="banks"><header><h2>🏦 ' + L("Bank accounts for payments", "บัญชีรับชำระเงิน") + '</h2><button class="btn btn--primary" data-act="bank-add">+ ' + L("Add account", "เพิ่มบัญชี") + "</button></header>" +
       '<p class="muted small">' + L("★ = default: ticked on every payment notice. When you open a notice you can tick other accounts too.", "★ = ค่าเริ่มต้น แสดงในใบแจ้งชำระทุกฉบับ ตอนเปิดใบแจ้งเลือกเพิ่มหรือเปลี่ยนบัญชีได้") + "</p>" +
       '<ul class="banklist">' + list.map(function (b) {
-        return '<li class="' + (b.def ? "is-def" : "") + '"><div class="banklist__main"><b>' + (b.def ? "★ " : "") + esc(A.bankLabel(b)) + '</b><span class="banklist__no">' + esc(b.no) + "</span><span>" + esc(b.name) + "</span></div>" +
-          '<div class="btnrow">' + (b.def ? '<span class="badge">' + L("Default", "ค่าเริ่มต้น") + "</span>" : '<button class="btn btn--sm" data-act="bank-def" data-id="' + esc(b.id) + '">★ ' + L("Make default", "ตั้งเป็นค่าเริ่มต้น") + "</button>") +
-          '<button class="btn btn--sm" data-act="bank-edit" data-id="' + esc(b.id) + '">' + L("Edit", "แก้ไข") + "</button>" +
+        var lab = A.bankLabel(b), parts = lab.split(" · ");
+        return '<li class="bankc' + (b.def ? " is-def" : "") + '" style="--bk:' + A.bankColor(b) + '">' +
+          '<div class="bankc__top">' + A.bankLogo(b, "bankc__logo") + '<div class="bankc__bank"><b>' + esc(parts[0]) + "</b>" + (parts[1] ? "<small>" + esc(parts.slice(1).join(" · ")) + "</small>" : "") + "</div>" +
+          (b.def ? '<span class="bankc__def">★ ' + L("Default", "ค่าเริ่มต้น") + "</span>" : "") + "</div>" +
+          '<div class="bankc__no"><span>' + esc(b.no) + '</span><button type="button" class="ibtn bankc__copy" data-act="bank-copy" data-no="' + esc(b.no) + '" title="' + esc(L("Copy number", "คัดลอกเลขบัญชี")) + '" aria-label="' + esc(L("Copy number", "คัดลอกเลขบัญชี")) + '">⧉</button></div>' +
+          '<div class="bankc__name">' + esc(b.name) + "</div>" +
+          '<div class="bankc__act">' + (b.def ? "" : '<button class="btn btn--sm btn--ghost" data-act="bank-def" data-id="' + esc(b.id) + '">★ ' + L("Make default", "ตั้งเป็นค่าเริ่มต้น") + "</button>") +
+          '<span class="bankc__sp"></span><button class="btn btn--sm" data-act="bank-edit" data-id="' + esc(b.id) + '">' + L("Edit", "แก้ไข") + "</button>" +
           (list.length > 1 ? '<button class="btn btn--sm btn--danger" data-act="bank-del" data-id="' + esc(b.id) + '">' + L("Delete", "ลบ") + "</button>" : "") + "</div></li>";
       }).join("") + "</ul></section>";
   }
@@ -1321,8 +1362,16 @@
   function bankCopy() { return A.banks().map(function (b) { return Object.assign({}, b); }); }
   function editBank(id) {
     var list = bankCopy(), b = list.filter(function (x) { return x.id === id; })[0] || {};
+    var cur = A.bankInfo(b), code = b.code || (cur ? cur[0] : "");
+    function tiles() {
+      return '<div class="bkpick" role="radiogroup" aria-label="' + esc(L("Choose the bank", "เลือกธนาคาร")) + '">' + A.BANK_LIST.map(function (k) {
+        return '<button type="button" class="bkpick__b" role="radio" data-bk="' + k[0] + '" aria-checked="' + (k[0] === code) + '" title="' + esc(L(k[2], k[1])) + '">' +
+          A.bankLogo({ code: k[0] }) + "<span>" + esc(L(k[2].replace(/\s*\(.*\)$/, ""), k[1].replace(/^ธนาคาร/, "").replace(/\s*\(.*\)$/, ""))) + "</span></button>";
+      }).join("") + '<button type="button" class="bkpick__b" role="radio" data-bk="" aria-checked="' + (!code) + '">' + A.bankLogo({}) + "<span>" + L("Other", "อื่น ๆ") + "</span></button></div>";
+    }
     A.form({
       title: id ? L("Edit bank account", "แก้ไขบัญชี") : L("Add bank account", "เพิ่มบัญชี"),
+      intro: L("Pick the bank: its name and logo fill in for you. For a bank that is not listed choose Other and type the name.", "เลือกธนาคาร ระบบใส่ชื่อและโลโก้ให้ ถ้าไม่มีในรายการ เลือก อื่น ๆ แล้วพิมพ์ชื่อเอง"),
       fields: [
         { name: "bank", label: L("Bank (Thai)", "ธนาคาร"), value: b.bank || "", required: true, hint: L("e.g. ธนาคารกสิกรไทย", "เช่น ธนาคารกสิกรไทย") },
         { name: "bankEn", label: L("Bank (English)", "ธนาคาร (ภาษาอังกฤษ)"), value: b.bankEn || "" },
@@ -1331,12 +1380,40 @@
         { name: "name", label: L("Account name", "ชื่อบัญชี"), value: b.name || "", required: true },
         { name: "nameEn", label: L("Account name (English, optional)", "ชื่อบัญชี (ภาษาอังกฤษ ถ้ามี)"), value: b.nameEn || "" },
         { name: "no", label: L("Account no.", "เลขที่บัญชี"), value: b.no || "", required: true },
-        { name: "def", label: L("Default account (★ on every notice)", "ตั้งเป็นบัญชีค่าเริ่มต้น (★ แสดงทุกใบแจ้ง)"), type: "checkbox", value: !!b.def, full: true }
+        { name: "def", label: L("Default account (★ on every notice)", "ตั้งเป็นบัญชีค่าเริ่มต้น (★ แสดงทุกใบแจ้ง)"), type: "checkbox", value: !!b.def, full: true },
+        { name: "logo", label: L("Own logo file (optional)", "ไฟล์โลโก้ของธนาคาร (ไม่บังคับ)"), type: "image", value: b.logo || "", max: 192, more: true,
+          hint: L("Square PNG works best. Used instead of the mark above.", "ใช้ไฟล์ PNG สี่เหลี่ยมจัตุรัสจะสวยที่สุด จะแสดงแทนโลโก้ด้านบน") }
       ],
+      onReady: function (form) {
+        var grid = form.querySelector(".mf-grid");
+        var wrap = document.createElement("div"); wrap.className = "bkpick-wrap mf-full"; wrap.innerHTML = tiles();
+        var prev = document.createElement("div"); prev.className = "bkprev mf-full";
+        grid.insertBefore(prev, grid.firstChild);
+        grid.insertBefore(wrap, prev);
+        function show() {
+          var v = { code: code, bank: form.elements.bank.value, bankEn: form.elements.bankEn.value, logo: form.elements.logo.value };
+          prev.innerHTML = A.bankLogo(v, "bkprev__logo") + "<div><b>" + esc(L(v.bankEn || v.bank, v.bank) || L("Bank name", "ชื่อธนาคาร")) + "</b><small>" + esc(form.elements.no.value || "xxx-x-xxxxx-x") + "</small></div>";
+        }
+        wrap.addEventListener("click", function (e) {
+          var t = e.target.closest("[data-bk]"); if (!t) return;
+          code = t.getAttribute("data-bk");
+          A.$$("[data-bk]", wrap).forEach(function (x) { x.setAttribute("aria-checked", String(x === t)); });
+          var k = A.bankInfo({ code: code });
+          if (k && k[0] === code) { form.elements.bank.value = k[1]; form.elements.bankEn.value = k[2]; form.elements.branch.focus(); }
+          else { form.elements.bank.value = ""; form.elements.bankEn.value = ""; form.elements.bank.focus(); }
+          show();
+        });
+        form.addEventListener("input", show);
+        form.querySelector("[data-image-clear]").addEventListener("click", function () { setTimeout(show); });
+        form.querySelector("[data-image-file]").addEventListener("change", function () { setTimeout(show, 400); setTimeout(show, 1200); });
+        show();
+      },
       validate: function (v) { if (!/\d{3}/.test(v.no || "")) return L("Check the account number.", "กรุณาตรวจเลขที่บัญชี"); },
       onSave: function (v) {
         if (v.def) list.forEach(function (x) { x.def = false; });
-        if (id) Object.assign(b, v); else list.push(Object.assign({ id: "bk" + Date.now().toString(36) }, v));
+        v.code = code;
+        if (!v.logo) delete v.logo;
+        if (id) { delete b.logo; Object.assign(b, v); } else list.push(Object.assign({ id: "bk" + Date.now().toString(36) }, v));
         saveBanks(list, (id ? "Edited" : "Added") + " bank account " + v.no);
       }
     });
@@ -1441,25 +1518,38 @@
   var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "payments", "requests", "history", "aitest"],   // the everyday jobs only; the rest is under "More menus"
     teacher: ["dashboard", "calendar", "people", "sessions", "history", "requests", "tests", "aitest", "live", "marking", "settings"],
     student: ["home", "calendar", "tests", "requests", "inbox", "reports", "settings"], parent: ["home", "calendar", "requests", "inbox", "reports", "settings"] };
+  function badgeOf(id) {
+    return id === "dashboard" ? (A.db.held || []).length + (A.db.alertsOpen || 0) : id === "requests" ? A.pendingRequests().length : id === "signups" ? A.db.signupsPending || 0 : id === "line" ? A.db.lineToMatch || 0 : id === "linekit" ? A.db.enquiriesNew || 0 : id === "linechat" ? A.db.lineChatUnread || 0 : id === "inbox" ? A.db.inboxUnread || 0 : 0;
+  }
+  /* r77.018: update the red numbers in the menu without redrawing the page (LINE chat read, new staff alerts) */
+  A.updateNavBadges = function () {
+    $$("#side a[data-nav]").forEach(function (a) {
+      var id = a.getAttribute("data-nav"), n = badgeOf(id), b = a.querySelector(".nav-badge");
+      if (a.classList.contains("nav-tile") && id === "dashboard") return;
+      if (n && !b) { b = document.createElement("b"); b.className = "nav-badge"; if (id === "inbox") b.setAttribute("data-unread", ""); a.appendChild(b); }
+      if (b) { if (n) b.textContent = n; else b.remove(); }
+    });
+    $$("details.nav-cat").forEach(function (d) { var c = d.querySelector(".nav-cat__n"), sum = 0; $$(".nav-badge", d).forEach(function (x) { sum += +x.textContent || 0; }); if (c) { c.hidden = d.open || !sum; c.textContent = sum; } });
+  };
   function navLink(n) {
           if (!A.canOpen(n[0])) {
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "dashboard" ? (A.db.held || []).length : n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "linechat" ? A.db.lineChatUnread || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          var badge = badgeOf(n[0]);
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
   /* staff menu: clear categories in the order of the day's work (display only — permissions stay in access.py) */
   var CATS = [   // r77.006: LINE right under Home; one group open at a time (the one you are in) so the menu stays short
     ["start", "", "", "", ["dashboard", "search"], true],
-    ["comms", "💬", "LINE", "LINE", ["linechat", "line", "linekit", "notify", "linetest"], true],
-    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false],
-    ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false],
-    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports", "company"], false],
-    ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
-    ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
-    ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["settings", "inbox", "data", "rawdata", "updates"], false]
+    ["comms", "💬", "LINE & customers", "LINE และลูกค้า", ["linechat", "line", "linekit", "notify", "linetest"], true, "#06a54a", "Chat, forms, who is connected", "แชท ใบสมัคร ผู้ที่เชื่อมแล้ว"],
+    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false, "#2563eb", "Lessons, log, requests", "คาบเรียน บันทึก คำขอ"],
+    ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false, "#7c3aed", "People, enrolments, course list", "รายชื่อ การลงทะเบียน รายวิชา"],
+    ["money", "💳", "Money & documents", "การเงินและเอกสาร", ["payments", "reports", "company"], false, "#d97706", "Payments, reports, bank, signature", "รับชำระ รายงาน บัญชีธนาคาร ลายเซ็น"],
+    ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false, "#0d9488", "Exams, question bank, live class", "ข้อสอบ คลังข้อสอบ ห้องเรียนสด"],
+    ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false, "#db2777", "Pages, articles, pop-ups", "หน้าเว็บ บทความ ป๊อปอัป"],
+    ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["settings", "inbox", "data", "rawdata", "updates"], false, "#475569", "Account, backup, updates", "บัญชี สำรองข้อมูล อัปเดต"]
   ];
 
   function catOf(p) { var c = CATS.filter(function (x) { return x[4].indexOf(p) !== -1; })[0]; return c || CATS[CATS.length - 1]; }
@@ -1468,7 +1558,7 @@
   /* sidebar helpers (r72): pinned pages, recently opened, menu search, compact icons */
   function ls(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var PIN_DEFAULT = { admin: ["dashboard", "calendar", "people", "payments"], teacher: ["dashboard", "calendar", "sessions"] };
+  var PIN_DEFAULT = { admin: ["calendar", "people", "payments", "linechat"], teacher: ["calendar", "sessions", "people"] };
   function pins() { return ls("dd-nav-pins-" + A.me.role, PIN_DEFAULT[A.me.role] || ["dashboard"]).filter(function (id) { return NAV.some(function (n) { return n[0] === id; }) && A.canOpen(id); }); }
   function navItem(n) {           // a link with a star to pin it (staff menu)
     var a = navLink(n); if (!a || !A.canOpen(n[0])) return a;
@@ -1488,10 +1578,15 @@
   }
   function staffNav() {
     var seen = {}, st = catState(), pl = pins();
+    /* r77.017: shortcuts are square tiles (they look different from the list, so nothing seems listed twice) */
+    var tiles = pl.filter(function (id) { return id !== "dashboard" && id !== "search"; }).slice(0, 6);
     var top = '<div class="nav-find"><input type="search" data-navq placeholder="' + esc(L("Find a menu…", "ค้นหาเมนู…")) + '" aria-label="' + esc(L("Find a menu", "ค้นหาเมนู")) + '"><kbd>Ctrl K</kbd></div>' +
       '<p class="nav-none" data-navnone hidden>' + L("No menu with that name", "ไม่พบเมนูนี้") + "</p>" +
-      (pl.length ? '<p class="nav-mini-h">⭐ ' + L("Pinned", "ปักหมุด") + '</p><div class="nav-cat nav-cat--top nav-pins">' + pl.map(function (id) { return navItem(NAV.filter(function (x) { return x[0] === id; })[0]); }).join("") + "</div>" : "") +
-      "";
+      (tiles.length ? '<div class="nav-tiles" aria-label="' + esc(L("Shortcuts", "ทางลัด")) + '">' + tiles.map(function (id) {
+        var n = NAV.filter(function (x) { return x[0] === id; })[0], c = catOf(id);
+        var b = badgeOf(id);
+        return '<a class="nav-tile" href="#/' + id + '" data-nav="' + id + '" style="--gc:' + (c[6] || "var(--accent)") + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + esc(L(n[1], n[2])) + "</span>" + (b ? '<b class="nav-badge">' + b + "</b>" : "") + "</a>";
+      }).join("") + "</div>" : "");
     CATS.forEach(function (c) { c[4].forEach(function (id) { seen[id] = 1; }); });
     var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
     /* r77.014: every section open and visible: quiet headings, no colour blocks, nothing hidden behind a click.
@@ -1501,7 +1596,8 @@
       var links = ids.map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navItem(n) : ""; }).join("");
       if (!links) return "";
       if (!c[2]) return '<div class="nav-sec3 nav-sec3--start">' + links + "</div>";
-      return '<div class="nav-sec3" data-sec3="' + c[0] + '"><p class="nav-h3">' + esc(L(c[2], c[3])) + "</p>" + links + "</div>";
+      return '<div class="nav-sec3 nav-grp" data-sec3="' + c[0] + '" style="--gc:' + c[6] + '"><p class="nav-h3"><span class="nav-grp__ic" aria-hidden="true">' + c[1] + '</span><span class="nav-grp__t">' + esc(L(c[2], c[3])) +
+        '<small>' + esc(L(c[7], c[8])) + "</small></span></p>" + links + "</div>";
     }).join("");
     return top + '<div data-navcats>' + cats + "</div>";
   }
@@ -1594,7 +1690,7 @@
       '<div class="top__tools"><div class="seg"><button type="button" data-lang="th"' + (A.lang === "th" ? ' aria-pressed="true"' : "") + '>TH</button><button type="button" data-lang="en"' + (A.lang === "en" ? ' aria-pressed="true"' : "") + ">EN</button></div>" +
       '<details class="look"><summary class="ibtn" aria-label="' + L("Look: light, dark and colours", "หน้าตา: สว่าง มืด และสี") + '" title="' + L("Look", "หน้าตา") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></summary>' +
       '<div class="look__pop"><p class="look__h">' + L("Light or dark", "สว่างหรือมืด") + '</p><div class="seg"><button type="button" data-act="theme-light">' + L("Light", "สว่าง") + '</button><button type="button" data-act="theme-dark">' + L("Dark", "มืด") + '</button><button type="button" data-act="theme-auto">' + L("Auto", "ตามเครื่อง") + "</button></div>" +
-      '<p class="look__h">' + L("Colours", "ชุดสี") + "</p>" + A.palPick() + '<p class="look__note">' + L("Only on this device, only for you.", "ใช้เฉพาะเครื่องนี้ เฉพาะคุณ") + "</p></div></details>" +
+      '<p class="look__h">' + L("Style", "สไตล์") + "</p>" + A.lookPick() + '<p class="look__h">' + L("Colours", "ชุดสี") + "</p>" + A.palPick() + '<p class="look__note">' + L("Only on this device, only for you.", "ใช้เฉพาะเครื่องนี้ เฉพาะคุณ") + "</p></div></details>" +
       '<a class="ibtn bell" href="#/inbox" aria-label="' + L("Notifications", "การแจ้งเตือน") + '">' + ico("bell") + '<b data-bell' + (A.db.inboxUnread ? "" : " hidden") + ">" + (A.db.inboxUnread || "") + "</b></a>" +
       '<span class="sync" id="sync" aria-live="polite"></span><span class="me" title="' + esc(A.me.email) + '">' + esc(A.me.nick || A.me.name.split(" ")[0]) + " · " + esc(A.roleName(A.me.role)) + "</span>" +
       '<button class="btn btn--sm" type="button" data-act="logout">' + L("Sign out", "ออกจากระบบ") + "</button></div></header>" +
@@ -1703,6 +1799,7 @@
       else if (act === "social-edit") editSocial();
       else if (act === "bank-add") editBank("");
       else if (act === "bank-edit") editBank(b.getAttribute("data-id"));
+      else if (act === "bank-copy") { var no = b.getAttribute("data-no") || ""; (navigator.clipboard ? navigator.clipboard.writeText(no) : Promise.reject()).then(function () { A.toast(L("Copied ", "คัดลอกแล้ว ") + no); }, function () { window.prompt(L("Copy the number", "คัดลอกเลขบัญชี"), no); }); }
       else if (act === "bank-def") { var bl = bankCopy(), bid = b.getAttribute("data-id"); bl.forEach(function (x) { x.def = x.id === bid; }); saveBanks(bl, "Default bank account changed"); }
       else if (act === "bank-del") {
         var dl = bankCopy(), did = b.getAttribute("data-id"), gone = dl.filter(function (x) { return x.id === did; })[0];

@@ -160,7 +160,20 @@
     store.set("dd-palette", p === "classic" ? "" : p);
     applyPalette(p);
   });
-  document.addEventListener("dd:partials", function () { applyPalette(doc.getAttribute("data-palette") || "classic"); });
+  document.addEventListener("dd:partials", function () { applyPalette(doc.getAttribute("data-palette") || "classic"); applyLook(doc.getAttribute("data-look") || "original"); });
+  /* r77.017: design themes (looks) */
+  function applyLook(l) {
+    if (l && l !== "original") doc.setAttribute("data-look", l); else doc.removeAttribute("data-look");
+    $$("button[data-look]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === (l || "original"))); });
+  }
+  applyLook(doc.getAttribute("data-look") || "original");
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button[data-look]");
+    if (!b) return;
+    var l = b.getAttribute("data-look");
+    store.set("dd-look", l === "original" ? "" : l);
+    applyLook(l);
+  });
   mq.addEventListener && mq.addEventListener("change", function () { if (doc.getAttribute("data-theme-pref") === "auto") applyTheme("auto"); });
   document.addEventListener("dd:lang", function () { applyTheme(doc.getAttribute("data-theme-pref") || "auto"); });
   document.addEventListener("click", function (e) {

@@ -28,6 +28,19 @@
     A.applyTheme();
     document.querySelectorAll("[data-pal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pal") === p)); });
   };
+  /* r77.017: design themes (looks) — the shape of the whole back office; kept on this device */
+  A.LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบ มินิมอล"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass AI", "กระจก AI"], ["editorial", "Editorial", "วิชาการ"]];
+  A.setLook = function (l) {
+    try { localStorage.setItem("dd-admin-look", l === "original" ? "" : l); } catch (e) {}
+    A.applyTheme();
+    document.querySelectorAll("button[data-look]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === l)); });
+  };
+  A.lookPick = function () {
+    var cur = document.documentElement.getAttribute("data-look") || "original";
+    return '<ul class="look-pick" role="group">' + A.LOOKS.map(function (l) {
+      return '<li><button type="button" data-look="' + l[0] + '" aria-pressed="' + (l[0] === cur) + '"><span class="look-sw look-sw--' + l[0] + '"><i></i><b></b></span>' + A.L(l[1], l[2]) + "</button></li>";
+    }).join("") + "</ul>";
+  };
   A.palPick = function () {
     var cur = document.documentElement.getAttribute("data-palette") || "classic";
     return '<div class="pal-pick" role="group">' + A.PALS.map(function (p) {
@@ -40,6 +53,8 @@
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     var pal = (function () { try { return localStorage.getItem("dd-admin-palette") || ""; } catch (e) { return ""; } })();
     if (/^(academic|pastel|vibrant|cool|warm|ai|genz|kids|y2k)$/.test(pal)) document.documentElement.setAttribute("data-palette", pal); else document.documentElement.removeAttribute("data-palette");
+    var look = (function () { try { return localStorage.getItem("dd-admin-look") || ""; } catch (e) { return ""; } })();
+    if (/^(clean|soft|bold|glass|editorial)$/.test(look)) document.documentElement.setAttribute("data-look", look); else document.documentElement.removeAttribute("data-look");
   };
 
   /* ------------------------------------------------------------ helpers */
@@ -316,7 +331,7 @@
       return '<div class="mf' + (f.full ? " mf-full" : "") + '"><label for="' + id + '">' + A.esc(f.label) + (f.required ? " *" : "") + "</label>" + input + (f.hint ? '<small>' + A.esc(f.hint) + "</small>" : "") + "</div>";
     }
     dlg.innerHTML = '<form method="dialog" class="modal__box"><header><h2>' + A.esc(opts.title) + '</h2><button type="button" class="ibtn" data-x aria-label="Close">✕</button></header>' +
-      (opts.intro ? '<p class="modal__intro">' + opts.intro + "</p>" : "") +
+      (opts.intro ? '<p class="modal__intro' + (opts.introClass ? " " + opts.introClass : "") + '">' + opts.intro + "</p>" : "") +
       '<div class="mf-grid">' + opts.fields.filter(function (f) { return !f.more; }).map(field).join("") +
       (opts.fields.some(function (f) { return f.more; }) ? '<details class="mf-more"><summary>' + A.L("More details (optional)", "รายละเอียดเพิ่มเติม (ไม่บังคับ)") + '</summary><div class="mf-grid">' +
         opts.fields.filter(function (f) { return f.more; }).map(field).join("") + "</div></details>" : "") + "</div>" +
@@ -450,4 +465,6 @@
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-pal]");
   if (b && window.DDA && window.DDA.setPalette) window.DDA.setPalette(b.getAttribute("data-pal"));
+  var lk = e.target.closest && e.target.closest("button[data-look]");
+  if (lk && window.DDA && window.DDA.setLook) window.DDA.setLook(lk.getAttribute("data-look"));
 });

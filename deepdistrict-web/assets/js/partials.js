@@ -60,14 +60,14 @@
       { href: "pages/programs.html#planner", en: "Plan my path", th: "ออกแบบเส้นทางเรียน" },
       { href: "pages/programs.html#catalog", en: "All courses", th: "รายวิชาทั้งหมด" }
     ] },
-    { en: "Tests & admissions", th: "สอบและยื่นมหาวิทยาลัย", links: [
+    { en: "Tests & Admissions", th: "สอบและยื่นมหาวิทยาลัย", links: [
       { href: "pages/admissions.html", en: "IELTS · SAT · TBAT · CU-AAT", th: "IELTS · SAT · TBAT · CU-AAT" },
       { href: "pages/admissions.html#exams", en: "COMPAS · HKICO · POSN", th: "COMPAS · HKICO · สอวน." },
       { href: "pages/admissions.html#portfolio", en: "Admissions portfolio", th: "พอร์ตยื่นมหาวิทยาลัย" },
       { href: "pages/tests.html", en: "Free practice tests", th: "ลองทำข้อสอบฟรี" },
       { href: "pages/admissions.html#online-tests", en: "Online SAT & IELTS practice", th: "ฝึก SAT และ IELTS ออนไลน์" }
     ] },
-    { en: "SI & research", th: "SI และวิจัย", links: [
+    { en: "SI & Research", th: "SI และวิจัย", links: [
       { href: "pages/si.html", en: "What is SI?", th: "SI คืออะไร" },
       { href: "pages/innovation.html", en: "Innovation Lab", th: "แล็บนวัตกรรม" },
       { href: "pages/research.html#pathway", en: "Research pathway", th: "เส้นทางวิจัย" },
@@ -159,7 +159,7 @@
     socialRow("dr-social") +
     '<div class="dr-prefs"><div class="theme-seg dr-theme" role="group" aria-label="Theme">' + themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") + "</div>" +
     '<div class="lang-switch dr-lang" role="group" aria-label="Language / ภาษา"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="th" aria-pressed="false">TH</button></div></div>' +
-    '<p class="dr-pal-h">' + bi("Colours", "สีของเว็บไซต์") + "</p>" + palPick() +
+    '<p class="dr-pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="dr-pal-h">' + bi("Colours", "สีของเว็บไซต์") + "</p>" + palPick() +
     '<a class="dr-signin" href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + USER + bi("Sign in — students, parents, teachers", "เข้าสู่ระบบ — นักเรียน ผู้ปกครอง ครู") + "</a>" +
     '<p class="dr-foot"><a href="mailto:' + EMAIL + '">' + EMAIL + "</a> · " + bi("Bangkok, Thailand", "กรุงเทพฯ") + "</p>" +
     "</nav>";
@@ -169,6 +169,16 @@
 
   var VERSION = (window.DD_PREFS && window.DD_PREFS.SITE_VERSION) || "";
   function row(icon, html) { return '<li>' + ico(icon) + "<span>" + html + "</span></li>"; }
+  /* r77.017: design themes — the shape of the whole site (type, corners, borders, shadows); colours stay with the palette */
+  function lookPick() {
+    var LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบ มินิมอล"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass AI", "กระจก AI"], ["editorial", "Editorial", "วิชาการ"]];
+    return '<ul class="look-pick" role="group" aria-label="Style / สไตล์">' + LOOKS.map(function (l) {
+      return '<li><button type="button" data-look="' + l[0] + '" aria-pressed="false"><span class="look-sw look-sw--' + l[0] + '"><i></i><b></b></span>' + bi(l[1], l[2]) + "</button></li>";
+    }).join("") + "</ul>";
+  }
+  function themeBox() {
+    return '<p class="pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="pal-h">' + bi("Colours", "ชุดสี") + "</p>" + palPick();
+  }
   /* r77.014: colour palettes; each swatch shows the palette's paper, accent and second accent */
   function palPick() {
     var PALS = [["classic", "Original (default)", "แบบเดิม (ค่าเริ่มต้น)", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
@@ -211,7 +221,7 @@
     '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +
     themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") +
     "        </div>" +
-    '        <details class="pal-menu"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/></svg>' + bi("Colours", "ชุดสี") + "</summary>" + palPick() + "</details>" +
+    '        <details class="pal-menu"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/></svg>' + bi("Theme", "ธีม") + '</summary><div class="pal-pop">' + themeBox() + "</div></details>" +
     '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
     "      </div>" +
     "    </div>" +
@@ -240,7 +250,7 @@
   })();
   document.addEventListener("click", function (e) {      // the colour menu closes after a choice or a click elsewhere
     var m = document.querySelector(".pal-menu[open]"); if (!m) return;
-    if (!m.contains(e.target) || (e.target.closest && e.target.closest("[data-pal]"))) m.open = false;
+    if (!m.contains(e.target) || (e.target.closest && e.target.closest("[data-pal], [data-look]"))) m.open = false;
   });
   window.DDSocial = function (links) {
     links = links || {};

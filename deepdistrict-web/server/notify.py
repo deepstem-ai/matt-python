@@ -2051,9 +2051,13 @@ def _lib_reply(con, text, site):
         return None
 
 
+UNANSWERED = set()   # reply tokens of messages that got no real answer (only the welcome, or nothing)
+
+
 def webhook(con, events, cfg, site=""):
     """Handle LINE events; returns replies to send: (token, text or a message dict)."""
     replies = []
+    UNANSWERED.clear()                                 # r77.017: messages only the welcome answered — staff should reply
     now = time.time()
     con.execute("CREATE TABLE IF NOT EXISTS line_help (line_user_id TEXT PRIMARY KEY, at REAL NOT NULL)")
 
@@ -2171,6 +2175,8 @@ def webhook(con, events, cfg, site=""):
             ok = bool(linked and consent(con, linked["user_id"]))
             replies.append((token, chat_menu(con, ok, site, _name(con, linked["user_id"]) if ok else "")))
         elif not linked:
+            if token:
+                UNANSWERED.add(token)
             w = welcome_once(src)               # otherwise stay quiet: staff answer in the LINE OA chat
             if w:
                 replies.append((token, w))

@@ -8,7 +8,7 @@ refuse). People, enrolments, lessons, payments and requests are never removed fr
 
 import json
 
-SKIP = {"archive", "auth_sessions", "line_codes", "credentials", "signups", "enquiries", "sqlite_sequence",   # sign-in secrets are not kept
+SKIP = {"archive", "auth_sessions", "line_codes", "credentials", "signups", "enquiries", "staff_alerts", "sqlite_sequence",   # sign-in secrets are not kept
         "blog_posts", "feed_items"}   # blog / news: only the newest are kept (owner, Dec 2026), no old copies
 UPDATES = {"records": "OLD.data IS NOT NEW.data OR OLD.archived IS NOT NEW.archived",
            "kv": "OLD.value IS NOT NEW.value AND OLD.key NOT IN ('line_usage', 'feedStatus', 'feedLast')",

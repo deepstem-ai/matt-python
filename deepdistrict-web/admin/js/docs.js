@@ -199,14 +199,19 @@
   /* Email a document. Uses the server's SMTP settings; otherwise shares or downloads + opens the mail app. */
   A.emailDoc = function (el, base, opts) {
     opts = opts || {};
+    var mailOk = !!(A.db.notify && A.db.notify.smtp);
     A.form({
-      title: L("Send by email", "ส่งทางอีเมล"),
-      submit: L("Send", "ส่ง"),
+      title: L("Send by email", "ส่งทางอีเมล") + " · " + base,
+      submit: mailOk ? L("Send email", "ส่งอีเมล") : L("Download & open mail app", "ดาวน์โหลดและเปิดแอปอีเมล"),
+      intro: mailOk ? '<span class="mi-ok">✅ ' + L("Email is set up — this is sent from the centre's address with the file attached.", "ตั้งค่าอีเมลแล้ว — ระบบส่งจากอีเมลของศูนย์พร้อมไฟล์แนบ") + "</span>"
+        : "⚠ " + L("Email (SMTP) is not set up yet, so the file will be downloaded and your mail app opened — attach it there. Set it up once in Settings → Email (Gmail + App Password) to send directly.",
+          "ยังไม่ได้ตั้งค่าอีเมล (SMTP) ระบบจะดาวน์โหลดไฟล์และเปิดแอปอีเมลให้แนบเอง — ตั้งค่าครั้งเดียวที่ ตั้งค่า → อีเมล (Gmail + App Password) แล้วจะส่งได้ทันที"),
+      introClass: mailOk ? "is-ok" : "is-warn",
       fields: [
-        { name: "to", label: L("To (comma-separated)", "ถึง (คั่นด้วยเครื่องหมายจุลภาค)"), value: (opts.to || []).filter(Boolean).join(", "), required: true, full: true },
+        { name: "to", label: L("To", "ถึง"), value: (opts.to || []).filter(Boolean).join(", "), required: true, full: true, hint: L("Several addresses: separate with commas", "หลายอีเมล: คั่นด้วยเครื่องหมายจุลภาค ( , )") },
         { name: "subject", label: L("Subject", "หัวเรื่อง"), value: opts.subject || base, required: true, full: true },
-        { name: "text", label: L("Message", "ข้อความ"), type: "textarea", full: true, value: opts.text || L("Dear parent / learner,\n\nPlease find the document attached.\n\nBest regards,\n", "เรียน ผู้ปกครอง / ผู้เรียน\n\nส่งเอกสารตามไฟล์แนบ\n\nขอแสดงความนับถือ\n") + A.db.org.name },
-        { name: "format", label: L("Attach as", "แนบเป็น"), type: "select", value: "pdf", options: [["pdf", "PDF"], ["png", L("Image (PNG)", "รูปภาพ (PNG)")], ["both", "PDF + PNG"]] }
+        { name: "text", label: L("Message", "ข้อความ"), type: "textarea", full: true, value: (typeof opts.text === "function" ? opts.text() : opts.text) || L("Dear parent / learner,\n\nPlease find the document attached.\n\nBest regards,\n", "เรียน ผู้ปกครอง / ผู้เรียน\n\nส่งเอกสารตามไฟล์แนบ\n\nขอแสดงความนับถือ\n") + A.db.org.name },
+        { name: "format", label: L("Attach as", "แนบเป็น"), type: "select", value: "pdf", options: [["pdf", "PDF"], ["png", L("Image (PNG)", "รูปภาพ (PNG)")], ["both", "PDF + PNG"]], hint: base + ".pdf" }
       ],
       validate: function (v) { if (!v.to.split(",").some(function (t) { return /@/.test(t); })) return L("Enter at least one email address.", "กรุณาใส่อีเมลอย่างน้อย 1 รายการ"); },
       onSave: function (v) {
@@ -279,7 +284,7 @@
       var drawBar = function () {
         var on = A.banksShown().map(function (b) { return b.id; });
         bar.innerHTML = "<span>" + L("Accounts on this notice:", "บัญชีที่แสดงในเอกสารนี้:") + "</span>" + A.banks().map(function (b) {
-          return '<button type="button" class="chip" data-bankpick="' + esc(b.id) + '" aria-pressed="' + (on.indexOf(b.id) >= 0) + '">' + (on.indexOf(b.id) >= 0 ? "✓ " : "") + esc(A.bankLabel(b).split(" · ")[0]) + " " + esc(b.no.slice(-6)) + (b.def ? " ★" : "") + "</button>";
+          return '<button type="button" class="chip chip--bank" data-bankpick="' + esc(b.id) + '" aria-pressed="' + (on.indexOf(b.id) >= 0) + '">' + (on.indexOf(b.id) >= 0 ? "✓ " : "") + (A.bankLogo ? A.bankLogo(b, "banklogo--xs") : "") + esc(A.bankLabel(b).split(" · ")[0]) + " " + esc(b.no.slice(-6)) + (b.def ? " ★" : "") + "</button>";
         }).join("") + (A.isAdmin() ? ' <a href="#/company" data-x class="doc-banks__edit">' + L("Edit accounts", "จัดการบัญชี") + "</a>" : "");
       };
       drawBar();
