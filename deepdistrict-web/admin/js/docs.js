@@ -270,12 +270,38 @@
     if (vers) { emailOpts.ver = emailOpts.ver || "full"; html = vers(emailOpts.ver); }
     var verBar = vers ? '<div class="doc-ver" role="group" aria-label="Version"><button type="button" data-ver="summary">' + L("Summary", "แบบสรุป") + '</button><button type="button" data-ver="full">' + L("Full", "แบบเต็ม") + "</button></div>" +
       '<div class="doc-ver" role="group" aria-label="' + esc(L("Language of the document", "ภาษาของเอกสาร")) + '"><button type="button" data-doclang="th">ไทย</button><button type="button" data-doclang="en">English</button></div>' : "";
-    dlg.innerHTML = '<div class="docview__bar">' + verBar + A.exportBar() + (A.isAdmin() ? '<a class="btn" href="#/company" data-x title="' + esc(L("Signature and company details on documents", "ลายเซ็นและข้อมูลบริษัทบนเอกสาร")) + '">✍️ ' + L("Signature", "ลายเซ็น") + "</a>" : "") + '<button type="button" class="btn" data-x>' + L("Close", "ปิด") + "</button></div>" + '<div class="docview__body">' + html + "</div>";
+    dlg.innerHTML = '<div class="docview__bar">' + verBar + A.exportBar() + ((A.db.signature || A.isAdmin()) ? '<button type="button" class="btn docsig" data-docsig></button>' : "") + '<button type="button" class="btn" data-x>' + L("Close", "ปิด") + "</button></div>" + '<div class="docview__body">' + html + "</div>";
     function markVer() {
       Array.prototype.forEach.call(dlg.querySelectorAll("[data-ver]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-ver") === emailOpts.ver)); });
       Array.prototype.forEach.call(dlg.querySelectorAll("[data-doclang]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-doclang") === docLang)); });
     }
     if (vers) markVer();
+    /* r77.018: ✍️ signs or unsigns this document only (nothing else changes). With no signature yet, an admin makes one here
+       without leaving the document. */
+    var sigOn = true, sigBtn = dlg.querySelector("[data-docsig]");
+    function applySig() {
+      if (!sigBtn) return;
+      var has = !!(A.db.signature && A.db.signature.img);
+      Array.prototype.forEach.call(dlg.querySelectorAll(".doc-sign__line"), function (line) {
+        var first = line.firstElementChild, want = has && sigOn;
+        var isSig = first && first.classList.contains("doc-sign__sig");
+        if (want && !isSig) { var t = document.createElement("div"); t.innerHTML = A.sigBlock(); var n = t.firstChild; if (first && first.tagName === "SPAN" && !first.textContent) line.replaceChild(n, first); else line.insertBefore(n, line.firstChild); }
+        else if (!want && isSig) line.replaceChild(document.createElement("span"), first);
+      });
+      sigBtn.textContent = !has ? "✍️ " + L("Add signature", "เพิ่มลายเซ็น") : sigOn ? "✓ " + L("Signed", "ลงลายเซ็นแล้ว") : "✍️ " + L("Sign", "ลงลายเซ็น");
+      sigBtn.setAttribute("aria-pressed", String(has && sigOn));
+      sigBtn.title = !has ? L("Make the signature that is printed on documents", "สร้างลายเซ็นที่จะพิมพ์บนเอกสาร") : L("Show or hide the signature on this document only", "แสดงหรือซ่อนลายเซ็นบนเอกสารฉบับนี้เท่านั้น");
+      if (!has && !A.isAdmin()) sigBtn.hidden = true;
+    }
+    if (sigBtn) {
+      sigBtn.addEventListener("click", function () {
+        if (A.db.signature && A.db.signature.img) { sigOn = !sigOn; applySig(); return; }
+        var sd = A.signatureDialog && A.signatureDialog();
+        if (sd) sd.addEventListener("close", function () { sigOn = true; applySig(); });
+      });
+      new MutationObserver(function () { applySig(); }).observe(dlg.querySelector(".docview__body"), { childList: true });
+      applySig();
+    }
     /* r77.015: which bank accounts the document asks the family to pay into (the default one is ticked) */
     A.bankPick = null;
     var redo = vers ? function () { return vers(emailOpts.ver); } : emailOpts && emailOpts.render;

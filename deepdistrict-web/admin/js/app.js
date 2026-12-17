@@ -1992,7 +1992,7 @@
       '<p class="mf-error" role="alert">' + esc(msg || "") + '</p><button class="btn btn--primary" type="submit">' + (setup ? L("Create admin & start", "สร้างผู้ดูแลระบบและเริ่มใช้งาน") : L("Sign in", "เข้าสู่ระบบ")) + "</button>" +
       (setup ? "" : '<p class="auth__forgot"><button type="button" class="linkbtn" data-forgot>' + L("Forgot password?", "ลืมรหัสผ่าน?") + "</button></p>" +
         (A._signupOpen ? '<p class="auth__new">' + L("New student or parent?", "นักเรียนหรือผู้ปกครองใหม่?") + ' <a class="linkbtn" href="#/signup" data-signup>' + L("Create a new account", "สร้างบัญชีผู้ใช้ใหม่") + "</a></p>" : "") + lineContact())) +
-      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small" style="text-align:center;margin:8px 0 0;font-size:.72rem">v' + esc(A.appVersion) + " beta</p>" : "") + "</form></div>";
+      '<div class="auth__foot"><div class="seg"><button type="button" data-auth-lang="th">TH</button><button type="button" data-auth-lang="en">EN</button></div><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div>" + (A.appVersion ? '<p class="muted small auth__ver">v' + esc(A.appVersion) + " beta</p>" : "") + "</form></div>";
     document.title = L("Sign in", "เข้าสู่ระบบ") + " · DeepDistrict";
     var f = $("[data-auth]");
     $$("[data-auth-lang]", f).forEach(function (b) { b.addEventListener("click", function () { A.setLang(b.getAttribute("data-auth-lang")); authScreen(mode); }); });

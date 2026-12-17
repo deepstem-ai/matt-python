@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.019 — 17 Dec 2026, 12:42 (Bangkok)
+
+- **Smaller sign-in card.** It fits a laptop screen without scrolling: a smaller logo and heading, tighter spacing, and a compact LINE box. On short screens the QR code is hidden.
+- **The ✍️ button on documents works on that document only.**
+  - *✓ Signed* / *Sign* shows or hides the signature on the open document, so you can send a copy without the signature.
+  - If there is no signature yet, *Add signature* opens the signature maker on top of the document. The document then shows the new signature at once, without leaving the page.
+- No stored record is changed.
+
 ## 6.5 r77.018 — 17 Dec 2026, 12:18 (Bangkok)
 
 - **Staff alerts from LINE and the enrol form.** These raise an alert:

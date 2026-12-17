@@ -228,5 +228,6 @@
     });
     dlg.showModal();
     Promise.all(LATIN.concat(THAI).map(function (s) { return document.fonts.load('60px "DDSig' + s.f + '"', "Aaกข"); })).then(styles, styles);
+    return dlg;
   };
 })();

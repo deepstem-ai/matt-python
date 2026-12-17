@@ -2539,3 +2539,25 @@ body.nav-mini .side nav .nav-grp .nav-item { margin-left: 0; border-left: 0; }
 .bkprev__logo { width: 44px; height: 44px; }
 .bkprev div { display: grid; line-height: 1.25; min-width: 0; }
 .bkprev small { color: var(--text-dim); font-family: var(--f-mono); }
+
+/* r77.018: compact sign-in card (fits a laptop screen without scrolling) */
+.auth { padding: 16px; }
+.auth__box { gap: 10px; width: min(400px, 100%); padding: 24px 26px 16px; }
+.auth__box > img { height: 30px; margin: 0 0 2px; }
+.auth__box h1 { margin: 6px 0 0; font-size: 1.4rem; line-height: 1.2; }
+.auth__box > p.muted { margin: -4px 0 2px; font-size: .86rem; }
+.auth__box label:not(.mf-check) { gap: 4px; font-size: .82rem; }
+.auth__box input:not([type=checkbox]) { min-height: 42px; }
+.auth__box .btn { min-height: 42px; }
+.auth__box .mf-error:empty { display: none; }
+.auth__forgot { margin: 0; font-size: .88rem; }
+.auth__line { justify-content: flex-start; gap: 12px; margin: 2px 0 0; padding: 8px 10px; }
+.auth__box .auth__lineqr { width: 58px; height: 58px; padding: 2px; border-radius: 8px; }
+.auth__line p { margin: 0 0 5px; font-size: .78rem; line-height: 1.35; }
+.auth .btn--line { min-height: 32px; padding: 5px 14px; font-size: .84rem; }
+.auth__foot { margin-top: 0; font-size: .82rem; }
+.auth__foot .seg button { min-height: 30px; padding: 2px 10px; }
+.auth__ver { margin: 0; text-align: center; font-size: .7rem; opacity: .8; }
+@media (max-height: 700px) { .auth { place-items: start center; } .auth__box .auth__lineqr { display: none; } }
+/* r77.018: signature button in the document viewer */
+.docview__bar .docsig[aria-pressed="true"] { border-color: color-mix(in srgb, #16a34a 55%, var(--line)); color: #15803d; background: color-mix(in srgb, #16a34a 9%, var(--surface)); }
