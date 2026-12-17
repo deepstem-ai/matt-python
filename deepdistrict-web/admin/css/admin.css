@@ -2378,3 +2378,23 @@ tr.is-ending td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
   .kpis--pay .kpi span, .kpis--pay .kpi small { font-size: .68rem; }
   .tbl--pay .pgrp td, .tbl--enr .pgrp td { display: flex; justify-content: space-between; }
 }
+
+/* r77.014: calendar — calmer: one toolbar, key folded away, short chips, live search that dims the rest */
+.calbar { gap: 10px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.calbar__label { font-size: 1.2rem; font-weight: 700; margin-left: 10px; }
+.calbar .calq { flex: 1 1 220px; max-width: 320px; min-height: 36px; }
+.cal-key { margin: 6px 2px 10px; font-size: .8rem; color: var(--text-dim); }
+.cal-key > summary { cursor: pointer; width: max-content; color: var(--text-faint); }
+.cal-key .legend { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cal__day { gap: 4px; }
+.cal__n { font-weight: 700; font-size: .86rem; }
+.ev { padding: 3px 7px; border-left-width: 3px; border-radius: 6px; font-size: .76rem; line-height: 1.35; }
+.ev b { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.ev span { font-size: .7rem; }
+.ev--done b::before { content: none; }
+.ev--done { opacity: .62; }
+.ev--done:hover { opacity: 1; }
+.cal-finding .ev, .cal-finding .tev, .cal-finding .aev { opacity: .16; }
+.cal-finding .ev.is-hit, .cal-finding .tev.is-hit, .cal-finding .aev.is-hit { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+.cal-sync > div { min-width: 300px; }
+@media (max-width: 760px) { .calbar .calq { max-width: none; order: 5; flex-basis: 100%; } }

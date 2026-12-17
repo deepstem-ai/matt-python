@@ -71,12 +71,32 @@
     }); });
     return bad;
   }
+  function searchText(s) {
+    var e = A.byId("enrolments", s.enrolmentId) || {}, u = A.byId("users", e.studentId) || {};
+    return [u.name, u.nick, e.courseCode, A.courseName(e.courseCode), A.userName(teacherOf(s)), s.topic].join(" ").toLowerCase();
+  }
   function chip(s, bad) {
     var e = A.byId("enrolments", s.enrolmentId), u = A.byId("users", e.studentId) || {};
-    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
-      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + markOf(s)[0] + " <b>" + esc(A.span(s)) + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
+    /* r77.014: calmer chips — start time + learner, course code after; one colour bar; the rest is in the tooltip */
+    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
+      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + "<b>" + esc(s.start || "–") + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
   }
 
+  function calTerm() { try { return sessionStorage.getItem("dd-calq") || ""; } catch (x) { return ""; } }
+  function keyOpen() { try { return localStorage.getItem("dd-cal-key") === "1"; } catch (x) { return false; } }
+  function applyCalSearch() {
+    var t = calTerm().trim().toLowerCase(), view = document.getElementById("view"); if (!view) return;
+    view.classList.toggle("cal-finding", !!t);
+    view.querySelectorAll("[data-calq]").forEach(function (el) { el.classList.toggle("is-hit", !!t && el.getAttribute("data-calq").indexOf(t) !== -1); });
+  }
+  document.addEventListener("input", function (ev) {
+    if (!ev.target.matches || !ev.target.matches("[data-calsearch]")) return;
+    try { sessionStorage.setItem("dd-calq", ev.target.value); } catch (x) {}
+    applyCalSearch();
+  });
+  document.addEventListener("toggle", function (ev) {
+    if (ev.target.classList && ev.target.classList.contains("cal-key")) try { localStorage.setItem("dd-cal-key", ev.target.open ? "1" : "0"); } catch (x) {}
+  }, true);
   A.pages.calendar = function (q) {
     var view = q.get("view") || (window.innerWidth < 760 ? "list" : "month");
     var cur = q.get("d") ? A.parse(q.get("d")) : new Date();
@@ -144,7 +164,7 @@
           var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + (x.busy ? A.teacherColor(teacherOf(x)) : markOf(x)[1]);
           var e = x.enrolmentId && A.byId("enrolments", x.enrolmentId), stu = e && A.byId("users", e.studentId);
           var where = A.modeName(x.mode) + (x.location ? " · " + x.location : "");
-          html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '"') + ' title="' + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
+          html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '" data-calq="' + esc(searchText(x)) + '"') + ' title="' + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
             "<b>" + (bad[x.id] ? "⚠ " : "") + (x.busy || !A.markIcons(x) ? "" : '<i class="ev-mk">' + esc(A.markIcons(x)) + "</i>") + esc(A.span(x)) + "</b><span>" + esc((x.courseCode || (e && e.courseCode) || "") + (stu ? " · " + (stu.nick || stu.name) : "")) + "</span><span>" + esc(A.userName(teacherOf(x))) + "</span><small>" + esc(where) + "</small>" + (x.busy ? "</div>" : "</button>");
         });
         html += "</div></div>";
@@ -158,7 +178,7 @@
       html += days.length ? '<div class="agenda">' + days.map(function (k) {
         return '<section><h3' + (k === today ? ' class="is-today"' : "") + ">" + esc(A.fmtDate(k, { weekday: "long", day: "numeric", month: "long" })) + "</h3>" + byDate[k].map(function (s) {
           var e = A.byId("enrolments", s.enrolmentId);
-          return '<button type="button" class="aev' + A.markClass(s) + '" data-session="' + s.id + '"><span class="aev__t">' + esc(s.start || "") + "<small>" + A.hrs(s.hours) + "</small></span><span><b>" + esc(A.userName(e.studentId)) + "</b> · " + esc(A.courseName(e.courseCode)) + (s.topic ? "<br><span class=muted>" + esc(s.topic) + "</span>" : "") + (A.markHtml(s) ? '<br><span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</span>" + A.badge(s.status) + "</button>";
+          return '<button type="button" class="aev' + A.markClass(s) + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '"><span class="aev__t">' + esc(s.start || "") + "<small>" + A.hrs(s.hours) + "</small></span><span><b>" + esc(A.userName(e.studentId)) + "</b> · " + esc(A.courseName(e.courseCode)) + (s.topic ? "<br><span class=muted>" + esc(s.topic) + "</span>" : "") + (A.markHtml(s) ? '<br><span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</span>" + A.badge(s.status) + "</button>";
         }).join("") + "</section>";
       }).join("") + "</div>" : A.empty("No lessons in this period.", "ไม่มีคาบเรียนในช่วงนี้");
     }
@@ -169,21 +189,24 @@
       return "#/calendar?" + p.toString();
     }
     var bar = '<div class="calbar"><div class="btnrow"><a class="btn btn--sm" href="' + link({ d: prev }) + '" aria-label="Previous">‹</a><a class="btn btn--sm" href="' + link({ d: null }) + '">' + L("Today", "วันนี้") + '</a><a class="btn btn--sm" href="' + link({ d: next }) + '" aria-label="Next">›</a><strong class="calbar__label">' + esc(label) + "</strong></div>" +
+      '<input type="search" class="search calq" data-calsearch placeholder="' + esc(L("Find learner, course, teacher…", "ค้นหานักเรียน คอร์ส ครู…")) + '" value="' + esc(calTerm()) + '">' +
       '<div class="seg">' + [["month", L("Month", "เดือน")], ["week", L("Week", "สัปดาห์")], ["list", L("List", "รายการ")]].map(function (v) { return '<a href="' + link({ view: v[0] }) + '"' + (v[0] === view ? ' aria-pressed="true"' : "") + ">" + v[1] + "</a>"; }).join("") + "</div>" +
       '<form class="filters" data-filters><input type="hidden" name="view" value="' + view + '">' + (q.get("d") ? '<input type="hidden" name="d" value="' + esc(q.get("d")) + '">' : "") +
       (A.isAdmin() ? '<select name="teacher" aria-label="Teacher">' + A.opts(A.peopleOpts("staff"), q.get("teacher"), L("All teachers", "ครูทุกคน")) + "</select>" : "") +
       (A.me.role === "student" ? "" : '<select name="student" aria-label="Student">' + A.opts(A.peopleOpts("student"), q.get("student"), L(A.me.role === "parent" ? "All my children" : "All students", A.me.role === "parent" ? "ลูกทุกคน" : "นักเรียนทุกคน")) + "</select>") + "</form></div>" +
-      '<div class="legend">' + Object.keys(all.reduce(function (m, x) { if (x.enrolmentId) m[x.enrolmentId] = 1; return m; }, {})).map(function (id) { return A.byId("enrolments", id); }).filter(Boolean)
+      '<details class="cal-key"' + (keyOpen() ? " open" : "") + '><summary>' + L("Colour & symbol key", "คำอธิบายสีและสัญลักษณ์") + '</summary><div class="legend">' + Object.keys(all.reduce(function (m, x) { if (x.enrolmentId) m[x.enrolmentId] = 1; return m; }, {})).map(function (id) { return A.byId("enrolments", id); }).filter(Boolean)
         .reduce(function (acc, e) { var k = e.studentId + "|" + e.courseCode; if (!acc.seen[k]) { acc.seen[k] = 1; acc.list.push(e); } return acc; }, { seen: {}, list: [] }).list
         .sort(function (a, b) { return GMARKS.indexOf(A.classMark(a)) - GMARKS.indexOf(A.classMark(b)); }).map(function (e) { var mk = A.classMark(e), u = A.byId("users", e.studentId) || {}; return '<span class="lg-t" style="--tc:' + mk[1] + '" title="' + esc((u.name || "") + " · " + A.courseName(e.courseCode)) + '"><i></i>' + mk[0] + " " + esc(u.nick || (u.name || "").split(" ")[0]) + " · " + esc(e.courseCode) + "</span>"; }).join("") +
-      '<span class="lg-s">✓ ' + A.statusName("done") + '</span><span class="lg-mk mk--cancelled">✕ ' + L("cancelled", "ยกเลิก") + '</span><span class="lg-mk mk--moved">↪ ' + L("moved away", "ย้ายออก") + '</span><span class="lg-mk mk--makeup">↺ ' + L("make-up / moved in", "คาบทดแทน") + '</span><span class="lg-mk mk--changed">✎ ' + L("time changed", "เปลี่ยนเวลา") + '</span><span class="lg-s is-clash-lg">⚠ ' + L("same teacher, same time", "ครูคนเดียวกันเวลาชน") + "</span>" + (A.db.sessions.some(function (x) { return x.example; }) ? '<span class="lg-s"><span class="tag-ex">' + L("Example", "ตัวอย่าง") + "</span> " + L("example data", "ข้อมูลตัวอย่าง") + "</span>" : "") + (A.isAdmin() ? '<span class="lg-pay"><i></i>' + L("Payment received", "รับชำระเงิน") + "</span>" : "") + '<span class="muted">' + (A.isStaff() ? L("Click a day to add a lesson, or a lesson to update or move it.", "คลิกวันที่เพื่อเพิ่มคาบ หรือคลิกคาบเพื่ออัปเดตหรือเลื่อน") : L("Click a lesson for details or to request a change.", "คลิกคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง")) + "</span></div>";
+      '<span class="lg-s">✓ ' + A.statusName("done") + '</span><span class="lg-mk mk--cancelled">✕ ' + L("cancelled", "ยกเลิก") + '</span><span class="lg-mk mk--moved">↪ ' + L("moved away", "ย้ายออก") + '</span><span class="lg-mk mk--makeup">↺ ' + L("make-up / moved in", "คาบทดแทน") + '</span><span class="lg-mk mk--changed">✎ ' + L("time changed", "เปลี่ยนเวลา") + '</span><span class="lg-s is-clash-lg">⚠ ' + L("same teacher, same time", "ครูคนเดียวกันเวลาชน") + "</span>" + (A.db.sessions.some(function (x) { return x.example; }) ? '<span class="lg-s"><span class="tag-ex">' + L("Example", "ตัวอย่าง") + "</span> " + L("example data", "ข้อมูลตัวอย่าง") + "</span>" : "") + (A.isAdmin() ? '<span class="lg-pay"><i></i>' + L("Payment received", "รับชำระเงิน") + "</span>" : "") + '<span class="muted">' + (A.isStaff() ? L("Click a day to add a lesson, or a lesson to update or move it.", "คลิกวันที่เพื่อเพิ่มคาบ หรือคลิกคาบเพื่ออัปเดตหรือเลื่อน") : L("Click a lesson for details or to request a change.", "คลิกคาบเพื่อดูรายละเอียดหรือขอเปลี่ยนแปลง")) + "</span></div></details>";
     A._calSessions = all;
+    setTimeout(applyCalSearch, 0);
     if (A.isAdmin() && A.gcalBanner) setTimeout(A.gcalBanner, 0);
     return {
       title: L("Calendar", "ปฏิทิน"),
-      actions: (A.isAdmin() ? '<button class="btn btn--primary" data-act="cal-links">📅 ' + L("Google Calendar (auto-updating link)", "Google Calendar (ลิงก์อัปเดตอัตโนมัติ)") + "</button>" +
-        '<button class="btn" data-act="gcal" title="' + esc(L("Instant update: writes lesson changes into Google Calendar within seconds", "อัปเดตทันที: เขียนการเปลี่ยนคาบเรียนลง Google Calendar ภายในไม่กี่วินาที")) + '">⚡ ' + L("Google Calendar (instant)", "Google Calendar (ทันที)") + "</button>" : "") +
-        '<button class="btn" data-act="ics">' + L("Export .ics", "ส่งออก .ics") + "</button>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
+      actions: '<details class="menu-dd cal-sync"><summary class="btn">📅 ' + L("Sync & export ▾", "ซิงก์ / ส่งออก ▾") + "</summary><div>" +
+        (A.isAdmin() ? '<button data-act="cal-links">📅 ' + L("Google Calendar — auto-updating link", "Google Calendar — ลิงก์อัปเดตอัตโนมัติ") + "</button>" +
+          '<button data-act="gcal">⚡ ' + L("Google Calendar — instant update", "Google Calendar — อัปเดตทันที") + "</button>" : "") +
+        '<button data-act="ics">⬇ ' + L("Download .ics file", "ดาวน์โหลดไฟล์ .ics") + "</button></div></details>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
       html: (A.isAdmin() ? '<div data-gc-banner hidden></div>' : "") + bar + html
     };
   };
