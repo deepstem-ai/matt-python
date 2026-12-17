@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r77.022 — 17 Dec 2026, 12:55 (Bangkok)
+
+- **Theme menu moved to the website header.**
+  - One palette icon replaces the sun/moon button, so the header has no extra buttons.
+  - It opens a small panel with three parts: Mode (System, Light, Dark), Style (6 styles) and Colours (10 colour sets). The panel closes after a style or colour is picked.
+  - The footer keeps only Install the app and Back to top. On phones the same choices are in the ☰ menu.
+- The default colour set is now called simply "Original / แบบเดิม".
+- No stored record is changed.
+
 ## 6.5 r77.021 — 17 Dec 2026, 12:53 (Bangkok)
 
 - **Theme names are in one language at a time.**

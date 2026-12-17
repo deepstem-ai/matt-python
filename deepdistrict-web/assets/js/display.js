@@ -115,7 +115,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 
   /* put the button next to the light/dark button wherever the page draws it (the headers are drawn by scripts) */
-  var SPOTS = [[".header-actions", ".theme-toggle"], [".dr-prefs", null], [".top__tools", '[data-act="theme"]']];
+  var SPOTS = [[".header-actions", ".hdr-theme"], [".dr-prefs", null], [".top__tools", '[data-act="theme"]']];
   function place() {
     SPOTS.forEach(function (s) {
       Array.prototype.forEach.call(document.querySelectorAll(s[0]), function (host) {

@@ -521,10 +521,10 @@ dialog.inst ol { margin: 0 0 18px; padding-left: 1.3em; text-align: left; line-h
 .pal-menu > summary svg { width: 18px; height: 18px; }
 .pal-menu[open] > summary { border-color: var(--accent); }
 .footer-tools .pal-menu .pal-pop { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 30; width: 340px; max-height: min(70vh, 560px); overflow-y: auto; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--ar-m, 14px); background: var(--surface); box-shadow: 0 18px 44px rgba(15, 23, 42, .22); }
-.footer-tools .pal-menu .pal-pick { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
-.footer-tools .pal-menu .pal-pick button { justify-content: flex-start; padding: 5px 10px 5px 6px; }
-.footer-tools .pal-menu .pal-pick button > span[lang] { display: inline; }
-html[lang="th"] .footer-tools .pal-menu .pal-pick button > span[lang="en"], html[lang="en"] .footer-tools .pal-menu .pal-pick button > span[lang="th"] { display: none; }
+.pal-pop .pal-pick { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: auto; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.pal-pop .pal-pick button { justify-content: flex-start; padding: 5px 10px 5px 6px; }
+.pal-pop .pal-pick button > span[lang] { display: inline; }
+html[lang="th"] .pal-pop .pal-pick button > span[lang="en"], html[lang="en"] .pal-pop .pal-pick button > span[lang="th"] { display: none; }
 .footer-bottom { justify-content: space-between; padding: 14px 0 18px; font-size: .82rem; }
 .footer-tm { padding-bottom: 28px; }
 @media (max-width: 1000px) { .footer-main { grid-template-columns: minmax(0, 1fr); } }
@@ -551,3 +551,25 @@ html[lang="th"] .footer-tools .pal-menu .pal-pick button > span[lang="en"], html
 .look-pick button > span[lang] { display: inline; }
 html[lang="th"] .look-pick button > span[lang="en"], html[lang="en"] .look-pick button > span[lang="th"] { display: none; }
 .nav-drawer .look-pick { margin-bottom: 14px; }
+
+/* r77.022: theme menu in the header — one quiet icon; Mode, Style and Colours open in a small panel */
+.hdr-theme { position: relative; }
+.hdr-theme > summary.icon-btn { list-style: none; cursor: pointer; }
+.hdr-theme > summary::-webkit-details-marker { display: none; }
+.hdr-theme > summary.icon-btn svg { width: 19px; height: 19px; }
+.hdr-theme[open] > summary.icon-btn { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.hdr-theme .pal-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: 308px; max-height: min(76vh, 600px); overflow-y: auto; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--ar-m, 14px); background: var(--surface); box-shadow: 0 18px 44px rgba(15, 23, 42, .2); text-align: left; }
+.hdr-theme .pal-pop .pal-h { margin: 0 2px 7px; }
+.hdr-theme .look-pick { gap: 6px; margin-bottom: 12px; }
+.hdr-theme .look-pick button { padding: 5px 5px 6px; font-size: .74rem; }
+.hdr-theme .look-sw { height: 34px; }
+.hdr-theme .pal-pick button { font-size: .8rem; }
+.mode-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-pill, 999px); }
+.mode-pick button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 0 6px; border: 0; border-radius: var(--r-pill, 999px); background: none; color: var(--text-dim); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.mode-pick button svg { width: 15px; height: 15px; flex: none; }
+.mode-pick button > span[lang] { display: inline; }
+html[lang="th"] .mode-pick button > span[lang="en"], html[lang="en"] .mode-pick button > span[lang="th"] { display: none; }
+.mode-pick button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .mode-pick button[aria-pressed="true"] { color: #0b1324; }
+.mode-pick .i-sun, .mode-pick .i-moon, .mode-pick .i-auto { display: block; }
+@media (max-width: 420px) { .hdr-theme { display: none; } }

@@ -132,7 +132,8 @@
     '    <nav class="nav-primary" aria-label="Primary">' + NAV.map(navItem).join("") + "</nav>" +
     '    <div class="header-actions">' +
     '      <button class="icon-btn find-btn" type="button" data-find aria-label="Search / ค้นหา" title="Search · ค้นหา  ( / )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>' +
-    '      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Light / dark" title="Light / dark">' + SUN + MOON + "</button>" +
+    '      <details class="hdr-theme"><summary class="icon-btn" aria-label="Theme / ธีม" title="Theme · ธีม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/></svg></summary>' +
+    '        <div class="pal-pop" role="dialog" aria-label="Theme / ธีม">' + themeBox(true) + "</div></details>" +
     '      <div class="lang-switch" role="group" aria-label="Language / ภาษา">' +
     '        <button type="button" data-set-lang="th" aria-pressed="false" title="ภาษาไทย">TH</button>' +
     '        <button type="button" data-set-lang="en" aria-pressed="false" title="English">EN</button>' +
@@ -176,12 +177,16 @@
       return '<li><button type="button" data-look="' + l[0] + '" aria-pressed="false"><span class="look-sw look-sw--' + l[0] + '"><i></i><b></b></span>' + bi(l[1], l[2]) + "</button></li>";
     }).join("") + "</ul>";
   }
-  function themeBox() {
-    return '<p class="pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="pal-h">' + bi("Colours", "ชุดสี") + "</p>" + palPick();
+  function modeRow() {
+    function b(v, svg, en, th) { return '<button type="button" data-theme-set="' + v + '" aria-pressed="false">' + svg + bi(en, th) + "</button>"; }
+    return '<p class="pal-h">' + bi("Mode", "โหมด") + '</p><div class="mode-pick" role="group">' + b("auto", AUTO, "System", "ตามระบบ") + b("light", SUN, "Light", "สว่าง") + b("dark", MOON, "Dark", "มืด") + "</div>";
+  }
+  function themeBox(mode) {
+    return (mode ? modeRow() : "") + '<p class="pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="pal-h">' + bi("Colours", "ชุดสี") + "</p>" + palPick();
   }
   /* r77.014: colour palettes; each swatch shows the palette's paper, accent and second accent */
   function palPick() {
-    var PALS = [["classic", "Original (default)", "แบบเดิม (ค่าเริ่มต้น)", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
+    var PALS = [["classic", "Original", "แบบเดิม", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
       ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
       ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "เอไอ", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจนซี", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "วายทูเค", "#eef0f4", "#c2186b", "#5ce6f5"]];
     return '<div class="pal-pick" role="group" aria-label="Colours / สีของเว็บไซต์">' + PALS.map(function (p) {
@@ -218,11 +223,7 @@
     '    <div class="footer-bar">' +
     '      <button type="button" class="footer-install" data-install>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg>' + bi("Install the app", "ติดตั้งแอป") + "</button>" +
     '      <div class="footer-tools">' +
-    '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +
-    themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") +
-    "        </div>" +
-    '        <details class="pal-menu"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/></svg>' + bi("Theme", "ธีม") + '</summary><div class="pal-pop">' + themeBox() + "</div></details>" +
-    '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
+        '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
     "      </div>" +
     "    </div>" +
     '    <div class="footer-bottom">' +
@@ -249,7 +250,7 @@
     setTimeout(set, 0); if (mq && mq.addEventListener) mq.addEventListener("change", set);
   })();
   document.addEventListener("click", function (e) {      // the colour menu closes after a choice or a click elsewhere
-    var m = document.querySelector(".pal-menu[open]"); if (!m) return;
+    var m = document.querySelector(".pal-menu[open], .hdr-theme[open]"); if (!m) return;
     if (!m.contains(e.target) || (e.target.closest && e.target.closest("[data-pal], [data-look]"))) m.open = false;
   });
   window.DDSocial = function (links) {
