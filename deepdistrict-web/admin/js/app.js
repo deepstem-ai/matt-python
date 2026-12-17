@@ -1294,6 +1294,26 @@
           (list.length > 1 ? '<button class="btn btn--sm btn--danger" data-act="bank-del" data-id="' + esc(b.id) + '">' + L("Delete", "ลบ") + "</button>" : "") + "</div></li>";
       }).join("") + "</ul></section>";
   }
+  /* r77.015: social media links shown as icons on the website (an icon appears once its link is filled in) */
+  var NETS = [["facebook", "Facebook", "https://www.facebook.com/…"], ["instagram", "Instagram", "https://www.instagram.com/…"], ["tiktok", "TikTok", "https://www.tiktok.com/@…"]];
+  function socialBox() {
+    var so = (A.db.org || {}).social || {};
+    return '<section class="box" id="social"><header><h2>📣 ' + L("Social media on the website", "โซเชียลมีเดียบนหน้าเว็บ") + '</h2><button class="btn" data-act="social-edit">' + L("Edit links", "แก้ไขลิงก์") + "</button></header>" +
+      '<dl class="dl">' + NETS.map(function (n) { return "<dt>" + n[1] + "</dt><dd>" + (so[n[0]] ? '<a href="' + esc(so[n[0]]) + '" target="_blank" rel="noopener">' + esc(so[n[0]]) + "</a>" : '<span class="muted">' + L("no link yet — icon hidden", "ยังไม่มีลิงก์ — ยังไม่แสดงไอคอน") + "</span>") + "</dd>"; }).join("") + "</dl>" +
+      '<p class="muted small">' + L("The icons sit in the website footer and menu. Each one appears as soon as its link is saved.", "ไอคอนอยู่ท้ายหน้าเว็บและในเมนู แต่ละไอคอนจะแสดงทันทีที่บันทึกลิงก์") + "</p></section>";
+  }
+  function editSocial() {
+    var so = (A.db.org || {}).social || {};
+    A.form({
+      title: L("Social media links", "ลิงก์โซเชียลมีเดีย"),
+      fields: NETS.map(function (n) { return { name: n[0], label: n[1], value: so[n[0]] || "", hint: n[2], full: true }; }),
+      validate: function (v) { for (var i = 0; i < NETS.length; i++) { var u = (v[NETS[i][0]] || "").trim(); if (u && !/^https:\/\/[^\s"'<>]+$/.test(u)) return L("Links start with https://", "ลิงก์ต้องขึ้นต้นด้วย https://") + " (" + NETS[i][1] + ")"; } },
+      onSave: function (v) {
+        var out = {}; NETS.forEach(function (n) { var u = (v[n[0]] || "").trim(); if (u) out[n[0]] = u; });
+        A.db.org.social = out; A.logAct("Updated social media links"); A.save(); A.toast(L("Saved", "บันทึกแล้ว")); A.route();
+      }
+    });
+  }
   function saveBanks(list, msg) {
     if (!list.some(function (b) { return b.def; }) && list.length) list[0].def = true;
     A.db.org.banks = list; A.logAct(msg); A.save(); A.toast(L("Saved", "บันทึกแล้ว")); A.route();
@@ -1335,7 +1355,7 @@
         "<dt>" + L("Brand", "แบรนด์") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + (esc(o.address) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd>" +
         "<dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + (esc(o.taxId) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd></dl>" +
         (miss.length ? '<p class="note">⚠ ' + L("A receipt from a company should show its registered address and 13-digit tax ID. Add: ", "ใบเสร็จของบริษัทควรมีที่อยู่ตามที่จดทะเบียนและเลขประจำตัวผู้เสียภาษี 13 หลัก กรุณาเพิ่ม: ") + miss.join(", ") + "</p>" : "") + "</section>" +
-      bankBox() + "</div>";
+      bankBox() + socialBox() + "</div>";
     return { title: L("Company, receipts & signature", "บริษัท ใบเสร็จ และลายเซ็น"), html: html };
   };
   P.settings = function () {
@@ -1680,6 +1700,7 @@
       else if (act === "new-course") editCourse(null);
       else if (act === "org") editOrg();
       else if (act === "mailbk-send") mailBackupSend();
+      else if (act === "social-edit") editSocial();
       else if (act === "bank-add") editBank("");
       else if (act === "bank-edit") editBank(b.getAttribute("data-id"));
       else if (act === "bank-def") { var bl = bankCopy(), bid = b.getAttribute("data-id"); bl.forEach(function (x) { x.def = x.id === bid; }); saveBanks(bl, "Default bank account changed"); }

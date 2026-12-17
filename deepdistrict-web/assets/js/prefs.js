@@ -29,7 +29,7 @@
   var dark = theme === "dark" || (theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   doc.setAttribute("data-theme", dark ? "dark" : "light");
   var pal = pref("dd-palette");                                    // r77.014: colour palette (classic = none)
-  if (/^(academic|pastel|vibrant|cool|warm)$/.test(pal || "")) doc.setAttribute("data-palette", pal);
+  if (/^(academic|pastel|vibrant|cool|warm|ai|genz|kids|y2k)$/.test(pal || "")) doc.setAttribute("data-palette", pal);
 
-  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.015" };
+  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.016" };
 })();

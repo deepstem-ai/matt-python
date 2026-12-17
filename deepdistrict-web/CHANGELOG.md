@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r77.016 — 17 Dec 2026, 11:25 (Bangkok)
+
+- **New colour themes:** AI (indigo, violet, cyan), Gen Z (lavender and lime), Kids (sunny yellow, sky blue, coral) and Y2K (silver, hot pink, aqua). Each one works in light and dark.
+  - The website still opens in its original colours. Visitors can pick a theme from *Colours* in the footer, and the site remembers it.
+  - The same themes are in the back office *Look* menu.
+- **Footer redesign:** brand, contact and social icons on the left, then four link groups (Courses, Tests & admissions, SI & research, DeepDistrict). Below them sit one row for Install app, light/dark and Colours, then the legal links. On phones the link groups fold into tap-to-open sections.
+- **Facebook, Instagram, TikTok icons:** set the links on the Company page under *Social media on the website*. An icon appears in the footer and the menu only once its link is saved (https only).
+- No stored record is changed.
+
 ## 6.5 r77.015 — 17 Dec 2026, 11:17 (Bangkok)
 
 - **Bank accounts for payments:** a new box, *Bank accounts for payments*, on the Company page. Admins can add, edit and delete accounts and choose the default (★).

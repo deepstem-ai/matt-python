@@ -41,31 +41,43 @@
   ];
 
 
-  var COLS = [
-    { en: "Learn", th: "เรียนรู้", links: [
-      { href: "pages/programs.html?main=stem#catalog", en: "AI · Coding · STEM · Research & Innovation", th: "AI · โค้ด · STEM · วิจัยและนวัตกรรม" },
-      { href: "pages/programs.html?main=prep#catalog", en: "Standardized Test & Admissions Prep", th: "ติวข้อสอบมาตรฐานและสอบเข้า" },
-      { href: "pages/programs.html#planner", en: "Plan my path", th: "ออกแบบเส้นทางเรียน" },
-      { href: "pages/programs.html#catalog", en: "All courses", th: "รายวิชาทั้งหมด" },
-      { href: "pages/admissions.html#exams", en: "COMPAS, HKICO & POSN prep", th: "เตรียมสอบ COMPAS · HKICO · สอวน." },
-      { href: "pages/admissions.html", en: "IELTS · SAT · TBAT · CU-AAT", th: "IELTS · SAT · TBAT · CU-AAT" },
-      { href: "pages/admissions.html#portfolio", en: "Admissions portfolio", th: "พอร์ตยื่นมหาวิทยาลัย" },
+  /* r77.015: social links (Facebook, Instagram, TikTok) — set in the back office; each icon shows once it has a link */
+  var SOCIAL = [
+    ["facebook", "Facebook", '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21h2.9Z"/></svg>'],
+    ["instagram", "Instagram", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>'],
+    ["tiktok", "TikTok", '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v2.6c-1.4.1-2.6-.3-3.9-1.1v5.6c0 3.6-2.6 6.1-6 6.1-3.3 0-5.8-2.6-5.6-5.9.2-3 2.9-5.4 6.2-5v2.8c-.4-.1-.8-.2-1.2-.1-1.4.2-2.3 1.2-2.2 2.5.1 1.3 1.1 2.2 2.5 2.1 1.3-.1 2.2-1.1 2.2-2.5V3h4.1Z"/></svg>']];
+  function socialRow(cls) {
+    return '<div class="social ' + (cls || "") + '" data-social hidden>' + SOCIAL.map(function (x) {
+      return '<a class="social__a" data-social-net="' + x[0] + '" href="#" target="_blank" rel="noopener" aria-label="' + x[1] + '" title="' + x[1] + '" hidden>' + x[2] + "</a>";
+    }).join("") + "</div>";
+  }
+
+  var COLS = [         // r77.015: four short columns instead of one long one
+    { en: "Courses", th: "คอร์สเรียน", links: [
+      { href: "pages/programs.html?main=stem#catalog", en: "AI · Coding · STEM", th: "AI · โค้ด · STEM" },
+      { href: "pages/programs.html?main=prep#catalog", en: "Test & admissions prep", th: "ติวสอบและสอบเข้า" },
       { href: "pages/stem.html", en: "Youth STEM", th: "STEM เยาวชน" },
-      { href: "pages/tests.html", en: "Free practice tests (SAT · IELTS · M.1)", th: "ลองทำข้อสอบฟรี (SAT · IELTS · ม.1)" },
-      { href: "pages/admissions.html#online-tests", en: "Online SAT & IELTS practice", th: "ฝึกทำข้อสอบ SAT และ IELTS ออนไลน์" },
-      { href: "pages/blog.html", en: "News & insights", th: "ข่าวสารและบทความ" }
+      { href: "pages/programs.html#planner", en: "Plan my path", th: "ออกแบบเส้นทางเรียน" },
+      { href: "pages/programs.html#catalog", en: "All courses", th: "รายวิชาทั้งหมด" }
+    ] },
+    { en: "Tests & admissions", th: "สอบและยื่นมหาวิทยาลัย", links: [
+      { href: "pages/admissions.html", en: "IELTS · SAT · TBAT · CU-AAT", th: "IELTS · SAT · TBAT · CU-AAT" },
+      { href: "pages/admissions.html#exams", en: "COMPAS · HKICO · POSN", th: "COMPAS · HKICO · สอวน." },
+      { href: "pages/admissions.html#portfolio", en: "Admissions portfolio", th: "พอร์ตยื่นมหาวิทยาลัย" },
+      { href: "pages/tests.html", en: "Free practice tests", th: "ลองทำข้อสอบฟรี" },
+      { href: "pages/admissions.html#online-tests", en: "Online SAT & IELTS practice", th: "ฝึก SAT และ IELTS ออนไลน์" }
     ] },
     { en: "SI & research", th: "SI และวิจัย", links: [
       { href: "pages/si.html", en: "What is SI?", th: "SI คืออะไร" },
       { href: "pages/innovation.html", en: "Innovation Lab", th: "แล็บนวัตกรรม" },
       { href: "pages/research.html#pathway", en: "Research pathway", th: "เส้นทางวิจัย" },
-      { href: "pages/research.html#venues", en: "Publish & compete", th: "ตีพิมพ์และแข่งขัน" }
+      { href: "pages/research.html#venues", en: "Publish & compete", th: "ตีพิมพ์และแข่งขัน" },
+      { href: "pages/blog.html", en: "Articles & news", th: "บทความและข่าวสาร" }
     ] },
-    { en: "Organisation", th: "องค์กร", links: [
+    { en: "DeepDistrict", th: "DeepDistrict", links: [
       { href: "pages/about.html", en: "About us", th: "เกี่ยวกับเรา" },
       { href: "pages/partners.html", en: "Partners", th: "พันธมิตร" },
       { href: "pages/contact.html", en: "Contact", th: "ติดต่อเรา" },
-      { href: "pages/legal.html#privacy", en: "Privacy (PDPA)", th: "ความเป็นส่วนตัว (PDPA)" },
       { href: "pages/verify.html", en: "Verify a document", th: "ตรวจสอบเอกสาร" }
     ] }
   ];
@@ -144,6 +156,7 @@
     '<div class="dr-chips">' + [{ href: "index.html", en: "Home", th: "หน้าแรก", icon: "rocket" }, { href: "pages/programs.html", en: "All courses", th: "คอร์สทั้งหมด", icon: "book" }]
       .concat(NAV.filter(function (n) { return n.key === "about"; })[0].children)
       .map(function (c) { return '<a href="' + base + c.href + '">' + (c.icon ? ico(c.icon) : "") + bi(c.en, c.th) + "</a>"; }).join("") + "</div>" +
+    socialRow("dr-social") +
     '<div class="dr-prefs"><div class="theme-seg dr-theme" role="group" aria-label="Theme">' + themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") + "</div>" +
     '<div class="lang-switch dr-lang" role="group" aria-label="Language / ภาษา"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="th" aria-pressed="false">TH</button></div></div>' +
     '<p class="dr-pal-h">' + bi("Colours", "สีของเว็บไซต์") + "</p>" + palPick() +
@@ -158,9 +171,9 @@
   function row(icon, html) { return '<li>' + ico(icon) + "<span>" + html + "</span></li>"; }
   /* r77.014: colour palettes; each swatch shows the palette's paper, accent and second accent */
   function palPick() {
-    var PALS = [["classic", "Classic", "คลาสสิก", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
+    var PALS = [["classic", "Original (default)", "แบบเดิม (ค่าเริ่มต้น)", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
       ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
-      ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"]];
+      ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "AI", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจน Z", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก สดใส", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "Y2K", "#eef0f4", "#c2186b", "#5ce6f5"]];
     return '<div class="pal-pick" role="group" aria-label="Colours / สีของเว็บไซต์">' + PALS.map(function (p) {
       return '<button type="button" data-pal="' + p[0] + '" aria-pressed="false" title="' + p[1] + ' / ' + p[2] + '"><i><b style="background:' + p[4] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[5] + '"></b></i>' + bi(p[1], p[2]) + "</button>";
     }).join("") + "</div>";
@@ -182,31 +195,33 @@
     "        <p>" + bi("Learning & research lab for STEM, AI and Super Intelligence. Bangkok, Thailand.", "แล็บการเรียนรู้และวิจัยด้าน STEM, AI และ Super Intelligence กรุงเทพฯ") + "</p>" +
     '        <ul class="footer-contact" role="list">' +
     row("mail", '<a href="mailto:' + EMAIL + '">' + EMAIL + "</a>") +
-    row("pin", bi("Bangkok, Thailand", "กรุงเทพมหานคร ประเทศไทย")) +
-    row("video", bi("Zoom · Onsite · Hybrid", "Zoom · ที่แล็บ · ไฮบริด")) +
-    "        </ul>" +
+    row("video", bi("Zoom · Onsite · Hybrid · Bangkok", "Zoom · ที่แล็บ · ไฮบริด · กรุงเทพฯ")) +
+    "        </ul>" + socialRow("footer-social") +
     "      </div>" +
     '      <nav class="footer-cols" aria-label="Footer">' +
     COLS.map(function (col) {
-      return '<div class="footer-col"><h3>' + bi(col.en, col.th) + '</h3><ul role="list">' +
-        col.links.map(function (l) { return "<li>" + link(l) + "</li>"; }).join("") + "</ul></div>";
+      return '<details class="footer-col" open><summary><h3>' + bi(col.en, col.th) + '</h3></summary><ul role="list">' +
+        col.links.map(function (l) { return "<li>" + link(l) + "</li>"; }).join("") + "</ul></details>";
     }).join("") +
     "      </nav>" +
+    "    </div>" +
+    '    <div class="footer-bar">' +
+    '      <button type="button" class="footer-install" data-install>' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg>' + bi("Install the app", "ติดตั้งแอป") + "</button>" +
+    '      <div class="footer-tools">' +
+    '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +
+    themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") +
+    "        </div>" +
+    '        <details class="pal-menu"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/></svg>' + bi("Colours", "ชุดสี") + "</summary>" + palPick() + "</details>" +
+    '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
+    "      </div>" +
     "    </div>" +
     '    <div class="footer-bottom">' +
     '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("operated by", "ดำเนินการโดย") + " " + LEGAL + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
     '      <div class="footer-legal">' +
-    '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy", "ความเป็นส่วนตัว") + "</a>" +
+    '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy (PDPA)", "ความเป็นส่วนตัว (PDPA)") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +
-    '        <button type="button" data-install>📲 ' + bi("Install app", "ติดตั้งแอป") + "</button>" +
     '        <a href="' + base + 'pages/legal.html#terms">' + bi("Terms", "ข้อกำหนด") + "</a>" +
     '        <a href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + bi("Staff", "เจ้าหน้าที่") + "</a>" +
-    "      </div>" +
-    '      <div class="footer-tools">' +
-    '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +
-    themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") +
-    "        </div>" + palPick() +
-    '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
     "      </div>" +
     "    </div>" +
     '    <details class="footer-tm"><summary>' + bi("Trademarks & independence notice", "เครื่องหมายการค้าและความเป็นอิสระ") + "</summary><p>" + bi(
@@ -217,6 +232,27 @@
     "</footer>";
 
   body.insertAdjacentHTML("afterbegin", header);
+  /* r77.015: footer columns fold on phones (open on wider screens) */
+  (function () {
+    var mq = window.matchMedia && matchMedia("(max-width: 640px)");
+    function set() { Array.prototype.forEach.call(document.querySelectorAll(".footer-col"), function (d) { d.open = !(mq && mq.matches); }); }
+    setTimeout(set, 0); if (mq && mq.addEventListener) mq.addEventListener("change", set);
+  })();
+  document.addEventListener("click", function (e) {      // the colour menu closes after a choice or a click elsewhere
+    var m = document.querySelector(".pal-menu[open]"); if (!m) return;
+    if (!m.contains(e.target) || (e.target.closest && e.target.closest("[data-pal]"))) m.open = false;
+  });
+  window.DDSocial = function (links) {
+    links = links || {};
+    Array.prototype.forEach.call(document.querySelectorAll("[data-social]"), function (row) {
+      var any = false;
+      Array.prototype.forEach.call(row.querySelectorAll("[data-social-net]"), function (a) {
+        var u = String(links[a.getAttribute("data-social-net")] || "");
+        if (/^https:\/\/[^\s"'<>]+$/.test(u)) { a.href = u; a.hidden = false; any = true; } else a.hidden = true;
+      });
+      row.hidden = !any;
+    });
+  };
   /* r77.015: the website as an app on the home screen (opens full screen, no address bar) */
   (function () {
     var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;

@@ -961,7 +961,9 @@ def public_catalog(con):
         vis = o.get("visible", True) is not False
         if st != "open" or not vis:
             courses[str(code)[:12]] = {"status": st, "visible": vis}
-    out = {"courses": courses, "prepCatalog": None, "pathways": None}
+    soc = (get_kv(con, "org", DEFAULT_ORG) or {}).get("social") or {}           # r77.015: Facebook / Instagram / TikTok links
+    out = {"courses": courses, "prepCatalog": None, "pathways": None,
+           "social": {k: v for k in ("facebook", "instagram", "tiktok") if (v := _url(soc.get(k) if isinstance(soc, dict) else "")).startswith("https://")}}
     pc = get_kv(con, "prepCatalog", None)
     if isinstance(pc, list):
         out["prepCatalog"] = [{"id": str(c.get("id"))[:24], "icon": str(c.get("icon") or "spark")[:20], "name": _bi(c.get("name"), 120), "text": _bi(c.get("text"), 300),

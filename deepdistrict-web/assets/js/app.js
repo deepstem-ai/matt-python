@@ -147,7 +147,7 @@
     } else applyTheme(pref);
   }
   DD.setTheme = setTheme;
-  /* r77.014: colour palettes — Classic, Academic, Pastel, Vibrant, Cool, Warm paper */
+  /* r77.014: colour palettes — Classic, Academic, Pastel, Vibrant, Cool, Warm paper; r77.015: AI, Gen Z, Kids, Y2K */
   function applyPalette(p) {
     if (p && p !== "classic") doc.setAttribute("data-palette", p); else doc.removeAttribute("data-palette");
     $$("[data-pal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pal") === (p || "classic"))); });
@@ -1010,6 +1010,7 @@
   var LIVE = ["courses", "highlights", "groups", "tracks", "adm-courses", "adm-finder", "adm-prep"];
   function applyLive(d) {
     var changed = false;
+    if (window.DDSocial) window.DDSocial(d.social);             // r77.015: social links from the back office
     Object.keys(d.courses || {}).forEach(function (code) {
       var c = byCode[code], s = d.courses[code];
       if (!c) return;

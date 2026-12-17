@@ -87,6 +87,70 @@ html[data-palette="warm"][data-theme="dark"] {
 }
 html[data-palette="warm"][data-theme="dark"] { --pop: 4px 4px 0 #f0b26a; --pop-lg: 6px 6px 0 #f0b26a; }
 
+/* ---------- AI (r77.015): deep indigo ink, electric violet and cyan ---------- */
+html[data-palette="ai"][data-theme="light"] {
+  --bg: #f5f6ff; --bg-2: #e9ebfd; --surface: #ffffff; --surface-2: #f1f2fe;
+  --text: #0f1235; --text-dim: #444a72; --text-faint: #666b8f;
+  --line: #dcdff6; --line-strong: #0f1235; --edge: #0f1235; --ink: #0f1235;
+  --accent: #5b2fd6; --accent-2: #0b7590;
+  --blue: #5b2fd6; --lime: #b8f5e9; --pink: #e3c8ff; --sky: #b6ecfa; --tangerine: #ffd38a; --mint: #9ff0dc; --lilac: #d6ccff;
+}
+html[data-palette="ai"][data-theme="dark"] {
+  --bg: #090a1c; --bg-2: #0d0f26; --surface: #12142f; --surface-2: #191c3d;
+  --text: #e9ebff; --text-dim: #b4b8e0; --text-faint: #8c90b8;
+  --line: #262a52; --line-strong: #22d3ee; --edge: #000;
+  --accent: #a78bfa; --accent-2: #22d3ee;
+}
+html[data-palette="ai"][data-theme="dark"] { --pop: 4px 4px 0 #22d3ee; --pop-lg: 6px 6px 0 #22d3ee; }
+
+/* ---------- Gen Z (r77.015): digital lavender, acid lime, black ink ---------- */
+html[data-palette="genz"][data-theme="light"] {
+  --bg: #f7f3ff; --bg-2: #ece4ff; --surface: #ffffff; --surface-2: #f4efff;
+  --text: #111014; --text-dim: #46424f; --text-faint: #6b6675;
+  --line: #e2d8fb; --line-strong: #111014; --edge: #111014; --ink: #111014;
+  --accent: #6a3df0; --accent-2: #3e7d0a;
+  --blue: #6a3df0; --lime: #d4ff3a; --pink: #ffb3e1; --sky: #b4e4ff; --tangerine: #ffc46b; --mint: #a8f7d4; --lilac: #cdb8ff;
+}
+html[data-palette="genz"][data-theme="dark"] {
+  --bg: #0e0c14; --bg-2: #14111d; --surface: #1a1626; --surface-2: #231e33;
+  --text: #f5f2ff; --text-dim: #c6bfdc; --text-faint: #9a93b2;
+  --line: #2f2842; --line-strong: #d4ff3a; --edge: #000;
+  --accent: #c0a8ff; --accent-2: #d4ff3a;
+}
+html[data-palette="genz"][data-theme="dark"] { --pop: 4px 4px 0 #d4ff3a; --pop-lg: 6px 6px 0 #d4ff3a; }
+
+/* ---------- Kids (r77.015): sunny yellow, sky blue and coral, friendly and bright ---------- */
+html[data-palette="kids"][data-theme="light"] {
+  --bg: #fffbea; --bg-2: #fff2c4; --surface: #ffffff; --surface-2: #fff8dc;
+  --text: #1f2a44; --text-dim: #4b5675; --text-faint: #5f6884;
+  --line: #f6e7ae; --line-strong: #1f2a44; --edge: #1f2a44; --ink: #1f2a44;
+  --accent: #1b64c4; --accent-2: #b93f22;
+  --blue: #1b64c4; --lime: #c8f07a; --pink: #ffb4a8; --sky: #9fd8ff; --tangerine: #ffc94d; --mint: #9eeac2; --lilac: #d3c4ff;
+}
+html[data-palette="kids"][data-theme="dark"] {
+  --bg: #101626; --bg-2: #141c30; --surface: #19223a; --surface-2: #212c48;
+  --text: #fdf8e6; --text-dim: #d3cdb4; --text-faint: #a9a48f;
+  --line: #2c3757; --line-strong: #ffc94d; --edge: #000;
+  --accent: #7fbcff; --accent-2: #ff9a85;
+}
+html[data-palette="kids"][data-theme="dark"] { --pop: 4px 4px 0 #ffc94d; --pop-lg: 6px 6px 0 #ffc94d; }
+
+/* ---------- Y2K (r77.015): chrome silver, hot pink and aqua ---------- */
+html[data-palette="y2k"][data-theme="light"] {
+  --bg: #f4f5f8; --bg-2: #e6e8ee; --surface: #ffffff; --surface-2: #eef0f4;
+  --text: #16161d; --text-dim: #4a4b58; --text-faint: #6d6e7a;
+  --line: #d9dbe3; --line-strong: #16161d; --edge: #16161d; --ink: #16161d;
+  --accent: #c2186b; --accent-2: #007c8a;
+  --blue: #c2186b; --lime: #e6ff8f; --pink: #ff8fd0; --sky: #8ff0ff; --tangerine: #ffbf8f; --mint: #9ff5e1; --lilac: #d9c2ff;
+}
+html[data-palette="y2k"][data-theme="dark"] {
+  --bg: #0d0d12; --bg-2: #13131a; --surface: #1a1a23; --surface-2: #23232e;
+  --text: #f2f2f7; --text-dim: #c3c3cf; --text-faint: #9898a6;
+  --line: #2e2e3b; --line-strong: #ff8fd0; --edge: #000;
+  --accent: #ff7ac4; --accent-2: #5ce6f5;
+}
+html[data-palette="y2k"][data-theme="dark"] { --pop: 4px 4px 0 #ff8fd0; --pop-lg: 6px 6px 0 #ff8fd0; }
+
 /* ---------- the picker (shared by the website and the back office) ---------- */
 .pal-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pal-pick button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }

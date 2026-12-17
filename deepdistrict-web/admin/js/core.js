@@ -22,7 +22,7 @@
   /* r77.014: colour palettes (each person chooses; kept on this device) */
   A.PALS = [["classic", "Classic", "คลาสสิก", "#ffffff", "#2457e6", "#e2e8f0"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
     ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
-    ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"]];
+    ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "AI", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจน Z", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก สดใส", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "Y2K", "#eef0f4", "#c2186b", "#5ce6f5"]];
   A.setPalette = function (p) {
     try { localStorage.setItem("dd-admin-palette", p === "classic" ? "" : p); } catch (e) {}
     A.applyTheme();
@@ -39,7 +39,7 @@
     var dark = A.theme === "dark" || (!A.theme && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     var pal = (function () { try { return localStorage.getItem("dd-admin-palette") || ""; } catch (e) { return ""; } })();
-    if (/^(academic|pastel|vibrant|cool|warm)$/.test(pal)) document.documentElement.setAttribute("data-palette", pal); else document.documentElement.removeAttribute("data-palette");
+    if (/^(academic|pastel|vibrant|cool|warm|ai|genz|kids|y2k)$/.test(pal)) document.documentElement.setAttribute("data-palette", pal); else document.documentElement.removeAttribute("data-palette");
   };
 
   /* ------------------------------------------------------------ helpers */
