@@ -1,5 +1,26 @@
 # Changelog
 
+## 6.5 r77.024 — 17 Dec 2026, 17:50 (Bangkok)
+
+- **🧭 แนะนำ in the LINE chat — learning paths, tests and recommended articles.**
+  - Tapping 🧭 แนะนำ opens a card with four learning paths, "Which tests are there" and "Recommended articles".
+    - The four paths are ม.ต้น, ม.ปลาย, สายหมอ and สายวิศวะ.
+  - Each path opens its own card. It shows the plan year by year, the tests and the courses that fit (each opens its page on the website), plus related articles.
+  - "Which tests are there" lists seven test groups:
+    - M.1 entrance, M.4 entrance;
+    - TGAT/TPAT/A-Level;
+    - TPAT1/TBAT/UCAT;
+    - CU-AAT/CU-ATS;
+    - SAT;
+    - IELTS/TOEFL.
+    Each opens what it is, the courses that help, a free practice test where there is one, and articles.
+  - "Recommended articles" groups the blog posts staff keep (the ones never removed automatically). Tapping a group opens its articles as cards with a Read button.
+  - 🧭 แนะนำ is also on the ☰ menu card and in the quick buttons under every reply. Typing works too: แนะนำ, สายหมอ, มีสอบอะไรบ้าง, บทความแนะนำ (English: paths, path medicine …).
+- **Menu designer:**
+  - New ready-made menu "🧭 แนะนำ" with six buttons: ม.ต้น, ม.ปลาย, สายหมอ, สายวิศวะ, มีสอบอะไรบ้าง and บทความแนะนำ.
+  - Every button's list has the guide words under "🧭 แนะนำในแชท".
+- Reads published blog posts only. No stored record is changed.
+
 ## 6.5 r77.023 — 17 Dec 2026, 13:40 (Bangkok)
 
 - **The site no longer freezes (Cloudflare error 524).**

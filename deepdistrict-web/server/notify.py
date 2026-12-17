@@ -520,7 +520,9 @@ RICH_NAME_EN = "DeepDistrict menu EN"
 SEASON_NAME_EN = "DeepDistrict season EN"
 RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
 EN_TEXT = {"ค้นหา": "search", "ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
-           "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
+           "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses",
+           "แนะนำ": "paths", "แนะนำ ม.ต้น": "path lower", "แนะนำ ม.ปลาย": "path upper", "แนะนำ สายหมอ": "path medicine",
+           "แนะนำ สายวิศวะ": "path engineering", "แนะนำ สอบ": "path tests", "แนะนำ บทความ": "path articles"}
 EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
             "เว็บไซต์": "Website", "เมนูทั้งหมด": "All menus", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
 
@@ -1930,6 +1932,7 @@ def chat_quick(con, linked, site):
         pass
     if linekit.config(con)["cards"] and not any(x["action"]["text"] == linekit.ALL_TEXT for x in items):
         items.append(_q(tr("📚 คอร์สแนะนำ", "📚 Courses"), wd(linekit.ALL_TEXT)))
+    items.append(_q(tr("🧭 แนะนำ", "🧭 Guide"), wd("แนะนำ")))                  # r77.024
     if linekit.config(con)["form"]["on"] and _https(site):
         items.append(_q(tr("📝 สมัครเรียน", "📝 Enrol"), wd("สมัครเรียน")))
     items.append(_q(tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่")))
@@ -1986,6 +1989,7 @@ def chat_menu(con, linked, site, name="", sub=""):
     else:
         rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")], sched]
+    rows.append([tile("🧭", "แนะนำ · ม.ต้น ม.ปลาย สายหมอ สายวิศวะ สอบอะไร", "Guide · paths, tests, articles", "แนะนำ", "#CCFBF1")])   # r77.024
     rows.append([tile("🔎", "ค้นหาคอร์ส · พิมพ์ \"ค้นหา\" ตามด้วยคำ", "Search courses · type \"search\" + a word", "ค้นหา", "#E0F2FE")])   # r77.014
     hello = (tr("สวัสดีค่ะ ", "Hello ") + name + " 👋") if name else tr("สวัสดีค่ะ 👋", "Hello 👋")
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
@@ -2044,6 +2048,14 @@ WELCOME = ("สวัสดีค่ะ ขอบคุณที่ติดต�
            "เจ้าหน้าที่จะส่งข้อความให้ท่านกด \"ยินยอม\" เพียงครั้งเดียวค่ะ\n\n"
            "Thank you for contacting DeepDistrict. We have received your message and will reply shortly.\n"
            "To receive lesson summaries on LINE, please type the learner's full name; we will send you one message to confirm.")
+
+def _guide_reply(con, text, site):
+    try:
+        import lineguide
+        return lineguide.reply(con, text, site)
+    except ImportError:
+        return None
+
 
 def _lib_reply(con, text, site):
     try:
@@ -2163,6 +2175,8 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, with_buttons(con, en, bool(linked), site) if isinstance(en, dict) else en))
         elif (found := linekit.search_reply(con, text, site)):              # r77.014: "ค้นหา IELTS" — matching course cards + the same search on the web
             replies.append((token, linekit.personalize(con, found, src)))
+        elif (gd := _guide_reply(con, text, site)):                           # r77.024: 🧭 แนะนำ — paths, tests, recommended articles
+            replies.append((token, gd))
         elif (lib := _lib_reply(con, text, site)):                            # a saved menu or card set by its word
             replies.append((token, linekit.personalize(con, lib, src)))
         elif (text.startswith("สนใจ") or low.startswith("interested in")) and len(text) < 200:      # a course button of a special menu or a course card
