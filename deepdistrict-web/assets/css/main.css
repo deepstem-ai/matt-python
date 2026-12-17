@@ -1,10 +1,10 @@
 /* DeepDistrict.si — stylesheet entry point. Order matters. */
-@import url("fonts.css?v=6.5r77.026");
-@import url("tokens.css?v=6.5r77.026");
-@import url("base.css?v=6.5r77.026");
-@import url("layout.css?v=6.5r77.026");
-@import url("components.css?v=6.5r77.026");
-@import url("effects.css?v=6.5r77.026");
-@import url("finish.css?v=6.5r77.026");
-@import url("palettes.css?v=6.5r77.026");
-@import url("looks.css?v=6.5r77.026");
+@import url("fonts.css?v=6.5r77.027");
+@import url("tokens.css?v=6.5r77.027");
+@import url("base.css?v=6.5r77.027");
+@import url("layout.css?v=6.5r77.027");
+@import url("components.css?v=6.5r77.027");
+@import url("effects.css?v=6.5r77.027");
+@import url("finish.css?v=6.5r77.027");
+@import url("palettes.css?v=6.5r77.027");
+@import url("looks.css?v=6.5r77.027");

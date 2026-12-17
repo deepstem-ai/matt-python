@@ -48,11 +48,23 @@ def _now():
 def load(con):
     lib = linekit._kv(con, "lineLib", None) or {}
     items = [x for x in lib.get("items") or [] if isinstance(x, dict) and x.get("id") and x.get("kind") in KINDS]
-    return {"items": items, "main": lib.get("main") or ""}
+    trash = [x for x in lib.get("trash") or [] if isinstance(x, dict) and x.get("id") and x.get("kind") in KINDS]
+    return {"items": items, "main": lib.get("main") or "", "trash": trash}
+
+
+TRASH_MAX = 20
 
 
 def _store(con, lib):
-    linekit._set_kv(con, "lineLib", {"items": lib["items"][:MAX_ITEMS], "main": lib.get("main") or ""})
+    linekit._set_kv(con, "lineLib", {"items": lib["items"][:MAX_ITEMS], "main": lib.get("main") or "", "trash": (lib.get("trash") or [])[:TRASH_MAX]})
+
+
+def _drop_files(iid):
+    for p in ("", "-1040", "-t"):
+        try:
+            os.remove(_img_path(iid, p))
+        except OSError:
+            pass
 
 
 def with_current_cards(con):
@@ -207,18 +219,48 @@ def copy(con, iid):
 
 
 def remove(con, iid):
+    """Delete = move to the trash (kept with its pictures; it can be put back). The oldest beyond 20 is gone for good."""
     lib = load(con)
-    if not find(lib, iid):
+    it = find(lib, iid)
+    if not it:
         return False
     lib["items"] = [x for x in lib["items"] if x["id"] != iid]
     if lib.get("main") == iid:
         lib["main"] = ""
+    gone = dict(it, deletedAt=_now())
+    lib["trash"] = [gone] + [x for x in lib["trash"] if x["id"] != iid]
+    for old in lib["trash"][TRASH_MAX:]:
+        _drop_files(old["id"])
     _store(con, lib)
-    for p in ("", "-1040", "-t"):
-        try:
-            os.remove(_img_path(iid, p))
-        except OSError:
-            pass
+    return True
+
+
+def restore(con, iid):
+    """Put an item from the trash back in the library. If its word is now used by another item, the word is left empty."""
+    lib = load(con)
+    it = next((x for x in lib["trash"] if x["id"] == iid), None)
+    if not it:
+        return None, "not found"
+    if len(lib["items"]) >= MAX_ITEMS:
+        return None, f"the library holds {MAX_ITEMS} items — delete one first"
+    back = {k: v for k, v in it.items() if k != "deletedAt"}
+    word = norm_word(back.get("keyword"))
+    if word and any(norm_word(x.get("keyword")) == word for x in lib["items"]):
+        back["keyword"] = ""
+    lib["trash"] = [x for x in lib["trash"] if x["id"] != iid]
+    lib["items"].insert(0, back)
+    _store(con, lib)
+    return back, ""
+
+
+def purge(con, iid):
+    """Delete for good (only from the trash)."""
+    lib = load(con)
+    if not any(x["id"] == iid for x in lib["trash"]):
+        return False
+    lib["trash"] = [x for x in lib["trash"] if x["id"] != iid]
+    _store(con, lib)
+    _drop_files(iid)
     return True
 
 

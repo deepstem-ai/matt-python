@@ -2465,7 +2465,8 @@ def api(environ, start, path):
         if path == "line/lib" and method == "GET":
             lib = linelib.with_current_cards(con)
             se = get_kv(con, "lineSeason", None)
-            return respond(start, "200 OK", {"items": [linelib.public(x) for x in lib["items"]], "main": lib["main"], "people": season_people(con), "autoPacks": get_kv(con, "lineLibAuto", []) or [],
+            return respond(start, "200 OK", {"items": [linelib.public(x) for x in lib["items"]], "main": lib["main"],
+                                             "trash": [dict(linelib.public(x), deletedAt=x.get("deletedAt")) for x in lib.get("trash") or []], "people": season_people(con), "autoPacks": get_kv(con, "lineLibAuto", []) or [],
                                              "season": season_public(se), "config": linekit.config(con), "newEnquiries": linekit.count_new(con),
                                              "site": notify.public_site(site_url(environ)) if site_url(environ).startswith("https://") else notify.public_site(get_kv(con, "siteUrl", ""))},
                            extra=[("Cache-Control", "no-store")])
@@ -2505,7 +2506,18 @@ def api(environ, start, path):
         if path == "line/lib/delete" and method == "POST":
             if not linelib.remove(con, str(body.get("id") or "")[:20]):
                 return respond(start, "404 Not Found", {"error": "not found"})
-            audit(con, me, "LINE library: deleted an item")
+            audit(con, me, "LINE library: moved an item to the trash")
+            return respond(start, "200 OK", {"ok": True})
+        if path == "line/lib/restore" and method == "POST":
+            it, why = linelib.restore(con, str(body.get("id") or "")[:20])
+            if why:
+                return respond(start, "400 Bad Request", {"error": why})
+            audit(con, me, f"LINE library: put back “{it['name']}” from the trash")
+            return respond(start, "200 OK", {"item": linelib.public(it)})
+        if path == "line/lib/purge" and method == "POST":
+            if not linelib.purge(con, str(body.get("id") or "")[:20]):
+                return respond(start, "404 Not Found", {"error": "not found"})
+            audit(con, me, "LINE library: deleted an item for good")
             return respond(start, "200 OK", {"ok": True})
         if path == "line/lib/main" and method == "POST":
             if not linelib.set_main(con, str(body.get("id") or "")[:20]):

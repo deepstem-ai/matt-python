@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r77.027 — 18 Dec 2026, 00:30 (Bangkok)
+
+- **The main LINE menu is easy to find.**
+  - "LINE menu & course cards" now opens with a box "🧩 Main menu under the chat": it shows whether the menu is set, and has the **Put this menu in LINE** button.
+  - The settings page is now in the left sidebar: LINE & customers → **LINE settings & main menu**. The menu box is at the top of that page.
+- **Card sets and cards: add, edit, copy, delete and put back.**
+  - Every set in the library has Send · Edit · Copy · 🗑 Delete in plain sight.
+  - Delete moves the set to a **🗑 Trash** under the library, with **Put back** and **Delete for good**. The trash keeps the last 20.
+  - Ready-made sets already in the library have **Edit** and **Take out**; once taken out, **＋ Add** appears again.
+  - Inside a set, each card has ↑ ↓ **⧉ Copy** and **✕ Take out**. Cards taken out are listed above the cards with **↩** to put them back.
+- The trash is a new optional field of the LINE library setting. No learner, lesson or payment record is touched.
+
 ## 6.5 r77.026 — 17 Dec 2026, 23:30 (Bangkok)
 
 - **🏫 School guides corrected.** All six were checked again against each school's own website and latest admission notice:

@@ -54,6 +54,7 @@
     ["linechat", "LINE chat", "แชท LINE", "admin", "chat"],
     ["line", "Everyone on LINE", "ทุกคนใน LINE", "admin", "bell"],
     ["linekit", "LINE menu & course cards", "เมนูและคอร์สในแชท LINE", "admin", "promo"],
+    ["notify", "LINE settings & main menu", "ตั้งค่า LINE และเมนูหลัก", "admin", "settings"],
     ["payments", "Payments", "การชำระเงิน", "admin"],
     ["courses", "Courses", "หลักสูตร", "admin"],
     ["content", "Website content", "เนื้อหาเว็บไซต์", "admin", "reports"],

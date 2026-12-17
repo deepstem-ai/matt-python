@@ -277,7 +277,7 @@
   A.pages.notify = function () {
     if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
     return {
-      title: L("Lesson summaries & LINE settings", "สรุปการเรียนและตั้งค่า LINE"),
+      title: L("LINE settings & main menu", "ตั้งค่า LINE และเมนูหลัก"),
       actions: '<button class="btn" data-act="notify-run">' + L("Send now", "ส่งตอนนี้") + "</button>",
       html: A.lineTabs("notify") + '<section class="box lst-box" data-lst></section>' +
         '<div data-nadmin><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
@@ -290,7 +290,7 @@
     var el = $("[data-nadmin]"); if (!el) return;
     var st = d.settings, ln = d.line, pct = Math.min(100, Math.round(100 * d.used / Math.max(1, st.quota)));
     var name = function (id) { var u = A.byId("users", id); return u ? u.name : id; };
-    el.innerHTML = summariesHtml(d) + richHtml() + '<a class="box lk-promo" href="#/linekit?t=menu"><span>📲</span><span><b>' + L("Special menus, course cards, auto reply and enrolment forms have moved", "เมนูพิเศษ การ์ดคอร์ส ตอบอัตโนมัติ และใบสมัครเรียน ย้ายไปอยู่ที่นี่แล้ว") + "</b><small>" + L("LINE → Menu & course cards", "LINE → เมนูและคอร์สในแชท") + "</small></span><i>›</i></a>" +
+    el.innerHTML = richHtml() + summariesHtml(d) + '<a class="box lk-promo" href="#/linekit?t=menu"><span>📲</span><span><b>' + L("Special menus, course cards, auto reply and enrolment forms have moved", "เมนูพิเศษ การ์ดคอร์ส ตอบอัตโนมัติ และใบสมัครเรียน ย้ายไปอยู่ที่นี่แล้ว") + "</b><small>" + L("LINE → Menu & course cards", "LINE → เมนูและคอร์สในแชท") + "</small></span><i>›</i></a>" +
       '<div class="grid2"><section class="box"><header><h2>LINE Official Account</h2><button class="btn" data-act="line-config">' + L("Set up", "ตั้งค่า") + "</button></header>" +
       (ln.configured
         ? '<dl class="dl"><dt>' + L("Status", "สถานะ") + "</dt><dd>✅ " + L("Connected", "เชื่อมต่อแล้ว") + (ln.hasSecret ? "" : " · ⚠ " + L("channel secret missing (needed for linking)", "ยังไม่ได้ใส่ channel secret (จำเป็นสำหรับการเชื่อมบัญชี)")) + "</dd>" +
