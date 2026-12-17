@@ -886,50 +886,91 @@
     try { localStorage.setItem("dd-enr-sort", e.target.value); } catch (x) {}
     var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""); qs.set("sort", e.target.value); location.hash = h[0] + "?" + qs.toString();
   });
+  /* r77.014: courses in progress — redesigned. One row per course: learner, course, teacher; one hours column
+     (bar + left + last lesson); a "Needs attention" column that only speaks when something needs doing
+     (balance owing, fee not set, paused, timetable ≠ package, ending soon → renew). Group by learner, course,
+     teacher or "ending soon"; sort as before. */
   P.enrolments = function (q) {
     var status = q.get("status") || "active", term = (q.get("q") || "").toLowerCase();
     var needFit = A.isStaff() ? A.visibleEnrolments().filter(function (e) { return A.fitIssue(e) && A.canEditEnrolment(e); }) : [];
-    /* r77.006: sort by learner, course, enrol date, hours left or days left — A→Z or Z→A (remembered on this computer) */
-    var sortBy = q.get("sort") || (function () { try { return localStorage.getItem("dd-enr-sort") || "start-desc"; } catch (x) { return "start-desc"; } })();
+    function pref(k, d) { try { return localStorage.getItem(k) || d; } catch (x) { return d; } }
+    var sortBy = q.get("sort") || pref("dd-enr-sort", "start-desc"), group = q.get("group") || pref("dd-enr-group", "none");
     var today = A.today ? A.today() : new Date().toISOString().slice(0, 10);
-    function lastDay(e) { var d = ""; A.sessionsOf(e.id).forEach(function (s) { if (s.status === "scheduled" && s.date > d) d = s.date; }); return d; }
+    var lastCache = {};
+    function lastDay(e) { if (lastCache[e.id] != null) return lastCache[e.id]; var d = ""; A.sessionsOf(e.id).forEach(function (s) { if (s.status === "scheduled" && s.date > d) d = s.date; }); return (lastCache[e.id] = d); }
     function daysLeft(e) { var d = lastDay(e); return d ? Math.max(0, Math.round((new Date(d + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5)) : null; }
+    function ending(e, st) { var d = daysLeft(e); return e.status === "active" && (st.remaining <= 3.001 || (d != null && d <= 7)); }
     var KEY = { name: function (e) { return A.userName(e.studentId).toLowerCase(); }, course: function (e) { return A.courseName(e.courseCode).toLowerCase(); }, start: function (e) { return e.start || ""; },
       hours: function (e) { return A.stats(e).remaining; }, days: function (e) { var d = daysLeft(e); return d == null ? 1e9 : d; } };
     var sk = sortBy.split("-"), kf = KEY[sk[0]] || KEY.start, dir = sk[1] === "asc" ? 1 : -1;
-    var list = A.visibleEnrolments().filter(function (e) { return (status === "fit" ? needFit.indexOf(e) !== -1 : (status === "all" || e.status === status) && !A.isFinished(e)) && (!term || A.enrolmentLabel(e).toLowerCase().indexOf(term) !== -1); })
+    var list = A.visibleEnrolments().filter(function (e) { return (status === "fit" ? needFit.indexOf(e) !== -1 : (status === "all" || e.status === status) && !A.isFinished(e)) && (!term || (A.enrolmentLabel(e) + " " + A.userName(e.teacherId)).toLowerCase().indexOf(term) !== -1); })
       .map(function (e) { return [kf(e), e]; })
       .sort(function (a, b) { var x = a[0], y = b[0]; var c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), A.lang === "th" ? "th" : "en"); return c * dir || (b[1].start || "").localeCompare(a[1].start || ""); })
       .map(function (x) { return x[1]; });
-    var SORTS = [["name-asc", L("Learner A → Z", "ชื่อนักเรียน ก → ฮ")], ["name-desc", L("Learner Z → A", "ชื่อนักเรียน ฮ → ก")], ["course-asc", L("Course A → Z", "ชื่อคอร์ส ก → ฮ")], ["course-desc", L("Course Z → A", "ชื่อคอร์ส ฮ → ก")],
-      ["start-desc", L("Enrolled: newest first", "วันลงทะเบียน ใหม่ → เก่า")], ["start-asc", L("Enrolled: oldest first", "วันลงทะเบียน เก่า → ใหม่")],
+    var SORTS = [["start-desc", L("Enrolled: newest first", "ลงทะเบียน ใหม่ → เก่า")], ["start-asc", L("Enrolled: oldest first", "ลงทะเบียน เก่า → ใหม่")],
+      ["name-asc", L("Learner A → Z", "ชื่อนักเรียน ก → ฮ")], ["name-desc", L("Learner Z → A", "ชื่อนักเรียน ฮ → ก")], ["course-asc", L("Course A → Z", "คอร์ส ก → ฮ")], ["course-desc", L("Course Z → A", "คอร์ส ฮ → ก")],
       ["hours-asc", L("Hours left: fewest first", "ชั่วโมงเหลือ น้อย → มาก")], ["hours-desc", L("Hours left: most first", "ชั่วโมงเหลือ มาก → น้อย")],
-      ["days-asc", L("Days left: fewest first", "วันที่เหลือ น้อย → มาก")], ["days-desc", L("Days left: most first", "วันที่เหลือ มาก → น้อย")]];
-    var sortSel = '<label class="enr-sort"><span>↕ ' + L("Sort", "เรียงตาม") + '</span><select data-enrsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sortBy ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+      ["days-asc", L("Last lesson: soonest first", "คาบสุดท้าย ใกล้ → ไกล")], ["days-desc", L("Last lesson: latest first", "คาบสุดท้าย ไกล → ใกล้")]];
+    var GROUPS = [["none", L("No grouping", "ไม่จัดกลุ่ม")], ["ending", L("Ending soon first", "ใกล้จบก่อน")], ["student", L("Learner", "นักเรียน")], ["course", L("Course", "คอร์ส")], ["teacher", L("Teacher", "ครู")]];
     var tabs = ["active", "paused", "cancelled", "all"].map(function (s) {
-      return '<a class="tab' + (s === status ? " is-on" : "") + '" href="#/enrolments?status=' + s + '">' + (s === "all" ? L("All in progress", "ทั้งหมดที่ยังไม่จบ") : A.enrStatusName(s)) + " <span>" + A.visibleEnrolments().filter(function (e) { return (s === "all" || e.status === s) && !A.isFinished(e); }).length + "</span></a>";
-    }).join("") + (needFit.length ? '<a class="tab tab--warn' + (status === "fit" ? " is-on" : "") + '" href="#/enrolments?status=fit">⚠ ' + L("Needs fixing", "ต้องแก้ไข") + " <span>" + needFit.length + "</span></a>" : "");
-    var rows = list.map(function (e) {
-      var st = A.stats(e), fi = A.fitIssue(e);
-      return { attrs: ' data-enrolment="' + e.id + '"', cells: [
-        "<b>" + esc(A.userName(e.studentId)) + "</b>" + A.exTag(e) + "<br><span class=muted>" + esc(A.courseName(e.courseCode)) + "</span>" +
-          (e.start ? '<br><small class="muted">' + L("Enrolled ", "ลงทะเบียน ") + esc(A.fmtDate(e.start)) + "</small>" : ""),
-        esc(A.userName(e.teacherId)),
-        A.bar(st) + '<span class="muted">' + A.num(st.used) + " / " + A.num(st.total) + " " + L("h used", "ชม. ที่ใช้") + "</span>",
-        "<b>" + A.hrs(st.remaining) + "</b>" + (st.planned ? "<br><span class=muted>" + A.num(st.planned) + " " + L("h booked", "ชม. ที่นัดแล้ว") + "</span>" : "") +
-          (function () { var d = daysLeft(e); return d == null ? "" : '<br><small class="muted">' + (d === 0 ? L("last lesson today", "คาบสุดท้ายวันนี้") : L(d + " days to the last lesson", "อีก " + d + " วันถึงคาบสุดท้าย")) + "</small>"; })(),
-        A.isAdmin() ? (e.feeTBD ? '<span class="badge badge--scheduled">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>" : st.balance > 0.009 ? '<span class="neg">' + A.money(st.balance) + "</span>" : '<span class="pos">' + L("Paid", "ชำระครบ") + "</span>") : "",
-        A.badge(e.status, A.enrStatusName(e.status)) + (fi ? '<br><span class="fit-mark" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h" + (fi.dups ? " · " + fi.dups + " double" : ""), "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม." + (fi.dups ? " · ซ้ำ " + fi.dups + " คาบ" : ""))) + '">⚠ ' + L("timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>" : "")
-      ] };
-    });
+      return '<a class="ptab' + (s === status ? " is-on" : "") + '" href="#/enrolments?status=' + s + '">' + (s === "all" ? L("All in progress", "ทั้งหมดที่ยังไม่จบ") : A.enrStatusName(s)) + " <span>" + A.visibleEnrolments().filter(function (e) { return (s === "all" || e.status === s) && !A.isFinished(e); }).length + "</span></a>";
+    }).join("") + (needFit.length ? '<a class="ptab ptab--warn' + (status === "fit" ? " is-on" : "") + '" href="#/enrolments?status=fit">⚠ ' + L("Needs fixing", "ต้องแก้ไข") + " <span>" + needFit.length + "</span></a>" : "");
+    var anyTeacher = list.some(function (e) { return e.teacherId && A.byId("users", e.teacherId); });
+    function rowHtml(e) {
+      var st = A.stats(e), fi = A.fitIssue(e), d = daysLeft(e), end = ending(e, st), c = A.course(e.courseCode);
+      var flags = [];
+      if (A.isAdmin() && e.feeTBD) flags.push('<span class="eflag eflag--info">' + L("Fee not set", "ยังไม่ระบุค่าเรียน") + "</span>");
+      else if (A.isAdmin() && st.balance > 0.009) flags.push('<span class="eflag eflag--bad">' + L("Owes ", "ค้าง ") + A.money(st.balance) + "</span>");
+      if (e.status !== "active") flags.push(A.badge(e.status, A.enrStatusName(e.status)));
+      if (fi) flags.push('<span class="eflag eflag--warn" title="' + esc(L(A.num(fi.booked) + " h booked · package " + A.num(fi.total) + " h", "นัดไว้ " + A.num(fi.booked) + " ชม. · แพ็กเกจ " + A.num(fi.total) + " ชม.")) + '">⚠ ' + L("Timetable ≠ package", "ตารางไม่ตรงแพ็กเกจ") + "</span>");
+      if (end) flags.push('<span class="eflag eflag--warn">' + L("Ending soon", "ใกล้จบ") + "</span>");
+      if (!st.planned && st.remaining > 0.001 && e.status === "active") flags.push('<span class="eflag eflag--info">' + L("No lessons booked", "ยังไม่มีคาบที่นัด") + "</span>");
+      var act = end && A.canEditEnrolment(e) ? '<button type="button" class="btn btn--xs" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew", "ต่อคอร์ส") + "</button>"
+        : A.isAdmin() && st.balance > 0.009 && !e.feeTBD ? '<button type="button" class="btn btn--xs" data-act="new-payment" data-enr="' + e.id + '">💳 ' + L("Record payment", "รับชำระ") + "</button>" : "";
+      return '<tr data-enrolment="' + e.id + '"' + (end ? ' class="is-ending"' : "") + ">" +
+        '<td class="ecell"><span class="ename">' + esc(A.userName(e.studentId)) + "</span>" + A.exTag(e) +
+          '<span class="ecourse"><code>' + esc(e.courseCode || "") + "</code>" + esc(c ? A.tx(c.title) : "") + "</span>" +
+          '<small class="muted">' + (anyTeacher && e.teacherId ? esc(L("Teacher ", "ครู ") + A.userName(e.teacherId)) + " · " : "") + (e.start ? L("enrolled ", "ลงทะเบียน ") + esc(A.fmtDate(e.start)) : "") + "</small></td>" +
+        '<td class="ehours">' + A.bar(st) + '<span class="muted">' + L("used ", "ใช้ ") + A.num(st.used) + " / " + A.num(st.total) + L(" h", " ชม.") + "</span></td>" +
+        '<td class="eleft"><b' + (end ? ' class="warn-text"' : "") + ">" + A.hrs(st.remaining) + "</b>" +
+          '<small class="muted">' + (d == null ? L("no lesson booked", "ยังไม่มีคาบที่นัด") : d === 0 ? L("last lesson today", "คาบสุดท้ายวันนี้") : L("last lesson in " + d + " days", "คาบสุดท้ายอีก " + d + " วัน")) + "</small></td>" +
+        '<td class="eflags">' + (flags.length ? flags.join("") : '<span class="eok">✓ ' + L("All good", "เรียบร้อย") + "</span>") + "</td>" +
+        '<td class="eact">' + act + "</td></tr>";
+    }
+    var cols = 5, body;
+    if (group === "none") body = list.map(rowHtml).join("");
+    else {
+      var buckets = [], by = {};
+      list.forEach(function (e) {
+        var k, label;
+        if (group === "student") { k = e.studentId; label = A.userName(e.studentId); }
+        else if (group === "course") { k = e.courseCode; label = A.courseName(e.courseCode); }
+        else if (group === "teacher") { k = e.teacherId || "-"; label = e.teacherId ? A.userName(e.teacherId) : L("No teacher set", "ยังไม่ระบุครู"); }
+        else { var st = A.stats(e); k = ending(e, st) ? "1" : !st.planned && st.remaining > 0.001 ? "3" : "2"; label = { 1: L("Ending soon — plan the renewal", "ใกล้จบ — วางแผนต่อคอร์ส"), 2: L("Going well", "กำลังเรียนตามปกติ"), 3: L("No lessons booked", "ยังไม่มีคาบที่นัด") }[k]; }
+        if (!by[k]) { by[k] = { k: k, label: label, items: [] }; buckets.push(by[k]); }
+        by[k].items.push(e);
+      });
+      if (group === "ending") buckets.sort(function (a, b) { return a.k.localeCompare(b.k); });
+      else buckets.sort(function (a, b) { return a.label.localeCompare(b.label, A.lang === "th" ? "th" : "en"); });
+      body = buckets.map(function (b) {
+        var hrs = b.items.reduce(function (t, e) { return t + A.stats(e).remaining; }, 0);
+        return '<tr class="pgrp" data-pgrp><td colspan="' + cols + '"><span class="pgrp__t"><span class="pgrp__chev" aria-hidden="true">▾</span>' + esc(b.label) + '<span class="pgrp__n">' + b.items.length + "</span></span>" +
+          '<span class="pgrp__sum">' + L("hours left ", "ชั่วโมงเหลือรวม ") + A.hrs(hrs) + "</span></td></tr>" + b.items.map(rowHtml).join("");
+      }).join("");
+    }
     var fin = A.visibleEnrolments().filter(A.isFinished).length;
+    var tools = '<div class="ptools">' +
+      '<label class="pfield"><span>' + L("Group", "จัดกลุ่ม") + '</span><select data-qset="group" data-store="dd-enr-group">' + GROUPS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === group ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label class="pfield"><span>' + L("Sort", "เรียงตาม") + '</span><select data-qset="sort" data-store="dd-enr-sort">' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sortBy ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      (fin ? '<a class="ptools__link" href="#/history">🎓 ' + L(fin + " finished course(s) → Completed courses", "คอร์สที่จบแล้ว " + fin + " คอร์ส → ดูในเมนูคอร์สที่จบแล้ว") + "</a>" : "") + "</div>";
     var html = (needFit.length ? '<div class="fit-alert"><p>⚠ <b>' + L(needFit.length + " course(s): the booked lessons do not match the package hours", needFit.length + " คอร์ส: ชั่วโมงที่นัดไว้ไม่ตรงกับแพ็กเกจ") + "</b> · " +
         L("nothing changes until you press the button and confirm", "ไม่มีอะไรเปลี่ยนจนกว่าจะกดปุ่มและยืนยัน") + "</p>" +
         (status !== "fit" ? '<a class="btn btn--sm" href="#/enrolments?status=fit">' + L("Show them", "ดูรายการ") + "</a>" : "") +
         '<button class="btn btn--primary btn--sm" data-act="fit-all">' + L("Fit all " + needFit.length + " to their packages…", "ปรับทั้ง " + needFit.length + " คอร์สให้ตรงแพ็กเกจ…") + "</button></div>" : "") +
-      (fin ? '<p class="hist-note">🎓 ' + L("Finished courses are not listed here — " + fin + " are in ", "คอร์สที่จบแล้วไม่แสดงที่นี่ — " + fin + " คอร์สอยู่ในเมนู ") + '<a href="#/history">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
-      '<div class="toolbar"><div class="tabs">' + tabs + '</div>' + sortSel + '<input type="search" class="search" data-search placeholder="' + esc(L("Search student or course…", "ค้นหานักเรียนหรือหลักสูตร…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
-      (rows.length ? table([L("Student · course", "นักเรียน · หลักสูตร"), L("Teacher", "ครู"), L("Progress", "ความคืบหน้า"), L("Hours left", "ชั่วโมงคงเหลือ"), A.isAdmin() ? L("Balance", "ยอดค้าง") : "", L("Status", "สถานะ")], rows, "tbl--click") : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
+      '<div class="pbar"><nav class="ptabs">' + tabs + '</nav><input type="search" class="search psearch" data-search placeholder="' + esc(L("Search learner, course or teacher…", "ค้นหานักเรียน คอร์ส หรือครู…")) + '" value="' + esc(q.get("q") || "") + '"></div>' + tools +
+      (list.length ? '<div class="tbl-wrap"><table class="tbl tbl--click tbl--enr"><thead><tr><th>' + L("Learner · course", "นักเรียน · คอร์ส") + "</th><th>" + L("Hours", "ชั่วโมงเรียน") + "</th><th>" + L("Left", "คงเหลือ") + "</th><th>" + L("Needs attention", "สิ่งที่ต้องดู") + "</th><th></th></tr></thead><tbody>" + body + "</tbody></table></div>" +
+        '<p class="pcount muted">' + L(list.length + " course(s)", list.length + " คอร์ส") + "</p>"
+        : A.empty("No enrolments here.", "ไม่มีการลงทะเบียนในหมวดนี้"));
     return { title: L("Courses in progress", "คอร์สที่กำลังเรียน"), actions: A.isStaff() ? '<button class="btn btn--primary" data-act="new-enrolment">+ ' + L("Enrol a student", "ลงทะเบียนนักเรียน") + "</button>" : "", html: html };
   };
 
@@ -1053,26 +1094,82 @@
     return { title: L("Lessons log", "บันทึกการสอน"), actions: '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>", html: html };
   };
 
+  /* r77.014: payments — redesigned. Period tabs (this month, last month, 3 months, this year, all, custom),
+     search, grouping by month (with month totals), method or course. Each row: date, learner + course,
+     method, receipt no. and amount on one line; "Receipt" plus a quiet ⋯ menu that holds "Cancel payment…". */
   P.payments = function (q) {
     if (!A.isAdmin()) return P.dashboard(q);
-    var from = q.get("from") || "", to = q.get("to") || "";
-    var list = A.db.payments.filter(function (p) { return (!from || p.date >= from) && (!to || p.date <= to); }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    function pref(k, d) { try { return localStorage.getItem(k) || d; } catch (x) { return d; } }
+    var per = q.get("per") || "all", term = (q.get("q") || "").toLowerCase(), group = q.get("group") || pref("dd-pay-group", "month");
+    var today = A.today(), y = +today.slice(0, 4), mo = +today.slice(5, 7);
+    function ym(yy, mm) { while (mm < 1) { mm += 12; yy--; } return yy + "-" + (mm < 10 ? "0" : "") + mm; }
+    var R = { month: [ym(y, mo) + "-01", today], last: [ym(y, mo - 1) + "-01", ym(y, mo - 1) + "-31"], q3: [ym(y, mo - 2) + "-01", today], year: [y + "-01-01", today], all: ["", ""] };
+    var from = per === "custom" ? q.get("from") || "" : (R[per] || R.all)[0], to = per === "custom" ? q.get("to") || "" : (R[per] || R.all)[1];
+    function label(p) { var e = A.byId("enrolments", p.enrolmentId); return ((p.ref || "") + " " + (e ? A.enrolmentLabel(e) : "") + " " + A.methodName(p.method)).toLowerCase(); }
+    var list = A.db.payments.filter(function (p) { return (!from || p.date >= from) && (!to || p.date <= to) && (!term || label(p).indexOf(term) !== -1); })
+      .sort(function (a, b) { return b.date.localeCompare(a.date) || String(b.ref || "").localeCompare(String(a.ref || "")); });
     var sum = list.reduce(function (t, p) { return t + (+p.amount || 0); }, 0);
+    var thisMonth = A.db.payments.filter(function (p) { return p.date >= R.month[0] && p.date <= today; }).reduce(function (t, p) { return t + (+p.amount || 0); }, 0);
     var owing = A.db.enrolments.filter(function (e) { return e.status !== "cancelled"; }).map(function (e) { return { e: e, st: A.stats(e) }; }).filter(function (x) { return x.st.balance > 0.009; });
-    var html = '<div class="kpis">' + kpi(L("Received (filtered)", "รับแล้ว (ตามตัวกรอง)"), A.money(sum), list.length + " " + L("payments", "รายการ"), "good") +
-      kpi(L("Outstanding", "ค้างชำระ"), A.money(owing.reduce(function (t, x) { return t + x.st.balance; }, 0)), owing.length + " " + L("enrolments", "รายการ"), owing.length ? "warn" : "") + "</div>" +
-      '<form class="filters" data-filters><label>' + L("From", "ตั้งแต่") + '<input type="date" name="from" value="' + esc(from) + '"></label><label>' + L("To", "ถึง") + '<input type="date" name="to" value="' + esc(to) + '"></label><button type="button" class="btn" data-act="export-payments">CSV</button></form>' +
-      (owing.length ? '<section class="box"><header><h2>' + L("Outstanding balances", "ยอดค้างชำระ") + "</h2></header>" + table([L("Enrolment", "การลงทะเบียน"), L("Fee", "ค่าเรียน"), L("Paid", "ชำระแล้ว"), L("Balance", "คงค้าง"), ""], owing.map(function (x) {
-        return { cells: ['<a href="#/enrolment/' + x.e.id + '">' + esc(A.enrolmentLabel(x.e)) + "</a>", A.money(x.st.fee), A.money(x.st.paid), '<b class="neg">' + A.money(x.st.balance) + "</b>", '<button class="btn btn--xs" data-act="new-payment" data-enr="' + x.e.id + '">' + L("Record", "บันทึก") + "</button>"] };
-      })) + "</section>" : "") +
-      '<section class="box"><header><h2>' + L("Payments received", "รายการรับชำระ") + "</h2></header>" +
-      (list.length ? table([L("Date", "วันที่"), L("Enrolment", "การลงทะเบียน"), L("Amount", "จำนวนเงิน"), L("Method", "ช่องทาง"), L("Receipt no.", "เลขที่ใบเสร็จ"), ""], list.map(function (p) {
-        var e = A.byId("enrolments", p.enrolmentId);
-        return { attrs: ' data-payment="' + p.id + '"', cells: [esc(A.fmtDate(p.date)), esc(e ? A.enrolmentLabel(e) : "–"), "<b>" + A.money(p.amount) + "</b>", esc(A.methodName(p.method)), esc(p.ref || ""), '<button class="btn btn--xs" data-act="doc-receipt" data-id="' + p.id + '">' + L("Receipt", "ใบเสร็จ") + "</button>" + (A.isAdmin() ? ' <button class="btn btn--xs btn--danger" data-act="void-payment" data-id="' + p.id + '">' + L("Cancel payment…", "ยกเลิกรายการชำระ…") + "</button>" : "")] };
-      }), "tbl--click") : A.empty("No payments yet.", "ยังไม่มีการชำระเงิน")) + "</section>";
+    var owe = owing.reduce(function (t, x) { return t + x.st.balance; }, 0);
+    var PER = [["month", L("This month", "เดือนนี้")], ["last", L("Last month", "เดือนที่แล้ว")], ["q3", L("3 months", "3 เดือน")], ["year", L("This year", "ปีนี้")], ["all", L("All", "ทั้งหมด")], ["custom", L("Dates…", "เลือกวันที่…")]];
+    var GROUPS = [["month", L("Month", "เดือน")], ["none", L("No grouping", "ไม่จัดกลุ่ม")], ["method", L("Method", "ช่องทาง")], ["course", L("Course", "คอร์ส")]];
+    function monthName(d) { return A.parse(d.slice(0, 7) + "-01").toLocaleDateString(A.lang === "th" ? "th-TH" : "en-GB", { month: "long", year: "numeric" }); }
+    function rowHtml(p) {
+      var e = A.byId("enrolments", p.enrolmentId), c = e && A.course(e.courseCode);
+      return '<tr data-payment="' + p.id + '"><td class="pdate">' + esc(A.fmtDate(p.date, group === "month" ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "2-digit" })) + "</td>" +
+        '<td class="paywho"><span class="ename">' + (e ? esc(A.userName(e.studentId)) : "–") + "</span>" + (e ? '<span class="ecourse"><code>' + esc(e.courseCode || "") + "</code>" + esc(c ? A.tx(c.title) : "") + "</span>" : "") + "</td>" +
+        '<td><span class="pmethod">' + esc(A.methodName(p.method)) + "</span></td>" +
+        '<td class="pref">' + esc(p.ref || "–") + "</td>" +
+        '<td class="pamt">' + A.money(p.amount) + "</td>" +
+        '<td class="pact"><button type="button" class="btn btn--xs" data-act="doc-receipt" data-id="' + p.id + '">' + L("Receipt", "ใบเสร็จ") + "</button>" +
+          '<details class="menu-dd pmore"><summary class="btn btn--xs" aria-label="' + esc(L("More", "เพิ่มเติม")) + '">⋯</summary><div>' +
+          '<button type="button" data-act="edit-payment" data-id="' + p.id + '">✎ ' + L("Open / edit", "เปิดดู / แก้ไข") + "</button>" +
+          '<button type="button" class="neg" data-act="void-payment" data-id="' + p.id + '">' + L("Cancel this payment…", "ยกเลิกรายการชำระนี้…") + "</button></div></details></td></tr>";
+    }
+    var cols = 6, body;
+    if (group === "none") body = list.map(rowHtml).join("");
+    else {
+      var buckets = [], by = {};
+      list.forEach(function (p) {
+        var e = A.byId("enrolments", p.enrolmentId), k, lab;
+        if (group === "month") { k = p.date.slice(0, 7); lab = monthName(p.date); }
+        else if (group === "method") { k = p.method || "-"; lab = A.methodName(p.method); }
+        else { k = e ? e.courseCode : "-"; lab = e ? A.courseName(e.courseCode) : "–"; }
+        if (!by[k]) { by[k] = { k: k, label: lab, items: [] }; buckets.push(by[k]); }
+        by[k].items.push(p);
+      });
+      if (group !== "month") buckets.sort(function (a, b) { return b.items.reduce(function (t, p) { return t + +p.amount; }, 0) - a.items.reduce(function (t, p) { return t + +p.amount; }, 0); });
+      body = buckets.map(function (b) {
+        var s = b.items.reduce(function (t, p) { return t + (+p.amount || 0); }, 0);
+        return '<tr class="pgrp" data-pgrp><td colspan="' + cols + '"><span class="pgrp__t"><span class="pgrp__chev" aria-hidden="true">▾</span>' + esc(b.label) + '<span class="pgrp__n">' + b.items.length + "</span></span>" +
+          '<span class="pgrp__sum"><b>' + A.money(s) + "</b></span></td></tr>" + b.items.map(rowHtml).join("");
+      }).join("");
+    }
+    var html = '<div class="kpis kpis--pay">' + kpi(L("Received this month", "รับเดือนนี้"), A.money(thisMonth), "", "good") +
+        kpi(per === "all" && !term ? L("Received in total", "รับทั้งหมด") : L("Received in this view", "รับตามที่เลือก"), A.money(sum), list.length + " " + L("payments", "รายการ")) +
+        kpi(L("Outstanding", "ค้างชำระ"), A.money(owe), owing.length ? owing.length + " " + L("courses", "คอร์ส") : L("nothing owing", "ไม่มียอดค้าง"), owing.length ? "warn" : "") + "</div>" +
+      (owing.length ? '<section class="box owe-box"><header><h2>' + L("Waiting for payment", "รอรับชำระ") + "</h2></header><ul class=\"owe-list\">" + owing.map(function (x) {
+          return '<li><a href="#/enrolment/' + x.e.id + '"><b>' + esc(A.userName(x.e.studentId)) + "</b> <span class=muted>" + esc(A.courseName(x.e.courseCode)) + "</span></a>" +
+            '<span class="owe-amt">' + A.money(x.st.balance) + '</span><button class="btn btn--xs btn--primary" data-act="new-payment" data-enr="' + x.e.id + '">' + L("Record", "บันทึก") + "</button></li>";
+        }).join("") + "</ul></section>" : "") +
+      '<div class="pbar"><nav class="ptabs">' + PER.map(function (o) { return '<a class="ptab' + (o[0] === per ? " is-on" : "") + '" href="#/payments?per=' + o[0] + (term ? "&q=" + encodeURIComponent(term) : "") + '">' + o[1] + "</a>"; }).join("") + "</nav>" +
+        '<input type="search" class="search psearch" data-search placeholder="' + esc(L("Search name, course, receipt no.…", "ค้นหาชื่อ คอร์ส เลขที่ใบเสร็จ…")) + '" value="' + esc(q.get("q") || "") + '"></div>' +
+      '<div class="ptools">' + (per === "custom" ? '<form class="filters pdates" data-filters><input type="hidden" name="per" value="custom"><label>' + L("From", "ตั้งแต่") + '<input type="date" name="from" value="' + esc(from) + '"></label><label>' + L("To", "ถึง") + '<input type="date" name="to" value="' + esc(to) + '"></label></form>' : "") +
+        '<label class="pfield"><span>' + L("Group", "จัดกลุ่ม") + '</span><select data-qset="group" data-store="dd-pay-group">' + GROUPS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === group ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+        '<button type="button" class="pdir" data-act="export-payments">⬇ CSV</button></div>' +
+      (list.length ? '<div class="tbl-wrap"><table class="tbl tbl--click tbl--pay"><thead><tr><th>' + L("Date", "วันที่") + "</th><th>" + L("Learner · course", "นักเรียน · คอร์ส") + "</th><th>" + L("Method", "ช่องทาง") + "</th><th>" + L("Receipt no.", "เลขที่ใบเสร็จ") + '</th><th class="pamt">' + L("Amount", "จำนวนเงิน") + "</th><th></th></tr></thead><tbody>" + body + "</tbody></table></div>" +
+          '<p class="pcount muted">' + list.length + " " + L("payments", "รายการ") + " · " + A.money(sum) + "</p>"
+        : A.empty("No payments in this period.", "ไม่มีรายการชำระในช่วงนี้"));
     A._paymentsList = list;
     return { title: L("Payments", "การชำระเงิน"), actions: '<button class="btn btn--primary" data-act="new-payment">+ ' + L("Record payment", "บันทึกการชำระเงิน") + "</button>", html: html };
   };
+  /* keep other filters when one select changes (group / sort), and remember the choice on this computer */
+  document.addEventListener("change", function (e) {
+    var s = e.target.closest && e.target.closest("[data-qset]"); if (!s) return;
+    if (s.getAttribute("data-store")) try { localStorage.setItem(s.getAttribute("data-store"), s.value); } catch (x) {}
+    var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""); qs.set(s.getAttribute("data-qset"), s.value); location.hash = h[0] + "?" + qs.toString();
+  });
 
   P.courses = function (q) {
     if (!A.isAdmin()) return P.dashboard(q);
@@ -1548,10 +1645,12 @@
       else if (act === "invite") inviteLink(b.getAttribute("data-id"));
       else if (act === "export-sessions") exportSessions();
       else if (act === "export-payments") exportPayments();
+      else if (act === "edit-payment") { var pm = b.closest("details"); if (pm) pm.open = false; A.editPayment(A.byId("payments", b.getAttribute("data-id"))); }
       else if (A.onAct) A.onAct(act, b, ev);
       return;
     }
     if (t.closest(".pcourse")) return;                      // a course link in the people list opens that course
+    if (t.closest(".pmore, .eact")) return;                 // r77.014: the ⋯ menu and row buttons do not open the row
     if ((b = t.closest("[data-person]"))) {
       var pu = A.byId("users", b.getAttribute("data-person"));
       if (pu && pu.role === "student" && A.isStaff()) { location.hash = "#/student/" + pu.id; return; }   // a learner opens their full timetable

@@ -1801,7 +1801,7 @@ def info_card(con, uid, what, site=""):
 def last_summary(con, uid, site=""):
     """The latest lesson summary for each course the person follows (asked for with "สรุป")."""
     kids = _kids(con, uid)
-    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused")]
+    enrs = [e for e in _col(con, "enrolments") if e.get("studentId") in kids and e.get("status") in ("active", "paused") and not _finished(con, e)]   # r77.014: finished courses are not sent
     today = datetime.now(TZ).date().isoformat()
     out = []
     for e in enrs:
