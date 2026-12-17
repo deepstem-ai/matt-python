@@ -640,98 +640,207 @@
   ];
   function mainOf(groupId) { for (var i = 0; i < MAINS.length; i++) if (MAINS[i].groups.indexOf(groupId) !== -1) return MAINS[i]; return MAINS[0]; }
   DD.mainOf = function (c) { return mainOf(c.group).id; };
+  /* ---------- Course finder (r77.014): one search box, grade + subject chips, every result in a scannable list ---------- */
+  var TOPICS = [   // display order; a course lives under the first topic in HOME_ORDER that matches it
+    { id: "entry", ic: "school", n: L("M.1 / M.4 entrance", "สอบเข้า ม.1 / ม.4"), re: /^(ENG140|ENG120|MTH115|MTH120|MTH145|SKM|SKB|SKT)/ },
+    { id: "math", ic: "chart", n: L("Maths", "คณิตศาสตร์"), re: /^(MTH|SKM|AAT210|SAT210|UKT)/ },
+    { id: "eng", ic: "book", n: L("English", "ภาษาอังกฤษ"), re: /^(ENG|IEL|TOF|TFJ|SAT220|AAT220|SKT|SKB)/ },
+    { id: "sci", ic: "lab", n: L("Science: physics · chemistry · biology", "วิทยาศาสตร์: ฟิสิกส์ · เคมี · ชีวะ"), re: /^(PHY|CHM|BIO|SCI|TBT|ATS|SKM)/ },
+    { id: "intl", ic: "globe", n: L("SAT · IELTS · TOEFL", "SAT · IELTS · TOEFL"), re: /^(SAT|IEL|TOF|TFJ|ENG260)/ },
+    { id: "uni", ic: "academy", n: L("University admissions · TCAS", "สอบเข้ามหาวิทยาลัย · TCAS"), re: /^(TGT|ALV|AAT|ATS|UKT|PFL|TPT|UCT|TBT|MMI|MEN)/ },
+    { id: "med", ic: "health", n: L("Medicine & health", "สายแพทย์และสุขภาพ"), re: /^(MMI|TPT|UCT|TBT|BIO230|MEN210)/ },
+    { id: "code", ic: "code", n: L("Coding", "เขียนโปรแกรม"), tr: ["code", "exam"] },
+    { id: "app", ic: "device", n: L("Apps, web & cloud", "แอป เว็บ และคลาวด์"), tr: ["web", "apple", "aieng", "cloud"] },
+    { id: "ai", ic: "spark", n: L("AI & data", "AI และข้อมูล"), tr: ["ai"] },
+    { id: "robot", ic: "robot", n: L("Robots & electronics", "หุ่นยนต์และอิเล็กทรอนิกส์"), tr: ["edge"] },
+    { id: "res", ic: "microscope", n: L("Research & competitions", "วิจัยและการแข่งขัน"), tr: ["research"] },
+    { id: "mentor", ic: "users", n: L("Mentoring & portfolio", "เมนเทอร์และพอร์ตโฟลิโอ"), re: /^(MEN|PFL)/ }
+  ];
+  var HOME_ORDER = ["mentor", "med", "entry", "intl", "uni", "math", "eng", "sci", "code", "app", "ai", "robot", "res"];
+  function topicHas(tp, c) { return tp.re ? tp.re.test(c.code) : tp.tr.indexOf(c.track) !== -1; }
+  function topicById(id) { return TOPICS.filter(function (x) { return x.id === id; })[0]; }
+  function homeOf(c) { for (var i = 0; i < HOME_ORDER.length; i++) if (topicHas(topicById(HOME_ORDER[i]), c)) return HOME_ORDER[i]; return "code"; }
+  var GRADES = [
+    { id: "p", n: L("Primary", "ประถม"), s: L("P.1–P.6", "ป.1–ป.6") },
+    { id: "lo", n: L("Lower secondary", "ม.ต้น"), s: L("M.1–M.3", "ม.1–ม.3") },
+    { id: "hi", n: L("Upper secondary", "ม.ปลาย"), s: L("M.4–M.6", "ม.4–ม.6") },
+    { id: "u", n: L("University & work", "มหาวิทยาลัย / วัยทำงาน"), s: L("18+", "18+") }
+  ];
+  var gradeCache = {};
+  function entry(s) {   // "M.1 entrance" is taken in P.6 and "M.4 entrance" in M.3: read the grade the learner is in now
+    var to = function (g) { return g === "1" ? " P.6 " : " M.3 "; };
+    return s.replace(/(?:M\.|ม\.)\s?([14])\s*(?:entrance|Entrance)/g, function (m, g) { return to(g); })
+      .replace(/(?:entrance|Entrance|สอบเข้า|before|ahead to|ก่อนขึ้น)\s*(?:the\s*)?(?:M\.|ม\.)\s?([14])(?![0-9])/g, function (m, g) { return to(g); });
+  }
+  function gradesOf(c) {   // read from the course's own words; courses that name no grade are open by level
+    if (gradeCache[c.code]) return gradeCache[c.code];
+    var d = details[c.code] || {}, s = entry(plain(c.title) + " " + plain(c.text)), r = [];
+    var scan = function () {
+    if (/\bP\.\s?[1-6]|Prathom|primary|kids|children|ป\.[1-6]/i.test(s)) r.push("p");
+    if (/\bM\.\s?[1-3]\b|lower.secondary|ม\.[1-3](?![0-9])|ม\.ต้น|ages 1[1-5]/i.test(s)) r.push("lo");
+    if (/\bM\.\s?[4-6]\b|upper.secondary|ม\.[4-6]|ม\.ปลาย|TCAS|A-Level|SAT|IELTS|TOEFL|UCAT|TBAT|CU-A[AT]T|MMI|portfolio/i.test(s)) r.push("hi");
+    if (/universit(y|ies) students|undergrad|adult|working|professional|career/i.test(s)) r.push("u");
+    };
+    scan();
+    if (!r.length && d.prereq) { s = entry(plain(d.prereq)); scan(); }   // the entry requirement only when the course itself names no grade
+    if (!r.length) r = (c.level || 1) <= 2 ? ["lo", "hi", "u"] : ["hi", "u"];
+    if (/^(MEN|PFL|IEL|TOF|SAT|UCT|UKT|ENT|RES)/.test(c.code) && r.indexOf("u") === -1) r.push("u");
+    return (gradeCache[c.code] = r);
+  }
+  var SYN = [   // what people type → words the catalogue uses
+    [/หมอ|แพทย์|medic|doctor/, "medicine แพทย์ MMI TBAT"], [/ทันต|dentist/, "dentistry ทันต แพทย์ TBAT"], [/วิศว|engineer/, "engineering วิศวกรรม TPAT3 ATS"],
+    [/คณิต|เลข|math/, "maths คณิต"], [/อังกฤษ|english|eng\b/, "english อังกฤษ"], [/ฟิสิก|physic/, "physics ฟิสิกส์"], [/เคมี|chem/, "chemistry เคมี"], [/ชีว|bio/, "biology ชีว"],
+    [/โค้ด|โค๊ด|โปรแกรม|coding|code/, "coding programming Python โค้ด"], [/หุ่น|robot/, "robot หุ่นยนต์ ROS"], [/แอป|app/, "app แอป"], [/เว็บ|web/, "web เว็บ"],
+    [/วิจัย|research|ตีพิมพ์/, "research วิจัย"], [/สอบเข้า|entrance/, "entrance สอบเข้า"], [/เตรียม ?อุดม|triam/, "Triam Udom เตรียมอุดม"], [/สวนกุหลาบ|suankularb/, "Suankularb สวนกุหลาบ"],
+    [/จุฬา|chula/, "Chula จุฬา CU-AAT CU-ATS"], [/ต่างประเทศ|abroad|เมืองนอก/, "abroad ต่างประเทศ UK"], [/เด็ก|kid/, "kids เด็ก primary ประถม"]
+  ];
+  function normQ(q) {   // "ม4" → "ม.4", "m4" → "m.4", "ป6" → "ป.6"
+    return q.toLowerCase().replace(/([มป])\s*\.?\s*([1-6])/g, "$1.$2").replace(/\b([mp])\s*\.?\s*([1-6])\b/g, "$1.$2").trim();
+  }
+  var hayCache = {};
+  function hayOf(c) {
+    if (hayCache[c.code]) return hayCache[c.code];
+    var d = details[c.code] || {}, tp = TOPICS.filter(function (x) { return topicHas(x, c); }), tr = track(c.track) || {};
+    return (hayCache[c.code] = [c.code, plain(c.title), plain(c.text), (c.tools || []).join(" "), (d.modules || []).map(plain).join(" "), (d.outcomes || []).map(plain).join(" "),
+      d.prereq ? plain(d.prereq) : "", tr.name ? plain(tr.name) : "", tp.map(function (x) { return plain(x.n); }).join(" "),
+      gradesOf(c).map(function (g) { var G = GRADES.filter(function (x) { return x.id === g; })[0]; return plain(G.n) + " " + plain(G.s); }).join(" ")].join(" ").toLowerCase());
+  }
+  function has(hay, a) {   // Latin words match at a word start ("mmi" must not hit "commitment"); Thai has no spaces, so plain contains
+    if (!/^[a-z0-9.+#-]+$/.test(a)) return hay.indexOf(a) !== -1;
+    return new RegExp("(^|[^a-z0-9])" + a.replace(/[.+#-]/g, "\\$&")).test(hay);
+  }
+  function scoreOf(c, q) {   // 0 = no match; higher = better
+    if (!q) return 1;
+    var hay = hayOf(c), title = plain(c.title).toLowerCase(), total = 0;
+    var words = q.split(/\s+/).filter(Boolean);
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], alts = [w];
+      SYN.forEach(function (s) { if (s[0].test(w)) alts = alts.concat(s[1].toLowerCase().split(" ")); });
+      var best = 0;
+      alts.forEach(function (a) {
+        if (c.code.toLowerCase() === a) best = Math.max(best, 50);
+        else if (c.code.toLowerCase().indexOf(a) === 0) best = Math.max(best, 20);
+        else if (title.indexOf(a) === 0) best = Math.max(best, a === w ? 14 : 9);
+        else if (has(title, a)) best = Math.max(best, a === w ? 10 : 6);
+        else if (has(hay, a)) best = Math.max(best, a === w ? 3 : 2);
+      });
+      if (!best) return 0;
+      total += best;
+    }
+    return total;
+  }
+  function pl(v) { return esc(v && typeof v === "object" ? v[lang()] : v || ""); }   // plain text for attributes and <option>
   R.courses = function (el) {
     var params = new URLSearchParams(location.search);
-    var state = { main: params.get("main") || "all", group: params.get("group") || "all", level: params.get("level") || "all", q: params.get("q") || "", all: false };
+    var many = function (k, ok) { return (params.get(k) || "").split(",").filter(function (x) { return x && x !== "all" && ok(x); }); };   // several at once: ?grade=lo,hi
+    var state = { q: params.get("q") || "", main: params.get("main") || "all", group: params.get("group") || "all",
+      grade: many("grade", function (x) { return GRADES.some(function (g) { return g.id === x; }); }),
+      topic: many("topic", function (x) { return !!topicById(x); }),
+      level: many("level", function (x) { return (DATA.levels || []).some(function (l) { return String(l.id) === x; }); }) };
     var tr0 = params.get("track");
     if (tr0 && DATA.groupOf && DATA.groupOf(tr0)) state.group = DATA.groupOf(tr0).id;
-    if (state.group === "picks") state.group = "all";
-    if (state.group !== "all" && !group(state.group)) state.group = "all";
-    if (state.group !== "all") state.main = mainOf(state.group).id;
+    if (state.group === "picks" || (state.group !== "all" && !group(state.group))) state.group = "all";
     if (state.main !== "all" && !MAINS.some(function (m) { return m.id === state.main; })) state.main = "all";
     var filters = $("[data-course-filters]"), countEl = $("[data-course-count]");
-    var PAGE = 12;
-    var inMain = function (m) { return courses.filter(function (c) { return mainOf(c.group).id === m.id; }); };
-    if (filters) {
-      filters.innerHTML =
-        '<div class="trk-pick" role="group" aria-label="Track">' +
-        MAINS.map(function (m) {
-          return '<button type="button" class="trk-tile trk-tile--' + m.id + '" data-f-main="' + m.id + '"><span class="trk-tile__ico">' + icon(m.icon) + '</span><span class="trk-tile__txt"><small>' + t(m.tag) + "</small><b>" + t(m.name) + "</b><em>" + t(m.text) + '</em></span><span class="trk-tile__n">' + inMain(m).length + "<small>" + t(L("courses", "คอร์ส")) + "</small></span></button>";
-        }).join("") + "</div>" +
-        '<div class="filter-line filter-line--v65">' +
-        '<div class="chip-row chip-row--groups" role="group" aria-label="Topic" data-group-row></div>' +
-        '<label class="search"><img src="' + base + 'assets/images/icons/search.svg" alt=""><span class="visually-hidden">Search</span>' +
-        '<input type="search" data-f-q data-i18n-attrs="placeholder" data-en-placeholder="Search: Python, robot, SAT, IELTS…" data-th-placeholder="ค้นหา: Python, หุ่นยนต์, SAT, IELTS…" value="' + esc(state.q) + '"></label>' +
-        '<select data-f-level aria-label="Level"><option value="all" data-en="Any level" data-th="ทุกระดับ"></option>' + (DATA.levels || []).map(function (l) { return '<option value="' + l.id + '" data-en="' + esc(l.short.en) + '" data-th="' + esc(l.short.th) + '"></option>'; }).join("") + "</select></div>";
-      $$("option[data-en]", filters).forEach(function (o) { o.textContent = o.getAttribute("data-" + lang()); });
+    if (!filters) return;
+    filters.innerHTML =
+      '<div class="cf">' +
+      '<label class="cf-search"><img src="' + base + 'assets/images/icons/search.svg" alt=""><span class="visually-hidden">' + pl(L("Search courses", "ค้นหาคอร์ส")) + "</span>" +
+      '<input type="search" data-f-q autocomplete="off" enterkeyhint="search" placeholder="' + pl(L("Type a subject, grade or test — e.g. M.4, IELTS, Python, medicine", "พิมพ์วิชา ชั้น หรือข้อสอบ เช่น ม.4, IELTS, Python, หมอ")) + '" value="' + esc(state.q) + '">' +
+      '<button type="button" class="cf-x" data-f-qx aria-label="' + pl(L("Clear search", "ล้างคำค้น")) + '" hidden>' + CLOSE + "</button></label>" +
+      '<div class="cf-row"><span class="cf-lab">' + t(L("Grade", "ชั้นเรียน")) + '</span><div class="cf-chips" role="group" aria-label="' + pl(L("Grade", "ชั้นเรียน")) + '">' +
+      '<button type="button" data-f-all="grade">' + t(L("All", "ทั้งหมด")) + "</button>" +
+      GRADES.map(function (g) { return '<button type="button" data-f-grade="' + g.id + '">' + t(g.n) + " <small>" + t(g.s) + "</small></button>"; }).join("") + "</div></div>" +
+      '<div class="cf-row"><span class="cf-lab">' + t(L("I want", "อยากเรียน")) + '</span><div class="cf-chips cf-chips--topics" role="group" aria-label="' + pl(L("Subject or goal", "วิชาหรือเป้าหมาย")) + '">' +
+      '<button type="button" data-f-all="topic">' + t(L("Everything", "ทุกเรื่อง")) + "</button>" +
+      TOPICS.map(function (tp) { return '<button type="button" data-f-topic="' + tp.id + '">' + icon(tp.ic) + t(tp.n) + "</button>"; }).join("") + "</div></div>" +
+      '<div class="cf-row"><span class="cf-lab">' + t(L("Level", "ระดับ")) + '</span><div class="cf-chips" role="group" aria-label="' + pl(L("Level", "ระดับ")) + '">' +
+      '<button type="button" data-f-all="level">' + t(L("Any", "ทุกระดับ")) + "</button>" +
+      (DATA.levels || []).map(function (l) { return '<button type="button" class="lv-' + l.id + '" data-f-level="' + l.id + '"><i class="cf-dot"></i>' + t(l.short) + "</button>"; }).join("") + "</div></div>" +
+      '<div class="cf-foot"><p class="cf-hint">' + t(L("Tip: tap several chips — e.g. M.1–M.3 + M.4–M.6, Maths + Physics.", "เลือกได้หลายอย่างพร้อมกัน เช่น ม.ต้น + ม.ปลาย, คณิต + ฟิสิกส์")) + '</p><p class="cf-count" data-cf-count aria-live="polite"></p></div></div>';
+    if (countEl) countEl.innerHTML = "";
+
+    function hours(c) { return typeof c.hours === "number" ? c.hours + " " + t(L("h", "ชม.")) : t(L("Flexible", "ยืดหยุ่น")); }
+    function gradeText(c) {
+      var g = gradesOf(c);
+      if (g.length >= 3) return t(L("Any age", "ทุกวัย"));
+      return g.map(function (id) { return t(GRADES.filter(function (x) { return x.id === id; })[0].s); }).join(" · ");
     }
-    function filtered() { return state.main !== "all" || state.group !== "all" || state.level !== "all" || state.q.trim(); }
-    function groupRow() {
-      var row = $("[data-group-row]"); if (!row) return;
-      var gs = (DATA.groups || []).filter(function (g) { return state.main === "all" || mainOf(g.id).id === state.main; });
-      row.innerHTML = '<button type="button" data-f-group="all">' + t(L("Everything", "ทั้งหมด")) + "</button>" +
-        gs.map(function (g) { return '<button type="button" data-f-group="' + g.id + '">' + icon(g.icon) + t(g.name) + "</button>"; }).join("");
-      $$("[data-f-group]", row).forEach(function (b) { b.addEventListener("click", function () { state.group = b.getAttribute("data-f-group"); if (state.group !== "all") state.main = mainOf(state.group).id; state.all = false; sync(); }); });
+    function row(c) {
+      return '<li><a href="#course-' + c.code + '" role="button" class="crow lv-' + c.level + '" data-course="' + c.code + '" id="course-' + c.code + '" aria-haspopup="dialog">' +
+        '<span class="crow__code">' + c.code + "</span>" +
+        '<span class="crow__main"><b>' + t(c.title) + "</b>" +
+        '<small><span class="crow__lv">' + t(level(c.level) ? level(c.level).short : L("", "")) + "</span> · " + gradeText(c) + " · " + hours(c) + "</small></span>" +
+        (c.highlight ? '<span class="crow__hot">' + t(L("Popular", "ยอดนิยม")) + "</span>" : "") + statusBadge(c) +
+        '<span class="crow__go" aria-hidden="true">' + ARROW + "</span></a></li>";
     }
-    function card(c) {
-      var g = group(c.group) || {}, m = mainOf(c.group);
-      return '<article role="button" tabindex="0" class="ccard ccard--' + m.id + " lv-" + c.level + '" data-course="' + c.code + '" id="course-' + c.code + '" aria-haspopup="dialog">' +
-        '<span class="ccard__band"><span class="ccard__ico">' + icon(g.icon || m.icon) + '</span><span class="ccard__grp">' + t(g.name || m.name) + "</span>" + (c.highlight ? '<span class="ccard__hot">🔥 ' + t(L("Popular", "ยอดนิยม")) + "</span>" : "") + "</span>" +
-        '<span class="ccard__body"><span class="ccard__top">' + lvlChip(c) + statusBadge(c) + '<span class="ccard__code">' + c.code + "</span></span>" +
-        "<h3>" + t(c.title) + "</h3><p>" + t(c.text) + "</p></span>" +
-        '<span class="ccard__foot"><span class="ccard__hrs">' + icon("chart") + (typeof c.hours === "number" ? c.hours + " " + t(L("h", "ชม.")) : t(L("Flexible", "ยืดหยุ่น"))) + "</span>" +
-        '<span class="ccard__go">' + t(L("Details", "ดูรายละเอียด")) + " " + ARROW + "</span></span></article>";
-    }
-    function shelf(title, sub, list, key, cls) {
-      return '<section class="shelf' + (cls ? " " + cls : "") + '"><header class="shelf__head"><div><h3>' + title + "</h3>" + (sub ? "<p>" + sub + "</p>" : "") + "</div>" +
-        (key ? '<button type="button" class="btn btn--sm" data-open-main="' + key + '">' + t(L("See all " + list.length, "ดูทั้งหมด " + list.length)) + " " + ARROW + "</button>" : "") + "</header>" +
-        '<div class="shelf__row" tabindex="0">' + list.slice(0, 10).map(card).join("") + "</div></section>";
-    }
-    function sync() {
-      $$("[data-f-main]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f-main") === state.main)); });
-      groupRow();
-      $$("[data-f-group]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-f-group") === state.group)); });
-      var ls = $("[data-f-level]"); if (ls) ls.value = state.level;
-      var q = state.q.trim().toLowerCase();
-      var list = courses.filter(function (c) {
-        if (state.main !== "all" && mainOf(c.group).id !== state.main) return false;
-        if (state.group !== "all" && c.group !== state.group) return false;
-        if (state.level !== "all" && !c.anyLevel && String(c.level) !== String(state.level)) return false;
-        if (q) {
-          var d = details[c.code] || {};
-          var hay = (c.code + " " + plain(c.title) + " " + plain(c.text) + " " + c.tools.join(" ") + " " + (d.modules || []).map(plain).join(" ")).toLowerCase();
-          return hay.indexOf(q) !== -1;
-        }
-        return true;
+    function list() {
+      var q = normQ(state.q), out = [];
+      courses.forEach(function (c) {
+        if (state.main !== "all" && mainOf(c.group).id !== state.main) return;
+        if (state.group !== "all" && c.group !== state.group) return;
+        if (state.level.length && !c.anyLevel && state.level.indexOf(String(c.level)) === -1) return;
+        if (state.grade.length && !state.grade.some(function (g) { return gradesOf(c).indexOf(g) !== -1; })) return;
+        if (state.topic.length && !state.topic.some(function (id) { return topicHas(topicById(id), c); })) return;
+        var s = scoreOf(c, q); if (!s) return;
+        out.push({ c: c, s: s });
       });
-      var byHot = function (a, b) { return (b.highlight ? 1 : 0) - (a.highlight ? 1 : 0) || (a.level || 0) - (b.level || 0); };
-      if (!filtered() && !state.all) {
-        var hot = courses.filter(function (c) { return c.highlight; });
-        el.innerHTML = (hot.length ? shelf("🔥 " + t(L("Popular right now", "คอร์สยอดนิยมตอนนี้")), t(L("What learners are picking this term.", "คอร์สที่ผู้เรียนเลือกมากที่สุดในเทอมนี้")), hot, "", "shelf--hot") : "") +
-          MAINS.map(function (m) { return shelf(t(m.name), t(m.text), inMain(m).sort(byHot), m.id, "shelf--" + m.id); }).join("");
-        $$("[data-open-main]", el).forEach(function (b) { b.addEventListener("click", function () { state.main = b.getAttribute("data-open-main"); state.group = "all"; sync(); var f = $("[data-course-filters]"); if (f) f.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); }); });
-      } else {
-        list.sort(byHot);
-        var shown = state.all || q ? list : list.slice(0, PAGE);
-        el.innerHTML = shown.length ? '<div class="cgrid">' + shown.map(card).join("") + "</div>" + (shown.length < list.length ? '<button type="button" class="btn courses__more" data-show-all>' + t(L("Show all " + list.length + " courses", "ดูทั้งหมด " + list.length + " คอร์ส")) + "</button>" : "")
-          : '<p class="empty">' + t(L("Nothing matches yet — we can design a course for you. Ask us below.", "ยังไม่พบคอร์สที่ตรงกัน แต่เราออกแบบให้ได้ สอบถามได้ด้านล่าง")) + "</p>";
+      var top = out.reduce(function (m, x) { return Math.max(m, x.s); }, 0);
+      if (q && top >= 9) out = out.filter(function (x) { return x.s * 3 >= top; });   // a strong match exists: drop the weak mentions
+      out.sort(function (a, b) { return b.s - a.s || (b.c.highlight ? 1 : 0) - (a.c.highlight ? 1 : 0) || (a.c.level || 0) - (b.c.level || 0) || (a.c.code < b.c.code ? -1 : 1); });
+      return out.map(function (x) { return x.c; });
+    }
+    function active() { return state.q.trim() || state.grade.length || state.topic.length || state.level.length || state.main !== "all" || state.group !== "all"; }
+    function sync() {
+      ["grade", "topic", "level"].forEach(function (k) {
+        $$("[data-f-" + k + "]", filters).forEach(function (b) { b.setAttribute("aria-pressed", String(state[k].indexOf(b.getAttribute("data-f-" + k)) !== -1)); });
+        var all = $('[data-f-all="' + k + '"]', filters); if (all) all.setAttribute("aria-pressed", String(!state[k].length));
+      });
+      var qx = $("[data-f-qx]", filters); if (qx) qx.hidden = !state.q;
+      var res = list(), q = state.q.trim();
+      var html;
+      if (!res.length) {
+        html = '<div class="cf-empty"><p>' + t(L("No course matches yet. Try fewer words, or ask us — we can plan one for you.", "ยังไม่พบคอร์สที่ตรงกัน ลองพิมพ์คำให้น้อยลง หรือสอบถามเรา เราวางแผนคอร์สให้ได้")) + '</p><a class="btn btn--primary" href="' + contactUrl({ topic: "courses", goal: state.q }) + '">' + t(L("Ask us", "สอบถามเรา")) + ARROW + "</a></div>";
+      } else if (q) {   // search: best matches first, one list
+        html = '<ul class="crows" role="list">' + res.map(row).join("") + "</ul>";
+      } else {   // browse: grouped by subject so nothing hides in a side-scrolling row
+        var by = {}; res.forEach(function (c) { var h = state.topic.length ? state.topic.filter(function (id) { return topicHas(topicById(id), c); })[0] : homeOf(c); (by[h] = by[h] || []).push(c); });
+        var order = TOPICS.map(function (x) { return x.id; }).filter(function (id) { return by[id]; });
+        html = (order.length > 3 ? '<nav class="cf-jump" aria-label="' + pl(L("Jump to", "ไปที่หมวด")) + '">' + order.map(function (id) { return '<a href="#cf-' + id + '">' + t(topicById(id).n) + " <small>" + by[id].length + "</small></a>"; }).join("") + "</nav>" : "") +
+          order.map(function (id) {
+            var tp = topicById(id);
+            return '<section class="cf-sec" id="cf-' + id + '"><h3>' + icon(tp.ic) + t(tp.n) + " <small>" + by[id].length + "</small></h3>" + '<ul class="crows" role="list">' + by[id].map(row).join("") + "</ul></section>";
+          }).join("");
       }
-      var more = $("[data-show-all]", el);
-      if (more) more.addEventListener("click", function () { state.all = true; sync(); });
-      if (countEl) countEl.innerHTML = filtered() ? t(L(list.length + " courses", list.length + " คอร์ส")) + ' <button type="button" class="linkish" data-f-clear>' + t(L("Clear", "ล้างตัวกรอง")) + "</button>" : "";
-      var clr = $("[data-f-clear]");
-      if (clr) clr.addEventListener("click", function () { state.main = state.group = state.level = "all"; state.q = ""; state.all = false; var qi2 = $("[data-f-q]"); if (qi2) qi2.value = ""; sync(); });
+      el.innerHTML = html;
+      var cnt = $("[data-cf-count]", filters);
+      if (cnt) cnt.innerHTML = "<b>" + res.length + "</b> " + t(L(res.length === 1 ? "course" : "courses", "คอร์ส")) +
+        (active() ? ' <button type="button" class="linkish" data-f-clear>' + t(L("Clear all", "ล้างทั้งหมด")) + "</button>" : "");
       var p = new URLSearchParams();
-      if (state.group !== "all") p.set("group", state.group); else if (state.main !== "all") p.set("main", state.main);
-      if (state.level !== "all") p.set("level", state.level);
       if (state.q) p.set("q", state.q);
+      ["grade", "topic", "level"].forEach(function (k) { if (state[k].length) p.set(k, state[k].join(",")); });
+      if (state.group !== "all") p.set("group", state.group); else if (state.main !== "all") p.set("main", state.main);
       try { history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + (location.hash.indexOf("#course-") === 0 ? "#catalog" : location.hash)); } catch (e) { /* file:// may refuse */ }
     }
-    $$("[data-f-main]").forEach(function (b) { b.addEventListener("click", function () { var v = b.getAttribute("data-f-main"); state.main = state.main === v ? "all" : v; state.group = "all"; state.all = false; sync(); }); });
-    var ls0 = $("[data-f-level]"); if (ls0) ls0.addEventListener("change", function () { state.level = ls0.value; sync(); });
-    var qi = $("[data-f-q]");
-    if (qi) qi.addEventListener("input", function () { state.q = qi.value; sync(); });
-    document.addEventListener("dd:lang", function () { if (filters) $$("option[data-en]", filters).forEach(function (o) { o.textContent = o.getAttribute("data-" + lang()); }); });
+    if (!filters._cf) {   // one set of listeners, even when the live catalogue re-renders
+      filters._cf = true;
+      filters.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b || !filters.contains(b)) return;
+        var S = filters._state;
+        var k = ["grade", "topic", "level"].filter(function (x) { return b.hasAttribute("data-f-" + x); })[0];
+        if (k) { var v = b.getAttribute("data-f-" + k), i = S[k].indexOf(v); if (i === -1) S[k].push(v); else S[k].splice(i, 1); if (k === "topic") S.main = S.group = "all"; }   // toggle: several at once
+        else if (b.hasAttribute("data-f-all")) { S[b.getAttribute("data-f-all")] = []; }
+        else if (b.hasAttribute("data-f-qx")) { S.q = ""; $("[data-f-q]", filters).value = ""; $("[data-f-q]", filters).focus(); }
+        else if (b.hasAttribute("data-f-clear")) { S.q = ""; S.grade = []; S.topic = []; S.level = []; S.main = S.group = "all"; $("[data-f-q]", filters).value = ""; }
+        else return;
+        filters._sync();
+      });
+      var timer;
+      filters.addEventListener("input", function (e) { if (!e.target.matches("[data-f-q]")) return; clearTimeout(timer); var v = e.target.value; timer = setTimeout(function () { filters._state.q = v; filters._sync(); }, 120); });
+      filters.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.matches("[data-f-q]")) { e.preventDefault(); var f = el.querySelector("[data-course]"); if (f && filters._state.q) f.focus(); } });
+    }
+    filters._state = state; filters._sync = sync;
+    if (!el._cfLang) { el._cfLang = true; document.addEventListener("dd:lang", function () { R.courses(el); }); }   // attributes and options carry one language: redraw
     sync();
   };
 
