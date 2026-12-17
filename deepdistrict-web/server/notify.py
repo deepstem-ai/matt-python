@@ -519,7 +519,7 @@ def richmenu_def(site):
 RICH_NAME_EN = "DeepDistrict menu EN"
 SEASON_NAME_EN = "DeepDistrict season EN"
 RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
-EN_TEXT = {"ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
+EN_TEXT = {"ค้นหา": "search", "ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
            "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses"}
 EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
             "เว็บไซต์": "Website", "เมนูทั้งหมด": "All menus", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
@@ -1984,6 +1984,7 @@ def chat_menu(con, linked, site, name="", sub=""):
     else:
         rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")], sched]
+    rows.append([tile("🔎", "ค้นหาคอร์ส · พิมพ์ \"ค้นหา\" ตามด้วยคำ", "Search courses · type \"search\" + a word", "ค้นหา", "#E0F2FE")])   # r77.014
     hello = (tr("สวัสดีค่ะ ", "Hello ") + name + " 👋") if name else tr("สวัสดีค่ะ 👋", "Hello 👋")
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),
             T(sub or (tr("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์", "Tap a button below — no need to type") if linked else tr("เลือกสิ่งที่ต้องการ แตะได้เลยค่ะ", "Choose what you need — just tap")), size="sm", color="#E0E7FF")]
@@ -2154,6 +2155,8 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", tr("เจ้าหน้าที่พร้อมตอบค่ะ", "Our staff will answer"), tr(*STAFF_TEXT), "#7C3AED")))
         elif (en := linekit.enrol_reply(con, text, site, src)):                # "สมัครเรียน [CODE]": a personal form link
             replies.append((token, with_buttons(con, en, bool(linked), site) if isinstance(en, dict) else en))
+        elif (found := linekit.search_reply(con, text, site)):              # r77.014: "ค้นหา IELTS" — matching course cards + the same search on the web
+            replies.append((token, linekit.personalize(con, found, src)))
         elif (lib := _lib_reply(con, text, site)):                            # a saved menu or card set by its word
             replies.append((token, linekit.personalize(con, lib, src)))
         elif (text.startswith("สนใจ") or low.startswith("interested in")) and len(text) < 200:      # a course button of a special menu or a course card

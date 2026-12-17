@@ -283,6 +283,88 @@ def chat_reply(con, text, site):
     return None
 
 
+# ---------------------------------------------------------------- r77.014: "ค้นหา …" / "search …" in the chat
+SEARCH_RE = re.compile(r"(?:🔎\s*)?(?:ค้นหาคอร์ส|ค้นหา|หาคอร์ส|search|find)\s*(.{0,40})", re.I | re.S)
+SEARCH_SYN = [(r"หมอ|แพทย์|medic|doctor", "แพทย์ medicine mmi tbat ucat tpat1"), (r"ทันต|dentist", "ทันต dentistry tbat"), (r"วิศว|engineer", "วิศว engineering tpat3 ats"),
+              (r"คณิต|เลข|math", "คณิต math"), (r"อังกฤษ|english", "อังกฤษ english ielts toefl"), (r"ฟิสิก|physic", "ฟิสิกส์ physics"), (r"เคมี|chem", "เคมี chemistry"),
+              (r"ชีว|bio", "ชีว biology"), (r"โค้ด|โค๊ด|โปรแกรม|cod", "โค้ด python programming coding"), (r"หุ่น|robot", "หุ่นยนต์ robot"), (r"เตรียมอุดม|triam", "เตรียมอุดม triam"),
+              (r"จุฬา|chula", "จุฬา chula cu-aat cu-ats"), (r"สอบเข้า|entrance", "สอบเข้า entrance")]
+
+
+def _all_cards(con, cfg):
+    """Every course card staff have made: the main set plus each card set in the library (one per course code)."""
+    seen, out = set(), []
+    pools = [cfg["cards"]]
+    try:
+        import linelib
+        pools += [it["data"].get("cards") or [] for it in linelib.load(con)["items"] if it.get("kind") == "cards"]
+    except Exception:            # the library is optional
+        pass
+    for pool in pools:
+        for c in pool:
+            if isinstance(c, dict) and c.get("code") and c["code"] not in seen:
+                seen.add(c["code"]); out.append(c)
+    return out
+
+
+def search_reply(con, text, site):
+    """A search typed in the chat: the matching course cards, and a button to the same search on the website."""
+    m = SEARCH_RE.fullmatch(text.strip())
+    if not m:
+        return None
+    from urllib.parse import quote
+    cfg, web, term = config(con), _https(site), re.sub(r"\s+", " ", m.group(1)).strip()
+    staff = {"type": "action", "action": {"type": "message", "label": tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), "text": tr("ติดต่อเจ้าหน้าที่", "contact staff")}}
+    def uri(label, path):
+        return {"type": "action", "action": {"type": "uri", "label": notify_lab(label), "uri": web + path}}
+    if term and len(term) > 10 and not re.search(r"[A-Za-z]{2,}\d", term):   # a whole sentence ("หาคอร์สให้ลูกหน่อยค่ะ"): offer the buttons, not "nothing found"
+        hits0 = None
+    else:
+        hits0 = term
+    if not hits0:
+        items = [{"type": "action", "action": {"type": "message", "label": notify_lab(lab), "text": tr("ค้นหา ", "search ") + w}}
+                 for lab, w in ((tr("🔤 อังกฤษ", "🔤 English"), "IELTS"), (tr("➗ คณิต", "➗ Maths"), tr("คณิต", "maths")), (tr("🩺 สายแพทย์", "🩺 Medicine"), tr("หมอ", "medicine")),
+                                (tr("⚙️ วิศวะ", "⚙️ Engineering"), tr("วิศวะ", "engineering")), (tr("💻 เขียนโค้ด", "💻 Coding"), "Python"), (tr("🤖 หุ่นยนต์", "🤖 Robots"), tr("หุ่นยนต์", "robot")))]
+        if web:
+            items += [uri(tr("🧒 ม.ต้น", "🧒 M.1–M.3"), "/pages/programs.html?grade=lo#catalog"), uri(tr("🎓 ม.ปลาย", "🎓 M.4–M.6"), "/pages/programs.html?grade=hi#catalog"),
+                      uri(tr("🔎 ค้นหาบนเว็บ", "🔎 Search the website"), "/pages/programs.html?find=")]
+        items.append(staff)
+        return {"type": "text", "text": tr("พิมพ์ \"ค้นหา\" ตามด้วยสิ่งที่อยากเรียนได้เลยค่ะ เช่น\n• ค้นหา IELTS\n• ค้นหา ม.4 คณิต\n• ค้นหา หมอ\nหรือแตะปุ่มด้านล่าง 👇",
+                                           "Type \"search\" and what you'd like to learn, e.g.\n• search IELTS\n• search M.4 maths\n• search medicine\nor tap a button below 👇"),
+                "quickReply": {"items": items[:13]}}
+    words = [w for w in re.split(r"\s+", term.lower()) if w]
+    def score(c):
+        e = c.get("en") or {}
+        hay = " ".join(str(x or "") for x in (c.get("code"), c.get("title"), c.get("line"), c.get("desc"), c.get("tag"), e.get("title"), e.get("line"), e.get("desc"))).lower()
+        hay = re.sub(r"([มป])\.\s?([1-6])", r"\1\2", hay)
+        total = 0
+        for w in words:
+            w = re.sub(r"([มป])\.?\s?([1-6])", r"\1\2", w)
+            alts = [w] + [a for pat, syn in SEARCH_SYN if re.search(pat, w) for a in syn.split()]
+            if str(c.get("code", "")).lower() == w:
+                total += 50; continue
+            found = [a for a in alts if (re.search(r"(?:^|[^a-z0-9])" + re.escape(a), hay) if re.fullmatch(r"[a-z0-9.+#-]+", a) else a in hay)]   # "mmi" must not hit "programming"
+            hit = max(3 if a == w else 2 for a in found) if found else 0
+            if not hit:
+                return 0
+            total += hit
+        return total
+    hits = sorted(((score(c), i, c) for i, c in enumerate(_all_cards(con, cfg))), key=lambda x: (-x[0], x[1]))
+    hits = [c for sc, _, c in hits if sc][:MAX_CARDS]
+    q = []
+    if web:
+        q.append(uri(tr("🔎 ดูผลทั้งหมดบนเว็บ", "🔎 All results on the website"), "/pages/programs.html?q=" + quote(term) + "#catalog"))
+    if hits:
+        msg = carousel(site, hits, cfg["form"]["on"], alt=tr("ผลการค้นหา: ", "Results: ") + term, look=cfg["look"])
+        q += [{"type": "action", "action": {"type": "message", "label": tr("📚 ดูคอร์สทั้งหมด", "📚 All courses"), "text": tr(ALL_TEXT, "all courses")}}, staff]
+        msg["quickReply"] = {"items": q}
+        return msg
+    q.append(staff)
+    return {"type": "text", "text": tr(f"ยังไม่มีการ์ดคอร์สที่ตรงกับ \"{term}\" ในแชทนี้ค่ะ แตะ 🔎 เพื่อค้นหาบนเว็บไซต์ (มีครบทุกคอร์ส) หรือคุยกับเจ้าหน้าที่ได้เลย",
+                                       f"No course card here matches \"{term}\" yet. Tap 🔎 to search the website (every course is there), or talk to our staff."),
+            "quickReply": {"items": q}}
+
+
 def interest_reply(con, text, site):
     """'สนใจ…' from a card or a menu button: thanks, plus one-tap buttons to the form (when it is on)."""
     cfg = config(con)

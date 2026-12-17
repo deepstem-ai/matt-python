@@ -33,7 +33,7 @@
     { en: "About", th: "เกี่ยวกับเรา", key: "about", children: [
       { href: "pages/about.html", icon: "users", en: "About us", th: "เกี่ยวกับเรา" },
       { href: "index.html#journey", icon: "rocket", en: "How it works", th: "ขั้นตอนการเรียน" },
-      { href: "pages/blog.html", icon: "book", en: "News", th: "ข่าวสาร" },
+      { href: "pages/blog.html", icon: "book", en: "Articles & news", th: "บทความและข่าวสาร" },
       { href: "pages/partners.html", icon: "building", en: "Partners", th: "พันธมิตร" },
       { href: "pages/contact.html", icon: "mail", en: "Contact", th: "ติดต่อเรา" },
       { href: "pages/verify.html", icon: "shield", en: "Verify a document", th: "ตรวจสอบเอกสาร" }
@@ -119,6 +119,7 @@
     "    </a>" +
     '    <nav class="nav-primary" aria-label="Primary">' + NAV.map(navItem).join("") + "</nav>" +
     '    <div class="header-actions">' +
+    '      <button class="icon-btn find-btn" type="button" data-find aria-label="Search / ค้นหา" title="Search · ค้นหา  ( / )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>' +
     '      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Light / dark" title="Light / dark">' + SUN + MOON + "</button>" +
     '      <div class="lang-switch" role="group" aria-label="Language / ภาษา">' +
     '        <button type="button" data-set-lang="th" aria-pressed="false" title="ภาษาไทย">TH</button>' +
@@ -133,6 +134,7 @@
     '<div class="scrim" data-close-menu></div>' +
     '<nav class="nav-drawer" id="nav-drawer" aria-label="Menu" aria-hidden="true">' +
     // v6.5: compact, colourful, follows light / dark — the two tracks as cards, everything else as small chips
+    '<button type="button" class="dr-find" data-find><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + bi("Search courses, articles…", "ค้นหาคอร์ส บทความ…") + "</button>" +
     '<a class="dr-cta" href="' + base + 'pages/contact.html">' + bi("Contact us", "ติดต่อเรา") + " " + ARROW + "</a>" +
     NAV.filter(function (n) { return n.wide; }).map(function (n) {
       return '<section class="dr-trk dr-trk--' + n.key + '"><a class="dr-trk__head" href="' + base + "pages/programs.html?main=" + n.key + '#catalog"><b>' + bi((n.full || [n.en])[0], (n.full || [0, n.th])[1]) + "</b><span>" + bi("All courses", "ดูคอร์สทั้งหมด") + " " + ARROW + "</span></a>" +

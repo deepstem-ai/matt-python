@@ -709,17 +709,17 @@
     if (!/^[a-z0-9.+#-]+$/.test(a)) return hay.indexOf(a) !== -1;
     return new RegExp("(^|[^a-z0-9])" + a.replace(/[.+#-]/g, "\\$&")).test(hay);
   }
-  function scoreOf(c, q) {   // 0 = no match; higher = better
+  function scoreText(code, title, hay, q) {   // 0 = no match; higher = better (shared by the course list and the site search)
     if (!q) return 1;
-    var hay = hayOf(c), title = plain(c.title).toLowerCase(), total = 0;
-    var words = q.split(/\s+/).filter(Boolean);
+    var total = 0, words = q.split(/\s+/).filter(Boolean);
+    code = (code || "").toLowerCase();
     for (var i = 0; i < words.length; i++) {
       var w = words[i], alts = [w];
       SYN.forEach(function (s) { if (s[0].test(w)) alts = alts.concat(s[1].toLowerCase().split(" ")); });
       var best = 0;
       alts.forEach(function (a) {
-        if (c.code.toLowerCase() === a) best = Math.max(best, 50);
-        else if (c.code.toLowerCase().indexOf(a) === 0) best = Math.max(best, 20);
+        if (code && code === a) best = Math.max(best, 50);
+        else if (code && code.indexOf(a) === 0) best = Math.max(best, 20);
         else if (title.indexOf(a) === 0) best = Math.max(best, a === w ? 14 : 9);
         else if (has(title, a)) best = Math.max(best, a === w ? 10 : 6);
         else if (has(hay, a)) best = Math.max(best, a === w ? 3 : 2);
@@ -729,6 +729,7 @@
     }
     return total;
   }
+  function scoreOf(c, q) { return scoreText(c.code, plain(c.title).toLowerCase(), hayOf(c), q); }
   function pl(v) { return esc(v && typeof v === "object" ? v[lang()] : v || ""); }   // plain text for attributes and <option>
   R.courses = function (el) {
     var params = new URLSearchParams(location.search);
@@ -843,6 +844,118 @@
     if (!el._cfLang) { el._cfLang = true; document.addEventListener("dd:lang", function () { R.courses(el); }); }   // attributes and options carry one language: redraw
     sync();
   };
+
+  /* ---------- Site search (r77.014): one box for courses, articles and pages — header button, "/" or Ctrl+K, or ?find=… ---------- */
+  var PAGES = [
+    ["pages/programs.html", L("All courses", "คอร์สทั้งหมด"), L("Search and filter every course by grade, subject and level", "ค้นหาและกรองทุกคอร์สตามชั้น วิชา และระดับ"), "catalogue course list คอร์ส รายวิชา"],
+    ["pages/programs.html#planner", L("Plan my learning path", "ออกแบบเส้นทางเรียนของฉัน"), L("Answer six questions and get a suggested path", "ตอบ 6 ข้อ แล้วรับเส้นทางที่แนะนำ"), "planner plan path แผน เส้นทาง"],
+    ["pages/admissions.html", L("University admissions", "สอบเข้ามหาวิทยาลัย"), L("TCAS, TBAT, CU-AAT, CU-ATS, A-Level, MMI and study abroad", "TCAS, TBAT, CU-AAT, CU-ATS, A-Level, MMI และเรียนต่อต่างประเทศ"), "admissions university tcas tbat cu-aat cu-ats a-level mmi ucat abroad มหาลัย แพทย์ วิศวะ"],
+    ["pages/admissions.html#courses", L("School entrance · M.1 / M.4", "สอบเข้า ม.1 / ม.4"), L("GATE, EPLUS+, Triam Udom, gifted programmes", "GATE, EPLUS+, เตรียมอุดม, ห้องเรียนพิเศษ"), "entrance school m.1 m.4 สอบเข้า เตรียมอุดม สวนกุหลาบ gifted ep"],
+    ["pages/admissions.html#tests", L("SAT · IELTS · TOEFL", "SAT · IELTS · TOEFL"), L("International test scores and what programmes ask for", "คะแนนสอบนานาชาติ และเกณฑ์ที่หลักสูตรต้องการ"), "sat ielts toefl duolingo cu-tep tu-get english test"],
+    ["pages/admissions.html#portfolio", L("Admissions portfolio", "พอร์ตโฟลิโอยื่นมหาวิทยาลัย"), L("TCAS round 1, UCAS and Common App", "TCAS รอบ 1, UCAS และ Common App"), "portfolio พอร์ต personal statement ucas common app interview สัมภาษณ์"],
+    ["pages/admissions.html#exams", L("Olympiads: POSN, COMPAS, HKICO", "แข่งขัน: สอวน., COMPAS, HKICO"), L("Maths, science and computing competitions", "การแข่งขันคณิต วิทยาศาสตร์ และคอมพิวเตอร์"), "olympiad posn สอวน compas hkico competition แข่งขัน"],
+    ["pages/tests.html", L("Free practice tests", "ลองทำข้อสอบฟรี"), L("Timed tests with instant scores: SAT, IELTS, M.1", "ข้อสอบจับเวลา รู้คะแนนทันที: SAT, IELTS, ม.1"), "practice test mock free ข้อสอบ ฟรี ทดลอง"],
+    ["pages/stem.html", L("STEM & robotics", "STEM และหุ่นยนต์"), L("Hands-on projects for ages 10+", "โครงงานลงมือทำ สำหรับ 10 ขวบขึ้นไป"), "stem robot หุ่นยนต์ kids เด็ก arduino"],
+    ["pages/innovation.html", L("Innovation projects", "โครงงานนวัตกรรม"), L("Build, pitch and enter competitions", "สร้าง นำเสนอ และส่งประกวด"), "innovation project โครงงาน นวัตกรรม startup"],
+    ["pages/research.html", L("Research & publishing", "วิจัยและตีพิมพ์"), L("From a question to a published paper", "จากคำถามสู่บทความวิจัยที่ตีพิมพ์"), "research publish paper วิจัย ตีพิมพ์ journal"],
+    ["pages/si.html", L("What is SI?", "SI คืออะไร"), L("Where AI is heading next", "ก้าวต่อไปของ AI"), "si super intelligence ai"],
+    ["pages/blog.html", L("Articles & news", "บทความและข่าวสาร"), L("Learning paths, test guides and news", "เส้นทางการเรียน คู่มือสอบ และข่าวสาร"), "blog news article บทความ ข่าว learning path เส้นทาง"],
+    ["pages/about.html", L("About us & mentors", "เกี่ยวกับเราและเมนเทอร์"), L("Who we are and how we teach", "เราคือใคร และสอนอย่างไร"), "about mentor teacher ครู เมนเทอร์ เกี่ยวกับ"],
+    ["pages/contact.html", L("Contact us · LINE", "ติดต่อเรา · LINE"), L("Ask a question or book a free level check", "สอบถาม หรือนัดวัดระดับฟรี"), "contact line phone email ติดต่อ ไลน์ โทร ราคา price fee ค่าเรียน"],
+    ["pages/enrol.html", L("Enrol", "สมัครเรียน"), L("The enrolment form", "ใบสมัครเรียน"), "enrol enroll register สมัคร ลงทะเบียน"],
+    ["pages/verify.html", L("Verify a document", "ตรวจสอบเอกสาร"), L("Check a certificate or receipt", "ตรวจสอบใบรับรองหรือใบเสร็จ"), "verify certificate receipt ใบรับรอง ใบเสร็จ ตรวจสอบ"],
+    ["pages/legal.html", L("Company & privacy (PDPA)", "ข้อมูลบริษัทและความเป็นส่วนตัว (PDPA)"), L("iMatthew Co., Ltd., terms and privacy", "บจก.ไอแมทธิโอ ข้อกำหนด และความเป็นส่วนตัว"), "legal privacy pdpa company บริษัท ไอแมทธิโอ terms"]
+  ];
+  var SUGGEST = [["M.1–M.3", "ม.ต้น", "programs.html?grade=lo"], ["M.4–M.6", "ม.ปลาย", "programs.html?grade=hi"], ["M.4 entrance", "สอบเข้า ม.4", ""], ["IELTS", "IELTS", ""], ["SAT", "SAT", ""],
+    ["Medicine", "หมอ", ""], ["Engineering", "วิศวะ", ""], ["Python", "Python", ""], ["AI", "AI", ""], ["Robots", "หุ่นยนต์", ""]];
+  var blogIdx = null, blogLoading = false;
+  function loadBlog(done) {
+    if (blogIdx || blogLoading || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+    blogLoading = true;
+    var get = function (off) { return fetch(base + "api/blog?limit=30&offset=" + off, { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }); };
+    get(0).then(function (d) { return (d.total || 0) > 30 ? get(30).then(function (e) { d.items = (d.items || []).concat(e.items || []); return d; }) : d; }).then(function (d) {   // kept guides + the newest posts
+      blogIdx = (d.items || []).map(function (p) {
+        var title = (plain(p.title) || "").toLowerCase();
+        return { p: p, title: title, hay: [title, plain(p.summary), (p.tags || []).join(" "), plain(p.categoryName)].join(" ").toLowerCase() };
+      });
+      done();
+    }).catch(function () { blogIdx = []; });
+  }
+  var findDlg = null;
+  function openFind(q0) {
+    if (!findDlg) {
+      findDlg = document.createElement("dialog");
+      findDlg.className = "find";
+      findDlg.setAttribute("aria-label", pl(L("Search the site", "ค้นหาทั้งเว็บไซต์")));
+      findDlg.innerHTML = '<div class="find__box"><label class="find__bar"><img src="' + base + 'assets/images/icons/search.svg" alt="">' +
+        '<input type="search" data-find-q autocomplete="off" enterkeyhint="search">' +
+        '<button type="button" class="find__close" data-find-x>' + t(L("Close", "ปิด")) + '</button></label><div class="find__res" data-find-res></div></div>';
+      document.body.appendChild(findDlg);
+      var inp = $("[data-find-q]", findDlg), timer;
+      inp.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(draw, 100); });
+      inp.addEventListener("keydown", function (e) {
+        var items = $$("[data-find-item]", findDlg), i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown" && items.length) { e.preventDefault(); items[0].focus(); }
+        if (e.key === "Enter") { e.preventDefault(); var a = items[0]; if (a) a.click(); }
+      });
+      findDlg.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        var items = $$("[data-find-item]", findDlg), i = items.indexOf(document.activeElement); if (i === -1) return;
+        e.preventDefault(); var n = items[i + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); else if (e.key === "ArrowUp") inp.focus();
+      });
+      findDlg.addEventListener("click", function (e) {
+        if (e.target === findDlg || e.target.closest("[data-find-x]")) { findDlg.close(); return; }
+        var sug = e.target.closest("[data-find-try]"); if (sug) { e.preventDefault(); inp.value = sug.getAttribute("data-find-try"); draw(); inp.focus(); return; }
+        if (e.target.closest("a")) findDlg.close();   // a course opens its own window; other links navigate
+      });
+      document.addEventListener("dd:lang", function () { if (findDlg.open) draw(); });
+    }
+    var inp2 = $("[data-find-q]", findDlg);
+    inp2.placeholder = pl(L("Search courses, articles, pages — e.g. ม.4, IELTS, หมอ", "ค้นหาคอร์ส บทความ หน้าเว็บ เช่น ม.4, IELTS, หมอ"));
+    if (q0 != null) inp2.value = q0;
+    if (findDlg.showModal) { if (!findDlg.open) findDlg.showModal(); } else findDlg.setAttribute("open", "");
+    draw(); inp2.focus(); inp2.select();
+    loadBlog(draw);
+  }
+  function draw() {
+    if (!findDlg) return;
+    var raw = $("[data-find-q]", findDlg).value, q = normQ(raw), out = $("[data-find-res]", findDlg), html = "";
+    function sec(title, body) { return '<section class="find__sec"><h3>' + title + "</h3>" + body + "</section>"; }
+    if (!q) {
+      html = sec(t(L("Try", "ลองค้นหา")), '<div class="find__sug">' + SUGGEST.map(function (x) {
+        return x[2] ? '<a href="' + base + "pages/" + x[2] + '#catalog">' + t(L(x[0], x[1])) + "</a>" : '<a href="#" data-find-try="' + esc(lang() === "th" ? x[1] : x[0]) + '">' + t(L(x[0], x[1])) + "</a>";
+      }).join("") + "</div>") +
+        sec(t(L("Go to", "ไปที่")), '<ul class="find__list">' + PAGES.slice(0, 8).map(pageRow).join("") + "</ul>");
+      out.innerHTML = html; return;
+    }
+    var cs = [], top = 0;
+    courses.forEach(function (c) { var s = scoreOf(c, q); if (s) { cs.push({ c: c, s: s }); top = Math.max(top, s); } });
+    if (top >= 9) cs = cs.filter(function (x) { return x.s * 3 >= top; });
+    cs.sort(function (a, b) { return b.s - a.s || (b.c.highlight ? 1 : 0) - (a.c.highlight ? 1 : 0) || (a.c.level || 0) - (b.c.level || 0); });
+    var ps = PAGES.map(function (p) { return { p: p, s: scoreText("", plain(p[1]).toLowerCase(), (plain(p[1]) + " " + plain(p[2]) + " " + p[3]).toLowerCase(), q) }; }).filter(function (x) { return x.s; }).sort(function (a, b) { return b.s - a.s; });
+    var bs = (blogIdx || []).map(function (b) { return { b: b, s: scoreText("", b.title, b.hay, q) }; }).filter(function (x) { return x.s; }).sort(function (a, b) { return b.s - a.s; });
+    if (cs.length) html += sec(t(L("Courses", "คอร์ส")) + " <small>" + cs.length + "</small>", '<ul class="find__list">' + cs.slice(0, 6).map(function (x) {
+      var c = x.c;
+      return '<li><a data-find-item class="lv-' + c.level + '" href="' + base + "pages/programs.html#course-" + c.code + '" data-course="' + c.code + '"><span class="find__code">' + c.code + "</span><span><b>" + t(c.title) + "</b><small>" + t(level(c.level) ? level(c.level).short : "") + (typeof c.hours === "number" ? " · " + c.hours + " " + t(L("h", "ชม.")) : "") + "</small></span></a></li>";
+    }).join("") + "</ul>" + '<a data-find-item class="find__all" href="' + base + "pages/programs.html?q=" + encodeURIComponent(raw.trim()) + '#catalog">' + t(L("See all " + cs.length + " matching courses", "ดูคอร์สที่ตรงทั้งหมด " + cs.length + " คอร์ส")) + " " + ARROW + "</a>");
+    if (bs.length) html += sec(t(L("Articles", "บทความ")), '<ul class="find__list">' + bs.slice(0, 5).map(function (x) {
+      var p = x.b.p;
+      return '<li><a data-find-item href="' + base + "pages/blog.html?p=" + encodeURIComponent(p.slug) + '"><span class="find__ico">' + icon("book") + "</span><span><b>" + t(p.title) + "</b><small>" + t(p.categoryName) + "</small></span></a></li>";
+    }).join("") + "</ul>");
+    else if (!blogIdx && blogLoading) html += sec(t(L("Articles", "บทความ")), '<p class="find__note">' + t(L("Loading…", "กำลังโหลด…")) + "</p>");
+    if (ps.length) html += sec(t(L("Pages", "หน้าเว็บ")), '<ul class="find__list">' + ps.slice(0, 4).map(function (x) { return pageRow(x.p); }).join("") + "</ul>");
+    if (!html) html = '<div class="find__empty"><p>' + t(L("Nothing found for “" + raw + "”. Try fewer words — or ask us on LINE.", "ไม่พบ “" + raw + "” ลองพิมพ์คำให้น้อยลง หรือสอบถามเราทาง LINE")) + '</p><a class="btn btn--primary" href="' + contactUrl({ topic: "courses", goal: raw }) + '">' + t(L("Ask us", "สอบถามเรา")) + ARROW + "</a></div>";
+    out.innerHTML = html;
+  }
+  function pageRow(p) { return '<li><a data-find-item href="' + base + p[0] + '"><span class="find__ico">' + icon("arrow") + "</span><span><b>" + t(p[1]) + "</b><small>" + t(p[2]) + "</small></span></a></li>"; }
+  DD.find = openFind;
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-find]"); if (b) { e.preventDefault(); if (doc.classList.contains("menu-open")) setMenu(false); openFind(); } });
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) || e.target.isContentEditable;
+    if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openFind(); }
+    else if (e.key === "/" && !typing) { e.preventDefault(); openFind(); }
+  });
+  (function () { var f = new URLSearchParams(location.search).get("find"); if (f != null) setTimeout(function () { openFind(f); }, 50); })();   // links from LINE: …?find=IELTS
 
   /* ---------- Plan builder ---------- */
   R.planner = function (el) {
