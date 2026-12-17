@@ -1,5 +1,55 @@
 # Changelog
 
+## 6.5 r77.014 — 17 Dec 2026, 10:32 (Bangkok)
+
+- **Faster start after idle:** the server no longer rebuilds about 80 database safety triggers every time it starts. On PythonAnywhere the first page after a quiet spell took 15–27 seconds; now it opens as fast as any other page.
+- **Renewal and payment messages wait for an admin:** receipts and "hours running low" messages to learners and parents are held (⏸ on the dashboard). An admin can read and edit each one, then press Send or Don't send. Nothing in this group goes out by itself.
+- **Company details:** a new page, *Company, receipts & signature*, under Money. It holds the document signature and the operating company (บริษัท ไอแมทธิโอ จำกัด), address and tax ID. Receipts and reports show "operated by …". The website footer and privacy notice name the company as data controller.
+- **Students list:** you can group by grade, course, hours left, family or LINE, and sort A→Z or Z→A. The rows are cleaner, with a compact LINE status and a report icon.
+- **Payments, redesigned:**
+  - Totals for this month, the current view and outstanding.
+  - Period tabs (this month, last month, 3 months, this year, all, or dates) and a search.
+  - Grouped by month with month totals, or by method or course.
+  - Each payment sits on one clean line. "Cancel payment…" now lives in the quiet ⋯ menu instead of a red button on every row.
+- **Courses in progress, redesigned:**
+  - One hours column, and a "Needs attention" column that speaks only when something needs doing: owing, fee not set, paused, timetable ≠ package, no lessons booked, or ending soon.
+  - "Ending soon" courses get a ↻ Renew button.
+  - Group by ending soon, learner, course or teacher.
+- **Calendar, redesigned:**
+  - One toolbar: ‹ Today ›, the month, a search box, Month / Week / List, and the teacher and learner filters.
+  - Search lights up the matching lessons and dims the rest.
+  - The long colour legend folds away under "Colour & symbol key".
+  - Lesson chips show only the start time, the learner and the course code; past lessons are faded.
+  - The two Google Calendar buttons and .ics now sit in one "Sync & export" menu.
+- **LINE:** when a parent asks for the latest lesson summary (สรุป), finished courses are no longer included, only courses in progress or about to start (ตาราง and ชั่วโมง already worked this way).
+- **Back-office menu:** every section is open and has a plain heading (no fold-out blocks), the stars are quieter, and the menu search hides empty sections.
+- **Colour palettes:** Classic, Academic, Pastel, Vibrant, Cool and Warm paper, each with light and dark versions.
+  - Website visitors choose one in the footer or the menu.
+  - Staff choose one in the back office from the new top-bar "Look" menu, which also holds light / dark / auto.
+- **New courses:**
+  - Vibe Coding Intensive 1–3 (VIB110/210/310)
+  - Python Intermediate and Advanced (PY210/310)
+  - AI Edge Computing (EDG250) and Physical AI (PAI320)
+  - MMI Foundations / Intensive / English (MMI210/310/320)
+  - CU-ATS Physics & Chemistry (ATS300)
+  - Site search on every page: a search button in the header (and in the mobile menu; or press / or Ctrl+K) finds courses, articles and pages in one box, in Thai or English; links like ?find=IELTS open it straight away
+  - LINE: typing "ค้นหา" / "search" plus a word (ค้นหา IELTS, ค้นหา หมอ, ค้นหา ม.4 คณิต) replies with the matching course cards and a button to the same search on the website; "ค้นหา" alone shows topic buttons; the chat menu has a search tile
+  - Course finder redesigned (Programs page): one search box that understands Thai and English (ม4, หมอ, วิศวะ, IELTS, Python…), chips for grade, subject/goal and level — pick several at once — and every result in a scannable list grouped by subject (no more side-scrolling shelves); choices stay in the link
+  - Intensive English: ENG160 (M.1–M.3, strong before M.4) and ENG260 (M.4–M.6: A-Level, IELTS, TOEFL)
+  - Advanced Maths and Physics, one step above the existing intensive courses: MTH160 / PHY160 (M.1–M.3), MTH260 / PHY260 (M.4–M.6: A-Level, SAT, CU-AAT, TPAT3, CU-ATS)
+  - CU-AAT requirements updated for EBA, Integrated Innovation and JIPP.
+- **Your mentor:** every course window now says which kind of mentor we match and links to the right mentoring programme.
+- **LINE course cards:**
+  - New ready set "🚀 Coding with AI and robots", added to the library once by itself.
+  - MMI and CU-ATS cards added.
+  - A card with no description shows a helpful line instead of an empty box.
+  - "Course details" opens in the chat's language (?lang=th|en). A course that no longer exists opens a short "ask us" window instead of an empty page.
+  - Staff can press "Fill details from the website" to complete old cards.
+- **News blog:**
+  - An article can be marked 📌 Keep. Kept articles are never removed by the automatic clean-up; only an admin removes them, with "Delete for good".
+  - New kept articles: learning paths for medicine, dentistry, pharmacy, nursing, engineering, business, computer engineering, AI & robotics, law, architecture and international schools, the Triam Udom M.4 entrance pathway, a CU-AAT / CU-ATS guide, student research and publishing (levels, why it matters, why students should do it), and test techniques for SAT Math, SAT Reading & Writing and IELTS.
+- No stored record is changed.
+
 ## 6.5 r77.013 — 16 Dec 2026, 20:26 (Bangkok)
 
 - **New: 🧪 Test LINE** (LINE → 🧪 Test LINE), for testing on the live site with nothing installed.

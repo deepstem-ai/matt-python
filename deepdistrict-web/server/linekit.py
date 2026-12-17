@@ -288,6 +288,7 @@ SEARCH_RE = re.compile(r"(?:🔎\s*)?(?:ค้นหาคอร์ส|ค้น
 SEARCH_SYN = [(r"หมอ|แพทย์|medic|doctor", "แพทย์ medicine mmi tbat ucat tpat1"), (r"ทันต|dentist", "ทันต dentistry tbat"), (r"วิศว|engineer", "วิศว engineering tpat3 ats"),
               (r"คณิต|เลข|math", "คณิต math"), (r"อังกฤษ|english", "อังกฤษ english ielts toefl"), (r"ฟิสิก|physic", "ฟิสิกส์ physics"), (r"เคมี|chem", "เคมี chemistry"),
               (r"ชีว|bio", "ชีว biology"), (r"โค้ด|โค๊ด|โปรแกรม|cod", "โค้ด python programming coding"), (r"หุ่น|robot", "หุ่นยนต์ robot"), (r"เตรียมอุดม|triam", "เตรียมอุดม triam"),
+              (r"นิติ|กฎหมาย|law", "นิติ law"), (r"สถาปัต|architect", "สถาปัต architecture"), (r"บริหาร|บัญชี|business|bba", "บริหาร business bba"),
               (r"จุฬา|chula", "จุฬา chula cu-aat cu-ats"), (r"สอบเข้า|entrance", "สอบเข้า entrance")]
 
 

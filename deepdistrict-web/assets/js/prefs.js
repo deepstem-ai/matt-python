@@ -31,5 +31,5 @@
   var pal = pref("dd-palette");                                    // r77.014: colour palette (classic = none)
   if (/^(academic|pastel|vibrant|cool|warm)$/.test(pal || "")) doc.setAttribute("data-palette", pal);
 
-  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.013" };
+  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.014" };
 })();

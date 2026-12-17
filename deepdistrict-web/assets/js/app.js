@@ -692,6 +692,8 @@
     [/คณิต|เลข|math/, "maths คณิต"], [/อังกฤษ|english|eng\b/, "english อังกฤษ"], [/ฟิสิก|physic/, "physics ฟิสิกส์"], [/เคมี|chem/, "chemistry เคมี"], [/ชีว|bio/, "biology ชีว"],
     [/โค้ด|โค๊ด|โปรแกรม|coding|code/, "coding programming Python โค้ด"], [/หุ่น|robot/, "robot หุ่นยนต์ ROS"], [/แอป|app/, "app แอป"], [/เว็บ|web/, "web เว็บ"],
     [/วิจัย|research|ตีพิมพ์/, "research วิจัย"], [/สอบเข้า|entrance/, "entrance สอบเข้า"], [/เตรียม ?อุดม|triam/, "Triam Udom เตรียมอุดม"], [/สวนกุหลาบ|suankularb/, "Suankularb สวนกุหลาบ"],
+    [/นิติ|กฎหมาย|law/, "law นิติ LNAT"], [/สถาปัต|architect/, "architecture สถาปัตย design"], [/บริหาร|บัญชี|เศรษฐ|business|bba/, "business บริหาร BBA economics"],
+    [/พยาบาล|nurs/, "nursing พยาบาล"], [/เภสัช|pharm/, "pharmacy เภสัช"], [/คอม|computer/, "computer คอมพิวเตอร์ coding"],
     [/จุฬา|chula/, "Chula จุฬา CU-AAT CU-ATS"], [/ต่างประเทศ|abroad|เมืองนอก/, "abroad ต่างประเทศ UK"], [/เด็ก|kid/, "kids เด็ก primary ประถม"]
   ];
   function normQ(q) {   // "ม4" → "ม.4", "m4" → "m.4", "ป6" → "ป.6"
