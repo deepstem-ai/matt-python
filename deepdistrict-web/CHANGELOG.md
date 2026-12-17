@@ -1,5 +1,27 @@
 # Changelog
 
+## 6.5 r77.015 — 17 Dec 2026, 11:17 (Bangkok)
+
+- **Bank accounts for payments:** a new box, *Bank accounts for payments*, on the Company page. Admins can add, edit and delete accounts and choose the default (★).
+  - Until an admin saves the list, it shows the company account (Kasikornbank, The Mall Bangkae branch, บจก.ไอแมทธิโอ, 244-1-65455-6) as the default, then the account used before. Nothing stored changes.
+  - Payment notices and enrolment confirmations have a bar to tick one account or several. With several, the notice says "any one of these accounts".
+  - Every notice asks the family to take a photo or screenshot of the transfer slip and send it on LINE to confirm the payment.
+- **Backup by email:** Settings → *Backup by email*. A .zip of all records (no passwords) is emailed every 6 hours from 00:00 Thailand time to imthhq@gmail.com.
+  - Admins can change the addresses, the start time and the interval (1 hour to 1 week). Changing the addresses asks for the admin's password.
+  - It needs Email (SMTP) to be set up. It is sent at the first visit after each planned time. *Send a backup now* sends one at once.
+- **Import the emailed backup:** *Import a backup from email (.zip)* in the same box, and *Restore from a backup file* in Backup & restore, now take the .zip directly. A copy with no passwords keeps everyone's current password.
+- **The website as an app:** visitors can add DeepDistrict to their phone's home screen, or install it on a computer. It opens full screen with no address bar.
+  - Use *Add DeepDistrict to your home screen* in the menu, or *Install app* in the footer. Where the browser can't install directly, short steps for iPhone, Android or computer are shown.
+- **Security:**
+  - Teachers can no longer change a learner's or parent's email. A teacher is no longer given someone else's sign-up link; an admin sends it, or it goes by email.
+  - Wrong passwords can no longer lock the real owner out of their account.
+  - A visitor can no longer fake their address to get round the sign-in limits.
+  - A teacher can no longer move another teacher's requests.
+  - Only staff can write to the activity log.
+  - Blog cover addresses are escaped.
+- **Fix:** the *Close* button on documents (receipts, notices, schedules) works again for admins.
+- No stored record is changed.
+
 ## 6.5 r77.014 — 17 Dec 2026, 10:32 (Bangkok)
 
 - **Faster start after idle:** the server no longer rebuilds about 80 database safety triggers every time it starts. On PythonAnywhere the first page after a quiet spell took 15–27 seconds; now it opens as fast as any other page.

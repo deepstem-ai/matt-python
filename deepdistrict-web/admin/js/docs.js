@@ -271,12 +271,33 @@
       Array.prototype.forEach.call(dlg.querySelectorAll("[data-doclang]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-doclang") === docLang)); });
     }
     if (vers) markVer();
+    /* r77.015: which bank accounts the document asks the family to pay into (the default one is ticked) */
+    A.bankPick = null;
+    var redo = vers ? function () { return vers(emailOpts.ver); } : emailOpts && emailOpts.render;
+    if (emailOpts && emailOpts.banks && redo && A.banks().length > 1) {
+      var bar = document.createElement("div"); bar.className = "doc-banks";
+      var drawBar = function () {
+        var on = A.banksShown().map(function (b) { return b.id; });
+        bar.innerHTML = "<span>" + L("Accounts on this notice:", "บัญชีที่แสดงในเอกสารนี้:") + "</span>" + A.banks().map(function (b) {
+          return '<button type="button" class="chip" data-bankpick="' + esc(b.id) + '" aria-pressed="' + (on.indexOf(b.id) >= 0) + '">' + (on.indexOf(b.id) >= 0 ? "✓ " : "") + esc(A.bankLabel(b).split(" · ")[0]) + " " + esc(b.no.slice(-6)) + (b.def ? " ★" : "") + "</button>";
+        }).join("") + (A.isAdmin() ? ' <a href="#/company" data-x class="doc-banks__edit">' + L("Edit accounts", "จัดการบัญชี") + "</a>" : "");
+      };
+      drawBar();
+      dlg.querySelector(".docview__bar").insertAdjacentElement("afterend", bar);
+      bar.addEventListener("click", function (ev) {
+        var c = ev.target.closest("[data-bankpick]"); if (!c) return;
+        var id = c.getAttribute("data-bankpick"), on = A.banksShown().map(function (b) { return b.id; }), i = on.indexOf(id);
+        if (i >= 0) { if (on.length === 1) { A.toast(L("Keep at least one account", "ต้องมีอย่างน้อยหนึ่งบัญชี"), "err"); return; } on.splice(i, 1); } else on.push(id);
+        A.bankPick = A.banks().map(function (b) { return b.id; }).filter(function (x) { return on.indexOf(x) >= 0; });
+        dlg.querySelector(".docview__body").innerHTML = redo(); drawBar();
+      });
+    }
     document.body.appendChild(dlg);
     var prevReport = document.getElementById("report"); if (prevReport && !dlg.contains(prevReport)) prevReport.id = "report-page";
-    function close() { dlg.close(); dlg.remove(); var r = document.getElementById("report-page"); if (r) r.id = "report"; document.body.classList.remove("printing-doc"); }
-    dlg.querySelector("[data-x]").addEventListener("click", close);
+    function close() { A.bankPick = null; dlg.close(); dlg.remove(); var r = document.getElementById("report-page"); if (r) r.id = "report"; document.body.classList.remove("printing-doc"); }
     dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
     dlg.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-x]")) { close(); return; }     // Close, Signature and Edit accounts all close the document
       var v = ev.target.closest("[data-ver]");
       if (v && vers) { emailOpts.ver = v.getAttribute("data-ver"); dlg.querySelector(".docview__body").innerHTML = vers(emailOpts.ver); markVer(); return; }
       var lg = ev.target.closest("[data-doclang]");
@@ -307,7 +328,7 @@
     A.showDoc("", "schedule-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode + (from ? "-from-" + from : ""), opts);
   };
   A.openPack = function (e, ver) {
-    var opts = { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Enrolment confirmation · ", "ยืนยันการลงทะเบียนเรียน · ") + A.courseName(e.courseCode), ver: ver || "full",
+    var opts = { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Enrolment confirmation · ", "ยืนยันการลงทะเบียนเรียน · ") + A.courseName(e.courseCode), ver: ver || "full", banks: true,
       version: function (v) { return A.enrolmentPackHTML(e, v); } };
     A.showDoc("", "enrolment-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode, opts);
   };
@@ -315,16 +336,49 @@
   /* ------------------------------------------------------------ payment notice (course renewal)
      A courteous note to the parent with the amount, the new round and the bank account to transfer to. */
   A.BANK = { bank: "TTB (ทีเอ็มบีธนชาต)", bankEn: "TTB (TMBThanachart Bank)", name: "กอบชัย นิยมธรรม", no: "092-2-31183-2" };
-  A.bankOf = function () {
-    var o = A.db.org || {}, own = o.bankName && o.bankName !== A.BANK.bank;
-    return { bank: o.bankName || A.BANK.bank, bankEn: own ? o.bankName : A.BANK.bankEn, name: o.bankAccName || A.BANK.name, no: o.bankNo || A.BANK.no };
+  /* r77.015: several bank accounts. The company account is the default; others can be ticked on a notice.
+     Until an admin saves the list (Company page → Bank accounts), it is read with defaults: the company
+     account first, then the account saved before (or the old built-in one). Nothing stored is changed. */
+  A.BANK_CO = { id: "kbank-co", bank: "ธนาคารกสิกรไทย", bankEn: "Kasikornbank (KBank)", branch: "สาขาเดอะมอลล์ บางแค", branchEn: "The Mall Bangkae branch",
+    name: "บจก.ไอแมทธิโอ", no: "244-1-65455-6", def: true };
+  A.banks = function () {
+    var o = A.db.org || {};
+    if (Array.isArray(o.banks)) return o.banks.filter(function (b) { return b && b.no; });
+    var own = o.bankName && o.bankName !== A.BANK.bank;
+    var old = { id: "old", bank: o.bankName || A.BANK.bank, bankEn: own ? o.bankName : A.BANK.bankEn, branch: "", branchEn: "", name: o.bankAccName || A.BANK.name, no: o.bankNo || A.BANK.no, def: false };
+    return [Object.assign({}, A.BANK_CO, { nameEn: o.legalNameEn || "" }), old];
   };
+  A.bankDefaults = function () {
+    var all = A.banks(), d = all.filter(function (b) { return b.def; });
+    return (d.length ? d : all.slice(0, 1)).map(function (b) { return b.id; });
+  };
+  A.bankPick = null;                    // the accounts ticked in the open document (null = the default ones)
+  A.banksShown = function () {
+    var all = A.banks(), ids = A.bankPick || A.bankDefaults();
+    var out = all.filter(function (b) { return ids.indexOf(b.id) >= 0; });
+    return out.length ? out : all.slice(0, 1);
+  };
+  A.bankOf = function () { var b = A.banksShown()[0] || {}; return { bank: b.bank || "", bankEn: b.bankEn || b.bank || "", name: b.name || "", no: b.no || "" }; };
+  function bankLabel(b) { return L(b.bankEn || b.bank, b.bank) + (b.branch ? " · " + L(b.branchEn || b.branch, b.branch) : ""); }
+  A.bankLabel = bankLabel;
   A.bankBlockHTML = function () {
-    var b = A.bankOf();
-    return '<div class="pn-bank"><p class="pn-bank__h">' + L("Please transfer to", "กรุณาโอนเข้าบัญชี") + "</p>" +
-      "<dl><div><dt>" + L("Bank", "ธนาคาร") + "</dt><dd>" + esc(L(b.bankEn, b.bank)) + "</dd></div>" +
-      "<div><dt>" + L("Account name", "ชื่อบัญชี") + "</dt><dd>" + esc(b.name) + "</dd></div>" +
-      '<div><dt>' + L("Account no.", "เลขที่บัญชี") + '</dt><dd class="pn-bank__no">' + esc(b.no) + "</dd></div></dl></div>";
+    var list = A.banksShown(), many = list.length > 1;
+    return '<div class="pn-bank' + (many ? " pn-bank--many" : "") + '"><p class="pn-bank__h">' + (many ? L("Please transfer to any one of these accounts", "กรุณาโอนเข้าบัญชีใดบัญชีหนึ่งต่อไปนี้") : L("Please transfer to", "กรุณาโอนเข้าบัญชี")) + "</p>" +
+      list.map(function (b) {
+        return "<dl><div><dt>" + L("Bank", "ธนาคาร") + "</dt><dd>" + esc(bankLabel(b)) + "</dd></div>" +
+          "<div><dt>" + L("Account name", "ชื่อบัญชี") + "</dt><dd>" + esc(L(b.nameEn || b.name, b.name)) + "</dd></div>" +
+          '<div><dt>' + L("Account no.", "เลขที่บัญชี") + '</dt><dd class="pn-bank__no">' + esc(b.no) + "</dd></div></dl>";
+      }).join("") +
+      '<p class="pn-bank__slip">📷 ' + L("After transferring, please take a photo or screenshot of the transfer slip and send it to us on LINE to confirm the payment.", "โอนแล้ว รบกวนถ่ายรูปหรือแคปหน้าจอสลิปการโอน ส่งกลับมาทาง LINE เพื่อยืนยันการชำระเงิน") + "</p></div>";
+  };
+  A.bankText = function () {
+    var list = A.banksShown(), out = [list.length > 1 ? L("Please transfer to any one of these accounts", "กรุณาโอนเข้าบัญชีใดบัญชีหนึ่งต่อไปนี้") : L("Please transfer to", "กรุณาโอนเข้าบัญชี")];
+    list.forEach(function (b, i) {
+      if (list.length > 1) out.push("— " + (i + 1) + " —");
+      out.push(L("Bank: ", "ธนาคาร: ") + bankLabel(b), L("Account name: ", "ชื่อบัญชี: ") + L(b.nameEn || b.name, b.name), L("Account no.: ", "เลขที่บัญชี: ") + b.no);
+    });
+    out.push("", "📷 " + L("After transferring, please take a photo or screenshot of the transfer slip and send it to us on LINE to confirm the payment.", "โอนแล้ว รบกวนถ่ายรูปหรือแคปหน้าจอสลิปการโอน ส่งกลับมาทาง LINE เพื่อยืนยันการชำระเงิน"));
+    return out;
   };
   function roundInfo(e) {
     var ls = A.sessionsOf(e.id).filter(function (s) { return s.status !== "cancelled"; });
@@ -387,13 +441,13 @@
         (due > 0.009 ? '<p class="doc-words">(' + esc(A.bahtText(due)) + ")</p>" : "")) +
       (fee || due > 0.009 ? A.bankBlockHTML() : "") +
       '<div class="pn-msg pn-msg--small">' +
-      (due > 0.009 || fee ? "<p>" + L("Once transferred, please send us the transfer slip by LINE or email — we will issue the receipt right away.", "เมื่อโอนเรียบร้อยแล้ว รบกวนส่งสลิปการโอนกลับมาทาง LINE หรืออีเมล เพื่อให้ทางเราออกใบเสร็จรับเงินให้ทันที") + "</p>" +
+      (due > 0.009 || fee ? "<p>" + L("We will issue the receipt as soon as we have checked the slip.", "เมื่อตรวจสอบสลิปแล้ว ทางเราจะออกใบเสร็จรับเงินให้ทันที") + "</p>" +
         "<p>" + L("If you have already paid, please accept our apologies and disregard this notice.", "หากท่านชำระเรียบร้อยแล้ว ต้องขออภัยมา ณ ที่นี้ และขอบพระคุณในความกรุณาค่ะ/ครับ") + "</p>" : "") +
       "<p>" + L("With sincere thanks,", "ด้วยความเคารพและขอบพระคุณอย่างสูง") + "<br>" + esc(A.db.org.name) + "</p></div>" +
       foot(A.today()) + "</article>";
   };
   A.paymentNoticeText = function (e) {
-    var st = A.stats(e), r = roundInfo(e), who = addressee(e), b = A.bankOf(), due = Math.max(0, st.balance), fee = e.fee == null || e.feeTBD, w = noticeWords(e, who);
+    var st = A.stats(e), r = roundInfo(e), who = addressee(e), due = Math.max(0, st.balance), fee = e.fee == null || e.feeTBD, w = noticeWords(e, who);
     var when = r.first ? r.d(r.first) + (r.last && r.last !== r.first ? " – " + r.d(r.last) : "") : "";
     var lines = [L("Dear " + who.en + ",", "เรียน " + who.th), "",
       L(w.en + A.courseName(e.courseCode) + ".", w.th + A.courseName(e.courseCode) + w.thEnd), "",
@@ -408,15 +462,16 @@
                    "ยอดที่ต้องชำระ: " + A.money(due) + (r.dueBy ? (r.started ? (r.next ? " (ก่อนคาบเรียนถัดไป " : " (ภายใน ") : (w.k === "renew" ? " (ก่อนวันเริ่มเรียนรอบใหม่ " : " (ก่อนวันเริ่มเรียน ")) + r.d(r.dueBy) + ")" : "")));
     }
     else lines.push(L("The fee for this round has been paid in full — thank you.", "ค่าเรียนของรอบนี้ชำระครบเรียบร้อยแล้ว ขอบพระคุณมากค่ะ/ครับ"));
-    if (fee || due > 0.009) lines.push("", L("Please transfer to", "กรุณาโอนเข้าบัญชี"), L("Bank: ", "ธนาคาร: ") + L(b.bankEn, b.bank), L("Account name: ", "ชื่อบัญชี: ") + b.name, L("Account no.: ", "เลขที่บัญชี: ") + b.no, "",
-      L("Once transferred, please send us the transfer slip by LINE or email — we will issue the receipt right away.", "เมื่อโอนเรียบร้อยแล้ว รบกวนส่งสลิปการโอนกลับมาทาง LINE หรืออีเมล เพื่อให้ทางเราออกใบเสร็จรับเงินให้ทันที"),
-      L("If you have already paid, please accept our apologies and disregard this message.", "หากท่านชำระเรียบร้อยแล้ว ต้องขออภัยมา ณ ที่นี้ค่ะ/ครับ"));
+    if (fee || due > 0.009) lines.push.apply(lines, [""].concat(A.bankText(), [
+      L("We will issue the receipt as soon as we have checked it.", "เมื่อตรวจสอบยอดแล้ว ทางเราจะออกใบเสร็จรับเงินให้ทันที"),
+      L("If you have already paid, please accept our apologies and disregard this message.", "หากท่านชำระเรียบร้อยแล้ว ต้องขออภัยมา ณ ที่นี้ค่ะ/ครับ")]));
     lines.push("", L("With sincere thanks,", "ด้วยความเคารพและขอบพระคุณอย่างสูง"), A.db.org.name);
     return lines.join("\n");
   };
   A.openPaymentNotice = function (e) {
     A.showDoc(A.paymentNoticeHTML(e), "payment-notice-" + A.slug(A.userName(e.studentId)) + "-" + e.courseCode,
-      { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Payment notice · ", "แจ้งชำระค่าเรียน · ") + A.courseName(e.courseCode) + " · " + A.db.org.name, text: function () { return A.paymentNoticeText(e); } });
+      { to: A.guardianEmails(e), lineTo: A.lineIds(e), subject: L("Payment notice · ", "แจ้งชำระค่าเรียน · ") + A.courseName(e.courseCode) + " · " + A.db.org.name, text: function () { return A.paymentNoticeText(e); },
+        banks: true, render: function () { return A.paymentNoticeHTML(e); } });
   };
 
   var prev = A.onAct;

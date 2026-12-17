@@ -485,8 +485,11 @@ def login_request(environ, start, body):
     1) look the account up (short lock)  2) check the password (no lock, max 4 at once)  3) open the session (short lock)."""
     email = str(body.get("email") or "").strip().lower()[:254]
     pw = str(body.get("password") or "")[:200]
-    key, ipkey = ("login", email), ("login-ip", client_ip(environ))   # per account, and per visitor address (no spraying)
-    if too_many_attempts(key) or too_many_attempts(ipkey, 40):
+    ip = client_ip(environ)
+    # r77.015: 8 tries per account from one address, 40 per address, 200 per account in all, so a stranger
+    # cannot lock the real owner out by guessing wrong on purpose
+    key, ipkey, allkey = ("login", email, ip), ("login-ip", ip), ("login-all", email)
+    if too_many_attempts(key) or too_many_attempts(ipkey, 40) or too_many_attempts(allkey, 200):
         return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
     with _lock, db() as con:
         u = next((x for x in load_col(con, "users") if (x.get("email") or "").lower() == email and x.get("active", True) is not False), None)
@@ -499,7 +502,7 @@ def login_request(environ, start, body):
             hash_pw(pw, _DUMMY_SALT)          # same time as a real check: does not tell who has an account
             ok = False
     if not ok:
-        note_failure(key); note_failure(ipkey)
+        note_failure(key); note_failure(ipkey); note_failure(allkey)
         return respond(start, "401 Unauthorized", {"error": "wrong email or password"})
     _login_fail.pop(key, None)
     upgrade = (cred["rounds"] or 0) < PBKDF2_ROUNDS
@@ -576,6 +579,8 @@ def send_reset_link(con, environ, email):
               and x.get("active", True) is not False and not x.get("example")), None)
     if not u:
         return True
+    if me["role"] != "admin" and not get_kv(con, "smtp", {}).get("host"):   # r77.015: a teacher never holds someone else's link
+        raise ValueError("email is not set up: ask an admin to send the sign-up link")
     t = secrets.token_urlsafe(32)
     con.execute("DELETE FROM pw_resets WHERE user_id=? OR expires < ?", (u["id"], time.time()))
     con.execute("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?,?,?)", (token_hash(t), u["id"], time.time() + RESET_MINUTES * 60))
@@ -648,13 +653,38 @@ def use_reset_link(con, token, password):
     return u
 
 
+CLOUDFLARE_NETS = ("173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+                   "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+                   "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32",
+                   "2405:b500::/32", "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32")
+
+
+def _ip_in(ip, nets):
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip)
+        return any(a in ipaddress.ip_network(n) for n in nets)
+    except ValueError:
+        return False
+
+
 def client_ip(environ):
-    """The visitor's address, for rate limits only (Cloudflare / PythonAnywhere put it in a header)."""
-    for h in ("HTTP_CF_CONNECTING_IP", "HTTP_X_REAL_IP", "HTTP_X_FORWARDED_FOR"):
-        v = (environ.get(h) or "").split(",")[0].strip()
-        if v:
-            return v[:64]
-    return environ.get("REMOTE_ADDR", "")[:64]
+    """The visitor's address, for rate limits only. r77.015: headers are trusted only from who may set them:
+    X-Real-IP from the host's own proxy (PythonAnywhere), and CF-Connecting-IP only when that proxy says the
+    request came from Cloudflare (a visitor going straight to the origin cannot fake their address)."""
+    peer = (environ.get("REMOTE_ADDR") or "")[:64]
+    real = (environ.get("HTTP_X_REAL_IP") or "").strip()[:64]
+    import ipaddress
+    try:
+        local = ipaddress.ip_address(peer).is_private or ipaddress.ip_address(peer).is_loopback
+    except ValueError:
+        local = not peer
+    if real and local:
+        peer = real
+    cf = (environ.get("HTTP_CF_CONNECTING_IP") or "").strip()[:64]
+    if cf and _ip_in(peer, CLOUDFLARE_NETS):
+        return cf
+    return peer
 
 
 def too_many_attempts(key, limit=8):
@@ -777,9 +807,8 @@ def can_write(con, me, col, new, old):
         if old:
             if not teacher_owns(con, me, old["id"]):
                 raise Denied("not your learner")
-            has_login = con.execute("SELECT 1 FROM credentials WHERE user_id=?", (old["id"],)).fetchone()
-            if has_login and (new.get("email") or "").lower() != (old.get("email") or "").lower():
-                raise Denied("the sign-in email is changed by an admin")
+            if (new.get("email") or "").strip().lower() != (old.get("email") or "").strip().lower():
+                raise Denied("the sign-in email is changed by an admin")   # r77.015: never by a teacher (sign-up links go to it)
             new["createdBy"] = old.get("createdBy")          # never taken from the browser
             if old.get("active", True) is not False and new.get("active") is False:
                 raise Denied("an admin closes accounts")
@@ -815,6 +844,9 @@ def can_write(con, me, col, new, old):
             raise Denied("unknown enrolment")
         if role == "teacher":
             if e.get("teacherId") != me["id"]:
+                raise Denied("not your student")
+            oe = get_rec(con, "enrolments", old.get("enrolmentId")) if old else e    # r77.015: the stored request too
+            if not oe or oe.get("teacherId") != me["id"]:
                 raise Denied("not your student")
             org = get_kv(con, "org", DEFAULT_ORG)
             if old and new and old.get("status") != new.get("status") and not org.get("teachersApprove"):
@@ -901,8 +933,9 @@ def apply_sync(con, me, body):
                 raise Denied("settings are admin only")
             set_kv(con, key, body[key])
             changed += 1
-    for text in (body.get("log") or [])[:50]:
-        audit(con, me, text)
+    if me["role"] in STAFF:                                  # r77.015: only staff write the activity log
+        for text in (body.get("log") or [])[:20]:
+            audit(con, me, str(text)[:300])
     notify.on_changes(con, changes, bool(get_kv(con, "smtp", {}).get("host")))
     return changed
 
@@ -2949,15 +2982,33 @@ def api(environ, start, path):
             set_kv(con, "smtp", cfg); audit(con, me, "Updated email settings")
             return respond(start, "200 OK", {"ok": True})
 
+        if path == "backup/mail" and method == "GET":         # r77.015: backup by email (settings + last result)
+            return respond(start, "200 OK", {**mail_backup_cfg(con), "state": get_kv(con, "backupMailState", {}),
+                                             "smtp": bool(get_kv(con, "smtp", {}).get("host")), "next": mail_backup_next(con)}, extra=[("Cache-Control", "no-store")])
+        if path == "backup/mail" and method == "POST":
+            if body.get("send"):
+                who = dict(me)                                  # sent in the background: this request holds the lock
+                threading.Thread(target=_mail_job, args=(who, "sent by " + (me.get("name") or "admin")), daemon=True).start()
+                return respond(start, "200 OK", {"ok": True, "sending": True})
+            cfg = mail_backup_cfg(con)
+            to = [t.strip() for t in (body.get("to") or []) if isinstance(t, str) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", t.strip())][:5]
+            if body.get("enabled") and not to:
+                return respond(start, "400 Bad Request", {"error": "add at least one email address"})
+            hrs = body.get("every", cfg["every"])
+            at = str(body.get("at", cfg["at"]))
+            if hrs not in (1, 2, 3, 4, 6, 8, 12, 24, 48, 168) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
+                return respond(start, "400 Bad Request", {"error": "check the time and the interval"})
+            if sorted(x.lower() for x in to) != sorted(x.lower() for x in cfg["to"]):   # r77.015: new recipients → password again
+                row = con.execute("SELECT salt, hash, rounds FROM credentials WHERE user_id=?", (me["id"],)).fetchone()
+                if not row or not hmac.compare_digest(hash_pw(str(body.get("password") or "")[:200], row["salt"], row["rounds"] or 200_000)[1], row["hash"]):
+                    return respond(start, "403 Forbidden", {"error": "type your password to change where backups go", "needPassword": True})
+            cfg.update(enabled=bool(body.get("enabled")), to=to, every=hrs, at=at)
+            set_kv(con, "backupMail", cfg)
+            audit(con, me, "Backup by email: " + (f"every {hrs} h from {at} to " + ", ".join(to) if cfg["enabled"] else "turned off"))
+            return respond(start, "200 OK", {**cfg, "next": mail_backup_next(con)})
+
         if path == "backup" and method == "GET":
-            data = {"v": 1, "exportedAt": now_iso(), "org": get_kv(con, "org", DEFAULT_ORG),  # email password is not exported
-                    "courseOverrides": get_kv(con, "courseOverrides", {}), "customCourses": get_kv(con, "customCourses", []),
-                    "popups": get_kv(con, "popups", popups.default()),
-                    "prepCatalog": get_kv(con, "prepCatalog", None), "pathways": get_kv(con, "pathways", None)}
-            for col in COLLECTIONS:
-                data[col] = load_col(con, col)
-            data.update(learning.backup(con))
-            data["credentials"] = [dict(r) for r in con.execute("SELECT user_id, salt, hash, rounds FROM credentials")]
+            data = build_backup(con)
             audit(con, me, "Exported backup")
             return respond(start, "200 OK", data, extra=[("Content-Disposition", f'attachment; filename="deepdistrict-backup-{datetime.now():%Y-%m-%d}.json"')])
 
@@ -3071,7 +3122,8 @@ def api(environ, start, path):
             if not safety:
                 return respond(start, "500 Internal Server Error", {"error": "could not make a safety copy first — nothing was changed"})
             con.execute("UPDATE records SET archived=1 WHERE archived=0")   # kept; records in the file come back live
-            con.execute("DELETE FROM credentials")                            # (earlier copies stay in the archive)
+            if "credentials" in body:   # a copy sent by email has no passwords: everyone keeps the password they have now
+                con.execute("DELETE FROM credentials")                        # (earlier copies stay in the archive)
             for col in COLLECTIONS:
                 for rec in body.get(col) or []:
                     rec.pop("pass", None); rec.pop("hasLogin", None)
@@ -3193,6 +3245,137 @@ def static(environ, start, path):
     return respond(start, "200 OK", target.read_bytes(), ctype, cache)
 
 
+def build_backup(con, logins=True):
+    """Everything in one JSON-ready dict (the same file as Settings → Download backup). The email password is never
+    in it; with logins=False the password hashes are left out too (used for backups sent by email)."""
+    data = {"v": 1, "exportedAt": now_iso(), "org": get_kv(con, "org", DEFAULT_ORG),
+            "courseOverrides": get_kv(con, "courseOverrides", {}), "customCourses": get_kv(con, "customCourses", []),
+            "popups": get_kv(con, "popups", popups.default()),
+            "prepCatalog": get_kv(con, "prepCatalog", None), "pathways": get_kv(con, "pathways", None)}
+    for col in COLLECTIONS:
+        data[col] = load_col(con, col)
+    data.update(learning.backup(con))
+    if logins:
+        data["credentials"] = [dict(r) for r in con.execute("SELECT user_id, salt, hash, rounds FROM credentials")]
+    return data
+
+
+# ---------------------------------------------------------------- r77.015: backup by email (e.g. to a Gmail inbox)
+MAIL_BACKUP_DEFAULT = {"enabled": True, "to": ["imthhq@gmail.com"], "every": 6, "at": "00:00"}   # the owner's choice: every 6 hours
+MAIL_MAX = 18 * 1024 * 1024        # Gmail takes 25 MB per message; attachments grow by a third when sent
+
+
+def mail_backup_cfg(con):
+    cfg = dict(MAIL_BACKUP_DEFAULT)
+    saved = get_kv(con, "backupMail", None)
+    if isinstance(saved, dict):
+        cfg.update({k: saved[k] for k in MAIL_BACKUP_DEFAULT if k in saved})
+    return cfg
+
+
+def _mail_slot(cfg, now):
+    """the latest planned send time at or before now (Thailand time): from `at`, every `every` hours"""
+    h, m = (int(x) for x in cfg["at"].split(":"))
+    step = timedelta(hours=int(cfg["every"]))
+    base = now.replace(hour=h, minute=m, second=0, microsecond=0) - timedelta(days=8)
+    n = int((now - base) / step)
+    return base + n * step
+
+
+def mail_backup_next(con):
+    cfg = mail_backup_cfg(con)
+    if not cfg["enabled"]:
+        return ""
+    return (_mail_slot(cfg, datetime.now(BKK)) + timedelta(hours=int(cfg["every"]))).isoformat(timespec="minutes")
+
+
+def send_mail_backup(con, me=None, why="automatic"):
+    """Zip the backup and email it to the addresses in the settings. -> error text or None"""
+    cfg, smtp = mail_backup_cfg(con), get_kv(con, "smtp", {})
+    state = dict(get_kv(con, "backupMailState", {}) or {})
+    state["tried"] = datetime.now(BKK).isoformat(timespec="minutes")
+    err = None
+    if not smtp.get("host"):
+        err = "email is not set up — Settings → Email (SMTP)"
+    elif not cfg["to"]:
+        err = "no address to send to"
+    if not err:
+        import io
+        import zipfile
+        stamp = datetime.now(BKK)
+        data, note = build_backup(con, logins=False), ""
+
+        def zipped(d):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                z.writestr(f"deepdistrict-backup-{stamp:%Y-%m-%d-%H%M}.json", json.dumps(d, ensure_ascii=False))
+            return buf.getvalue()
+        blob = zipped(data)
+        if len(blob) > MAIL_MAX:          # too big for Gmail: send the centre's records; the rest stays in the daily copies
+            for k in ("blog", "examMedia", "examItems", "liveSessions", "docExports", "docExportLog"):
+                data.pop(k, None)
+            note = "\nThis copy leaves out the blog and the exam bank (too large for email); they are in the server's daily copies."
+            blob = zipped(data)
+        if len(blob) > MAIL_MAX:
+            err = f"backup is {len(blob) // 1048576} MB — too large to email"
+        else:
+            counts = ", ".join(f"{k} {len(data.get(k) or [])}" for k in ("users", "enrolments", "sessions", "payments"))
+            msg = EmailMessage()
+            msg["From"] = smtp.get("sender") or smtp.get("user")
+            msg["To"] = ", ".join(cfg["to"])
+            msg["Subject"] = f"DeepDistrict backup {stamp:%Y-%m-%d %H:%M}"
+            msg.set_content(f"DeepDistrict backup, {stamp:%d %b %Y %H:%M} (Thailand time), {why}.\n{counts}.\n\n"
+                            "To restore: unzip, then Back office → Settings → Backup & restore → Restore from file. "
+                            "Passwords are not in this copy (after a restore, people use 'Forgot password').\n"
+                            "It holds learners' personal data (PDPA): keep this mailbox private, with 2-step verification." + note)
+            msg.add_attachment(blob, maintype="application", subtype="zip", filename=f"deepdistrict-backup-{stamp:%Y-%m-%d-%H%M}.zip")
+            try:
+                smtp_send(smtp, msg)
+            except MailError as e:
+                err = str(e)
+            if not err:
+                state.update(sent=datetime.now(BKK).isoformat(timespec="minutes"), size=len(blob), to=cfg["to"])
+    state["error"] = err or ""
+    with _lock, db() as c2:
+        set_kv(c2, "backupMailState", state)
+        audit(c2, me, "Backup by email: " + ("sent to " + ", ".join(cfg["to"]) if not err else "not sent — " + err))
+    return err
+
+
+_mail_check = [0.0]
+
+
+def mail_backup_if_due():
+    """Checked at most once a minute (on hosting: by any visit; on this computer: by the background loop)."""
+    if time.time() - _mail_check[0] < 60:
+        return
+    _mail_check[0] = time.time()
+    try:
+        with db() as con:
+            cfg = mail_backup_cfg(con)
+            if not cfg["enabled"] or not get_kv(con, "smtp", {}).get("host"):
+                return
+            slot = _mail_slot(cfg, datetime.now(BKK)).isoformat()
+            st = get_kv(con, "backupMailState", {}) or {}
+            if st.get("slot") == slot:
+                return
+            st = dict(st, slot=slot)                      # one try per planned time, even if it fails
+            with _lock:
+                set_kv(con, "backupMailState", st)
+                con.commit()
+        threading.Thread(target=_mail_job, daemon=True).start()
+    except Exception as e:  # noqa: BLE001
+        print("backup mail check error", repr(e), file=sys.stderr)
+
+
+def _mail_job(me=None, why="automatic"):
+    try:
+        with db() as con:
+            send_mail_backup(con, me, why)
+    except Exception as e:  # noqa: BLE001
+        print("backup mail error", repr(e), file=sys.stderr)
+
+
 _backup_day = [""]
 
 
@@ -3216,6 +3399,7 @@ def application(environ, start):
     path = environ.get("PATH_INFO", "/")
     _https.on = environ.get("wsgi.url_scheme") == "https" or environ.get("HTTP_X_FORWARDED_PROTO") == "https"
     backup_once_a_day()
+    mail_backup_if_due()
     try:
         apply_password_reset()
         if path.startswith("/api/"):
@@ -3290,6 +3474,7 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print("auto-complete error", repr(e), file=sys.stderr)
             run_notifications(with_reminders=True)
+            mail_backup_if_due()
             learning.tick()
             try:
                 season_tick()

@@ -1217,6 +1217,111 @@
     });
   }
 
+  /* r77.015: a backup file is either the .json from Download backup or the .zip sent by email (one .json inside) */
+  A.readBackupFile = function (file) {
+    if (!/\.zip$/i.test(file.name)) return file.text();
+    if (typeof DecompressionStream === "undefined") return Promise.reject(new Error(L("This browser cannot open .zip files: unzip it first, then choose the .json inside.", "เบราว์เซอร์นี้เปิดไฟล์ .zip ไม่ได้ กรุณาแตกไฟล์ก่อน แล้วเลือกไฟล์ .json ข้างใน")));
+    return file.arrayBuffer().then(function (buf) {
+      var v = new DataView(buf), u8 = new Uint8Array(buf), e = -1;
+      for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (e < 0) throw new Error(L("Not a zip file", "ไม่ใช่ไฟล์ zip"));
+      var n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true);
+      for (var k = 0; k < n; k++) {
+        var method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+        var name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+        if (/\.json$/i.test(name)) {
+          var start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), raw = u8.subarray(start, start + csize);
+          if (method === 0) return new TextDecoder().decode(raw);
+          if (method !== 8) throw new Error("zip method " + method);
+          return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+        }
+        p += 46 + nl + xl + cl;
+      }
+      throw new Error(L("No .json backup inside this zip", "ไม่พบไฟล์สำรอง .json ใน zip นี้"));
+    });
+  };
+
+  /* r77.015: backup by email — where to, from what time, every how many hours */
+  function mailBackupLoad() {
+    var box = $("[data-mailbk]"); if (!box) return;
+    A.api("GET", "backup/mail").then(function (c) {
+      var st = c.state || {}, every = [1, 2, 3, 4, 6, 8, 12, 24, 48, 168];
+      var when = function (x) { return x ? A.fmtDate(x.slice(0, 10), { day: "numeric", month: "short" }) + " " + x.slice(11, 16) : ""; };
+      box.innerHTML =
+        (!c.smtp ? '<p class="note">⚠ ' + L("Email is not set up yet: set up Email (SMTP) above first, e.g. Gmail with an app password.", "ยังไม่ได้ตั้งค่าอีเมล: ตั้งค่า อีเมล (SMTP) ด้านบนก่อน เช่น Gmail กับ App Password") + "</p>" : "") +
+        '<form class="mailbk__form" data-mailbk-form>' +
+        '<label class="mailbk__on"><input type="checkbox" name="enabled"' + (c.enabled ? " checked" : "") + "> " + L("Send automatically", "ส่งอัตโนมัติ") + "</label>" +
+        '<label>' + L("Send to (comma between addresses)", "ส่งไปที่ (คั่นหลายอีเมลด้วย ,)") + '<input name="to" type="text" inputmode="email" value="' + esc((c.to || []).join(", ")) + '"></label>' +
+        '<div class="mailbk__row"><label>' + L("Every", "ทุก ๆ") + '<select name="every">' + every.map(function (h) {
+          return '<option value="' + h + '"' + (h === c.every ? " selected" : "") + ">" + (h === 168 ? L("week", "สัปดาห์") : h % 24 === 0 ? (h / 24) + L(" day(s)", " วัน") : h + L(" hours", " ชั่วโมง")) + "</option>"; }).join("") + "</select></label>" +
+        '<label>' + L("Starting at (Thailand time)", "เริ่มเวลา (เวลาไทย)") + '<input name="at" type="time" value="' + esc(c.at || "00:00") + '"></label></div>' +
+        '<div class="btnrow"><button class="btn btn--primary" type="submit">' + L("Save", "บันทึก") + "</button></div></form>" +
+        '<p class="muted small">' + (c.enabled && c.next ? L("Next copy: ", "รอบถัดไป: ") + "<b>" + esc(when(c.next)) + "</b> · " : "") +
+          (st.sent ? L("Last sent: ", "ส่งล่าสุด: ") + esc(when(st.sent)) + " (" + Math.max(1, Math.round((st.size || 0) / 1024)) + " KB)" : L("Nothing sent yet.", "ยังไม่เคยส่ง")) +
+          (st.error ? ' · <span class="neg">' + L("Last try failed: ", "ครั้งล่าสุดส่งไม่สำเร็จ: ") + esc(st.error) + "</span>" : "") + "</p>" +
+        '<p class="muted small">' + L("A .zip with every record (no passwords). It is sent at the first visit to the site after each time above. Keep the mailbox private (PDPA) and turn on 2-step verification.",
+          "ไฟล์ .zip ที่มีข้อมูลทั้งหมด (ไม่มีรหัสผ่าน) ระบบส่งเมื่อมีคนเปิดเว็บครั้งแรกหลังถึงเวลาแต่ละรอบ เก็บกล่องอีเมลนี้เป็นความลับ (PDPA) และเปิดการยืนยันตัวตน 2 ขั้นตอน") + "</p>";
+      box.querySelector("[data-mailbk-form]").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var f = ev.target, to = f.to.value.split(/[,;\s]+/).filter(Boolean);
+        var body = { enabled: f.enabled.checked, to: to, every: +f.every.value, at: f.at.value };
+        if (to.join(",").toLowerCase() !== (c.to || []).join(",").toLowerCase()) {
+          var pw = prompt(L("You are changing where backups are sent. Type your password to confirm.", "กำลังเปลี่ยนอีเมลที่รับไฟล์สำรอง พิมพ์รหัสผ่านของคุณเพื่อยืนยัน"));
+          if (!pw) return; body.password = pw;
+        }
+        A.api("POST", "backup/mail", body)
+          .then(function () { A.toast(L("Saved", "บันทึกแล้ว")); mailBackupLoad(); }).catch(function (e) { A.toast(e.message, "err"); });
+      });
+    }).catch(function () { box.innerHTML = ""; });
+  }
+  function mailBackupSend() {
+    A.api("POST", "backup/mail", { send: true }).then(function () {
+      A.toast(L("Sending… (about half a minute)", "กำลังส่ง… (ประมาณครึ่งนาที)"));
+      setTimeout(function () { mailBackupLoad(); A.api("GET", "backup/mail").then(function (c) { var s = c.state || {};
+        A.toast(s.error ? L("Not sent: ", "ส่งไม่สำเร็จ: ") + s.error : L("Backup sent to ", "ส่งสำรองไปที่ ") + (c.to || []).join(", "), s.error ? "err" : ""); }); }, 15000);
+    }).catch(function (e) { A.toast(e.message, "err"); });
+  }
+
+  /* r77.015: bank accounts for payment notices: add, edit, delete, choose the default (★) */
+  function bankBox() {
+    var list = A.banks();
+    return '<section class="box bankbox" id="banks"><header><h2>🏦 ' + L("Bank accounts for payments", "บัญชีรับชำระเงิน") + '</h2><button class="btn btn--primary" data-act="bank-add">+ ' + L("Add account", "เพิ่มบัญชี") + "</button></header>" +
+      '<p class="muted small">' + L("★ = default: ticked on every payment notice. When you open a notice you can tick other accounts too.", "★ = ค่าเริ่มต้น แสดงในใบแจ้งชำระทุกฉบับ ตอนเปิดใบแจ้งเลือกเพิ่มหรือเปลี่ยนบัญชีได้") + "</p>" +
+      '<ul class="banklist">' + list.map(function (b) {
+        return '<li class="' + (b.def ? "is-def" : "") + '"><div class="banklist__main"><b>' + (b.def ? "★ " : "") + esc(A.bankLabel(b)) + '</b><span class="banklist__no">' + esc(b.no) + "</span><span>" + esc(b.name) + "</span></div>" +
+          '<div class="btnrow">' + (b.def ? '<span class="badge">' + L("Default", "ค่าเริ่มต้น") + "</span>" : '<button class="btn btn--sm" data-act="bank-def" data-id="' + esc(b.id) + '">★ ' + L("Make default", "ตั้งเป็นค่าเริ่มต้น") + "</button>") +
+          '<button class="btn btn--sm" data-act="bank-edit" data-id="' + esc(b.id) + '">' + L("Edit", "แก้ไข") + "</button>" +
+          (list.length > 1 ? '<button class="btn btn--sm btn--danger" data-act="bank-del" data-id="' + esc(b.id) + '">' + L("Delete", "ลบ") + "</button>" : "") + "</div></li>";
+      }).join("") + "</ul></section>";
+  }
+  function saveBanks(list, msg) {
+    if (!list.some(function (b) { return b.def; }) && list.length) list[0].def = true;
+    A.db.org.banks = list; A.logAct(msg); A.save(); A.toast(L("Saved", "บันทึกแล้ว")); A.route();
+  }
+  function bankCopy() { return A.banks().map(function (b) { return Object.assign({}, b); }); }
+  function editBank(id) {
+    var list = bankCopy(), b = list.filter(function (x) { return x.id === id; })[0] || {};
+    A.form({
+      title: id ? L("Edit bank account", "แก้ไขบัญชี") : L("Add bank account", "เพิ่มบัญชี"),
+      fields: [
+        { name: "bank", label: L("Bank (Thai)", "ธนาคาร"), value: b.bank || "", required: true, hint: L("e.g. ธนาคารกสิกรไทย", "เช่น ธนาคารกสิกรไทย") },
+        { name: "bankEn", label: L("Bank (English)", "ธนาคาร (ภาษาอังกฤษ)"), value: b.bankEn || "" },
+        { name: "branch", label: L("Branch (Thai)", "สาขา"), value: b.branch || "" },
+        { name: "branchEn", label: L("Branch (English)", "สาขา (ภาษาอังกฤษ)"), value: b.branchEn || "" },
+        { name: "name", label: L("Account name", "ชื่อบัญชี"), value: b.name || "", required: true },
+        { name: "nameEn", label: L("Account name (English, optional)", "ชื่อบัญชี (ภาษาอังกฤษ ถ้ามี)"), value: b.nameEn || "" },
+        { name: "no", label: L("Account no.", "เลขที่บัญชี"), value: b.no || "", required: true },
+        { name: "def", label: L("Default account (★ on every notice)", "ตั้งเป็นบัญชีค่าเริ่มต้น (★ แสดงทุกใบแจ้ง)"), type: "checkbox", value: !!b.def, full: true }
+      ],
+      validate: function (v) { if (!/\d{3}/.test(v.no || "")) return L("Check the account number.", "กรุณาตรวจเลขที่บัญชี"); },
+      onSave: function (v) {
+        if (v.def) list.forEach(function (x) { x.def = false; });
+        if (id) Object.assign(b, v); else list.push(Object.assign({ id: "bk" + Date.now().toString(36) }, v));
+        saveBanks(list, (id ? "Edited" : "Added") + " bank account " + v.no);
+      }
+    });
+  }
+
   /* r77.014: one easy-to-find page for what goes on receipts and documents: the company's legal details and the signature */
   P.company = function () {
     var o = A.db.org, sg = A.db.signature, miss = [!o.address && L("address", "ที่อยู่"), !o.taxId && L("tax ID", "เลขประจำตัวผู้เสียภาษี")].filter(Boolean);
@@ -1229,7 +1334,8 @@
         '<dl class="dl"><dt>' + L("Operated by", "ดำเนินการโดย") + "</dt><dd><b>" + esc(o.legalName || A.LEGAL_TH) + "</b>" + (o.legalNameEn ? "<br>" + esc(o.legalNameEn) : "") + (o.branch ? " · " + esc(o.branch) : "") + "</dd>" +
         "<dt>" + L("Brand", "แบรนด์") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + (esc(o.address) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd>" +
         "<dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + (esc(o.taxId) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd></dl>" +
-        (miss.length ? '<p class="note">⚠ ' + L("A receipt from a company should show its registered address and 13-digit tax ID. Add: ", "ใบเสร็จของบริษัทควรมีที่อยู่ตามที่จดทะเบียนและเลขประจำตัวผู้เสียภาษี 13 หลัก กรุณาเพิ่ม: ") + miss.join(", ") + "</p>" : "") + "</section></div>";
+        (miss.length ? '<p class="note">⚠ ' + L("A receipt from a company should show its registered address and 13-digit tax ID. Add: ", "ใบเสร็จของบริษัทควรมีที่อยู่ตามที่จดทะเบียนและเลขประจำตัวผู้เสียภาษี 13 หลัก กรุณาเพิ่ม: ") + miss.join(", ") + "</p>" : "") + "</section>" +
+      bankBox() + "</div>";
     return { title: L("Company, receipts & signature", "บริษัท ใบเสร็จ และลายเซ็น"), html: html };
   };
   P.settings = function () {
@@ -1254,14 +1360,17 @@
         '<p class="muted" data-consent-count>' + L("Every Accept / Reject / Save on the public website is recorded here as proof of consent: a random reference, the time, the policy version and the choices. No names, emails or IP addresses. Kept permanently.", "ทุกครั้งที่ผู้เข้าชมกดยอมรับ ปฏิเสธ หรือบันทึกตัวเลือกบนเว็บไซต์ จะถูกบันทึกไว้ที่นี่เป็นหลักฐานความยินยอม ได้แก่ รหัสอ้างอิงแบบสุ่ม เวลา ฉบับนโยบาย และตัวเลือก โดยไม่มีชื่อ อีเมล หรือ IP เก็บไว้ถาวร") + "</p></section>" +
         '<section class="box"><header><h2>' + L("Backup & restore", "สำรองและกู้คืนข้อมูล") + "</h2></header>" +
         '<p class="note">' + L("Data is stored on the DeepDistrict server in one database file (server/data/deepdistrict.db). Nothing is ever deleted: archiving hides a record but keeps it, and every earlier version of every record is kept in the database archive for good. The server also copies the database every day to server/data/backups (the last 30 days plus the 1st of every month). Export a backup file regularly as well and keep it somewhere safe.", "ข้อมูลเก็บบนเซิร์ฟเวอร์ DeepDistrict ในไฟล์ฐานข้อมูลเดียว (server/data/deepdistrict.db) ระบบไม่ลบข้อมูลใด ๆ การย้ายไปที่เก็บถาวรเพียงซ่อนรายการแต่ยังเก็บไว้ และทุกเวอร์ชันก่อนหน้าของทุกรายการถูกเก็บในฐานข้อมูลถาวร เซิร์ฟเวอร์ยังคัดลอกฐานข้อมูลทุกวันไว้ที่ server/data/backups (30 วันล่าสุด และสำเนาวันที่ 1 ของทุกเดือน) ควรส่งออกไฟล์สำรองเป็นประจำและเก็บไว้ในที่ปลอดภัยด้วย") + "</p>" +
-        '<div class="btnrow"><button class="btn btn--primary" data-act="backup">⬇ ' + L("Download backup (.json)", "ดาวน์โหลดไฟล์สำรอง (.json)") + '</button><a class="btn" href="../api/rawdata/xlsx" download>📊 ' + L("Excel file (.xlsx)", "ไฟล์ Excel (.xlsx)") + '</a><a class="btn" href="#/rawdata?v=backups">☁ ' + L("Automatic backups & upload", "สำรองและอัปโหลดอัตโนมัติ") + '</a><label class="btn">' + "⬆ " + L("Restore from a backup file…", "กู้คืนจากไฟล์สำรอง…") + '<input type="file" accept=".json,application/json" data-import hidden></label>' +
+        '<div class="btnrow"><button class="btn btn--primary" data-act="backup">⬇ ' + L("Download backup (.json)", "ดาวน์โหลดไฟล์สำรอง (.json)") + '</button><a class="btn" href="../api/rawdata/xlsx" download>📊 ' + L("Excel file (.xlsx)", "ไฟล์ Excel (.xlsx)") + '</a><a class="btn" href="#/rawdata?v=backups">☁ ' + L("Automatic backups & upload", "สำรองและอัปโหลดอัตโนมัติ") + '</a><label class="btn">' + "⬆ " + L("Restore from a backup file…", "กู้คืนจากไฟล์สำรอง…") + '<input type="file" accept=".json,.zip,application/json,application/zip" data-import hidden></label>' +
         '<p class="muted small">' + L("Restore shows what is in the file and asks before changing anything; a safety copy of the current data is made first. Keep backup files private — they hold learners' personal data.", "การกู้คืนจะแสดงข้อมูลในไฟล์และถามก่อนเปลี่ยนแปลงใด ๆ ระบบจะทำสำเนาความปลอดภัยของข้อมูลปัจจุบันก่อนเสมอ เก็บไฟล์สำรองเป็นความลับ เพราะมีข้อมูลส่วนบุคคลของนักเรียน") + "</p>" +
         "</div></section>" +
+        '<section class="box mailbk" id="mail-backup"><header><h2>📧 ' + L("Backup by email", "สำรองข้อมูลส่งทางอีเมล") + '</h2><div class="btnrow"><label class="btn">⬆ ' + L("Import a backup from email (.zip)", "นำเข้าไฟล์สำรองจากอีเมล (.zip)") + '<input type="file" accept=".zip,.json,application/zip,application/json" data-import hidden></label><button class="btn" data-act="mailbk-send">' + L("Send a backup now", "ส่งสำรองตอนนี้") + "</button></div></header>" +
+        '<div data-mailbk><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div></section>" +
         '<section class="box"><header><h2>' + L("Removing data", "การลบข้อมูล") + '</h2><a class="btn btn--primary" href="#/data">' + L("Open Data: remove & restore", "เปิด จัดการข้อมูล (ลบ / กู้คืน)") + "</a></header>" +
         '<p class="muted">' + L("Real data is never removed from the everyday screens. Only an admin can remove a record, here in the system menu — and it can be restored.", "ข้อมูลจริงลบจากหน้าจอทั่วไปไม่ได้ เฉพาะผู้ดูแลระบบเท่านั้นที่ลบได้ ผ่านเมนูระบบนี้ และกู้คืนได้") + "</p></section>" +
         '<section class="box"><header><h2>' + L("Activity log", "บันทึกการใช้งาน") + "</h2></header>" + (A.db.log.length ? '<ul class="list list--log">' + A.db.log.slice(0, 60).map(function (l) { return "<li><span>" + esc(l.text) + '</span><span class="muted">' + esc(l.by) + " · " + esc(new Date(l.at).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB")) + "</span></li>"; }).join("") + "</ul>" : A.empty("No activity yet.", "ยังไม่มีความเคลื่อนไหว")) + "</section>"
       : '<p class="muted">' + L("Organisation settings and backups are managed by an admin.", "การตั้งค่าองค์กรและการสำรองข้อมูลจัดการโดยผู้ดูแลระบบ") + "</p>");
     return { title: L("Settings", "ตั้งค่า"), html: html, after: function () {
+      if ($("[data-mailbk]")) mailBackupLoad();
       var el = $("[data-smtp-status]"); if (!el) return;
       A.api("GET", "smtp").then(function (c) {
         el.textContent = c.configured ? L("Documents are sent from ", "ส่งเอกสารจาก ") + (c.sender || c.user) + " (" + c.host + ")" : L("Not set up: emailing a document downloads it and opens your mail app instead.", "ยังไม่ได้ตั้งค่า: เมื่อกดส่งอีเมล ระบบจะดาวน์โหลดไฟล์และเปิดแอปอีเมลแทน");
@@ -1287,9 +1396,6 @@
         { name: "noShowCounts", label: L("A no-show uses the lesson's hours", "ขาดเรียนโดยไม่แจ้ง ให้นับชั่วโมง"), type: "checkbox", value: o.noShowCounts, full: true },
         { name: "autoComplete", label: L("When a scheduled lesson has ended and nobody updated it, record it as a regular lesson (done) automatically", "คาบที่ถึงเวลาแล้วแต่ครูไม่ได้บันทึก ให้ระบบบันทึกว่า เรียนแล้ว (เรียนตามปกติ) โดยอัตโนมัติ"), type: "checkbox", value: o.autoComplete !== false, full: true },
         { name: "teachersApprove", label: L("Teachers may also approve change requests (otherwise admins only)", "ให้ครูอนุมัติคำขอเปลี่ยนแปลงได้ด้วย (ปกติเฉพาะผู้ดูแลระบบ)"), type: "checkbox", value: o.teachersApprove, full: true },
-        { name: "bankName", label: L("Bank (payment notices)", "ธนาคาร (ใบแจ้งชำระ)"), value: o.bankName || A.BANK.bank },
-        { name: "bankAccName", label: L("Account name", "ชื่อบัญชี"), value: o.bankAccName || A.BANK.name },
-        { name: "bankNo", label: L("Account no.", "เลขที่บัญชี"), value: o.bankNo || A.BANK.no },
         { name: "paymentInfo", label: L("How to pay (shown on fee notices)", "ช่องทางชำระเงิน (แสดงในใบแจ้งค่าเรียน)"), type: "textarea", value: o.paymentInfo, full: true, hint: L("e.g. bank, account name and number, PromptPay ID", "เช่น ธนาคาร ชื่อบัญชี เลขที่บัญชี พร้อมเพย์") }
       ],
       onSave: function (v) { Object.assign(A.db.org, v); A.logAct("Updated organisation settings"); A.save(); A.toast(L("Saved", "บันทึกแล้ว")); A.route(); }
@@ -1573,6 +1679,14 @@
       else if (act === "new-payment") A.editPayment(null, enrId ? { enrolmentId: enrId } : null);
       else if (act === "new-course") editCourse(null);
       else if (act === "org") editOrg();
+      else if (act === "mailbk-send") mailBackupSend();
+      else if (act === "bank-add") editBank("");
+      else if (act === "bank-edit") editBank(b.getAttribute("data-id"));
+      else if (act === "bank-def") { var bl = bankCopy(), bid = b.getAttribute("data-id"); bl.forEach(function (x) { x.def = x.id === bid; }); saveBanks(bl, "Default bank account changed"); }
+      else if (act === "bank-del") {
+        var dl = bankCopy(), did = b.getAttribute("data-id"), gone = dl.filter(function (x) { return x.id === did; })[0];
+        if (gone && confirm(L("Delete this account from payment notices?\n", "ลบบัญชีนี้ออกจากใบแจ้งชำระ?\n") + A.bankLabel(gone) + " " + gone.no)) saveBanks(dl.filter(function (x) { return x.id !== did; }), "Deleted bank account " + gone.no);
+      }
       else if (act === "signature") A.signatureDialog();
       else if (act === "my-password") changePassword();
       else if (act === "backup") { A.api("GET", "backup").then(function (d) { A.download("deepdistrict-backup-" + A.today() + ".json", JSON.stringify(d, null, 2), "application/json"); }).catch(function (e) { A.toast(e.message, "err"); }); }
@@ -1671,10 +1785,10 @@
     if (ev.target.matches("[data-import]")) {
       var file = ev.target.files[0], input = ev.target; if (!file) return;
       input.value = "";
-      file.text().then(function (txt) {
+      A.readBackupFile(file).then(function (txt) {
         var data;
         try { data = JSON.parse(txt); } catch (x) { data = null; }
-        if (!data || data.v !== 1 || !Array.isArray(data.users)) { A.toast(L("This is not a DeepDistrict backup file (.json from Export backup).", "ไฟล์นี้ไม่ใช่ไฟล์สำรองของ DeepDistrict (.json จากปุ่มส่งออกไฟล์สำรอง)"), "err"); return; }
+        if (!data || data.v !== 1 || !Array.isArray(data.users)) { A.toast(L("This is not a DeepDistrict backup file (.json, or the .zip sent by email).", "ไฟล์นี้ไม่ใช่ไฟล์สำรองของ DeepDistrict (.json หรือ .zip ที่ได้ทางอีเมล)"), "err"); return; }
         function n(list, f) { return (list || []).filter(function (x) { return !x.example && (!f || f(x)); }).length; }
         var rows = [
           [L("Learners", "นักเรียน"), function (d) { return n(d.users, function (u) { return u.role === "student"; }); }],
@@ -1689,6 +1803,7 @@
           '<table class="table"><thead><tr><th></th><th>' + L("Now", "ตอนนี้") + "</th><th>" + L("In the file", "ในไฟล์") + "</th></tr></thead><tbody>" +
           rows.map(function (r) { var a = r[1](A.db), b = r[1](data); return "<tr><td>" + r[0] + "</td><td>" + a + "</td><td" + (b < a ? ' style="color:var(--err);font-weight:700"' : "") + ">" + b + "</td></tr>"; }).join("") + "</tbody></table>" +
           '<p class="note note--warn">' + L("Everything in the back office will be replaced by the file. Changes made after the file was made will no longer show (they stay in the archive and in the automatic safety copy made just before). Everyone else is signed out.", "ข้อมูลทั้งหมดในระบบหลังบ้านจะถูกแทนที่ด้วยไฟล์นี้ สิ่งที่แก้ไขหลังจากวันที่ของไฟล์จะไม่แสดงอีก (ยังเก็บอยู่ในที่เก็บถาวร และในสำเนาความปลอดภัยที่ระบบทำให้อัตโนมัติก่อนกู้คืน) ผู้ใช้คนอื่นจะถูกออกจากระบบ") + "</p>" +
+          (data.credentials ? "" : '<p class="note">' + L("This copy has no passwords (a copy sent by email): everyone keeps the password they use now. A person missing from the current data signs in with “Forgot password”.", "ไฟล์นี้ไม่มีรหัสผ่าน (สำเนาที่ส่งทางอีเมล) ทุกคนใช้รหัสผ่านเดิมได้ตามปกติ ถ้าเป็นผู้ใช้ที่ไม่มีในระบบตอนนี้ ให้ใช้ “ลืมรหัสผ่าน”") + "</p>") +
           '<p><a class="btn btn--sm" href="../api/backup" download>⬇ ' + L("Download the current data first", "ดาวน์โหลดข้อมูลปัจจุบันเก็บไว้ก่อน") + "</a></p>";
         return A.confirmCard(L("Restore from a backup file?", "กู้คืนจากไฟล์สำรอง?"), html, L("Restore this file", "กู้คืนไฟล์นี้"), L("Cancel", "ยกเลิก")).then(function (ok) {
           if (!ok) return;

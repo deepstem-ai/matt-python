@@ -134,7 +134,7 @@
   function card(p) {
     var c = img(p.cover);
     return '<a class="card card--link news-card" href="' + postUrl(p) + '">' +
-      (c ? '<div class="news-card__img"' + (p.coverKind !== "photo" && p.photoQuery ? ' data-photo-q="' + esc(p.photoQuery) + '"' : "") + '><img src="' + c + '" alt="" loading="lazy">' + (p.coverKind === "photo" && p.coverCredit && p.coverCredit.license ? '<small class="news-card__credit">' + esc(["Photo", p.coverCredit.creator, p.coverCredit.license].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>" : '<div class="news-card__img news-card__img--none" aria-hidden="true"></div>') +
+      (c ? '<div class="news-card__img"' + (p.coverKind !== "photo" && p.photoQuery ? ' data-photo-q="' + esc(p.photoQuery) + '"' : "") + '><img src="' + esc(c) + '" alt="" loading="lazy">' + (p.coverKind === "photo" && p.coverCredit && p.coverCredit.license ? '<small class="news-card__credit">' + esc(["Photo", p.coverCredit.creator, p.coverCredit.license].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>" : '<div class="news-card__img news-card__img--none" aria-hidden="true"></div>') +
       '<div class="news-card__body"><span class="news-card__cat">' + both(p.categoryName) + "</span>" +
       "<h3>" + both(p.title) + "</h3><p>" + both(p.summary, 180) + '</p><span class="news-card__date">' + date(p.publishedAt) + "</span></div></a>";
   }
@@ -404,7 +404,7 @@
         '<span class="news-card__cat">' + both(p.categoryName) + "</span>" +
         "<h1>" + both(p.title) + "</h1>" +
         '<p class="news-meta">' + date(p.publishedAt) + (p.aiLabel ? ' · <span class="news-ai">' + both(p.aiLabel) + "</span>" : "") + "</p>" +
-        (c ? '<figure class="news-cover"' + (p.coverKind !== "photo" && p.photoQuery ? ' data-photo-q="' + esc(p.photoQuery) + '"' : "") + '><img src="' + c + '" alt="">' + (p.coverKind === "photo" ? credit : "") + "</figure>" : "") +
+        (c ? '<figure class="news-cover"' + (p.coverKind !== "photo" && p.photoQuery ? ' data-photo-q="' + esc(p.photoQuery) + '"' : "") + '><img src="' + esc(c) + '" alt="">' + (p.coverKind === "photo" ? credit : "") + "</figure>" : "") +
         '<p class="news-lead">' + both(p.summary) + "</p>" +
         '<div class="news-body"><div lang="en">' + md(p.body.en || p.body.th, p.figures, false) + '</div><div lang="th">' + md(p.body.th || p.body.en, p.figures, true) + "</div></div>" +
         (p.sources && p.sources.length ? '<aside class="news-sources"><h2>' + bi("Sources", "แหล่งอ้างอิง") + "</h2><ul>" + p.sources.map(function (s) {

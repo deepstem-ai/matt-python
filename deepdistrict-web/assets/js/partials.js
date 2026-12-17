@@ -136,6 +136,7 @@
     // v6.5: compact, colourful, follows light / dark — the two tracks as cards, everything else as small chips
     '<button type="button" class="dr-find" data-find><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' + bi("Search courses, articles…", "ค้นหาคอร์ส บทความ…") + "</button>" +
     '<a class="dr-cta" href="' + base + 'pages/contact.html">' + bi("Contact us", "ติดต่อเรา") + " " + ARROW + "</a>" +
+    '<button type="button" class="dr-install" data-install>📲 ' + bi("Add DeepDistrict to your home screen", "ติดตั้งแอป DeepDistrict บนหน้าจอโฮม") + "</button>" +
     NAV.filter(function (n) { return n.wide; }).map(function (n) {
       return '<section class="dr-trk dr-trk--' + n.key + '"><a class="dr-trk__head" href="' + base + "pages/programs.html?main=" + n.key + '#catalog"><b>' + bi((n.full || [n.en])[0], (n.full || [0, n.th])[1]) + "</b><span>" + bi("All courses", "ดูคอร์สทั้งหมด") + " " + ARROW + "</span></a>" +
         '<div class="dr-grid">' + n.children.map(function (c) { return '<a href="' + base + c.href + '">' + (c.icon ? '<i class="nav-ico">' + ico(c.icon) + "</i>" : "") + "<span>" + bi(c.en, c.th) + "</span></a>"; }).join("") + "</div></section>";
@@ -197,6 +198,7 @@
     '      <div class="footer-legal">' +
     '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy", "ความเป็นส่วนตัว") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +
+    '        <button type="button" data-install>📲 ' + bi("Install app", "ติดตั้งแอป") + "</button>" +
     '        <a href="' + base + 'pages/legal.html#terms">' + bi("Terms", "ข้อกำหนด") + "</a>" +
     '        <a href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + bi("Staff", "เจ้าหน้าที่") + "</a>" +
     "      </div>" +
@@ -215,6 +217,30 @@
     "</footer>";
 
   body.insertAdjacentHTML("afterbegin", header);
+  /* r77.015: the website as an app on the home screen (opens full screen, no address bar) */
+  (function () {
+    var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    if (standalone) { document.documentElement.classList.add("is-app"); return; }
+    var ask = null;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; });
+    window.addEventListener("appinstalled", function () { ask = null; document.documentElement.classList.add("is-app"); });
+    document.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-install]"); if (!b) return;
+      if (ask) { ask.prompt(); ask.userChoice.then(function () { ask = null; }); return; }
+      var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      var steps = ios
+        ? [bi("Open this site in <b>Safari</b>.", "เปิดเว็บนี้ใน <b>Safari</b>"), bi("Tap <b>Share</b> (the square with an arrow ⬆).", "แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศร ⬆)"), bi("Choose <b>Add to Home Screen</b>, then <b>Add</b>.", "เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วแตะ <b>เพิ่ม</b>")]
+        : /android/i.test(ua)
+          ? [bi("Open this site in <b>Chrome</b>.", "เปิดเว็บนี้ใน <b>Chrome</b>"), bi("Tap the menu <b>⋮</b> at the top right.", "แตะเมนู <b>⋮</b> มุมขวาบน"), bi("Choose <b>Install app</b> or <b>Add to Home screen</b>.", "เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b>")]
+          : [bi("In Chrome or Edge, click the install icon <b>⊕</b> at the right end of the address bar.", "ใน Chrome หรือ Edge คลิกไอคอนติดตั้ง <b>⊕</b> ท้ายช่องที่อยู่เว็บ"), bi("Or open the menu <b>⋮</b> → <b>Cast, save and share</b> → <b>Install page as app</b>.", "หรือเปิดเมนู <b>⋮</b> → <b>แคสต์ บันทึก และแชร์</b> → <b>ติดตั้งหน้าเว็บเป็นแอป</b>")];
+      var d = document.createElement("dialog"); d.className = "inst";
+      d.innerHTML = '<img src="' + base + 'assets/images/brand/apple-touch-icon.png" alt="" width="64" height="64"><h2>' + bi("DeepDistrict on your home screen", "DeepDistrict บนหน้าจอโฮม") + "</h2><p>" + bi("One tap opens it full screen, like an app.", "แตะไอคอนเดียว เปิดเต็มจอเหมือนแอป") + "</p><ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ol><button type="button" class="btn btn--primary" data-inst-x>' + bi("Got it", "เข้าใจแล้ว") + "</button>";
+      document.body.appendChild(d);
+      d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-inst-x]")) { d.close(); d.remove(); } });
+      d.addEventListener("close", function () { if (d.parentNode) d.remove(); });
+      d.showModal();
+    });
+  })();
   // v6.5: every inner page carries its track colour and ends with the two tracks + a free consultation
   var TRK = { stem: "stem", innovation: "stem", research: "stem", si: "stem", admissions: "prep", tests: "prep" }[current];
   if (TRK) body.classList.add("trk-page", "trk-page--" + TRK);
