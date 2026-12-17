@@ -879,7 +879,7 @@
     ["pages/contact.html", L("Contact us · LINE", "ติดต่อเรา · LINE"), L("Ask a question or book a free level check", "สอบถาม หรือนัดวัดระดับฟรี"), "contact line phone email ติดต่อ ไลน์ โทร ราคา price fee ค่าเรียน"],
     ["pages/enrol.html", L("Enrol", "สมัครเรียน"), L("The enrolment form", "ใบสมัครเรียน"), "enrol enroll register สมัคร ลงทะเบียน"],
     ["pages/verify.html", L("Verify a document", "ตรวจสอบเอกสาร"), L("Check a certificate or receipt", "ตรวจสอบใบรับรองหรือใบเสร็จ"), "verify certificate receipt ใบรับรอง ใบเสร็จ ตรวจสอบ"],
-    ["pages/legal.html", L("Company & privacy (PDPA)", "ข้อมูลบริษัทและความเป็นส่วนตัว (PDPA)"), L("iMatthew Co., Ltd., terms and privacy", "บจก.ไอแมทธิโอ ข้อกำหนด และความเป็นส่วนตัว"), "legal privacy pdpa company บริษัท ไอแมทธิโอ terms"]
+    ["pages/legal.html", L("Company & privacy (PDPA)", "ข้อมูลบริษัทและความเป็นส่วนตัว (PDPA)"), L("iMatthio Co., Ltd., terms and privacy", "บจก.ไอแมทธิโอ ข้อกำหนด และความเป็นส่วนตัว"), "legal privacy pdpa company บริษัท ไอแมทธิโอ terms"]
   ];
   var SUGGEST = [["M.1–M.3", "ม.ต้น", "programs.html?grade=lo"], ["M.4–M.6", "ม.ปลาย", "programs.html?grade=hi"], ["M.4 entrance", "สอบเข้า ม.4", ""], ["IELTS", "IELTS", ""], ["SAT", "SAT", ""],
     ["Medicine", "หมอ", ""], ["Engineering", "วิศวะ", ""], ["Python", "Python", ""], ["AI", "AI", ""], ["Robots", "หุ่นยนต์", ""]];

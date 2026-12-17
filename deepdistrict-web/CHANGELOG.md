@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r77.021 — 17 Dec 2026, 12:53 (Bangkok)
+
+- **Theme names are in one language at a time.**
+  - Thai: แบบเดิม, เรียบง่าย, นุ่มนวล, จัดจ้าน, กระจกใส, นิตยสาร; colours เอไอ, เจนซี, เด็ก, วายทูเค.
+  - English: Original, Clean, Soft, Bold, Glass, Editorial.
+  - The back office now uses the same names as the website.
+- **English pages use the company's English name, iMatthio Co., Ltd. (iMatthio Company Limited).**
+  - Website: footer, legal page and trademark notice.
+  - Back office: English documents and test papers, unless an English legal name is set in Company.
+- No stored record is changed.
+
 ## 6.5 r77.020 — 17 Dec 2026, 12:52 (Bangkok)
 
 - **Copyright and trademark notices now name the registered company.**

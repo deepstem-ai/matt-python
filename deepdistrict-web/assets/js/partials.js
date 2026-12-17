@@ -6,7 +6,7 @@
   "use strict";
 
   var ORG = "DeepDistrict.si";
-  var LEGAL = "บริษัท ไอแมทธิโอ จำกัด";          // the registered company that operates DeepDistrict.si
+  var LEGAL = "บริษัท ไอแมทธิโอ จำกัด", LEGAL_EN = "iMatthio Co., Ltd.";          // the registered company that operates DeepDistrict.si
   var EMAIL = "info@deepdistrict.si";
   var FOUNDED = 2026;
 
@@ -159,7 +159,7 @@
     socialRow("dr-social") +
     '<div class="dr-prefs"><div class="theme-seg dr-theme" role="group" aria-label="Theme">' + themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") + "</div>" +
     '<div class="lang-switch dr-lang" role="group" aria-label="Language / ภาษา"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="th" aria-pressed="false">TH</button></div></div>' +
-    '<p class="dr-pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="dr-pal-h">' + bi("Colours", "สีของเว็บไซต์") + "</p>" + palPick() +
+    '<p class="dr-pal-h">' + bi("Style", "สไตล์") + "</p>" + lookPick() + '<p class="dr-pal-h">' + bi("Colours", "ชุดสี") + "</p>" + palPick() +
     '<a class="dr-signin" href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + USER + bi("Sign in — students, parents, teachers", "เข้าสู่ระบบ — นักเรียน ผู้ปกครอง ครู") + "</a>" +
     '<p class="dr-foot"><a href="mailto:' + EMAIL + '">' + EMAIL + "</a> · " + bi("Bangkok, Thailand", "กรุงเทพฯ") + "</p>" +
     "</nav>";
@@ -171,7 +171,7 @@
   function row(icon, html) { return '<li>' + ico(icon) + "<span>" + html + "</span></li>"; }
   /* r77.017: design themes — the shape of the whole site (type, corners, borders, shadows); colours stay with the palette */
   function lookPick() {
-    var LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบ มินิมอล"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass AI", "กระจก AI"], ["editorial", "Editorial", "วิชาการ"]];
+    var LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบง่าย"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass", "กระจกใส"], ["editorial", "Editorial", "นิตยสาร"]];
     return '<ul class="look-pick" role="group" aria-label="Style / สไตล์">' + LOOKS.map(function (l) {
       return '<li><button type="button" data-look="' + l[0] + '" aria-pressed="false"><span class="look-sw look-sw--' + l[0] + '"><i></i><b></b></span>' + bi(l[1], l[2]) + "</button></li>";
     }).join("") + "</ul>";
@@ -183,9 +183,9 @@
   function palPick() {
     var PALS = [["classic", "Original (default)", "แบบเดิม (ค่าเริ่มต้น)", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
       ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
-      ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "AI", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจน Z", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก สดใส", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "Y2K", "#eef0f4", "#c2186b", "#5ce6f5"]];
+      ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "เอไอ", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจนซี", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "วายทูเค", "#eef0f4", "#c2186b", "#5ce6f5"]];
     return '<div class="pal-pick" role="group" aria-label="Colours / สีของเว็บไซต์">' + PALS.map(function (p) {
-      return '<button type="button" data-pal="' + p[0] + '" aria-pressed="false" title="' + p[1] + ' / ' + p[2] + '"><i><b style="background:' + p[4] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[5] + '"></b></i>' + bi(p[1], p[2]) + "</button>";
+      return '<button type="button" data-pal="' + p[0] + '" aria-pressed="false"><i><b style="background:' + p[4] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[5] + '"></b></i>' + bi(p[1], p[2]) + "</button>";
     }).join("") + "</div>";
   }
   function themeBtn(v, svg, en, th) { return '<button type="button" data-theme-set="' + v + '" aria-pressed="false" title="' + en + " / " + th + '">' + svg + '<span class="visually-hidden">' + bi(en, th) + "</span></button>"; }
@@ -226,7 +226,7 @@
     "      </div>" +
     "    </div>" +
     '    <div class="footer-bottom">' +
-    '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("operated by", "ดำเนินการโดย") + " " + LEGAL + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
+    '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("operated by " + LEGAL_EN, "ดำเนินการโดย " + LEGAL) + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
     '      <div class="footer-legal">' +
     '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy (PDPA)", "ความเป็นส่วนตัว (PDPA)") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +
@@ -235,7 +235,7 @@
     "      </div>" +
     "    </div>" +
     '    <details class="footer-tm"><summary>' + bi("Trademarks & independence notice", "เครื่องหมายการค้าและความเป็นอิสระ") + "</summary><p>" + bi(
-      "DeepDistrict and its logo are trademarks of " + LEGAL + ", the company that operates DeepDistrict.si. Product and organisation names on this site — including Apple, Swift, Swift Playgrounds, Xcode, iPhone, iPad, Mac; NVIDIA, Jetson, CUDA, TensorRT, DeepStream, Isaac, NIM, NeMo; Raspberry Pi; Arduino; Claude and Claude Code (Anthropic); Codex and ChatGPT (OpenAI); Cursor (Anysphere); GitHub and GitHub Copilot (GitHub/Microsoft); Git; React (Meta); Next.js (Vercel); Zoom; COMPAS (Chulalongkorn University); HKICO — belong to their owners and are used only to describe course content. DeepDistrict is independent and is not affiliated with, sponsored or endorsed by any of them.",
+      "DeepDistrict and its logo are trademarks of " + LEGAL_EN + ", the company that operates DeepDistrict.si. Product and organisation names on this site — including Apple, Swift, Swift Playgrounds, Xcode, iPhone, iPad, Mac; NVIDIA, Jetson, CUDA, TensorRT, DeepStream, Isaac, NIM, NeMo; Raspberry Pi; Arduino; Claude and Claude Code (Anthropic); Codex and ChatGPT (OpenAI); Cursor (Anysphere); GitHub and GitHub Copilot (GitHub/Microsoft); Git; React (Meta); Next.js (Vercel); Zoom; COMPAS (Chulalongkorn University); HKICO — belong to their owners and are used only to describe course content. DeepDistrict is independent and is not affiliated with, sponsored or endorsed by any of them.",
       "DeepDistrict และโลโก้เป็นเครื่องหมายการค้าของ " + LEGAL + " ผู้ดำเนินการ DeepDistrict.si ชื่อผลิตภัณฑ์และองค์กรบนเว็บไซต์นี้ เช่น Apple, Swift, Swift Playgrounds, Xcode, iPhone, iPad, Mac; NVIDIA, Jetson, CUDA, TensorRT, DeepStream, Isaac, NIM, NeMo; Raspberry Pi; Arduino; Claude และ Claude Code (Anthropic); Codex และ ChatGPT (OpenAI); Cursor (Anysphere); GitHub และ GitHub Copilot (GitHub/Microsoft); Git; React (Meta); Next.js (Vercel); Zoom; COMPAS (จุฬาลงกรณ์มหาวิทยาลัย); HKICO เป็นของเจ้าของแต่ละราย ใช้เพื่ออธิบายเนื้อหาหลักสูตรเท่านั้น DeepDistrict เป็นองค์กรอิสระ ไม่มีส่วนเกี่ยวข้อง ไม่ได้รับการสนับสนุนหรือรับรองจากองค์กรเหล่านี้"
     ) + "</p></details>" +
     "  </div>" +

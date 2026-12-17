@@ -34,5 +34,5 @@
   var look = pref("dd-look");                                       // r77.017: design theme (original = none)
   if (/^(clean|soft|bold|glass|editorial)$/.test(look || "")) doc.setAttribute("data-look", look);
 
-  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.020" };
+  window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.021" };
 })();

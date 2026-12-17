@@ -20,16 +20,16 @@
   /* ------------------------------------------------------------ theme */
   A.theme = (function () { try { return localStorage.getItem(THEME_KEY) || ""; } catch (e) { return ""; } })();
   /* r77.014: colour palettes (each person chooses; kept on this device) */
-  A.PALS = [["classic", "Classic", "คลาสสิก", "#ffffff", "#2457e6", "#e2e8f0"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
+  A.PALS = [["classic", "Original (default)", "แบบเดิม (ค่าเริ่มต้น)", "#ffffff", "#2457e6", "#e2e8f0"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
     ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
-    ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "AI", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจน Z", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก สดใส", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "Y2K", "#eef0f4", "#c2186b", "#5ce6f5"]];
+    ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"], ["ai", "AI", "เอไอ", "#0f1235", "#7c4dff", "#22d3ee"], ["genz", "Gen Z", "เจนซี", "#f7f3ff", "#6a3df0", "#d4ff3a"], ["kids", "Kids", "เด็ก", "#fffbea", "#1f6fd6", "#ffc94d"], ["y2k", "Y2K", "วายทูเค", "#eef0f4", "#c2186b", "#5ce6f5"]];
   A.setPalette = function (p) {
     try { localStorage.setItem("dd-admin-palette", p === "classic" ? "" : p); } catch (e) {}
     A.applyTheme();
     document.querySelectorAll("[data-pal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pal") === p)); });
   };
   /* r77.017: design themes (looks) — the shape of the whole back office; kept on this device */
-  A.LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบ มินิมอล"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass AI", "กระจก AI"], ["editorial", "Editorial", "วิชาการ"]];
+  A.LOOKS = [["original", "Original", "แบบเดิม"], ["clean", "Clean", "เรียบง่าย"], ["soft", "Soft", "นุ่มนวล"], ["bold", "Bold", "จัดจ้าน"], ["glass", "Glass", "กระจกใส"], ["editorial", "Editorial", "นิตยสาร"]];
   A.setLook = function (l) {
     try { localStorage.setItem("dd-admin-look", l === "original" ? "" : l); } catch (e) {}
     A.applyTheme();
@@ -224,8 +224,8 @@
   };
   /* r77.014: DeepDistrict.si is operated by a registered company; its legal name goes on receipts and documents.
      Read with a default (nothing stored changes); an admin can change it in Settings → Company & signature. */
-  A.LEGAL_TH = "บริษัท ไอแมทธิโอ จำกัด";
-  A.legalName = function () { var o = A.db.org || {}; return (A.lang === "en" && o.legalNameEn) || o.legalName || A.LEGAL_TH; };
+  A.LEGAL_TH = "บริษัท ไอแมทธิโอ จำกัด"; A.LEGAL_EN = "iMatthio Co., Ltd.";
+  A.legalName = function () { var o = A.db.org || {}; return (A.lang === "en" && (o.legalNameEn || ((!o.legalName || o.legalName === A.LEGAL_TH) ? A.LEGAL_EN : ""))) || o.legalName || A.LEGAL_TH; };
   A.course = function (code) { return A.courses().filter(function (c) { return c.code === code; })[0]; };
   A.courseName = function (code) { var c = A.course(code); return c ? code + " · " + A.tx(c.title) : code || "–"; };
 
