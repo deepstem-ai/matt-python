@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.5 r77.025 — 17 Dec 2026, 21:30 (Bangkok)
+
+- **🏫 School guides — on the website and in the LINE chat.**
+  - Six new articles on the website (News blog), one per school:
+    - Suankularb Wittayalai, Triam Udom Suksa, Satit Pathumwan, Satit Prasarnmit, MWIT and KVIS.
+  - Each covers: where it is, a short history, why it is popular, the study programmes, the admission rounds, the subjects and what the papers look like, applicants, seats and the competition ratio (with the year), how to prepare step by step, the courses that help and a free practice test where there is one.
+  - Every number names its year and comes from a listed source. Numbers we could not confirm are left out, and figures from tutoring schools are labelled as such.
+  - The articles are marked **keep**: they are never removed automatically. They appear under "Recommended articles → School guides".
+  - In LINE: 🧭 แนะนำ → **🏫 แนะนำโรงเรียน** lists the six schools. Tapping a school opens a 5-page swipe card: overview → programmes → the entrance test → applicants & seats → how to prepare. The last page has buttons to read the full guide on the website, try a free test, ask staff or pick another school.
+  - Typing works too: แนะนำโรงเรียน, สวนกุหลาบ, เตรียมอุดม, MWIT, KVIS … (English: path schools).
+- **Menu designer:** a new ready-made menu "🏫 โรงเรียน" with one button per school; the guide words in every button's list now include the schools.
+- Article links to our own course and test pages now work inside articles.
+- Adds new articles only. No existing article or record is changed.
+
 ## 6.5 r77.024 — 17 Dec 2026, 17:50 (Bangkok)
 
 - **🧭 แนะนำ in the LINE chat — learning paths, tests and recommended articles.**

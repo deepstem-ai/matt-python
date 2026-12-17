@@ -522,7 +522,8 @@ RICH_IMG_EN = os.path.join(os.path.dirname(RICH_IMG), "richmenu-en.jpg")
 EN_TEXT = {"ค้นหา": "search", "ตาราง": "schedule", "ชั่วโมง": "hours", "สรุป": "summary", "ติดต่อเจ้าหน้าที่": "contact staff", "ช่วยเลือกคอร์ส": "guide",
            "เลือกคอร์ส": "categories", "สมัครเรียน": "enrol", "เมนู": "menu", "ตั้งค่า": "settings", "เชื่อมต่อ": "connect", "ดูคอร์สทั้งหมด": "all courses",
            "แนะนำ": "paths", "แนะนำ ม.ต้น": "path lower", "แนะนำ ม.ปลาย": "path upper", "แนะนำ สายหมอ": "path medicine",
-           "แนะนำ สายวิศวะ": "path engineering", "แนะนำ สอบ": "path tests", "แนะนำ บทความ": "path articles"}
+           "แนะนำ สายวิศวะ": "path engineering", "แนะนำ สอบ": "path tests", "แนะนำ บทความ": "path articles",
+           "แนะนำ โรงเรียน": "path schools"}
 EN_LABEL = {"ตารางเรียน": "Schedule", "ชั่วโมงคงเหลือ": "Hours left", "สรุปการเรียน": "Summary", "แบบทดสอบฟรี": "Free tests",
             "เว็บไซต์": "Website", "เมนูทั้งหมด": "All menus", "ติดต่อเจ้าหน้าที่": "Talk to staff"}
 
@@ -1989,7 +1990,7 @@ def chat_menu(con, linked, site, name="", sub=""):
     else:
         rows = [[tile("📚", "เลือกคอร์ส" if pick else "คอร์สแนะนำ", "Courses", pick or linekit.ALL_TEXT, "#DBEAFE"), tile("📝", "สมัครเรียน", "Enrol", "สมัครเรียน", "#DCFCE7")],
                 [tile("🔗", "เชื่อมข้อมูลนักเรียน", "Connect learner", "เชื่อมต่อ", "#FEF3C7"), tile("💬", "คุยกับเจ้าหน้าที่", "Talk to staff", "ติดต่อเจ้าหน้าที่", "#F3E8FF")], sched]
-    rows.append([tile("🧭", "แนะนำ · ม.ต้น ม.ปลาย สายหมอ สายวิศวะ สอบอะไร", "Guide · paths, tests, articles", "แนะนำ", "#CCFBF1")])   # r77.024
+    rows.append([tile("🧭", "แนะนำ · เส้นทางเรียน สอบอะไร โรงเรียนดัง", "Guide · paths, tests, schools", "แนะนำ", "#CCFBF1")])   # r77.024
     rows.append([tile("🔎", "ค้นหาคอร์ส · พิมพ์ \"ค้นหา\" ตามด้วยคำ", "Search courses · type \"search\" + a word", "ค้นหา", "#E0F2FE")])   # r77.014
     hello = (tr("สวัสดีค่ะ ", "Hello ") + name + " 👋") if name else tr("สวัสดีค่ะ 👋", "Hello 👋")
     body = [T(hello, weight="bold", size="lg", color="#FFFFFF"),

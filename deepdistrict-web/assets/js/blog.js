@@ -35,6 +35,7 @@
   function inline(s) {
     s = esc(s);
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\[([^\]]+)\]\((\/pages\/[A-Za-z0-9._\-]+\.html(?:[?#][A-Za-z0-9=&_\-]*)?)\)/g, function (m, t, u) { return '<a href="' + u + '">' + t + "</a>"; });   // r77.025: our own pages (courses, free tests)
     return s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, function (m, t, u) { return '<a href="' + u + '" target="_blank" rel="noopener nofollow">' + t + "</a>"; });
   }
   // figures: pictures that came with the article; a line "![caption](fig-id)" (or an https picture) shows one

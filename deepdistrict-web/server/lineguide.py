@@ -5,6 +5,9 @@ A customer taps 🧭 แนะนำ (a chat-menu button, a quick reply or a men
     our courses and the articles that fit;
   - มีสอบอะไรบ้าง — the tests by group (M.1 / M.4 entrance, TCAS, medicine, CU-AAT, SAT, IELTS), each with its own card;
   - บทความแนะนำ — the blog posts staff keep (keep = never removed automatically), grouped; a group opens the articles.
+  - r77.025 แนะนำโรงเรียน — six popular schools (Suankularb, Triam Udom, Satit Pathumwan, Satit Prasarnmit, MWIT, KVIS):
+    one swipe card each — overview · study programmes · the entrance test · applicants and seats · how to prepare;
+    the full guide is a kept article on the website (data in school_guides.py).
 Reads published blog posts only; no record is read or changed. Everything a customer taps is a word in the chat,
 so the same words typed by hand work too (Thai or English).
 """
@@ -13,6 +16,7 @@ import re
 
 import linekit
 import notify
+import school_guides
 
 tr, wd = notify.tr, notify.wd
 
@@ -74,6 +78,7 @@ EXAMS = [
 # ------------------------------------------------------------------ recommended articles: groups of the kept posts
 # (id, emoji, colour, Thai, English, tags) — a post goes to the first group whose tags it has
 GROUPS = [
+    ("schools", "🏫", "#BE185D", "แนะนำโรงเรียน", "School guides", ("School guide",)),     # r77.025
     ("med", "🩺", "#0F766E", "แพทย์และสายสุขภาพ", "Medicine & health", ("Medicine", "Dentistry", "Pharmacy", "Nursing", "กสพท")),
     ("eng", "⚙️", "#EA580C", "วิศวะ คอมพิวเตอร์ และ AI", "Engineering, computing & AI", ("Engineering", "Computer engineering", "Computer science", "Robotics")),
     ("fac", "🏛️", "#7C3AED", "คณะอื่น ๆ: บริหาร นิติ สถาปัตย์", "Other faculties: business, law, architecture", ("Business", "Law", "Architecture")),
@@ -205,6 +210,7 @@ def _quick(con, site):
         e, _, th, en, wth, wen = PATHS[pid][:6]
         q.append({"type": "action", "action": _msg(e + " " + tr(th.split(" · ")[0], en.split(" · ")[0]), _w(wth, wen))})
     q.append({"type": "action", "action": _msg(tr("📝 มีสอบอะไรบ้าง", "📝 Which tests"), _w("แนะนำ สอบ", "path tests"))})
+    q.append({"type": "action", "action": _msg(tr("🏫 แนะนำโรงเรียน", "🏫 Schools"), _w(SCHOOLS_TH, SCHOOLS_EN))})
     if kept_groups(con):
         q.append({"type": "action", "action": _msg(tr("📖 บทความแนะนำ", "📖 Articles"), _w("แนะนำ บทความ", "path articles"))})
     q.append({"type": "action", "action": _msg(tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่"))})
@@ -241,7 +247,9 @@ def hub(con, site):
             {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [tile("med"), tile("eng")]},
             {"type": "separator", "margin": "md"},
             row("📝", tr("มีสอบอะไรบ้าง", "Which tests are there"), tr("สอบเข้า ม.1 ม.4 · TCAS · แพทย์ · SAT · IELTS", "M.1/M.4 entrance · TCAS · medicine · SAT · IELTS"),
-                _w("แนะนำ สอบ", "path tests"), "#FEF3C7", "#92400E")]
+                _w("แนะนำ สอบ", "path tests"), "#FEF3C7", "#92400E"),
+            row("🏫", tr("แนะนำโรงเรียน", "School guides"), tr("สวนกุหลาบ · เตรียมอุดม · สาธิต · MWIT · KVIS", "Suankularb · Triam Udom · Satit · MWIT · KVIS"),
+                _w(SCHOOLS_TH, SCHOOLS_EN), "#FCE7F3", "#9D174D")]
     if n_art:
         body.append(row("📖", tr("บทความแนะนำ", "Recommended articles"), tr(f"{n_art} บทความ แบ่งเป็น {len(groups)} หมวด", f"{n_art} articles in {len(groups)} groups"),
                         _w("แนะนำ บทความ", "path articles"), "#E0E7FF", "#1E3A8A"))
@@ -254,8 +262,8 @@ def hub(con, site):
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": body},
            "footer": {"type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "10px", "contents": [
                {"type": "button", "style": "secondary", "height": "sm", "action": _msg(tr("💬 ปรึกษาเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่"))}]}}
-    return _done(con, site, bub, tr("🧭 แนะนำ: ม.ต้น · ม.ปลาย · สายหมอ · สายวิศวะ · มีสอบอะไรบ้าง · บทความแนะนำ",
-                                    "🧭 Guide: lower secondary · upper secondary · medicine · engineering · tests · articles"))
+    return _done(con, site, bub, tr("🧭 แนะนำ: ม.ต้น · ม.ปลาย · สายหมอ · สายวิศวะ · มีสอบอะไรบ้าง · แนะนำโรงเรียน · บทความแนะนำ",
+                                    "🧭 Guide: lower secondary · upper secondary · medicine · engineering · tests · schools · articles"))
 
 
 def linekit_dark(h, f=.6):
@@ -397,6 +405,136 @@ def group_card(con, site, gid):
     return _done(con, site, {"type": "flex", "altText": alt[:390], "contents": {"type": "carousel", "contents": bubbles}}, alt)
 
 
+# ------------------------------------------------------------------ r77.025: แนะนำโรงเรียน
+SCHOOLS_TH, SCHOOLS_EN = "แนะนำ โรงเรียน", "path schools"
+
+
+def _t2(x):
+    """A (Thai, English) pair in the language of this reply."""
+    return tr(x[0], x[1]) if isinstance(x, (list, tuple)) else str(x)
+
+
+def _school(sid):
+    return next((x for x in school_guides.SCHOOLS if x["id"] == sid), None)
+
+
+def schools_card(con, site):
+    """The six schools: one row each — name, which grade you enter, one line on what it is."""
+    rows = []
+    for x in school_guides.SCHOOLS:
+        rows.append({"type": "box", "layout": "horizontal", "spacing": "md", "cornerRadius": "12px", "paddingAll": "10px", "backgroundColor": x["colour"] + "12",
+                     "action": _msg(_t2(x["short"]), _w("แนะนำ โรงเรียน " + x["id"], "path school " + x["id"])),
+                     "contents": [T(x["emoji"], size="xl", flex=0, gravity="center"),
+                                  {"type": "box", "layout": "vertical", "contents": [
+                                      {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+                                          T(_t2(x["short"]), size="sm", weight="bold", color=x["colour"], flex=0),
+                                          {"type": "box", "layout": "vertical", "flex": 0, "cornerRadius": "999px", "paddingStart": "6px", "paddingEnd": "6px",
+                                           "paddingTop": "1px", "paddingBottom": "1px", "backgroundColor": x["colour"], "justifyContent": "center",
+                                           "contents": [T(_t2(x["level"]), size="xxs", color="#FFFFFF", weight="bold", wrap=False)]}]},
+                                      T(_t2(x["line"]), size="xxs", color="#64748B", maxLines=2)]},
+                                  T("›", size="lg", color=x["colour"], flex=0, gravity="center")]})
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": "#BE185D", "endColor": "#1E3A8A"},
+                      "contents": [T(tr("🏫 แนะนำโรงเรียน", "🏫 School guides"), size="xl", weight="bold", color="#FFFFFF"),
+                                   T(tr("แตะโรงเรียน แล้วเลื่อนการ์ดดู: ภาพรวม → สายการเรียน → การสอบ → สถิติ → เตรียมตัว",
+                                        "Tap a school, then swipe: overview → programmes → the test → numbers → how to prepare"), size="xs", color="#FFFFFFDD")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "12px", "contents": rows},
+           "footer": {"type": "box", "layout": "vertical", "paddingAll": "8px", "contents": [
+               {"type": "button", "style": "link", "height": "sm", "action": _msg(tr("🧭 กลับหน้าแนะนำ", "🧭 Back to the guide"), _w(HUB_TH, HUB_EN))}]}}
+    return _done(con, site, bub, tr("🏫 แนะนำโรงเรียน: ", "🏫 Schools: ") + " · ".join(_t2(x["short"]) for x in school_guides.SCHOOLS))
+
+
+def _sbub(x, step, title, body, foot=None):
+    """One page of a school card: a coloured top with the school name and 'page n/5', then the body."""
+    col = x["colour"]
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "16px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": col, "endColor": linekit_dark(col)},
+                      "contents": [{"type": "box", "layout": "horizontal", "contents": [
+                                       T(x["emoji"] + " " + _t2(x["short"]), size="xs", weight="bold", color="#FFFFFFCC", flex=1),
+                                       T(f"{step}/5" + (" ›" if step < 5 else ""), size="xs", color="#FFFFFFCC", flex=0, align="end")]},
+                                   T(title, size="lg", weight="bold", color="#FFFFFF")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "14px", "contents": body}}
+    if foot:
+        bub["footer"] = {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": foot}
+    return bub
+
+
+def _lab_txt(t, top=False):
+    return T(t, size="xs", weight="bold", color="#64748B", **({"margin": "md"} if top else {}))
+
+
+def _bullets(items, col, size="sm"):
+    return [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+        T("•", size=size, color=col, flex=0), T(_t2(i), size=size, color="#1E293B", flex=1)]} for i in items]
+
+
+def _numbered(items, col):
+    out = []
+    for i, it in enumerate(items):
+        out.append({"type": "box", "layout": "horizontal", "spacing": "md", "contents": [
+            {"type": "box", "layout": "vertical", "flex": 0, "width": "22px", "height": "22px", "cornerRadius": "999px", "backgroundColor": col, "justifyContent": "center",
+             "contents": [T(str(i + 1), size="xxs", color="#FFFFFF", weight="bold", align="center")]},
+            T(_t2(it), size="sm", color="#1E293B", flex=1)]})
+    return out
+
+
+def school_card(con, site, sid):
+    x = _school(sid)
+    if not x:
+        return schools_card(con, site)
+    col, web = x["colour"], _web(site)
+    # 1 overview: where, history, why people choose it
+    b1 = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [T("📍", size="sm", flex=0), T(_t2(x["where"]), size="sm", color="#1E293B", flex=1)]},
+          {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [T("🏛️", size="sm", flex=0), T(_t2(x["founded"]), size="sm", color="#1E293B", flex=1)]},
+          {"type": "separator", "margin": "md"}, _lab_txt(tr("⭐ ทำไมนิยม", "⭐ Why families choose it"), True)] + _bullets(x["why"][:4], col)
+    # 2 programmes
+    b2 = [_lab_txt(tr("รับเข้า", "Entry"))] + _chips([_t2(v) for v in x["entry"]], col) + [{"type": "separator", "margin": "md"}, _lab_txt(tr("สายการเรียน / โครงการ", "Programmes"), True)]
+    for name, sub in x["programmes"][:6]:
+        b2.append({"type": "box", "layout": "vertical", "cornerRadius": "10px", "paddingAll": "8px", "backgroundColor": "#F8FAFC", "contents": [
+            T(_t2(name), size="sm", weight="bold", color=col), T(_t2(sub), size="xxs", color="#475569")]})
+    # 3 the entrance test
+    b3 = [_lab_txt(tr("ขั้นตอน", "Steps"))] + _numbered(x["rounds"][:5], col) + [{"type": "separator", "margin": "md"}, _lab_txt(tr("วิชาที่สอบ", "Subjects"), True)] + \
+        _chips([_t2(v) for v in x["subjects"]], col) + [_lab_txt(tr("ลักษณะข้อสอบ", "What the papers look like"), True)] + _bullets(x["format"][:4], col, "xs")
+    # 4 numbers
+    b4 = [_lab_txt(_t2(x["statsTitle"]))]
+    for lab, val in x["stats"][:6]:
+        b4.append({"type": "box", "layout": "horizontal", "spacing": "sm", "paddingTop": "4px", "paddingBottom": "4px", "contents": [
+            T(_t2(lab), size="sm", color="#475569", flex=5), T(_t2(val), size="sm", weight="bold", color="#0F172A", flex=4, align="end")]})
+    if x.get("ratio"):
+        b4.append({"type": "box", "layout": "vertical", "cornerRadius": "12px", "paddingAll": "10px", "backgroundColor": col + "14", "margin": "md", "contents": [
+            T(tr("อัตราการแข่งขัน", "Competition"), size="xxs", color=col, weight="bold"), T(_t2(x["ratio"]), size="md", weight="bold", color=col)]})
+    b4.append(T(_t2(x["statsNote"]), size="xxs", color="#94A3B8", margin="md"))
+    # 5 how to prepare
+    b5 = [_lab_txt(tr("เส้นทางการเตรียมตัว", "How to prepare"))] + _numbered(x["prep"][:4], col) + \
+        [{"type": "separator", "margin": "md"}, _lab_txt(tr("คอร์สที่ช่วยได้ · แตะดูรายละเอียด", "Courses that help · tap for details"), True)] + _course_rows(site, x["courses"][:3], col)
+    f5 = []
+    if web:
+        f5.append({"type": "button", "style": "primary", "color": col, "height": "sm",
+                   "action": {"type": "uri", "label": notify._lab(tr("📖 อ่านฉบับเต็ม", "📖 Read the full guide")), "uri": web + "/pages/blog.html?p=" + x["slug"]}})
+        if x.get("test"):
+            f5.append({"type": "button", "style": "secondary", "height": "sm",
+                       "action": {"type": "uri", "label": notify._lab(tr("📝 ลองข้อสอบฟรี", "📝 Free practice test")), "uri": web + "/pages/tests.html?exam=" + x["test"]}})
+    f5.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+        {"type": "button", "style": "secondary", "height": "sm", "action": _msg(tr("💬 ปรึกษา", "💬 Ask us"), wd("ติดต่อเจ้าหน้าที่"))},
+        {"type": "button", "style": "link", "height": "sm", "action": _msg(tr("🏫 ที่อื่น", "🏫 Other schools"), _w(SCHOOLS_TH, SCHOOLS_EN))}]})
+    bubbles = [_sbub(x, 1, _t2(x["name"]), b1),
+               _sbub(x, 2, tr("📚 สายการเรียน", "📚 Programmes"), b2),
+               _sbub(x, 3, tr("📝 การสอบเข้า", "📝 The entrance test"), b3),
+               _sbub(x, 4, tr("📊 สถิติการสมัคร", "📊 Applicants & seats"), b4),
+               _sbub(x, 5, tr("🎯 เตรียมตัวยังไง", "🎯 How to prepare"), b5, f5)]
+    alt = x["emoji"] + " " + _t2(x["name"]) + " — " + _t2(x["line"]) + tr(" (เลื่อนดู 5 หน้า)", " (swipe 5 pages)")
+    return _done(con, site, {"type": "flex", "altText": alt[:390], "contents": {"type": "carousel", "contents": bubbles}}, alt)
+
+
+def _school_by_name(low):
+    for x in school_guides.SCHOOLS:
+        if low in {_norm(a) for a in x.get("aliases", ())}:
+            return x["id"]
+    return None
+
+
 # ------------------------------------------------------------------ the words
 def _norm(text):
     t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]", "", str(text or "")).strip().lower()
@@ -426,4 +564,12 @@ def reply(con, text, site):
     m = re.fullmatch(r"(?:แนะนำ บทความ|path articles) ([a-z]+)", low)
     if m:
         return group_card(con, site, m.group(1))
+    if low in ("แนะนำ โรงเรียน", "แนะนำโรงเรียน", "โรงเรียนแนะนำ", "path schools", "school guides", "schools"):
+        return schools_card(con, site)
+    m = re.fullmatch(r"(?:แนะนำ ?โรงเรียน|path school) ([a-z0-9]+)", low)
+    if m:
+        return school_card(con, site, m.group(1))
+    sid = _school_by_name(low)
+    if sid:
+        return school_card(con, site, sid)
     return None

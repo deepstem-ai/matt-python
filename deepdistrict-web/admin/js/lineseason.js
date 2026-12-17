@@ -528,7 +528,15 @@
   var GUIDE_SAY = [["แนะนำ", "🧭", "แนะนำ", "เส้นทาง · สอบ · บทความ", "Guide", "Paths · tests · articles"], ["แนะนำ ม.ต้น", "📗", "ม.ต้น", "ม.1–ม.3 · สอบเข้า ม.4", "Lower secondary", "M.1–M.3"],
     ["แนะนำ ม.ปลาย", "📘", "ม.ปลาย", "ม.4–ม.6 · TCAS", "Upper secondary", "M.4–M.6 · TCAS"], ["แนะนำ สายหมอ", "🩺", "สายหมอ", "แพทย์ ทันตะ เภสัช", "Medicine path", "Medicine · health"],
     ["แนะนำ สายวิศวะ", "⚙️", "สายวิศวะ", "วิศวะ คอม AI", "Engineering path", "Engineering · computing · AI"], ["แนะนำ สอบ", "📝", "มีสอบอะไรบ้าง", "ม.1 ม.4 · TCAS · SAT · IELTS", "Which tests", "Entrance · TCAS · SAT · IELTS"],
-    ["แนะนำ บทความ", "📖", "บทความแนะนำ", "คู่มือที่ทีมคัดไว้", "Articles", "Guides we picked"]];
+    ["แนะนำ บทความ", "📖", "บทความแนะนำ", "คู่มือที่ทีมคัดไว้", "Articles", "Guides we picked"],
+    /* r77.025: แนะนำโรงเรียน — the list, then one card set per school */
+    ["แนะนำ โรงเรียน", "🏫", "แนะนำโรงเรียน", "สวนกุหลาบ เตรียมอุดม สาธิต MWIT KVIS", "School guides", "Suankularb · Triam Udom · Satit · MWIT · KVIS"],
+    ["แนะนำ โรงเรียน skb", "🌸", "สวนกุหลาบ", "ม.1 · ม.4 · GATE EPLUS+", "Suankularb", "M.1 · M.4 · GATE · EPLUS+"],
+    ["แนะนำ โรงเรียน tu", "🎓", "เตรียมอุดม", "ม.4 · สายวิทย์ สายภาษา", "Triam Udom", "M.4 · science & language plans"],
+    ["แนะนำ โรงเรียน spw", "🔷", "สาธิตปทุมวัน", "ม.1 · ม.4 · EPTS", "Satit Pathumwan", "M.1 · M.4 · EPTS"],
+    ["แนะนำ โรงเรียน spm", "🔶", "สาธิตประสานมิตร", "ม.1 · ม.4 · วิชาเอก", "Satit Prasarnmit", "M.1 · M.4 · majors"],
+    ["แนะนำ โรงเรียน mwit", "🔬", "มหิดลวิทยานุสรณ์", "ม.4 · ทุนเต็ม · หอพัก", "MWIT", "M.4 · full scholarship · boarding"],
+    ["แนะนำ โรงเรียน kvis", "🧪", "กำเนิดวิทย์", "ม.4 · ทุนเต็ม · ระยอง", "KVIS", "M.4 · full scholarship · Rayong"]];
   function slotValue(b) {
     if (b.k === "msg" && GUIDE_SAY.some(function (z) { return z[0] === b.text; })) return "say:" + b.text;
     return b.k === "std" ? "std:" + b.i : b.k === "c" ? "c:" + b.code : b.k === "test" ? "test:" + (b.exam || "") : "msg";
@@ -540,6 +548,10 @@
       ["say:แนะนำ ม.ต้น", "📗", "ม.ต้น", "ม.1–ม.3 · สอบเข้า ม.4"], ["say:แนะนำ ม.ปลาย", "📘", "ม.ปลาย", "ม.4–ม.6 · TCAS"],
       ["say:แนะนำ สายหมอ", "🩺", "สายหมอ", "แพทย์ ทันตะ เภสัช", 1], ["say:แนะนำ สายวิศวะ", "⚙️", "สายวิศวะ", "วิศวะ คอม AI", 1],
       ["say:แนะนำ สอบ", "📝", "มีสอบอะไรบ้าง", "ม.1 ม.4 · TCAS · SAT · IELTS"], ["say:แนะนำ บทความ", "📖", "บทความแนะนำ", "คู่มือที่ทีมคัดไว้"]]],
+    ["schools", "🏫 โรงเรียน", "แนะนำโรงเรียนดัง", "School guides · tap a school", [
+      ["say:แนะนำ โรงเรียน skb", "🌸", "สวนกุหลาบ", "ม.1 · ม.4 · GATE EPLUS+", 1], ["say:แนะนำ โรงเรียน tu", "🎓", "เตรียมอุดม", "ม.4 · สายวิทย์ สายภาษา", 1],
+      ["say:แนะนำ โรงเรียน spw", "🔷", "สาธิตปทุมวัน", "ม.1 · ม.4 · EPTS"], ["say:แนะนำ โรงเรียน spm", "🔶", "สาธิตประสานมิตร", "ม.1 · ม.4 · วิชาเอก"],
+      ["say:แนะนำ โรงเรียน mwit", "🔬", "มหิดลวิทยานุสรณ์", "ม.4 · ทุนเต็ม"], ["say:แนะนำ โรงเรียน kvis", "🧪", "กำเนิดวิทย์", "ม.4 · ทุนเต็ม"]]],
     ["cats", "📚 หมวดคอร์ส", "เลือกคอร์สที่ใช่ แตะได้เลย", "Tap a category · DeepDistrict", [
       ["say:ช่วยเลือกคอร์ส", "🧭", "ช่วยเลือกคอร์ส", "ตอบ 1 ข้อ เห็นเฉพาะที่เหมาะ", 1], ["say:course", "📚", "ดูทุกหมวด", "ม.1–ม.6 · สอบเข้า · STEM AI"],
       ["say:top", "🔥", "คอร์สยอดนิยม", "ที่ผู้ปกครองถามบ่อย"], ["say:coach", "🎓", "Coaching เข้ามหาลัย", "ม.2–ม.6 · ไทยและต่างประเทศ", 1],
@@ -591,7 +603,7 @@
     $$("[data-sea-font]", box).forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-sea-font") === fontOf(state)[0]); });
   }
   /* ---------- the English twin of the menu: for customers who choose English in the chat (filled in by itself; staff may change it) */
-  var HEAD_EN = { guide: "Learning paths & tests", cats: "Find your course — just tap", rec: "Recommended courses — enrolling now", eng: "English for every level", abroad: "IELTS · SAT preparation",
+  var HEAD_EN = { guide: "Learning paths & tests", schools: "School guides — tap a school", cats: "Find your course — just tap", rec: "Recommended courses — enrolling now", eng: "English for every level", abroad: "IELTS · SAT preparation",
     sci: "Physics & maths · M.1–M.6", ai: "AI · STEM · innovation", entry: "M.1 · M.4 entrance prep" };
   var SAY_EN = { "ช่วยเลือกคอร์ส": ["Help me choose", "1 question · best fit"], course: ["All categories", "M.1–M.6 · entrance · STEM AI"], top: ["Most popular", "What parents ask most"],
     coach: ["University coaching", "M.2–M.6 · Thai & overseas"], test: ["IELTS · TOEFL · SAT", "A-Level · international tests"] };
@@ -640,7 +652,7 @@
     if (b.k === "std") return L("Same as the normal button", "ทำงานเหมือนปุ่มปกติ");
     if (b.k === "test") return L("Opens the free tests on the website", "แตะแล้วเปิดแบบทดสอบฟรีบนเว็บไซต์");
     if (b.k === "c" && !b.text) return L("Opens the course page on the website", "แตะแล้วเปิดหน้าคอร์สบนเว็บไซต์");
-    if (b.k === "msg" && GUIDE_SAY.some(function (z) { return z[0] === b.text; })) return L("Answers in the chat with its own guide card (paths, tests, articles)", "แตะแล้วตอบในแชทเป็นการ์ดแนะนำทันที (เส้นทาง สอบ บทความ)");
+    if (b.k === "msg" && GUIDE_SAY.some(function (z) { return z[0] === b.text; })) return L("Answers in the chat with its own guide card (paths, tests, schools, articles)", "แตะแล้วตอบในแชทเป็นการ์ดแนะนำทันที (เส้นทาง สอบ โรงเรียน บทความ)");
     return L("Sends this message in the chat — our staff answer: ", "แตะแล้วส่งข้อความนี้ในแชท เจ้าหน้าที่ตอบต่อ: ");
   }
   /* add / remove / move / copy a button: the visible buttons are a list; the layout follows how many there are */
@@ -673,7 +685,7 @@
       var html = '<optgroup label="' + esc(L("Courses in the back office", "คอร์สในระบบหลังบ้าน")) + ' ↓"></optgroup>';
       if (b.k === "c" && !courseList().some(function (c) { return c.code === b.code; })) html += o(v, b.code + " (" + L("not open", "ไม่ได้เปิดรับ") + ")");
       order.forEach(function (g) { html += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (c) { return o("c:" + c.code, c.code + " · " + A.tx(c.title)); }).join("") + "</optgroup>"; });
-      html += '<optgroup label="' + esc(L("🧭 Guide in the chat (paths, tests, articles)", "🧭 แนะนำในแชท (เส้นทาง สอบ บทความ)")) + '">' + GUIDE_SAY.map(function (x) { return o("say:" + x[0], x[1] + " " + L(x[4], x[2])); }).join("") + "</optgroup>";
+      html += '<optgroup label="' + esc(L("🧭 Guide in the chat (paths, tests, schools, articles)", "🧭 แนะนำในแชท (เส้นทาง สอบ โรงเรียน บทความ)")) + '">' + GUIDE_SAY.map(function (x) { return o("say:" + x[0], x[1] + " " + L(x[4], x[2])); }).join("") + "</optgroup>";
       html += '<optgroup label="' + esc(L("Free tests", "แบบทดสอบฟรี")) + '">' + TESTS.map(function (x) { return o("test:" + x[0], "📝 " + L(x[2], x[1])); }).join("") + "</optgroup>";
       html += '<optgroup label="' + esc(L("Normal buttons", "ปุ่มปกติ")) + '">' + TILES.map(function (x, i) { return o("std:" + i, x[0] + " " + L(x[2], x[1])); }).join("") + "</optgroup>";
       return html + '<optgroup label="' + esc(L("Other", "อื่น ๆ")) + '">' + o("msg", "💬 " + L("My own message to staff…", "ข้อความถึงเจ้าหน้าที่ (พิมพ์เอง)…")) + "</optgroup>";
