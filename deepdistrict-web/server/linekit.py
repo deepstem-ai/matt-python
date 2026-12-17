@@ -12,6 +12,7 @@
   Nothing else is added or changed: an enquiry is not a learner record until staff add one themselves.
 """
 import json
+import urllib.parse
 import re
 import secrets
 import time
@@ -211,7 +212,8 @@ def bubble(site, c, form_on=True, look=None):
         facts.append({"type": "box", "layout": "baseline", "spacing": "sm", "contents": [
             {"type": "text", "text": "💰", "size": "sm", "flex": 0}, {"type": "text", "text": c["price"], "size": "md" if tpl == "bold" else "sm", "color": txt, "weight": "bold", "wrap": True}]})
     body = {"type": "box", "layout": "vertical", "spacing": "md", "paddingAll": "16px", "backgroundColor": body_bg,
-            "contents": ([{"type": "text", "text": c["desc"], "size": "sm", "color": txt, "wrap": True, "maxLines": 5}] if c.get("desc") else [])
+            "contents": ([{"type": "text", "text": c["desc"], "size": "sm", "color": txt, "wrap": True, "maxLines": 5}] if c.get("desc") else
+                         [{"type": "text", "text": tr("แตะ “รายละเอียดคอร์ส” เพื่อดูเนื้อหา ผลลัพธ์ และวิธีเรียน", "Tap “Course details” for the outline, outcomes and how you learn"), "size": "sm", "color": txt, "wrap": True}] if web else [])
             + facts + [{"type": "text", "text": c["code"] + " · DeepDistrict", "size": "xxs", "color": dim}]}
     buttons = []
     fill = look.get("btn") != "soft"
@@ -220,7 +222,7 @@ def bubble(site, c, form_on=True, look=None):
                              "action": {"type": "message", "label": tr("📝 สมัครเรียน", "📝 Enrol"), "text": tr("สมัครเรียน ", "enrol ") + c["code"]}}, **({"color": col} if fill else {"color": _tint(col, .75)})))
     if web:
         buttons.append({"type": "button", "style": "secondary" if tpl != "dark" else "primary", "height": "sm", **({"color": "#334155"} if tpl == "dark" else {}),
-                        "action": {"type": "uri", "label": tr("รายละเอียดคอร์ส", "Course details"), "uri": web + "/pages/programs.html#course-" + c["code"]}})
+                        "action": {"type": "uri", "label": tr("รายละเอียดคอร์ส", "Course details"), "uri": web + "/pages/programs.html?lang=" + ("en" if is_en() else "th") + "&t=" + urllib.parse.quote(_short(c["title"], 70)) + "#course-" + urllib.parse.quote(c["code"])}})
     buttons.append({"type": "button", "style": "link", "height": "sm", **({"color": _tint(col, .5)} if tpl == "dark" else {"color": _darker(col, .85)}),
                     "action": {"type": "message", "label": tr("💬 สอบถาม", "💬 Ask"), "text": (tr("สนใจคอร์ส ", "Interested in ") + _short(c["title"], 60) + " (" + c["code"] + ")")[:300]}})
     b = {"type": "bubble", "size": "kilo", "header": head, "body": body,

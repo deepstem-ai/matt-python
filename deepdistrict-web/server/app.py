@@ -1175,7 +1175,8 @@ def bootstrap(con, me):
     data["enquiriesNew"] = linekit.count_new(con) if me["role"] == "admin" else 0
     data["lineChatUnread"] = linechat.unread_total(con) if me["role"] == "admin" else 0
     data["signature"] = get_kv(con, "signature", None)       # the signature printed on documents (optional; set by an admin)
-    data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (me["id"],)).fetchone()[0]
+    data["held"] = notify.held_list(con) if me["role"] == "admin" else []     # r77.014: payment / renewal messages waiting for an admin
+    data["inboxUnread"] = con.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0 AND email NOT LIKE 'held:%' AND line NOT LIKE 'held:%' AND email<>'skipped'", (me["id"],)).fetchone()[0]
     data["v"] = 1
     data["serverTime"] = now_iso()
     return data
@@ -2235,7 +2236,7 @@ def api(environ, start, path):
             g = ""
             if n and any(body.get("upserts", {}).get(c) or body.get("deletes", {}).get(c) for c in ("sessions", "enrolments", "users", "customCourses")):
                 g = gcal_soon(get_kv(con, "gcal", {}) or {})
-            return respond(start, "200 OK", {"ok": True, "changed": n, "gcal": g if me["role"] == "admin" else ""})
+            return respond(start, "200 OK", {"ok": True, "changed": n, "gcal": g if me["role"] == "admin" else "", "held": notify.held_list(con) if me["role"] == "admin" else None})
 
         if path == "invite" and method == "POST":
             if me["role"] not in STAFF:
@@ -2369,7 +2370,7 @@ def api(environ, start, path):
             return respond(start, "200 OK", {"ok": True}, extra=[cookie(environ, new_session(con, me["id"]), staff=me.get("role") in ("admin", "teacher"))])
 
         if path == "inbox" and method == "GET":
-            rows = con.execute("SELECT id, at, event, text_th, text_en, read FROM notifications WHERE user_id=? ORDER BY at DESC LIMIT 60", (me["id"],)).fetchall()
+            rows = con.execute("SELECT id, at, event, text_th, text_en, read FROM notifications WHERE user_id=? AND email NOT LIKE 'held:%' AND line NOT LIKE 'held:%' AND email<>'skipped' ORDER BY at DESC LIMIT 60", (me["id"],)).fetchall()
             return respond(start, "200 OK", {"items": [dict(r) for r in rows]})
         if path == "inbox/read" and method == "POST":
             con.execute("UPDATE notifications SET read=1 WHERE user_id=?", (me["id"],))
@@ -2626,6 +2627,16 @@ def api(environ, start, path):
         if path == "consent-log" and method == "GET":
             rows = [dict(r) for r in con.execute("SELECT ref, at, received, version, choices, page FROM consent_log ORDER BY received DESC LIMIT 20000")]
             return respond(start, "200 OK", {"items": rows, "count": con.execute("SELECT COUNT(*) FROM consent_log").fetchone()[0]})
+        if path == "notify/held" and method == "POST":     # r77.014: an admin sends (optionally edited) or drops a waiting message
+            ok = notify.held_decide(con, str(body.get("id") or ""), bool(body.get("send")),
+                                    body.get("text_th") if isinstance(body.get("text_th"), str) else None,
+                                    body.get("text_en") if isinstance(body.get("text_en"), str) else None)
+            if not ok:
+                return respond(start, "404 Not Found", {"error": "not waiting any more"})
+            audit(con, me, ("Sent" if body.get("send") else "Did not send") + " a waiting payment / renewal message")
+            if body.get("send"):
+                kick()
+            return respond(start, "200 OK", {"ok": True, "held": notify.held_list(con)})
         if path == "notify" and method == "GET":
             key = get_kv(con, "cron_key", None)
             if not key:

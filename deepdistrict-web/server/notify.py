@@ -31,6 +31,9 @@ DATA_DIR = os.environ.get("DD_DATA_DIR") or os.path.join(os.path.dirname(os.path
 FILES_DIR = os.path.join(DATA_DIR, "line_files")     # pictures / PDFs sent to parents (never committed, never in a zip)
 FILE_DAYS = 90                                         # the private link works this long, then the file is removed
 IMAGE_MAX, PREVIEW_MAX, PDF_MAX = 5 * 1024 * 1024, 1024 * 1024, 10 * 1024 * 1024
+# r77.014 (owner's rule): messages to learners and parents about payments and renewing a course never go out by
+# themselves — they wait in "Waiting for an admin" until an admin presses Send (or Don't send).
+HOLD = ("receipt", "low_hours")
 EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "lesson_summary", "reminder", "low_hours"]
 # lesson summary: sent `delayMin` minutes after the teacher logs a lesson (time to fix a typo); built from the lesson as
 # it is THEN, so a later edit inside the wait is what goes out. to: parent (or the learner when there is no parent) / student / both
@@ -1015,6 +1018,8 @@ def queue(con, uid, event, th, en, key=None, smtp_ready=False, files=None):
     wants = pr["events"].get(event, True)
     email = "queued" if wants and pr["channels"]["email"] and user.get("email") and smtp_ready else "off"
     line = "queued" if wants and pr["channels"]["line"] and line_ok(con, uid) and line_config(con).get("token") else "off"
+    if event in HOLD and user.get("role") in ("student", "parent"):   # r77.014: payment / renewal news waits for an admin to check it
+        email, line = "held:" + email, "held:" + line
     fl = file_list(con, files)
     if fl:
         site = public_site(_kv(con, "siteUrl", ""))
@@ -2175,3 +2180,32 @@ def webhook(con, events, cfg, site=""):
             reset_lang(tok)
     return replies
 
+
+
+# ---------------------------------------------------------------- r77.014: messages waiting for an admin
+def held_list(con):
+    out = []
+    for r in con.execute("SELECT id, at, user_id, event, text_th, text_en, email, line FROM notifications WHERE email LIKE 'held:%' OR line LIKE 'held:%' ORDER BY at DESC LIMIT 200"):
+        u = _rec(con, "users", r["user_id"]) or {}
+        out.append({"id": r["id"], "at": r["at"], "userId": r["user_id"], "name": u.get("name") or "", "nick": u.get("nick") or "", "role": u.get("role") or "",
+                    "event": r["event"], "text_th": r["text_th"], "text_en": r["text_en"],
+                    "email": r["email"][5:] if r["email"].startswith("held:") else r["email"], "line": r["line"][5:] if r["line"].startswith("held:") else r["line"]})
+    return out
+
+
+def held_decide(con, nid, send, text_th=None, text_en=None):
+    """send=True: the message goes out on the channels it was meant for (and shows in the person's inbox);
+    send=False: it is kept as a record but never sent or shown. Returns True when something changed."""
+    r = con.execute("SELECT email, line FROM notifications WHERE id=?", (nid,)).fetchone()
+    if not r or not (r["email"].startswith("held:") or r["line"].startswith("held:")):
+        return False
+    if send:
+        em, ln = (x[5:] if x.startswith("held:") else x for x in (r["email"], r["line"]))
+        if text_th is not None:
+            con.execute("UPDATE notifications SET text_th=? WHERE id=?", (str(text_th)[:4000], nid))
+        if text_en is not None:
+            con.execute("UPDATE notifications SET text_en=? WHERE id=?", (str(text_en)[:4000], nid))
+    else:
+        em = ln = "skipped"
+    con.execute("UPDATE notifications SET email=?, line=? WHERE id=?", (em, ln, nid))
+    return True

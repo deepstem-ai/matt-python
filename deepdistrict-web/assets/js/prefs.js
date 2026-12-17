@@ -19,6 +19,8 @@
 
   var lang = pref("dd-lang");
   if (lang !== "th" && lang !== "en") lang = "en";             // English by default; the TH / EN switch remembers the choice
+  var asked = (location.search.match(/[?&]lang=(th|en)\b/) || [])[1];   // r77.014: a link from LINE opens in the chat's language
+  if (asked) { lang = asked; try { window.sessionStorage.setItem("dd-lang", asked); } catch (e) {} }
   doc.lang = lang;
 
   var theme = pref("dd-theme");
@@ -26,6 +28,8 @@
   doc.setAttribute("data-theme-pref", theme);
   var dark = theme === "dark" || (theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   doc.setAttribute("data-theme", dark ? "dark" : "light");
+  var pal = pref("dd-palette");                                    // r77.014: colour palette (classic = none)
+  if (/^(academic|pastel|vibrant|cool|warm)$/.test(pal || "")) doc.setAttribute("data-palette", pal);
 
   window.DD_PREFS = { CONSENT_KEY: CONSENT_KEY, CONSENT_VERSION: CONSENT_VERSION, SITE_VERSION: "6.5 r77.013" };
 })();

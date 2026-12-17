@@ -160,6 +160,9 @@
     { code: "ACE110", tag: L("Vibe coding", "Vibe Coding"), why: L("Build real apps by talking to AI — and stay the engineer in charge.", "สร้างแอปจริงด้วยการสั่ง AI โดยที่คุณยังเป็นผู้ควบคุม") },
     { code: "ACE220", tag: L("AI agents for code", "AI Agent เขียนโค้ด"), why: L("How software is built now: specs, tests and coding agents.", "วิธีสร้างซอฟต์แวร์ยุคนี้ ด้วยสเปก การทดสอบ และ Coding Agent") },
     { code: "FDE310", tag: L("FDE", "FDE"), why: L("Forward deployed engineering: build and ship AI solutions for real clients.", "วิศวกร Forward Deployed: สร้างและส่งมอบโซลูชัน AI ให้ลูกค้าจริง") },
+    { code: "VIB110", tag: L("Vibe Coding Intensive", "Vibe Coding เข้มข้น"), why: L("Three levels — Foundation, Intermediate, Advanced: from your first app to a launched product.", "3 ระดับ พื้นฐาน กลาง สูง ตั้งแต่แอปแรกจนเปิดตัวผลิตภัณฑ์จริง") },
+    { code: "PAI320", tag: L("Physical AI", "Physical AI"), why: L("Robots that see, think and act — AI in the real world.", "หุ่นยนต์ที่มองเห็น คิด และลงมือทำ AI ในโลกจริง") },
+    { code: "EDG250", tag: L("AI Edge Computing", "AI Edge Computing"), why: L("Run AI offline on small devices: Raspberry Pi, Jetson, sensors.", "รัน AI แบบออฟไลน์บนอุปกรณ์ขนาดเล็ก Raspberry Pi, Jetson และเซนเซอร์") },
     { code: "EDG220", tag: L("STEM AI", "STEM AI"), why: L("Hands-on AI you can hold: a smart camera on Raspberry Pi 5.", "AI ที่จับต้องได้ กล้องอัจฉริยะบน Raspberry Pi 5") },
     { code: "SI410", tag: L("Frontier AI", "AI ล้ำสมัย"), why: L("Agents that reason, plan and use tools: the step towards SI.", "Agent ที่ให้เหตุผล วางแผน และใช้เครื่องมือ ก้าวสู่ SI") },
     { code: "SWF110", tag: L("Swift & SwiftUI", "Swift และ SwiftUI"), why: L("Swift and SwiftUI on iPad or Mac, playground by playground.", "เรียน Swift และ SwiftUI บน iPad หรือ Mac ผ่าน Playground") },
@@ -176,6 +179,7 @@
   /* ------------------------------------------------------------ essential foundations
      The modern basics every later course builds on. Shown right after the picks. */
   D.essentials = [
+    { code: "PY210", why: L("Python Intermediate → Advanced (PY310): clean code, data, automation, APIs.", "Python ระดับกลาง → ระดับสูง (PY310) โค้ดเป็นระบบ ข้อมูล งานอัตโนมัติ และ API") },
     { code: "PY101", why: L("The language of AI, data and automation — the first real programming skill.", "ภาษาของ AI ข้อมูล และระบบอัตโนมัติ ทักษะเขียนโปรแกรมจริงตัวแรก") },
     { code: "MTH110", why: L("Functions, vectors, probability and statistics: the maths behind AI.", "ฟังก์ชัน เวกเตอร์ ความน่าจะเป็น และสถิติ คณิตศาสตร์เบื้องหลัง AI") },
     { code: "DSA210", why: L("Algorithms and data structures: how good programmers think.", "อัลกอริทึมและโครงสร้างข้อมูล วิธีคิดของนักเขียนโปรแกรมที่เก่ง") },

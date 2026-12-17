@@ -1030,6 +1030,15 @@ def routes(con, me, path, method, body, environ):
                 blog.put(con, p)
                 H["audit"](con, me, f"Blog: '{p['title']['en'] or p['title']['th']}' → {p['status']}")
                 return "200 OK", {"ok": True}
+            if body.get("purge"):                      # r77.014: an admin removes a post for good (only by hand)
+                if not admin:
+                    return "403 Forbidden", {"error": "only an admin can delete a post"}
+                p = blog.get(con, body["purge"])
+                if not p:
+                    return "404 Not Found", {"error": "post not found"}
+                con.execute("DELETE FROM blog_posts WHERE id=?", (p["id"],))
+                H["audit"](con, me, "Blog: deleted a post for good")
+                return "200 OK", {"ok": True}
             if body.get("delete"):                     # nothing is deleted: the post is archived (unpublished, kept)
                 p = blog.get(con, body["delete"])
                 if not p:

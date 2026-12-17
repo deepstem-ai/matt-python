@@ -158,11 +158,11 @@
       code:       { new: ["SCR090", "CT100", "PY101", "GIT110"], some: ["DSA210", "CPP220", "JAV220"], adv: ["CP230", "GPU320", "MLO350"] },
       web:        { new: ["WEB101", "GIT110"], some: ["WEB230", "WEB220", "SQL120"], adv: ["WEB340", "CLD230", "SEC220"] },
       apple:      { new: ["SWP100", "SWF110"], some: ["SSC250", "IOS220"], adv: ["IOS340", "VOS350", "APP330"] },
-      edge:       { new: ["ARD101", "PY101"], some: ["RPI210", "EDG220", "ARQ230"], adv: ["EDG310", "EDG320", "NV340"] },
+      edge:       { new: ["ARD101", "PY101"], some: ["RPI210", "EDG220", "EDG250"], adv: ["PAI320", "EDG310", "NV340"] },
       medical:    { new: ["PY101", "MTH110"], some: ["DS210", "ML220"], adv: ["DL310", "CV320", "SI430"] },
       business:   { new: ["PY101", "SQL120", "INN120"], some: ["SQL120", "DS210", "ENT230"], adv: ["WEB340", "MLO350"] },
       innovation: { new: ["RES101", "INN120", "INNO"], some: ["RES210", "ENT230", "INNO"], adv: ["RES320", "RES330", "INNO"] },
-      aieng:      { new: ["PY101", "GIT110", "ACE110"], some: ["ACE220", "WEB230"], adv: ["ACE330", "FDE310"] },
+      aieng:      { new: ["VIB110", "PY101", "ACE110"], some: ["VIB210", "ACE220", "PY210"], adv: ["VIB310", "ACE330", "FDE310"] },
       exam:       { new: ["PY101", "EXM110"], some: ["EXM210", "EXM220"], adv: ["CP230", "EXM230", "EXM220"] }
     },
     goalAdds: { skills: [], compete: ["RES330"], publish: ["RES320", "RES450"], portfolio: ["INNO"], career: ["MLO350"] }

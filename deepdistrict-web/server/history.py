@@ -26,22 +26,29 @@ def init(con):
     CREATE TRIGGER IF NOT EXISTS archive_no_update BEFORE UPDATE ON archive BEGIN SELECT RAISE(ABORT, 'the archive is permanent'); END;
     """)
     prepare(con)
+    have = {r[0]: r[1] for r in con.execute("SELECT name, sql FROM sqlite_master WHERE type='trigger'")}
     tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0] not in SKIP]
     for t in SKIP:                                   # triggers from earlier versions on tables now skipped
         for action in ("delete", "update"):
-            con.execute(f"DROP TRIGGER IF EXISTS keep_{action}_{t}")
+            if f"keep_{action}_{t}" in have:
+                con.execute(f"DROP TRIGGER IF EXISTS keep_{action}_{t}")
     for t in tables:
         cols = [c[1] for c in con.execute(f"PRAGMA table_info({t})")]
         row = "json_object(" + ", ".join(f"'{c}', OLD.\"{c}\"" for c in cols) + ")"
         key = "OLD.col || ':' || OLD.id" if t == "records" else ("OLD.\"" + cols[0] + "\"")
-        # recreated on every start so a column added later is kept too
-        for action in ("delete", "update"):
-            con.execute(f"DROP TRIGGER IF EXISTS keep_{action}_{t}")
-        con.execute(f"CREATE TRIGGER keep_delete_{t} BEFORE DELETE ON {t} BEGIN "
-                    f"INSERT INTO archive (tbl, action, at, rkey, row) VALUES ('{t}', 'delete', {NOW}, {key}, {row}); END")
+        want = {f"keep_delete_{t}": f"CREATE TRIGGER keep_delete_{t} BEFORE DELETE ON {t} BEGIN "
+                                    f"INSERT INTO archive (tbl, action, at, rkey, row) VALUES ('{t}', 'delete', {NOW}, {key}, {row}); END"}
         if t in UPDATES:
-            con.execute(f"CREATE TRIGGER keep_update_{t} BEFORE UPDATE ON {t} WHEN {UPDATES[t]} BEGIN "
-                        f"INSERT INTO archive (tbl, action, at, rkey, row) VALUES ('{t}', 'update', {NOW}, {key}, {row}); END")
+            want[f"keep_update_{t}"] = (f"CREATE TRIGGER keep_update_{t} BEFORE UPDATE ON {t} WHEN {UPDATES[t]} BEGIN "
+                                        f"INSERT INTO archive (tbl, action, at, rkey, row) VALUES ('{t}', 'update', {NOW}, {key}, {row}); END")
+        # r77.014: re-made only when missing or different (a column added later): re-making ~80 triggers on every
+        # start was hundreds of disk writes and made the first page after a restart take 15-30 s on PythonAnywhere
+        for name in (f"keep_delete_{t}", f"keep_update_{t}"):
+            if name in have and have[name] != want.get(name):
+                con.execute(f"DROP TRIGGER IF EXISTS {name}")
+        for name, sql in want.items():
+            if have.get(name) != sql:
+                con.execute(sql)
 
 
 def prepare(con):

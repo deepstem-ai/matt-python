@@ -67,6 +67,22 @@
       title: L("Thai Medical Route: TPAT1 (กสพท) & MMI Interview", "เส้นทางแพทย์ไทย: TPAT1 (กสพท) และการสัมภาษณ์ MMI"),
       text: L("Reasoning, medical ethics and connections — the three parts of TPAT1 — plus multiple-mini-interview practice for medicine, dentistry, pharmacy and veterinary routes.", "เชาวน์ปัญญา จริยธรรมทางการแพทย์ และความคิดเชื่อมโยง ซึ่งเป็นสามส่วนของ TPAT1 พร้อมฝึกสัมภาษณ์แบบ MMI สำหรับแพทย์ ทันตะ เภสัช และสัตวแพทย์"),
       tools: ["Ethics cases", "Reasoning sets", "Mock MMI"] },
+    // r77.014: MMI (Multiple Mini Interview) for medicine — three levels
+    { code: "MMI210", track: "admit", level: 2, hours: 16,
+      title: L("MMI Foundations: Think and Speak Like a Future Doctor (M.4–M.5)", "MMI พื้นฐาน: คิดและสื่อสารแบบว่าที่แพทย์ (ม.4–ม.5)"),
+      text: L("The habits every MMI station looks for — ethical reasoning, clear communication, empathy, teamwork and knowing today's health issues — built early, together with the experiences that will fill your portfolio.",
+              "สร้างทักษะที่ทุกสถานี MMI มองหาตั้งแต่เนิ่น ๆ ทั้งการคิดเชิงจริยธรรม การสื่อสารที่ชัดเจน ความเห็นอกเห็นใจ การทำงานเป็นทีม และความรู้เรื่องสุขภาพในปัจจุบัน ควบคู่กับการสร้างประสบการณ์สำหรับพอร์ตโฟลิโอ"),
+      tools: ["Ethics frameworks", "Role-play", "Reflection journal"] },
+    { code: "MMI310", track: "admit", level: 3, hours: 20,
+      title: L("MMI Intensive: Station-by-Station Practice for Thai Medical Schools (M.6)", "MMI เข้มข้น: ฝึกทีละสถานีสำหรับคณะแพทย์ไทย (ม.6)"),
+      text: L("Timed mock circuits in Thai and English with interviewer-style scoring and video feedback: ethics dilemmas, role-play, picture and data stations, teamwork tasks and 'why medicine?'.",
+              "วงจรสัมภาษณ์จำลองแบบจับเวลา ภาษาไทยและอังกฤษ ให้คะแนนแบบกรรมการจริงพร้อมวิดีโอฟีดแบ็ก ครอบคลุมโจทย์จริยธรรม บทบาทสมมติ สถานีภาพและข้อมูล งานกลุ่ม และคำถาม “ทำไมอยากเป็นแพทย์”"),
+      tools: ["Timed mock circuits", "Video feedback", "Scoring rubric"] },
+    { code: "MMI320", track: "admit", level: 3, hours: 16,
+      title: L("MMI & Panel Interviews in English: International Programmes and the UK", "MMI และสัมภาษณ์แบบคณะกรรมการภาษาอังกฤษ: หลักสูตรนานาชาติและสหราชอาณาจักร"),
+      text: L("For international medical programmes in Thailand and medical schools abroad: confident English answers, personal statement links, NHS/WHO-style health topics and full mock interviews.",
+              "สำหรับหลักสูตรแพทย์นานาชาติในไทยและคณะแพทย์ต่างประเทศ ตอบเป็นภาษาอังกฤษอย่างมั่นใจ เชื่อมโยงกับ Personal Statement ประเด็นสุขภาพระดับสากล และสัมภาษณ์จำลองเต็มรูปแบบ"),
+      tools: ["English mock panels", "Personal statement", "Health-topic briefings"] },
     { code: "UCT300", track: "admit", level: 3, hours: 30,
       title: L("UCAT: Medicine in Thailand and the UK", "UCAT: แพทย์ในไทยและสหราชอาณาจักร"),
       text: L("Verbal reasoning, decision making, quantitative reasoning and situational judgement at real speed — used by Ramathibodi and Thammasat's CICM as well as UK medical schools.", "Verbal Reasoning, Decision Making, Quantitative Reasoning และ Situational Judgement ด้วยความเร็วตามจริง ใช้ทั้งที่แพทย์รามาฯ และ CICM ธรรมศาสตร์ รวมถึงโรงเรียนแพทย์ในสหราชอาณาจักร"),
@@ -106,6 +122,21 @@
     TPT310: { modes: ALL, modules: m([["The กสพท route and score weighting", "เส้นทาง กสพท และสัดส่วนคะแนน"], ["TPAT1 part 1: reasoning", "TPAT1 ส่วนที่ 1: เชาวน์ปัญญา"], ["TPAT1 part 2: medical ethics", "TPAT1 ส่วนที่ 2: จริยธรรมทางการแพทย์"], ["TPAT1 part 3: connections", "TPAT1 ส่วนที่ 3: ความคิดเชื่อมโยง"], ["MMI stations & communication", "สถานี MMI และการสื่อสาร"], ["Mock TPAT1 and mock MMI", "TPAT1 จำลองและ MMI จำลอง"]]),
       outcomes: m([["Approach ethics questions with a clear framework", "ตอบคำถามจริยธรรมด้วยกรอบคิดที่ชัดเจน"], ["Answer interview stations calmly", "ตอบสถานีสัมภาษณ์อย่างมีสติ"], ["A complete medical-route plan with A-Level", "แผนเส้นทางแพทย์ที่ครบพร้อม A-Level"]]),
       prereq: L("M.5–M.6 aiming at medicine, dentistry, pharmacy or veterinary science", "ม.5–ม.6 ที่มุ่งแพทย์ ทันตแพทย์ เภสัช หรือสัตวแพทย์"), project: L("Two full TPAT1 mocks and a recorded mock MMI", "TPAT1 จำลองเต็มฉบับ 2 ชุด และ MMI จำลองที่บันทึกไว้") },
+    MMI210: { modes: ALL, modules: m([["What medical schools look for — and why MMI", "คณะแพทย์มองหาอะไร และทำไมต้อง MMI"], ["Ethics basics: autonomy, beneficence, justice, confidentiality", "พื้นฐานจริยธรรม: สิทธิผู้ป่วย การทำประโยชน์ ความยุติธรรม การรักษาความลับ"],
+        ["Communicating clearly and kindly", "สื่อสารชัดเจนและเห็นอกเห็นใจ"], ["Thinking out loud with structure", "คิดออกเสียงอย่างมีโครงสร้าง"], ["Health issues in Thailand today", "ประเด็นสุขภาพในไทยปัจจุบัน"],
+        ["Experiences that count: volunteering, shadowing, projects", "ประสบการณ์ที่มีความหมาย: จิตอาสา การติดตามแพทย์ โปรเจกต์"], ["Reflecting on what you learned", "สะท้อนสิ่งที่ได้เรียนรู้"]]),
+      outcomes: m([["Answer ethics questions with a clear framework", "ตอบโจทย์จริยธรรมด้วยกรอบคิดที่ชัดเจน"], ["Speak calmly and in order under time", "พูดอย่างใจเย็นและเป็นลำดับภายใต้เวลาจำกัด"], ["A plan of experiences for your portfolio", "แผนประสบการณ์สำหรับพอร์ตโฟลิโอ"]]),
+      prereq: L("M.4–M.5 interested in medicine, dentistry, pharmacy or veterinary science", "ม.4–ม.5 ที่สนใจแพทย์ ทันตแพทย์ เภสัช หรือสัตวแพทย์"), project: L("A short mock circuit and a personal development plan", "วงจรสัมภาษณ์จำลองแบบสั้น และแผนพัฒนาตนเอง") },
+    MMI310: { modes: ALL, modules: m([["How Thai medical schools run MMI and interviews", "คณะแพทย์ไทยจัดสอบ MMI และสัมภาษณ์อย่างไร"], ["Ethics dilemma stations", "สถานีโจทย์จริยธรรม"],
+        ["Role-play: breaking news, an upset patient or family", "บทบาทสมมติ: แจ้งข่าวร้าย ผู้ป่วยหรือญาติที่ไม่พอใจ"], ["Picture, data and critical-thinking stations", "สถานีภาพ ข้อมูล และการคิดวิเคราะห์"],
+        ["Teamwork and instruction-giving tasks", "งานกลุ่มและการอธิบายให้ผู้อื่นทำตาม"], ["'Why medicine?' and your own story", "“ทำไมอยากเป็นแพทย์” และเรื่องราวของคุณ"], ["Full timed mock circuits with feedback", "วงจรจำลองเต็มรูปแบบจับเวลาพร้อมฟีดแบ็ก"]]),
+      outcomes: m([["Know every common station type before the day", "รู้จักสถานีที่พบบ่อยทุกแบบก่อนวันจริง"], ["Use the time in each station well", "ใช้เวลาในแต่ละสถานีได้อย่างคุ้มค่า"], ["A clear, honest story of why you want medicine", "เล่าเหตุผลที่อยากเรียนแพทย์ได้ชัดเจนและจริงใจ"]]),
+      prereq: L("M.6 applying to medicine (TPT310 alongside is ideal)", "ม.6 ที่สมัครแพทย์ (เรียนควบคู่ TPT310 ได้ดีที่สุด)"), project: L("At least three full mock circuits with scored feedback", "วงจรจำลองเต็มรูปแบบอย่างน้อย 3 รอบ พร้อมผลคะแนนและฟีดแบ็ก") },
+    MMI320: { modes: ALL, modules: m([["MMI and panel formats abroad and in international programmes", "รูปแบบ MMI และคณะกรรมการในต่างประเทศและหลักสูตรนานาชาติ"], ["Answering in English with structure", "ตอบเป็นภาษาอังกฤษอย่างมีโครงสร้าง"],
+        ["Linking answers to your personal statement", "เชื่อมคำตอบกับ Personal Statement"], ["Global health topics and medical ethics in English", "ประเด็นสุขภาพโลกและจริยธรรมการแพทย์เป็นภาษาอังกฤษ"],
+        ["Situational judgement in interviews", "Situational Judgement ในการสัมภาษณ์"], ["Online interviews: camera, timing and presence", "สัมภาษณ์ออนไลน์: กล้อง เวลา และบุคลิก"], ["Full English mock interviews", "สัมภาษณ์จำลองภาษาอังกฤษเต็มรูปแบบ"]]),
+      outcomes: m([["Confident, natural English answers", "ตอบภาษาอังกฤษได้อย่างมั่นใจและเป็นธรรมชาติ"], ["Answers that match your application", "คำตอบสอดคล้องกับใบสมัครของคุณ"], ["Ready for online and in-person interviews", "พร้อมทั้งสัมภาษณ์ออนไลน์และสัมภาษณ์ตัวจริง"]]),
+      prereq: L("M.6 or gap year; IELTS 6.5+ level English helps (IEL200)", "ม.6 หรือช่วงพักก่อนเข้ามหาวิทยาลัย ภาษาอังกฤษระดับ IELTS 6.5+ จะช่วยได้มาก (IEL200)"), project: L("Two full English mock interviews with written feedback", "สัมภาษณ์จำลองภาษาอังกฤษเต็มรูปแบบ 2 รอบ พร้อมฟีดแบ็กเป็นลายลักษณ์อักษร") },
     UCT300: { modes: ALL, modules: m([["UCAT format, timing & scoring", "รูปแบบ เวลา และการให้คะแนน UCAT"], ["Verbal Reasoning at speed", "Verbal Reasoning อย่างรวดเร็ว"], ["Decision Making: logic, Venn, probability", "Decision Making: ตรรกะ แผนภาพเวนน์ ความน่าจะเป็น"], ["Quantitative Reasoning with the on-screen calculator", "Quantitative Reasoning ด้วยเครื่องคิดเลขบนจอ"], ["Situational Judgement: professional values", "Situational Judgement: คุณค่าทางวิชาชีพ"], ["Full timed mocks", "ข้อสอบจำลองเต็มรูปแบบจับเวลา"]]),
       outcomes: m([["Work at UCAT speed without panic", "ทำข้อสอบได้ทันความเร็ว UCAT โดยไม่ตื่นตระหนก"], ["A strong SJ band", "ได้ SJ Band ที่ดี"], ["A score that keeps Thai and UK options open", "คะแนนที่เปิดทางทั้งในไทยและสหราชอาณาจักร"]]),
       prereq: L("M.5–M.6; good English (ENG230 or IEL200)", "ม.5–ม.6 และภาษาอังกฤษดี (ENG230 หรือ IEL200)"), project: L("Full UCAT mocks with a section-by-section plan", "UCAT จำลองเต็มรูปแบบพร้อมแผนรายพาร์ต") },
@@ -393,6 +424,68 @@
     { icon: "trophy", name: L("Tests & competitions", "การสอบและการแข่งขัน"), text: L("The right tests for your target: TCAS, international programmes or abroad.", "ข้อสอบที่ตรงกับเป้าหมาย ทั้ง TCAS หลักสูตรนานาชาติ หรือต่างประเทศ"), href: "pages/admissions.html#tests", cta: L("Test prep", "เตรียมสอบ") },
     { icon: "school", name: L("University", "มหาวิทยาลัย"), text: L("Portfolio, interview and a clear plan for the programmes you choose.", "พอร์ตโฟลิโอ การสัมภาษณ์ และแผนที่ชัดเจนสำหรับหลักสูตรที่เลือก"), href: "pages/admissions.html#finder", cta: L("Find your programme", "ค้นหาหลักสูตรของคุณ") }
   ];
+
+  /* ------------------------------------------------------------ r77.014: CU-ATS (Chula international engineering & science) */
+  D.courses.push({ code: "ATS300", track: "admit", level: 3, hours: 40,
+    title: L("CU-ATS: Physics & Chemistry for Chula International Engineering and Science", "CU-ATS: ฟิสิกส์และเคมี สำหรับวิศวะและวิทยาศาสตร์นานาชาติ จุฬาฯ"),
+    text: L("Preparation for CU-ATS, the Physics and Chemistry test (in English) used by Chula ISE, ChPE, BISTech and BBTech: the content, the paper format and timed practice.",
+            "เตรียมสอบ CU-ATS ข้อสอบฟิสิกส์และเคมีภาษาอังกฤษ ที่ใช้ยื่น ISE, ChPE, BISTech และ BBTech ของจุฬาฯ ครบทั้งเนื้อหา รูปแบบข้อสอบ และการฝึกจับเวลา"),
+    tools: ["Science in English", "Paper mocks", "Error log"] });
+  D.details.ATS300 = { modes: ALL,
+    modules: m([["CU-ATS format, scoring (two parts, 1,600 in total) and how programmes use it", "รูปแบบ CU-ATS การให้คะแนน (2 ส่วน รวม 1,600) และการนำไปใช้ของแต่ละหลักสูตร"],
+      ["Physics: mechanics, energy and momentum", "ฟิสิกส์: กลศาสตร์ พลังงาน และโมเมนตัม"], ["Physics: waves, electricity, magnetism and modern physics", "ฟิสิกส์: คลื่น ไฟฟ้า แม่เหล็ก และฟิสิกส์ยุคใหม่"],
+      ["Chemistry: atoms, bonding, stoichiometry and gases", "เคมี: อะตอม พันธะ ปริมาณสารสัมพันธ์ และแก๊ส"], ["Chemistry: equilibrium, acids and bases, redox and organic basics", "เคมี: สมดุล กรด-เบส รีดอกซ์ และเคมีอินทรีย์พื้นฐาน"],
+      ["Scientific English and timed paper practice", "ภาษาอังกฤษทางวิทยาศาสตร์ และฝึกทำข้อสอบกระดาษจับเวลา"]]),
+    outcomes: m([["Solve Physics and Chemistry questions in English at test speed", "แก้โจทย์ฟิสิกส์และเคมีภาษาอังกฤษได้ทันเวลาสอบ"], ["Know the score your programme asks for and plan the right sitting", "รู้คะแนนที่หลักสูตรต้องการ และวางแผนรอบสอบที่เหมาะสม"], ["Reach the CU-ATS minimum with a safety margin", "ทำคะแนนถึงเกณฑ์ CU-ATS พร้อมระยะเผื่อ"]]),
+    prereq: L("M.4–M.5 Physics and Chemistry; reading English science text", "ฟิสิกส์และเคมี ม.4–ม.5 และอ่านเนื้อหาวิทยาศาสตร์ภาษาอังกฤษได้"),
+    project: L("Two full timed mocks with a personal error log and a sitting plan", "ข้อสอบจำลองเต็มชุดจับเวลา 2 ชุด พร้อมบันทึกจุดพลาดและแผนรอบสอบ") };
+  D.testInfo.ATS300 = { name: "CU-ATS", url: "https://www.atc.chula.ac.th",
+    where: [[L("Chulalongkorn", "จุฬาลงกรณ์มหาวิทยาลัย"), L("Engineering — ISE (incl. ChPE, SEMI)", "วิศวกรรมศาสตร์ — ISE (รวม ChPE, SEMI)"), L("International admission (Early / Round 1–2)", "รอบรับสมัครนานาชาติ (Early / รอบ 1–2)")],
+            [L("Chulalongkorn", "จุฬาลงกรณ์มหาวิทยาลัย"), L("Science — BISTech, BBTech", "วิทยาศาสตร์ — BISTech, BBTech"), L("International admission", "รอบรับสมัครนานาชาติ")]],
+    measures: L("Physics and Chemistry in English (no Biology, no Maths), each part scored up to 800.", "ฟิสิกส์และเคมีเป็นภาษาอังกฤษ (ไม่มีชีววิทยาและคณิตศาสตร์) คะแนนส่วนละไม่เกิน 800"),
+    format: L("Paper-based or computer-based, several sittings a year in Thailand; total up to 1,600.", "สอบแบบกระดาษหรือคอมพิวเตอร์ เปิดสอบหลายรอบต่อปีในไทย คะแนนรวมสูงสุด 1,600"),
+    validity: L("2 years from the test date.", "2 ปีนับจากวันสอบ"),
+    targets: [[L("Chula ISE (2027 intake)", "ISE จุฬาฯ (ปีการศึกษา 2570)"), L("Physics + Chemistry 800+ in total (A-Level or IB science grades may be accepted instead)", "ฟิสิกส์ + เคมี รวม 800 ขึ้นไป (บางกรณีใช้ผล A-Level หรือ IB แทนได้)")]] };
+  D.testInfo.AAT210.targets.push([L("Chula EBA", "EBA จุฬาฯ"), L("Math 600+ and Verbal 400+ (2026 intake)", "Math 600 ขึ้นไป และ Verbal 400 ขึ้นไป (ปีการศึกษา 2569)")],
+    [L("Chula Integrated Innovation (BAScii)", "นวัตกรรมบูรณาการ จุฬาฯ (BAScii)"), L("Math 620+ (2026 intake)", "Math 620 ขึ้นไป (ปีการศึกษา 2569)")],
+    [L("Chula JIPP (2027 intake)", "JIPP จุฬาฯ (ปีการศึกษา 2570)"), L("CU-AAT or SAT 1,200+", "CU-AAT หรือ SAT 1,200 ขึ้นไป")]);
+
+  /* ------------------------------------------------------------ r77.014: the mentor who fits each course
+     Shown in every course window ("Your mentor"): the kind of mentor we match, and the mentoring programme
+     that goes with it. No names: staff introduce the mentor after the free level check. */
+  D.mentorFit = {
+    track: {
+      code: [L("A software engineer who writes code every day and reviews yours line by line.", "วิศวกรซอฟต์แวร์ที่เขียนโค้ดทุกวัน และรีวิวโค้ดของคุณทีละบรรทัด"), "MEN220"],
+      web: [L("A full-stack developer who has shipped live web apps and APIs.", "นักพัฒนา full-stack ที่ทำเว็บแอปและ API ใช้งานจริงมาแล้ว"), "MEN220"],
+      apple: [L("An app developer who works with Swift and Xcode and knows the Swift Student Challenge.", "นักพัฒนาแอปที่ใช้ Swift และ Xcode และเข้าใจการแข่งขัน Swift Student Challenge"), "MEN220"],
+      ai: [L("An AI engineer or researcher who builds and tests real models.", "วิศวกรหรือนักวิจัย AI ที่สร้างและทดสอบโมเดลจริง"), "MEN220"],
+      edge: [L("An embedded and robotics engineer who works with boards, sensors and on-device AI.", "วิศวกรระบบสมองกลฝังตัวและหุ่นยนต์ ที่ทำงานกับบอร์ด เซนเซอร์ และ AI บนอุปกรณ์"), "MEN220"],
+      research: [L("A researcher with published work who guides you from question to paper.", "นักวิจัยที่มีผลงานตีพิมพ์ ดูแลตั้งแต่ตั้งคำถามจนเขียนบทความ"), "MEN220"],
+      aieng: [L("A product engineer who builds with AI coding tools daily and teaches safe, testable habits.", "วิศวกรที่สร้างผลิตภัณฑ์ด้วยเครื่องมือเขียนโค้ด AI ทุกวัน และสอนนิสัยการทำงานที่ปลอดภัยและทดสอบได้"), "MEN220"],
+      exam: [L("A coach with competitive-programming and olympiad experience.", "โค้ชที่มีประสบการณ์การแข่งขันเขียนโปรแกรมและโอลิมปิก"), "MEN220"],
+      cloud: [L("A cloud and security engineer who runs real systems.", "วิศวกรคลาวด์และความปลอดภัยที่ดูแลระบบจริง"), "MEN220"],
+      acad: [L("A subject specialist who teaches the Thai and international curriculum.", "ครูผู้เชี่ยวชาญรายวิชา ที่สอนทั้งหลักสูตรไทยและนานาชาติ"), "MEN200"],
+      admit: [L("An admissions mentor who knows your target test and programme.", "เมนเทอร์ด้านการสมัครเรียน ที่เข้าใจข้อสอบและหลักสูตรเป้าหมายของคุณ"), "MEN200"]
+    },
+    code: {
+      MMI: [L("A mentor with a medical degree who knows Thai medical-school interviews, plus an English speaking coach for panels.", "เมนเทอร์ที่จบแพทย์และเข้าใจการสัมภาษณ์คณะแพทย์ในไทย ร่วมกับโค้ชการพูดภาษาอังกฤษสำหรับการสัมภาษณ์แบบ panel"), "MEN210"],
+      TPT: [L("A mentor with a medical degree who has been through กสพท admissions.", "เมนเทอร์ที่จบแพทย์และผ่านการคัดเลือกระบบ กสพท มาแล้ว"), "MEN210"],
+      UCT: [L("A medicine-track mentor who knows UCAT and the UK route.", "เมนเทอร์สายแพทย์ที่เข้าใจ UCAT และเส้นทางเรียนต่อสหราชอาณาจักร"), "MEN210"],
+      TBT: [L("A science teacher who teaches Biology, Chemistry and Physics in English, with a medicine-track mentor for the application.", "ครูวิทยาศาสตร์ที่สอนชีววิทยา เคมี และฟิสิกส์เป็นภาษาอังกฤษ ร่วมกับเมนเทอร์สายแพทย์สำหรับการยื่นสมัคร"), "MEN210"],
+      BIO: [L("A Biology specialist who knows TBAT and A-Level Biology, with a medicine-track mentor.", "ครูชีววิทยาที่เข้าใจ TBAT และ A-Level Biology ร่วมกับเมนเทอร์สายแพทย์"), "MEN210"],
+      CHM: [L("A Chemistry specialist who knows TBAT, CU-ATS and A-Level Chemistry.", "ครูเคมีที่เข้าใจ TBAT, CU-ATS และ A-Level Chemistry"), "MEN210"],
+      ATS: [L("A Physics and Chemistry teacher who knows CU-ATS, with an engineering-track mentor.", "ครูฟิสิกส์และเคมีที่เข้าใจ CU-ATS ร่วมกับเมนเทอร์สายวิศวกรรม"), "MEN220"],
+      TGT: [L("An engineering-track mentor who knows TPAT3 and the TCAS rounds.", "เมนเทอร์สายวิศวกรรมที่เข้าใจ TPAT3 และรอบ TCAS"), "MEN220"],
+      PHY: [L("A Physics specialist; for M.4–M.6, an engineering-track mentor as well.", "ครูฟิสิกส์ สำหรับ ม.4–ม.6 มีเมนเทอร์สายวิศวกรรมร่วมดูแล"), "MEN220"],
+      UKT: [L("A mentor who knows UK admissions tests (TMUA, ESAT) and UCAS.", "เมนเทอร์ที่เข้าใจข้อสอบเข้ามหาวิทยาลัยในสหราชอาณาจักร (TMUA, ESAT) และระบบ UCAS"), "MEN240"],
+      SAT: [L("A test coach who knows the digital SAT, with a mentor for international programmes or study abroad.", "โค้ชที่เข้าใจ Digital SAT ร่วมกับเมนเทอร์สำหรับหลักสูตรนานาชาติหรือเรียนต่อต่างประเทศ"), "MEN240"],
+      IEL: [L("An IELTS specialist who marks Writing and Speaking against the official band descriptors.", "ผู้เชี่ยวชาญ IELTS ที่ตรวจ Writing และ Speaking ตามเกณฑ์คะแนนจริง"), "MEN240"],
+      TOF: [L("A TOEFL specialist, with a study-abroad mentor.", "ผู้เชี่ยวชาญ TOEFL ร่วมกับเมนเทอร์เรียนต่อต่างประเทศ"), "MEN240"],
+      AAT: [L("A CU-AAT coach, with a mentor for Chula international programmes (business, engineering or medicine).", "โค้ช CU-AAT ร่วมกับเมนเทอร์สำหรับหลักสูตรนานาชาติของจุฬาฯ (บริหาร วิศวกรรม หรือแพทย์)"), "MEN230"],
+      PFL: [L("An admissions mentor matched to your field: a doctor for medicine, an engineer for engineering, a business mentor for BBA.", "เมนเทอร์ด้านการสมัครที่ตรงสาย: แพทย์สำหรับสายแพทย์ วิศวกรสำหรับสายวิศวะ และเมนเทอร์ธุรกิจสำหรับ BBA"), "MEN200"],
+      MEN: [L("A mentor matched to your target field after a free first meeting.", "เมนเทอร์ที่จับคู่ตามสายที่คุณต้องการ หลังพูดคุยครั้งแรกฟรี"), ""]
+    }
+  };
 
   // give the new courses their group (catalogue.js ran before this file)
   D.courses.forEach(function (c) { var g = D.groupOf(c.track); c.group = g ? g.id : c.group; });

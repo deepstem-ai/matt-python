@@ -65,6 +65,7 @@
     ["data", "Data: remove & restore", "จัดการข้อมูล (ลบ / กู้คืน)", "admin", "settings"],
     ["rawdata", "Raw data & backups", "ข้อมูลดิบและการสำรอง", "admin", "settings"],
     ["updates", "Update log", "บันทึกการอัปเดต", "admin", "reports"],
+    ["company", "Company, receipts & signature", "บริษัท ใบเสร็จ และลายเซ็น", "admin", "pdf"],
     ["settings", "Settings", "ตั้งค่า", "all"]
   ];
 
@@ -699,7 +700,7 @@
       return '<a class="home-bk' + (min < 0 || min > 1440 ? " home-bk--warn" : "") + '" href="#/rawdata" title="' + esc(A.db.backup.folder || "") + '">' + (min < 0 ? "⚠ " + L("No backup copy yet", "ยังไม่มีสำเนาสำรอง") : "✓ " + L("Data backed up ", "สำรองข้อมูลแล้ว ") + ago + (A.db.backup.cloud ? " · ☁ " + esc(A.db.backup.cloud.kind) : "")) + "</a>";
     })() : "";
     var dayName = A.fmtDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    var html = '<section class="home-today"><header><div><h2>' + L("To do today", "สิ่งที่ต้องทำวันนี้") + '</h2><p class="muted">' + esc(dayName) + "</p></div>" + bk + "</header>" +
+    var html = (A.heldBox ? A.heldBox() : "") + '<section class="home-today"><header><div><h2>' + L("To do today", "สิ่งที่ต้องทำวันนี้") + '</h2><p class="muted">' + esc(dayName) + "</p></div>" + bk + "</header>" +
       (todo.length ? '<ul class="todo">' + todo.join("") + "</ul>" : '<p class="todo__none">✓ ' + L("Nothing waiting — all up to date.", "ไม่มีงานค้าง เรียบร้อยทุกอย่าง") + "</p>") + "</section>";
     if (A.isStaff()) html += '<section class="home-find"><h2>' + L("Find a student", "ค้นหานักเรียน") + "</h2>" +
       '<div class="home-find__box"><input type="search" data-findstu autocomplete="off" placeholder="' + esc(L("Type a name or nickname…", "พิมพ์ชื่อหรือชื่อเล่น…")) + '"><div class="home-find__list" data-findlist></div></div>' +
@@ -737,78 +738,145 @@
   function courseWords(u) { return A.db.enrolments.filter(function (e) { return e.studentId === u.id; }).map(function (e) { var c = A.course(e.courseCode); return (e.courseCode || "") + " " + (c ? A.tx(c.title) : ""); }).join(" "); }
   function initials(u) { var n = (u.nick || u.name || "?").replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง|น้อง)\s*/, "").trim(); n = n.replace(/^[เแโใไ]/, ""); return esc((n[0] || "?").toUpperCase()); }   // Thai: the first consonant, not a leading vowel
   function avatarHue(id) { var h = 0; String(id).split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; }); return h; }
+  /* r77.014: students list — group by (grade, course, LINE, hours left, family), sort by any field A→Z or Z→A,
+     quieter rows: phone under the name, one light line per course, compact LINE / report actions */
+  function pplPrefs(q) {
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem("dd-ppl") || "{}") || {}; } catch (x) {}
+    var old = ""; try { old = localStorage.getItem("dd-ppl-sort") || ""; } catch (x) {}       // r77.012 setting, e.g. "hours-asc"
+    var o = old.split("-");
+    return { sort: q.get("sort") || saved.sort || o[0] || "name", dir: q.get("dir") || saved.dir || o[1] || "asc", group: q.get("group") || saved.group || "none" };
+  }
+  function pplGo(change) {
+    var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""), cur = pplPrefs(qs);
+    Object.keys(change).forEach(function (k) { cur[k] = change[k]; qs.set(k, change[k]); });
+    try { localStorage.setItem("dd-ppl", JSON.stringify(cur)); } catch (x) {}
+    location.hash = h[0] + "?" + qs.toString();
+  }
   document.addEventListener("change", function (e) {
-    if (!e.target.matches || !e.target.matches("[data-pplsort]")) return;
-    try { localStorage.setItem("dd-ppl-sort", e.target.value); } catch (x) {}
-    var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""); qs.set("sort", e.target.value); location.hash = h[0] + "?" + qs.toString();
+    if (e.target.matches && e.target.matches("[data-pplsort]")) pplGo({ sort: e.target.value });
+    else if (e.target.matches && e.target.matches("[data-pplgroup]")) pplGo({ group: e.target.value });
   });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ppldir]");
+    if (b) { pplGo({ dir: b.getAttribute("data-ppldir") === "asc" ? "desc" : "asc" }); return; }
+    var g = e.target.closest && e.target.closest("[data-pgrp]");
+    if (g) {
+      var open = g.classList.toggle("is-closed"), tr = g.nextElementSibling;
+      while (tr && !tr.hasAttribute("data-pgrp")) { tr.hidden = open; tr = tr.nextElementSibling; }
+    }
+  });
+  function gradeRank(g) {        // ป.1 … ป.6, ม.1 … ม.6, university, other; P4 / M2 too
+    g = String(g || "").trim(); if (!g) return 9999;
+    var m = g.match(/^(อนุบาล|อ|ป|ม|K|P|M|G|Y)\.?\s*(\d+)/i);
+    if (m) { var p = m[1].toUpperCase(); return (/^(อ|อนุบาล|K)$/.test(p) ? 0 : /^(ป|P|G|Y)$/.test(p) ? 100 : /^(ม|M)$/.test(p) ? 200 : 300) + parseInt(m[2], 10); }
+    return /uni|มหาวิทยาลัย|ปี/i.test(g) ? 400 : 500;
+  }
   P.people = function (q) {
-    var role = q.get("role") || "student", term = (q.get("q") || "").toLowerCase();
-    var sortBy = q.get("sort") || (function () { try { return localStorage.getItem("dd-ppl-sort") || "name-asc"; } catch (x) { return "name-asc"; } })();
-    var today = A.today ? A.today() : new Date().toISOString().slice(0, 10);
+    var role = q.get("role") || "student", term = (q.get("q") || "").toLowerCase(), pr = pplPrefs(q);
+    var today = A.today ? A.today() : new Date().toISOString().slice(0, 10), stu = role === "student";
+    var lineOn = A.isStaff() && A.db.notify && A.db.notify.line && A.db.notify.line.configured;
     var info = {};
     function infoOf(u) {
       if (info[u.id]) return info[u.id];
       var enrs = A.db.enrolments.filter(function (e) { return e.studentId === u.id || e.teacherId === u.id; });
-      var rem = 0, nowN = 0, finN = 0, next = "", first = "";
+      var rem = 0, nowN = 0, finN = 0, next = "", first = "", now = [];
       enrs.forEach(function (e) {
         if (e.studentId !== u.id) return;
         if (e.start && (!first || e.start > first)) first = e.start;
         if (A.isFinished(e)) { finN++; return; }
-        nowN++; if (e.status === "active") rem += A.stats(e).remaining;
+        nowN++; now.push(e); if (e.status === "active") rem += A.stats(e).remaining;
         A.sessionsOf(e.id).forEach(function (s) { if (s.status === "scheduled" && s.date >= today && (!next || s.date < next)) next = s.date; });
       });
-      return (info[u.id] = { enrs: enrs, rem: rem, nowN: nowN, finN: finN, next: next, last: first });
+      return (info[u.id] = { enrs: enrs, now: now, rem: rem, nowN: nowN, finN: finN, next: next, last: first });
+    }
+    function lineOf(u) {
+      var g = u.guardianId && A.byId("users", u.guardianId), ls = A.lineState ? A.lineState(u.id) : "", gls = g && A.lineState ? A.lineState(g.id) : "";
+      return { g: g, ls: ls, gls: gls, ok: ls === "ok" || gls === "ok", wait: ls === "wait" || gls === "wait" };
     }
     var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.role === "student" ? courseWords(u) : "")).toLowerCase().indexOf(term) !== -1; });
-    function nm(u) { return (u.nick || u.name || "").toLowerCase(); }
+    var coll = A.lang === "th" ? "th" : "en";
     var KEY = {
       name: function (u) { return (u.name || "").toLowerCase(); },
-      nick: nm,
-      hours: function (u) { var i = infoOf(u); return i.nowN ? i.rem : 1e9; },          // no course in progress: last
-      courses: function (u) { return infoOf(u).nowN; },
+      nick: function (u) { return (u.nick || u.name || "").toLowerCase(); },
+      grade: function (u) { return gradeRank(u.grade); },
+      hours: function (u) { var i = infoOf(u); return i.nowN ? i.rem : 1e9; },
       next: function (u) { return infoOf(u).next || "9999"; },
-      enrol: function (u) { return infoOf(u).last || ""; }
+      enrol: function (u) { return infoOf(u).last || ""; },
+      courses: function (u) { return infoOf(u).nowN; }
     };
-    var sk = sortBy.split("-"), key = KEY[sk[0]] || KEY.name, dir = sk[1] === "desc" ? -1 : 1;
-    list.sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || (a.name || "").localeCompare(b.name || ""); });
-    var SORTS = [["name-asc", L("Name A → Z", "ชื่อ ก → ฮ")], ["name-desc", L("Name Z → A", "ชื่อ ฮ → ก")], ["nick-asc", L("Nickname A → Z", "ชื่อเล่น ก → ฮ")]]
-      .concat(role === "student" ? [["hours-asc", L("Hours left: fewest first", "ชั่วโมงเหลือ: น้อย → มาก")], ["hours-desc", L("Hours left: most first", "ชั่วโมงเหลือ: มาก → น้อย")],
-        ["next-asc", L("Next lesson: soonest", "คาบถัดไป: ใกล้สุดก่อน")], ["enrol-desc", L("Enrolled: newest", "ลงทะเบียน: ล่าสุดก่อน")], ["enrol-asc", L("Enrolled: oldest", "ลงทะเบียน: เก่าสุดก่อน")],
-        ["courses-desc", L("Most courses", "คอร์สมากสุดก่อน")]] : []);
-    var sortSel = '<label class="enr-sort"><span>↕ ' + L("Sort", "เรียงตาม") + '</span><select data-pplsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sortBy ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+    if (!KEY[pr.sort] || (!stu && ["hours", "next", "enrol", "courses", "grade"].indexOf(pr.sort) !== -1)) pr.sort = "name";
+    var key = KEY[pr.sort], dir = pr.dir === "desc" ? -1 : 1;
+    list.sort(function (a, b) { var x = key(a), y = key(b); var c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), coll); return c * dir || (a.name || "").localeCompare(b.name || "", coll); });
+
+    /* groups */
+    var GROUPS = [["none", L("No grouping", "ไม่จัดกลุ่ม")]].concat(stu ? [["grade", L("Grade", "ระดับชั้น")], ["course", L("Course", "คอร์ส")], ["hours", L("Hours left", "ชั่วโมงเหลือ")], ["family", L("Family", "ครอบครัว")]] : []).concat(lineOn && role !== "teacher" && role !== "admin" ? [["line", "LINE"]] : []);
+    if (!GROUPS.some(function (g) { return g[0] === pr.group; })) pr.group = "none";
+    function groupsOf(u) {
+      var i = infoOf(u), ln = lineOf(u);
+      switch (pr.group) {
+        case "grade": var r = gradeRank(u.grade); return [[r, r >= 100 && r < 300 ? (r < 200 ? L("P.", "ป.") + (r - 100) : L("M.", "ม.") + (r - 200)) : u.grade || L("No grade", "ไม่ระบุชั้น")]];
+        case "course": return i.now.length ? i.now.map(function (e) { var c = A.course(e.courseCode); return ["c" + (e.courseCode || ""), (e.courseCode || "") + (c ? " · " + A.tx(c.title) : "")]; }) : [["zz", L("No course in progress", "ไม่มีคอร์สที่กำลังเรียน")]];
+        case "hours": return [!i.nowN ? [4, L("No course in progress", "ไม่มีคอร์สที่กำลังเรียน")] : i.rem <= 2 ? [1, "🔴 " + L("Almost out (≤ 2 h) — time to renew", "ใกล้หมด (≤ 2 ชม.) — ถึงเวลาต่อรอบ")] : i.rem <= 5 ? [2, "🟠 " + L("Running low (≤ 5 h)", "เหลือน้อย (≤ 5 ชม.)")] : [3, "🟢 " + L("Plenty left", "เหลือพอ")]];
+        case "family": return [[ln.g ? "f" + (ln.g.name || "") : "zz", ln.g ? "👪 " + (ln.g.nick || ln.g.name) : L("No parent on record", "ไม่มีข้อมูลผู้ปกครอง")]];
+        case "line": return [ln.ok ? [1, "✅ " + L("LINE connected", "เชื่อม LINE แล้ว")] : ln.wait ? [2, "⏳ " + L("Waiting for consent", "รอยินยอม")] : [3, "📲 " + L("Not connected yet", "ยังไม่เชื่อม LINE")]];
+      }
+      return [[0, ""]];
+    }
+
+    var cols = stu ? 4 : role === "all" ? 5 : 4;
+    function rowHtml(u) {
+      var i = infoOf(u), ln = lineOf(u), g = ln.g, sub = [];
+      if (u.role === "student" && u.grade) sub.push(esc(u.grade));
+      if (u.role === "student" && g) sub.push("👪 " + esc(g.nick || g.name));
+      var tel = u.phone || (g && g.phone);
+      if (tel) sub.push('<a href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '" class="ptel">' + esc(tel) + "</a>");
+      else if (!stu && u.email) sub.push(esc(u.email));
+      var who = '<div class="pwho"><span class="pava" style="--h:' + avatarHue(u.id) + '">' + initials(u) + '</span><span class="pwho__t"><span class="pwho__n"><b>' + esc(u.nick || u.name) + "</b>" + (u.nick ? '<span class="pwho__full">' + esc(u.name) + "</span>" : "") + A.exTag(u) +
+        (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : "") + "</span>" + (sub.length ? '<small class="pwho__sub">' + sub.join('<i aria-hidden="true">·</i>') + "</small>" : "") + "</span></div>";
+      var cells = [who];
+      if (role === "all") cells.push('<span class="muted">' + esc(A.roleName(u.role)) + "</span>");
+      if (u.role === "student") cells.push(studyCell(u, i.enrs, i.nowN, i.rem, i.finN));
+      else cells.push(u.role === "teacher" || u.role === "admin" ? '<span class="muted">' + i.enrs.length + " " + L("enrolments", "รายการ") + "</span>" : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–"));
+      if (stu) cells.push(i.nowN ? '<span class="ptotal' + (i.rem <= 2 ? " is-low" : i.rem <= 5 ? " is-mid" : "") + '"><b>' + A.hrs(i.rem) + "</b><small>" + (i.next ? L("next ", "ถัดไป ") + esc(A.fmtDate(i.next, { day: "numeric", month: "short" })) : L("nothing booked", "ยังไม่มีนัด")) + "</small></span>" : '<span class="muted">–</span>');
+      var acts = "";
+      if (lineOn && (u.role === "student" || u.role === "parent")) {
+        var tgt = u.role === "student" && g ? g : u;
+        acts += ln.ok ? '<span class="pline" title="' + esc(L("LINE connected: ", "เชื่อม LINE แล้ว: ") + [ln.ls === "ok" ? L("learner", "นักเรียน") : "", ln.gls === "ok" ? L("parent", "ผู้ปกครอง") : ""].filter(Boolean).join(" + ")) + '"><i></i>LINE</span>'
+          : '<button type="button" class="pline pline--add" data-act="line-code-for" data-id="' + esc(tgt.id) + '" title="' + esc(tgt === u ? L("Code for this learner", "รหัสของนักเรียนคนนี้") : L("Code for the parent: ", "รหัสของผู้ปกครอง: ") + (g.nick || g.name)) + '">' + (A.lineState(tgt.id) === "wait" ? "⏳ " + L("Waiting", "รอยินยอม") : "＋ LINE") + "</button>";
+      }
+      if (u.role === "student") acts += '<a class="picon" href="#/reports?student=' + u.id + '" title="' + esc(L("Report", "รายงาน")) + '" aria-label="' + esc(L("Report", "รายงาน")) + '">📄</a>';
+      cells.push('<div class="pacts">' + acts + "</div>");
+      return "<tr data-person=\"" + u.id + '">' + cells.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>";
+    }
+    var body = "";
+    if (pr.group === "none") body = list.map(rowHtml).join("");
+    else {
+      var buckets = {}, order = [];
+      list.forEach(function (u) { groupsOf(u).forEach(function (gk) { var k = String(gk[0]) + "|" + gk[1]; if (!buckets[k]) { buckets[k] = { rank: gk[0], label: gk[1], items: [] }; order.push(k); } buckets[k].items.push(u); }); });
+      order.sort(function (a, b) { var x = buckets[a].rank, y = buckets[b].rank; var c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), coll); return buckets[a].rank === 9999 ? 1 : buckets[b].rank === 9999 ? -1 : c * (pr.group === "grade" ? dir : 1); });   // "no grade" always last
+      body = order.map(function (k) {
+        var b = buckets[k], hrs = stu ? b.items.reduce(function (s, u) { return s + infoOf(u).rem; }, 0) : 0;
+        return '<tr class="pgrp" data-pgrp><td colspan="' + cols + '"><span class="pgrp__t"><span class="pgrp__chev" aria-hidden="true">▾</span>' + esc(b.label) + '<span class="pgrp__n">' + b.items.length + "</span></span>" +
+          (stu && pr.group !== "hours" && hrs ? '<span class="pgrp__sum">' + L("hours left ", "ชั่วโมงเหลือรวม ") + A.hrs(hrs) + "</span>" : "") + "</td></tr>" + b.items.map(rowHtml).join("");
+      }).join("");
+    }
+    var SORTS = [["name", L("Name", "ชื่อ")], ["nick", L("Nickname", "ชื่อเล่น")]].concat(stu ? [["grade", L("Grade", "ระดับชั้น")], ["hours", L("Hours left", "ชั่วโมงเหลือ")], ["next", L("Next lesson", "คาบถัดไป")], ["enrol", L("Enrolled", "วันลงทะเบียน")], ["courses", L("Number of courses", "จำนวนคอร์ส")]] : []);
+    var dirLabel = { name: ["A → Z", "ก → ฮ", "Z → A", "ฮ → ก"], nick: ["A → Z", "ก → ฮ", "Z → A", "ฮ → ก"], grade: ["Low → high", "ต่ำ → สูง", "High → low", "สูง → ต่ำ"], hours: ["Fewest first", "น้อย → มาก", "Most first", "มาก → น้อย"],
+      next: ["Soonest first", "ใกล้ → ไกล", "Latest first", "ไกล → ใกล้"], enrol: ["Oldest first", "เก่า → ใหม่", "Newest first", "ใหม่ → เก่า"], courses: ["Fewest first", "น้อย → มาก", "Most first", "มาก → น้อย"] }[pr.sort];
+    var asc = pr.dir !== "desc";
     var tabs = ["student", "parent", "teacher", "admin", "all"].map(function (r) {
       var n = r === "all" ? A.db.users.length : A.people(r).length;
-      return '<a class="tab' + (r === role ? " is-on" : "") + '" href="#/people?role=' + r + '">' + (r === "all" ? L("All", "ทั้งหมด") : A.roleName(r)) + " <span>" + n + "</span></a>";
+      return '<a class="ptab' + (r === role ? " is-on" : "") + '" href="#/people?role=' + r + '">' + (r === "all" ? L("All", "ทั้งหมด") : A.roleName(r)) + "<span>" + n + "</span></a>";
     }).join("");
-    var rows = list.map(function (u) {
-      var i = infoOf(u), g = u.guardianId && A.byId("users", u.guardianId);
-      var ls = A.lineState ? A.lineState(u.id) : "", gls = g && A.lineState ? A.lineState(g.id) : "";
-      var sub = [];
-      if (u.role === "student" && g) sub.push("👪 " + esc(g.nick || g.name));
-      if (u.role === "student" && u.grade) sub.push(esc(u.grade));
-      var chips = (A.db.notify && A.db.notify.line && A.db.notify.line.configured ? "" : ls === "ok" || gls === "ok" ? '<span class="pchip pchip--line">LINE ✓</span>' : "") +   // the LINE status box on the right says it
-        (u.consentDate ? '<span class="pchip" title="PDPA ' + esc(A.fmtDate(u.consentDate)) + '">PDPA ✓</span>' : "");
-      var who = '<div class="pwho"><span class="pava" style="--h:' + avatarHue(u.id) + '">' + initials(u) + '</span><span class="pwho__t"><b>' + esc(u.name) + "</b>" + (u.nick ? ' <span class="muted">(' + esc(u.nick) + ")</span>" : "") + A.exTag(u) +
-        (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : "") +
-        (sub.length || chips ? '<small class="pwho__sub">' + sub.join(" · ") + (chips ? " " + chips : "") + "</small>" : "") + "</span></div>";
-      var contact = (u.phone || (g && g.phone)) ? '<a href="tel:' + esc((u.phone || g.phone).replace(/[^\d+]/g, "")) + '" class="ptel">' + esc(u.phone || g.phone) + "</a>" + (!u.phone && g ? '<br><small class="muted">' + L("parent", "ผู้ปกครอง") + "</small>" : "")
-        : u.email ? '<small>' + esc(u.email) + "</small>" : '<span class="muted">–</span>';
-      var cells = [who].concat(role === "all" ? [esc(A.roleName(u.role))] : []).concat([contact,
-        u.role === "student" ? studyCell(u, i.enrs, i.nowN, i.rem, i.finN) : u.role === "teacher" || u.role === "admin" ? i.enrs.length + " " + L("enrolments", "รายการ") : esc(A.people("student").filter(function (s) { return s.guardianId === u.id; }).map(function (s) { return s.nick || s.name; }).join(", ") || "–")]);
-      if (role === "student") cells.push(i.nowN ? '<span class="ptotal' + (i.rem <= 2 ? " is-low" : i.rem <= 5 ? " is-mid" : "") + '"><b>' + A.hrs(i.rem) + "</b>" + (i.next ? '<small>' + L("next ", "ถัดไป ") + esc(A.fmtDate(i.next, { day: "numeric", month: "short" })) + "</small>" : '<small class="muted">' + L("nothing booked", "ยังไม่มีนัด") + "</small>") + "</span>" : '<span class="muted">–</span>');
-      /* r77.012: connect LINE right here — the parent's code when the learner has a parent, else the learner's own */
-      var lineOn = A.isStaff() && A.db.notify && A.db.notify.line && A.db.notify.line.configured && (u.role === "student" || u.role === "parent");
-      var tgt = u.role === "student" && g ? g : u, connected = ls === "ok" || gls === "ok";
-      var viaTH = [ls === "ok" ? L("learner", "นักเรียน") : "", gls === "ok" ? L("parent", "ผู้ปกครอง") : ""].filter(Boolean).join(" + ");
-      var lineBtn = !lineOn ? "" : connected ? '<span class="pline-ok" title="' + esc(L("Lesson summaries, reminders, schedule and hours go to LINE", "สรุปการเรียน การเตือน ตาราง และชั่วโมง ส่งทาง LINE")) + '">✅ ' + L("LINE connected", "เชื่อม LINE แล้ว") + "<small>" + esc(viaTH) + "</small></span>" : '<button type="button" class="btn btn--xs btn--line" data-act="line-code-for" data-id="' + esc(tgt.id) + '" title="' + esc(tgt === u ? L("Code for this learner", "รหัสของนักเรียนคนนี้") : L("Code for the parent: ", "รหัสของผู้ปกครอง: ") + (g.nick || g.name)) + '">' +
-        ((A.lineState(tgt.id) === "wait") ? "⏳ " + L("Waiting · code again", "รอยินยอม · ส่งรหัสอีกครั้ง") : "📲 " + L("Connect LINE", "เชื่อม LINE")) + "</button>";
-      cells.push('<div class="pacts">' + lineBtn + (u.role === "student" ? '<a class="btn btn--xs" href="#/reports?student=' + u.id + '">📄 ' + L("Report", "รายงาน") + "</a>" : "") + "</div>");
-      return { attrs: ' data-person="' + u.id + '"', cells: cells };
-    });
-    var head = [L("Name", "ชื่อ")].concat(role === "all" ? [L("Role", "บทบาท")] : []).concat([L("Phone", "โทร"), role === "parent" ? L("Children", "ลูก") : L("Courses in progress", "คอร์สที่กำลังเรียน")]).concat(role === "student" ? [L("Hours left", "ชั่วโมงเหลือรวม")] : []).concat([""]);
-    var html = '<div class="toolbar"><div class="tabs">' + tabs + '</div><input type="search" class="search" data-search placeholder="' + esc(L("Search name, email, phone, course…", "ค้นหาชื่อ อีเมล โทรศัพท์ คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '">' + sortSel + "</div>" +
-      (rows.length ? table(head, rows, "tbl--click tbl--people") : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
+    var tools = '<div class="ptools">' +
+      '<label class="pfield"><span>' + L("Group", "จัดกลุ่ม") + '</span><select data-pplgroup>' + GROUPS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === pr.group ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label class="pfield"><span>' + L("Sort", "เรียงตาม") + '</span><select data-pplsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === pr.sort ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      '<button type="button" class="pdir" data-ppldir="' + (asc ? "asc" : "desc") + '" title="' + esc(L("Switch order", "สลับลำดับ")) + '"><span aria-hidden="true">' + (asc ? "↑" : "↓") + "</span>" + L(dirLabel[asc ? 0 : 2], dirLabel[asc ? 1 : 3]) + "</button></div>";
+    var head = [L("Name", "ชื่อ")].concat(role === "all" ? [L("Role", "บทบาท")] : []).concat([role === "parent" ? L("Children", "ลูก") : stu ? L("Courses in progress", "คอร์สที่กำลังเรียน") : L("Courses", "คอร์ส")]).concat(stu ? [L("Hours left", "ชม. เหลือ")] : []).concat([""]);
+    var html = '<div class="pbar"><nav class="ptabs">' + tabs + '</nav><input type="search" class="search psearch" data-search placeholder="' + esc(L("Search name, phone, course…", "ค้นหาชื่อ เบอร์โทร คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '"></div>' + tools +
+      (list.length ? '<div class="tbl-wrap"><table class="tbl tbl--click tbl--people"><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
+        '<p class="pcount muted">' + L(list.length + " people", list.length + " คน") + "</p>"
+        : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
     var addLabel = { student: L("Add a student", "เพิ่มนักเรียน"), parent: L("Add a parent", "เพิ่มผู้ปกครอง"), teacher: L("Add a teacher", "เพิ่มครู"), admin: L("Add an admin", "เพิ่มผู้ดูแลระบบ") }[role] || L("Add a student", "เพิ่มนักเรียน");
     return { title: L("Students & parents", "นักเรียนและผู้ปกครอง"), actions: '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + addLabel + "</button>", html: html };
   };
@@ -1052,6 +1120,21 @@
     });
   }
 
+  /* r77.014: one easy-to-find page for what goes on receipts and documents: the company's legal details and the signature */
+  P.company = function () {
+    var o = A.db.org, sg = A.db.signature, miss = [!o.address && L("address", "ที่อยู่"), !o.taxId && L("tax ID", "เลขประจำตัวผู้เสียภาษี")].filter(Boolean);
+    var html = '<div class="co-grid">' +
+      '<section class="box sigbox"><header><h2>✍️ ' + L("Signature on documents", "ลายเซ็นบนเอกสาร") + '</h2><button class="btn' + (sg ? "" : " btn--primary") + '" data-act="signature">' + (sg ? L("Change", "เปลี่ยน") : L("Create a signature", "สร้างลายเซ็น")) + "</button></header>" +
+        (sg ? '<div class="sigbox__row"><img src="' + esc(sg.img) + '" alt=""><div><b>' + esc(sg.name || "") + "</b><br>" + esc(sg.title || "") + "</div></div>"
+          : '<p class="muted">' + L("No signature yet: documents show an empty line. Make one from a name, sign on the screen, or use a photo.", "ยังไม่มีลายเซ็น เอกสารจะเป็นเส้นว่าง สร้างจากชื่อ เซ็นบนหน้าจอ หรือใช้รูปถ่ายลายเซ็นได้") + "</p>") +
+        '<p class="muted small">' + L("Printed above the signing line on every receipt, report and timetable, next to the seal.", "แสดงเหนือเส้นลงนามบนใบเสร็จ รายงาน และตารางเรียนทุกฉบับ ข้างตราประทับ") + "</p></section>" +
+      '<section class="box"><header><h2>🏢 ' + L("Company on receipts", "ข้อมูลบริษัทบนใบเสร็จ") + '</h2><button class="btn" data-act="org">' + L("Edit", "แก้ไข") + "</button></header>" +
+        '<dl class="dl"><dt>' + L("Operated by", "ดำเนินการโดย") + "</dt><dd><b>" + esc(o.legalName || A.LEGAL_TH) + "</b>" + (o.legalNameEn ? "<br>" + esc(o.legalNameEn) : "") + (o.branch ? " · " + esc(o.branch) : "") + "</dd>" +
+        "<dt>" + L("Brand", "แบรนด์") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + (esc(o.address) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd>" +
+        "<dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + (esc(o.taxId) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd></dl>" +
+        (miss.length ? '<p class="note">⚠ ' + L("A receipt from a company should show its registered address and 13-digit tax ID. Add: ", "ใบเสร็จของบริษัทควรมีที่อยู่ตามที่จดทะเบียนและเลขประจำตัวผู้เสียภาษี 13 หลัก กรุณาเพิ่ม: ") + miss.join(", ") + "</p>" : "") + "</section></div>";
+    return { title: L("Company, receipts & signature", "บริษัท ใบเสร็จ และลายเซ็น"), html: html };
+  };
   P.settings = function () {
     var o = A.db.org, used = 0;
     used = JSON.stringify(A.db).length;
@@ -1062,6 +1145,7 @@
         (A.isAdmin() ? '<a class="btn" href="#/notify">' + L("Notifications & LINE (admin)", "ตั้งค่าแจ้งเตือนและ LINE (ผู้ดูแล)") + "</a>" : "") +
         (A.isAdmin() ? '<a class="btn" href="#/access">' + ico("lock") + " " + L("Menu & permissions", "เมนูและสิทธิ์การใช้งาน") + "</a>" : "") +
         '<button class="btn" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + "</button></div><p class=\"note\" data-ios-tip hidden></p></section>" +
+      (A.isAdmin() ? '<p class="co-link"><a class="btn" href="#/company">✍️ ' + L("Company, receipts & signature", "บริษัท ใบเสร็จ และลายเซ็น") + " →</a></p>" : "") +
       (A.isAdmin() ? '<section class="box sigbox"><header><h2>✍️ ' + L("Signature on documents", "ลายเซ็นบนเอกสาร") + '</h2><button class="btn' + (A.db.signature ? "" : " btn--primary") + '" data-act="signature">' + (A.db.signature ? L("Change", "เปลี่ยน") : L("Create a signature", "สร้างลายเซ็น")) + "</button></header>" +
         (A.db.signature ? '<div class="sigbox__row"><img src="' + esc(A.db.signature.img) + '" alt=""><div><b>' + esc(A.db.signature.name || "") + "</b><br>" + esc(A.db.signature.title || "") + '<br><small class="muted">' + L("On every report, receipt and schedule, above the line next to the seal.", "แสดงบนรายงาน ใบเสร็จ และตารางเรียนทุกฉบับ เหนือเส้นลงนามข้างตราประทับ") + "</small></div></div>"
           : '<p class="muted">' + L("No signature yet: documents show an empty line. Make one from your name, sign on the screen, or use a photo of your signature.", "ยังไม่มีลายเซ็น เอกสารจะเป็นเส้นว่าง สร้างจากชื่อ เซ็นบนหน้าจอ หรือใช้รูปถ่ายลายเซ็นจริงได้") + "</p>") + "</section>" : "") +
@@ -1092,7 +1176,10 @@
     A.form({
       title: L("Organisation & rules", "ข้อมูลองค์กรและกติกา"),
       fields: [
-        { name: "name", label: L("Name", "ชื่อ"), value: o.name, required: true },
+        { name: "name", label: L("Brand / centre name", "ชื่อแบรนด์ / ศูนย์"), value: o.name, required: true },
+        { name: "legalName", label: L("Company legal name (Thai)", "ชื่อนิติบุคคล (ตามหนังสือรับรอง)"), value: o.legalName || A.LEGAL_TH, required: true, hint: L("Shown on receipts and documents", "แสดงบนใบเสร็จและเอกสารทุกฉบับ") },
+        { name: "legalNameEn", label: L("Company legal name (English)", "ชื่อนิติบุคคล (ภาษาอังกฤษ)"), value: o.legalNameEn || "", hint: L("Exactly as registered, e.g. … Co., Ltd.", "ตามที่จดทะเบียน เช่น … Co., Ltd.") },
+        { name: "branch", label: L("Office (e.g. Head office)", "สำนักงาน (เช่น สำนักงานใหญ่)"), value: o.branch || "" },
         { name: "email", label: L("Email", "อีเมล"), value: o.email },
         { name: "phone", label: L("Phone", "โทรศัพท์"), value: o.phone },
         { name: "taxId", label: L("Tax ID", "เลขประจำตัวผู้เสียภาษี"), value: o.taxId },
@@ -1136,7 +1223,7 @@
             if (!A.showLocked() || !A.isStaff()) return "";   // students and parents see only the pages they can open
             return '<a href="#/locked?p=' + n[0] + '" data-nav="locked-' + n[0] + '" class="is-locked" title="' + esc(L("Needs: ", "ต้องเป็น: ") + A.needs(n[0])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + '<i class="nav-lock">' + ico("lock") + "</i></a>";
           }
-          var badge = n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "linechat" ? A.db.lineChatUnread || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
+          var badge = n[0] === "dashboard" ? (A.db.held || []).length : n[0] === "requests" ? A.pendingRequests().length : n[0] === "signups" ? A.db.signupsPending || 0 : n[0] === "line" ? A.db.lineToMatch || 0 : n[0] === "linekit" ? A.db.enquiriesNew || 0 : n[0] === "linechat" ? A.db.lineChatUnread || 0 : n[0] === "inbox" ? A.db.inboxUnread || 0 : 0;
           return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '" title="' + esc(L(n[1], n[2])) + '">' + ico(n[4] || n[0]) + "<span>" + L(n[1], n[2]) + "</span>" + (badge ? '<b class="nav-badge"' + (n[0] === "inbox" ? " data-unread" : "") + ">" + badge + "</b>" : "") + "</a>";
   }
 
@@ -1146,7 +1233,7 @@
     ["comms", "💬", "LINE", "LINE", ["linechat", "line", "linekit", "notify", "linetest"], true],
     ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false],
     ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false],
-    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports"], false],
+    ["money", "💳", "Payments & reports", "การเงินและรายงาน", ["payments", "reports", "company"], false],
     ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false],
     ["web", "🌐", "Website", "เว็บไซต์", ["content", "blog", "popups", "ai"], false],
     ["system", "⚙️", "Settings & data", "ตั้งค่าและข้อมูล", ["settings", "inbox", "data", "rawdata", "updates"], false]
@@ -1184,13 +1271,14 @@
       "";
     CATS.forEach(function (c) { c[4].forEach(function (id) { seen[id] = 1; }); });
     var extra = NAV.filter(function (n) { return !seen[n[0]] && n[3] !== "learner"; }).map(function (n) { return n[0]; });
+    /* r77.014: every section open and visible: quiet headings, no colour blocks, nothing hidden behind a click.
+       Pinned pages also stay in their own section, so a page is always where you expect it. */
     var cats = CATS.map(function (c, i) {
       var ids = c[4].concat(i === CATS.length - 1 ? extra : []);
-      var links = ids.filter(function (id) { return pl.indexOf(id) === -1; }).map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navItem(n) : ""; }).join("");
+      var links = ids.map(function (id) { var n = NAV.filter(function (x) { return x[0] === id; })[0]; return n && A.canOpen(id) ? navItem(n) : ""; }).join("");
       if (!links) return "";
-      if (!c[2]) return '<div class="nav-cat nav-cat--top">' + links + "</div>";
-      var open = c[5];
-      return '<details class="nav-cat" data-cat="' + c[0] + '"' + (open ? " open" : "") + '><summary title="' + esc(L(c[2], c[3])) + '"><span class="nav-cat__i" aria-hidden="true">' + c[1] + '</span><span class="nav-cat__t">' + esc(L(c[2], c[3])) + '</span><b class="nav-cat__n" hidden></b></summary>' + links + "</details>";
+      if (!c[2]) return '<div class="nav-sec3 nav-sec3--start">' + links + "</div>";
+      return '<div class="nav-sec3" data-sec3="' + c[0] + '"><p class="nav-h3">' + esc(L(c[2], c[3])) + "</p>" + links + "</div>";
     }).join("");
     return top + '<div data-navcats>' + cats + "</div>";
   }
@@ -1203,6 +1291,7 @@
       var a = it.querySelector("a"), hit = !q || it.textContent.toLowerCase().indexOf(q) !== -1 || (a && (a.getAttribute("href") || "").toLowerCase().indexOf(q) !== -1);
       it.hidden = !hit; if (hit && q) any = true;
     });
+    $$(".nav-sec3", side).forEach(function (sec) { sec.hidden = !!q && !sec.querySelector(".nav-item:not([hidden])"); });
     $$("details.nav-cat", side).forEach(function (d) {
       if (q) { if (!d.hasAttribute("data-was")) d.setAttribute("data-was", d.open ? "1" : "0"); d.open = !!d.querySelector(".nav-item:not([hidden])"); d.hidden = !d.open; }
       else { d.hidden = false; if (d.hasAttribute("data-was")) { d.open = d.getAttribute("data-was") === "1"; d.removeAttribute("data-was"); } }
@@ -1280,7 +1369,9 @@
       '</nav><div class="side__foot"><button class="btn btn--sm" type="button" data-act="install" hidden>' + L("Install the app", "ติดตั้งแอป") + '</button><a href="../index.html" target="_blank" rel="noopener">← ' + L("Public website", "เว็บไซต์หลัก") + "</a></div></aside>" +
       '<div class="main"><header class="top"><button class="ibtn menu" type="button" data-act="menu" aria-label="Menu">☰</button><div class="top__where"><p class="crumb" id="page-crumb"></p><h1 id="page-title"></h1></div><div class="top__act" id="page-actions"></div>' +
       '<div class="top__tools"><div class="seg"><button type="button" data-lang="th"' + (A.lang === "th" ? ' aria-pressed="true"' : "") + '>TH</button><button type="button" data-lang="en"' + (A.lang === "en" ? ' aria-pressed="true"' : "") + ">EN</button></div>" +
-      '<button class="ibtn" type="button" data-act="theme" aria-label="Light / dark" title="Light / dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>' +
+      '<details class="look"><summary class="ibtn" aria-label="' + L("Look: light, dark and colours", "หน้าตา: สว่าง มืด และสี") + '" title="' + L("Look", "หน้าตา") + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></summary>' +
+      '<div class="look__pop"><p class="look__h">' + L("Light or dark", "สว่างหรือมืด") + '</p><div class="seg"><button type="button" data-act="theme-light">' + L("Light", "สว่าง") + '</button><button type="button" data-act="theme-dark">' + L("Dark", "มืด") + '</button><button type="button" data-act="theme-auto">' + L("Auto", "ตามเครื่อง") + "</button></div>" +
+      '<p class="look__h">' + L("Colours", "ชุดสี") + "</p>" + A.palPick() + '<p class="look__note">' + L("Only on this device, only for you.", "ใช้เฉพาะเครื่องนี้ เฉพาะคุณ") + "</p></div></details>" +
       '<a class="ibtn bell" href="#/inbox" aria-label="' + L("Notifications", "การแจ้งเตือน") + '">' + ico("bell") + '<b data-bell' + (A.db.inboxUnread ? "" : " hidden") + ">" + (A.db.inboxUnread || "") + "</b></a>" +
       '<span class="sync" id="sync" aria-live="polite"></span><span class="me" title="' + esc(A.me.email) + '">' + esc(A.me.nick || A.me.name.split(" ")[0]) + " · " + esc(A.roleName(A.me.role)) + "</span>" +
       '<button class="btn btn--sm" type="button" data-act="logout">' + L("Sign out", "ออกจากระบบ") + "</button></div></header>" +
@@ -1359,6 +1450,7 @@
       var act = b.getAttribute("data-act"), enrId = b.getAttribute("data-enr");
       if (act === "menu") document.body.classList.toggle("nav-open");
       else if (act === "theme") A.applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      else if (act === "theme-light" || act === "theme-dark" || act === "theme-auto") A.applyTheme(act === "theme-auto" ? "" : act.slice(6));
       else if (act === "logout") { A.logout().then(A.boot); }
       else if (act === "new-person") A.editPerson(null, b.getAttribute("data-role"));
       else if (act === "edit-person") A.editPerson(A.byId("users", b.getAttribute("data-id")));

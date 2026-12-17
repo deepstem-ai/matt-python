@@ -375,3 +375,11 @@ body .btn.btn--line:not(.btn--primary):not(.btn--light) .line-ico { color: var(-
 .news-fig img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
 .news-fig figcaption { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-dim); }
 .news-fig figcaption small { color: var(--text-faint); }
+
+/* r77.014: "Your mentor" box in the course window */
+.cd-mentor { display: flex; gap: 14px; align-items: flex-start; margin: 18px 0 4px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface-2); }
+.cd-mentor__ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--surface); color: var(--accent); }
+.cd-mentor__ico svg { width: 20px; height: 20px; }
+.cd-mentor p { margin: 2px 0 4px; font-weight: 600; line-height: 1.5; }
+.cd-mentor small { color: var(--text-dim); }
+.cd-mentor a { color: var(--accent); font-weight: 600; }

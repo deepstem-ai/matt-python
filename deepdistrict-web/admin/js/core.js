@@ -19,10 +19,27 @@
 
   /* ------------------------------------------------------------ theme */
   A.theme = (function () { try { return localStorage.getItem(THEME_KEY) || ""; } catch (e) { return ""; } })();
+  /* r77.014: colour palettes (each person chooses; kept on this device) */
+  A.PALS = [["classic", "Classic", "คลาสสิก", "#ffffff", "#2457e6", "#e2e8f0"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
+    ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
+    ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"]];
+  A.setPalette = function (p) {
+    try { localStorage.setItem("dd-admin-palette", p === "classic" ? "" : p); } catch (e) {}
+    A.applyTheme();
+    document.querySelectorAll("[data-pal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pal") === p)); });
+  };
+  A.palPick = function () {
+    var cur = document.documentElement.getAttribute("data-palette") || "classic";
+    return '<div class="pal-pick" role="group">' + A.PALS.map(function (p) {
+      return '<button type="button" data-pal="' + p[0] + '" aria-pressed="' + (p[0] === cur) + '"><i><b style="background:' + p[4] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[5] + '"></b></i>' + A.L(p[1], p[2]) + "</button>";
+    }).join("") + "</div>";
+  };
   A.applyTheme = function (t) {
     if (t !== undefined) { A.theme = t; try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
     var dark = A.theme === "dark" || (!A.theme && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var pal = (function () { try { return localStorage.getItem("dd-admin-palette") || ""; } catch (e) { return ""; } })();
+    if (/^(academic|pastel|vibrant|cool|warm)$/.test(pal)) document.documentElement.setAttribute("data-palette", pal); else document.documentElement.removeAttribute("data-palette");
   };
 
   /* ------------------------------------------------------------ helpers */
@@ -110,6 +127,7 @@
     if (!d) return Promise.resolve(true);
     A.setSync("saving");
     syncing = A.api("POST", "sync", d.body).then(function (res) {
+      if (res && Array.isArray(res.held)) { var hadHeld = (A.db.held || []).length; A.db.held = res.held; if (res.held.length > hadHeld && A.toast) A.toast(A.L("A payment / renewal message is waiting for you on Home — it is not sent until you check it.", "มีข้อความเรื่องชำระเงิน / ต่อรอบ รอแอดมินตรวจที่หน้าแรก — ระบบยังไม่ส่งจนกว่าจะกดส่ง")); }
       if (res && res.gcal && A.gcalAfterSave) setTimeout(function () { A.gcalAfterSave(res.gcal); }, 0);
       (d.body.upserts.users || []).forEach(function (u) { if (u.password) { var live = A.byId("users", u.id); if (live) delete live.password; } });
       d.after.forEach(function (f) { f(); });
@@ -189,6 +207,10 @@
     return (list || A.courses()).map(function (c, i) { return { c: c, i: i }; })
       .sort(function (a, b) { return (order.indexOf(a.c.group) - order.indexOf(b.c.group)) || (a.i - b.i); }).map(function (x) { return x.c; });
   };
+  /* r77.014: DeepDistrict.si is operated by a registered company; its legal name goes on receipts and documents.
+     Read with a default (nothing stored changes); an admin can change it in Settings → Company & signature. */
+  A.LEGAL_TH = "บริษัท ไอแมทธิโอ จำกัด";
+  A.legalName = function () { var o = A.db.org || {}; return (A.lang === "en" && o.legalNameEn) || o.legalName || A.LEGAL_TH; };
   A.course = function (code) { return A.courses().filter(function (c) { return c.code === code; })[0]; };
   A.courseName = function (code) { var c = A.course(code); return c ? code + " · " + A.tx(c.title) : code || "–"; };
 
@@ -424,3 +446,8 @@
   A.applyTheme();
   document.documentElement.lang = A.lang;
 })();
+/* r77.014: colour palette picker (top bar "Look" menu) */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-pal]");
+  if (b && window.DDA && window.DDA.setPalette) window.DDA.setPalette(b.getAttribute("data-pal"));
+});

@@ -66,7 +66,7 @@
         rows.map(function (p) {
           var st = ST[p.status] || ST.idea, t = tx(p.title) || (p.ai && p.ai.topic) || L("(untitled)", "(ยังไม่มีชื่อ)");
           return '<tr data-post="' + esc(p.id) + '"><td>' + (p.cover ? '<img class="popups-thumb" src="' + esc(p.cover) + '" alt="">' : '<span class="popups-thumb popups-thumb--none">—</span>') + "</td>" +
-            "<td><b>" + esc(t) + "</b>" + (p.ai && p.ai.used ? ' <span class="badge badge--scheduled">AI</span>' : "") +
+            "<td>" + (p.keep ? '<span title="' + esc(L("Kept: never removed automatically", "เก็บไว้: ไม่ลบอัตโนมัติ")) + '">📌 </span>' : "") + "<b>" + esc(t) + "</b>" + (p.ai && p.ai.used ? ' <span class="badge badge--scheduled">AI</span>' : "") +
             (p.ai && p.ai.error ? '<br><small class="err-text">' + esc(p.ai.error) + "</small>" : p.problems && p.problems.length && p.status === "review" ? '<br><small class="muted">' + esc(p.problems.join(" · ")) + "</small>" : "") + "</td>" +
             "<td>" + esc(tx(state.branches[p.branch])) + '<br><small class="muted">' + esc(catName(p.category)) + "</small></td>" +
             "<td>" + A.badge(st[2], L(st[0], st[1])) + (p.status === "scheduled" && p.publishAt ? '<br><small class="muted">' + esc(p.publishAt.replace("T", " ")) + "</small>" : "") + "</td>" +
@@ -170,12 +170,14 @@
       '<div class="mf mf-full"><small>' + L("Formatting: \"## \" heading · \"- \" bullet · **bold** · [link text](https://…)", "รูปแบบ: \"## \" หัวข้อย่อย · \"- \" รายการ · **ตัวหนา** · [ข้อความลิงก์](https://…)") + "</small></div>" +
       area("sources", L("Sources — one per line: Title | https://…", "แหล่งอ้างอิง — บรรทัดละหนึ่งแหล่ง: ชื่อ | https://…"), srcText(p.sources), 4, true) +
       field("tags", L("Tags (comma separated)", "แท็ก (คั่นด้วยจุลภาค)"), (p.tags || []).join(", "), true) +
+      '<div class="mf mf-full"><label class="chk"><input type="checkbox" name="keep"' + (p.keep ? " checked" : "") + "> 📌 " +
+        L("Keep this article — never remove it automatically (only an admin deletes it)", "เก็บบทความนี้ไว้ — ไม่ลบอัตโนมัติ (ลบได้เฉพาะแอดมินกดลบเอง)") + "</label></div>" +
       '<div class="mf mf-full blog-cover"><label>' + L("Cover image", "ภาพปก") + "</label>" +
       (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '<p class="muted">' + L("No cover yet.", "ยังไม่มีภาพปก") + "</p>") +
       (p.coverKind === "photo" ? '<small>' + L("Photo: ", "ภาพ: ") + esc(cr.title || "") + (cr.creator ? " · " + esc(cr.creator) : "") + " · " + esc(cr.license || "") + (cr.source ? ' · <a href="' + esc(cr.source) + '" target="_blank" rel="noopener">' + L("source", "ที่มา") + "</a>" : "") + "</small>" : p.coverKind === "drawing" ? "<small>" + L("AI drawing (made for us)", "ภาพวาดโดย AI (สร้างให้เราโดยเฉพาะ)") + "</small>" : "") +
       '<div class="btnrow"><button type="button" class="btn btn--sm" data-act="blog-photo">' + L("Find a free photo", "ค้นหาภาพฟรีลิขสิทธิ์") + '</button><button type="button" class="btn btn--sm" data-act="blog-draw">✦ ' + L("AI drawing", "ให้ AI วาด") + '</button>' +
       '<label class="btn btn--sm">' + L("Upload…", "อัปโหลด…") + '<input type="file" accept="image/png,image/jpeg,image/webp" data-cover-file hidden></label>' + (p.cover ? '<button type="button" class="btn btn--sm" data-act="blog-nocover">' + L("Remove", "ลบ") + "</button>" : "") + "</div></div>" +
-      '</div><footer class="btnrow"><button type="button" class="btn btn--danger" data-act="blog-delete">' + L("Archive", "เก็บถาวร") + '</button><span class="spacer"></span><button class="btn btn--primary" type="submit">' + L("Save changes", "บันทึก") + "</button></footer></form>") +
+      '</div><footer class="btnrow"><button type="button" class="btn btn--danger" data-act="blog-delete">' + L("Archive", "เก็บถาวร") + '</button>' + (A.me && A.me.role === "admin" ? '<button type="button" class="btn btn--danger" data-act="blog-purge">' + L("Delete for good", "ลบถาวร") + "</button>" : "") + '<span class="spacer"></span><button class="btn btn--primary" type="submit">' + L("Save changes", "บันทึก") + "</button></footer></form>") +
       '<details class="box"><summary>' + L("History", "ประวัติ") + "</summary><ul class=\"blog-hist\">" + (p.history || []).map(function (h) { return "<li>" + esc(new Date(h.at).toLocaleString()) + " — " + esc(h.text) + "</li>"; }).join("") + "</ul></details>";
     var form = $("[data-blog-form]", el);
     if (form) {
@@ -189,7 +191,7 @@
   function values(form) {
     var g = function (n) { return form.elements[n].value.trim(); };
     return { category: g("category"), slug: g("slug"), title: { th: g("titleTh"), en: g("titleEn") }, summary: { th: g("summaryTh"), en: g("summaryEn") },
-      body: { th: form.elements.bodyTh.value, en: form.elements.bodyEn.value }, sources: parseSrc(form.elements.sources.value), tags: g("tags").split(",").map(function (t) { return t.trim(); }).filter(Boolean) };
+      body: { th: form.elements.bodyTh.value, en: form.elements.bodyEn.value }, keep: !!(form.elements.keep && form.elements.keep.checked), sources: parseSrc(form.elements.sources.value), tags: g("tags").split(",").map(function (t) { return t.trim(); }).filter(Boolean) };
   }
   function save(p, form, quiet) {
     var v = values(form); v.id = p.id;
@@ -422,6 +424,7 @@
     else if (a === "blog-draw") { var q = current(); if (q) act({ draw: q.id }).then(function () { A.toast(L("The AI is drawing a cover — about 30 seconds.", "AI กำลังวาดภาพปก ประมาณ 30 วินาที")); setTimeout(function () { load().then(drawEditor); }, 8000); setTimeout(function () { load().then(drawEditor); }, 25000); }); }
     else if (a === "blog-nocover") { var r = current(); if (r) act({ save: { id: r.id, cover: "" } }).then(function () { return load().then(drawEditor); }); }
     else if (a === "blog-delete") { var d = current(); if (d && confirm(L("Archive this article? It is taken off the website but kept (you can publish it again).", "ย้ายบทความนี้ไปที่เก็บถาวรใช่ไหม? บทความจะหายจากเว็บไซต์แต่ยังเก็บไว้ (เผยแพร่ใหม่ได้)"))) act({ delete: d.id }).then(function () { location.hash = "#/blog"; }); }
+    else if (a === "blog-purge") { var g = current(); if (g && confirm(L("Delete this article for good? This cannot be undone.", "ลบบทความนี้ถาวรใช่ไหม? กู้คืนไม่ได้"))) act({ purge: g.id }).then(function () { location.hash = "#/blog"; }); }
     else if (a === "ai-edit") aiForm();
     else if (prev) prev(a, b, ev);
   };

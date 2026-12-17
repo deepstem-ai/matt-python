@@ -243,7 +243,37 @@
   };
 
   /* ------------------------------------------------------------ admin: notifications & LINE */
-  var CH = { off: "–", queued: "…", sent: "✓", failed: "✗", quota: "⛔" };
+  var CH0 = { off: "–", queued: "…", sent: "✓", failed: "✗", quota: "⛔", skipped: "⨯" };
+  var CH = new Proxy(CH0, { get: function (o, k) { return String(k).indexOf("held:") === 0 ? "⏸" : o[k] || "?"; } });   // r77.014: ⏸ waiting for an admin
+
+  /* r77.014 (owner's rule): payment and renewal messages to learners / parents never go out by themselves.
+     They wait here until an admin presses Send (the text can be changed first) or Don't send. */
+  var HELD_KIND = { receipt: ["💳", "Payment received", "แจ้งรับชำระเงิน"], low_hours: ["⏳", "Hours running low · renewal", "ชั่วโมงใกล้หมด · ต่อรอบ"] };
+  A.heldBox = function () {
+    var list = (A.db.held || []);
+    if (!A.isAdmin() || !list.length) return "";
+    return '<section class="held"><header><h2>⏸ ' + L("Waiting for you to check before sending", "รอแอดมินตรวจก่อนส่ง") + ' <span class="held__n">' + list.length + "</span></h2>" +
+      '<p class="muted">' + L("Payment and renewal messages never go out by themselves. Check each one, then Send or Don't send.", "ข้อความเรื่องการชำระเงินและการต่อรอบ ระบบจะไม่ส่งเอง ตรวจแต่ละข้อความ แล้วกด ส่ง หรือ ไม่ส่ง") + "</p></header>" +
+      '<ul class="held__list">' + list.map(function (n) {
+        var k = HELD_KIND[n.event] || ["🔔", n.event, n.event], ch = [n.line === "queued" ? "LINE" : "", n.email === "queued" ? L("email", "อีเมล") : ""].filter(Boolean);
+        return '<li class="held__item" data-held="' + esc(n.id) + '"><div class="held__top"><span class="held__kind">' + k[0] + " " + L(k[1], k[2]) + '</span><b>' + esc(n.nick || n.name) + '</b><span class="muted small">' + esc(A.roleName(n.role)) + " · " + esc(when(n.at)) + "</span></div>" +
+          '<textarea class="held__txt" rows="2" data-held-text>' + esc(A.lang === "en" ? n.text_en : n.text_th) + "</textarea>" +
+          '<div class="held__acts"><span class="muted small">' + (ch.length ? L("Goes by: ", "ส่งทาง: ") + ch.join(" + ") : L("Inbox in the portal only", "เฉพาะกล่องข้อความในระบบ")) + "</span>" +
+          '<button type="button" class="btn btn--sm" data-act="held-skip" data-id="' + esc(n.id) + '">' + L("Don't send", "ไม่ส่ง") + "</button>" +
+          '<button type="button" class="btn btn--sm btn--primary" data-act="held-send" data-id="' + esc(n.id) + '">' + L("Send", "ส่ง") + "</button></div></li>";
+      }).join("") + "</ul></section>";
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-act=held-send],[data-act=held-skip]");
+    if (!b) return;
+    var send = b.getAttribute("data-act") === "held-send", li = b.closest("[data-held]"), txt = li && li.querySelector("[data-held-text]");
+    var body = { id: b.getAttribute("data-id"), send: send };
+    if (send && txt) body[A.lang === "en" ? "text_en" : "text_th"] = txt.value;
+    b.disabled = true;
+    A.api("POST", "notify/held", body).then(function (r) {
+      A.db.held = r.held || []; A.toast(send ? L("Sent", "ส่งแล้ว") : L("Not sent", "ไม่ส่งแล้ว")); A.route();
+    }).catch(function (er) { b.disabled = false; A.toast(er.message, "err"); });
+  });
   A.pages.notify = function () {
     if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
     return {
@@ -280,7 +310,7 @@
       "<dt>" + L("Email", "อีเมล") + "</dt><dd>" + (A.db.notify && A.db.notify.smtp ? "✅" : L("not set up (Settings → Email)", "ยังไม่ได้ตั้งค่า (ตั้งค่า → อีเมล)")) + "</dd>" +
       "<dt>" + L("Online hosting timer", "ตัวตั้งเวลาเมื่อขึ้นโฮสต์") + "</dt><dd><code>" + esc(d.cron) + "</code><br><small class=\"muted\">" + L("Only needed if the host stops background work (e.g. PythonAnywhere free): call this address every 10–15 minutes from a free cron service.", "ใช้เฉพาะเมื่อโฮสต์ไม่รันงานเบื้องหลัง (เช่น PythonAnywhere ฟรี): ให้บริการ cron ฟรีเรียกลิงก์นี้ทุก 10–15 นาที") + "</small></dd></dl></section></div>" +
       peopleHtml(d) +
-      '<section class="box"><header><h2>' + L("Sent log", "ประวัติการส่ง") + '</h2></header><p class="muted">' + L("✓ sent · ✗ failed · ⛔ monthly LINE limit · … waiting · – not sent on this channel", "✓ ส่งแล้ว · ✗ ไม่สำเร็จ · ⛔ เกินโควตา LINE · … รอส่ง · – ไม่ได้ส่งทางนี้") + "</p>" +
+      '<section class="box"><header><h2>' + L("Sent log", "ประวัติการส่ง") + '</h2></header><p class="muted">' + L("✓ sent · ✗ failed · ⛔ monthly LINE limit · … waiting · ⏸ waiting for an admin · ⨯ not sent (admin) · – not sent on this channel", "✓ ส่งแล้ว · ✗ ไม่สำเร็จ · ⛔ เกินโควตา LINE · … รอส่ง · ⏸ รอแอดมินตรวจ · ⨯ แอดมินเลือกไม่ส่ง · – ไม่ได้ส่งทางนี้") + "</p>" +
       (d.log.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + L("When", "เวลา") + "</th><th>" + L("To", "ถึง") + "</th><th>" + L("Message", "ข้อความ") + "</th><th>" + L("Email", "อีเมล") + "</th><th>LINE</th></tr></thead><tbody>" +
         d.log.map(function (n) {
           return "<tr><td>" + esc(when(n.at)) + "</td><td>" + esc(name(n.user_id)) + "</td><td>" + (EV_ICON[n.event] || "") + " " + esc(A.lang === "en" ? n.text_en : n.text_th) + (n.error ? '<br><small class="txt-err">' + esc(n.error) + "</small>" : "") +

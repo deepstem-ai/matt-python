@@ -18,6 +18,7 @@
   doc.classList.remove("no-js");
   // read before the catalogue rewrites the URL
   var initialCourse = location.hash.indexOf("#course-") === 0 ? decodeURIComponent(location.hash.slice(8)) : null;
+  var initialTitle = (function () { try { return decodeURIComponent(((location.search.match(/[?&]t=([^&#]*)/) || [])[1] || "").replace(/\+/g, " ")); } catch (e) { return ""; } })();
 
   /* ------------------------------------------------------------ Helpers */
   function $(s, c) { return (c || document).querySelector(s); }
@@ -146,6 +147,20 @@
     } else applyTheme(pref);
   }
   DD.setTheme = setTheme;
+  /* r77.014: colour palettes — Classic, Academic, Pastel, Vibrant, Cool, Warm paper */
+  function applyPalette(p) {
+    if (p && p !== "classic") doc.setAttribute("data-palette", p); else doc.removeAttribute("data-palette");
+    $$("[data-pal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pal") === (p || "classic"))); });
+  }
+  applyPalette(doc.getAttribute("data-palette") || "classic");
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pal]");
+    if (!b) return;
+    var p = b.getAttribute("data-pal");
+    store.set("dd-palette", p === "classic" ? "" : p);
+    applyPalette(p);
+  });
+  document.addEventListener("dd:partials", function () { applyPalette(doc.getAttribute("data-palette") || "classic"); });
   mq.addEventListener && mq.addEventListener("change", function () { if (doc.getAttribute("data-theme-pref") === "auto") applyTheme("auto"); });
   document.addEventListener("dd:lang", function () { applyTheme(doc.getAttribute("data-theme-pref") || "auto"); });
   document.addEventListener("click", function (e) {
@@ -793,7 +808,11 @@
   var dlg = null;
   function courseDialog(code) {
     var c = byCode[code];
-    if (!c) return;
+    if (!c) {   // r77.014: a LINE card for a course that is not in the online catalogue — find the nearest one, never an empty page
+      var near = Object.keys(byCode).filter(function (k) { return k.indexOf(code) === 0 || code.indexOf(k) === 0; })[0];
+      if (near) return courseDialog(near);
+      return missingCourse(code, initialTitle);
+    }
     var d = details[code] || {};
     var tr = track(c.track);
     if (!dlg) {
@@ -808,6 +827,13 @@
     var notes = (c.track === "aieng" ? DATA.aiToolsNotice : null) || (c.track === "exam" && DATA.tcas ? DATA.tcas.note : null) || (c.track === "admit" ? DATA.admNotice : null);
     var dur = duration(c), lv = c.anyLevel ? L("All levels", "ทุกระดับ") : level(c.level).short, g = DATA.groupOf ? DATA.groupOf(c.track) : null;
     var cfg = (window.DD_CONFIG && window.DD_CONFIG.contact) || {};
+    function mentorBox(c) {           // r77.014: the kind of mentor we match for this course
+      var F = DATA.mentorFit; if (!F) return "";
+      var f = F.code[String(c.code).slice(0, 3)] || F.track[c.track]; if (!f) return "";
+      var men = f[1] && f[1] !== c.code && DATA.courses.some(function (x) { return x.code === f[1]; }) ? DATA.courses.filter(function (x) { return x.code === f[1]; })[0] : null;
+      return '<aside class="cd-mentor"><span class="cd-mentor__ico">' + icon("users") + '</span><div><span class="cd-fact__label">' + t(L("Your mentor", "เมนเทอร์ที่ดูแลคุณ")) + "</span><p>" + t(f[0]) + "</p>" +
+        '<small>' + t(L("We match the mentor after a free level check.", "เราจับคู่เมนเทอร์ให้หลังวัดระดับฟรี")) + (men ? ' · <a href="#course-' + men.code + '" data-course="' + men.code + '">' + t(men.title) + " →</a>" : "") + "</small></div></aside>";
+    }
     function fact(ic, label, value, sub) { return '<li><span class="cd-fact__ico">' + icon(ic) + '</span><div><span class="cd-fact__label">' + t(label) + "</span><strong>" + value + "</strong>" + (sub ? "<small>" + sub + "</small>" : "") + "</div></li>"; }
     dlg.innerHTML =
       '<div class="dialog__head"><span class="course__top" style="justify-content:flex-start;gap:10px"><span class="course__code">' + c.code + "</span>" + lvlChip(c) + (g ? '<span class="cd-group">' + t(g.name) + "</span>" : "") + "</span>" +
@@ -822,6 +848,7 @@
       '<div class="cd-grid"><section><h3>' + t(L("What you'll learn (overview)", "เรียนอะไรบ้าง (โดยสรุป)")) + '</h3><ul class="cd-learn">' + (d.modules || []).slice(0, 6).map(function (m) { return "<li>" + t(m) + "</li>"; }).join("") + "</ul></section>" +
       "<section><h3>" + t(L("By the end you can", "เมื่อเรียนจบจะทำได้")) + '</h3><ul class="ticks">' + (d.outcomes || []).map(function (o) { return "<li>" + t(o) + "</li>"; }).join("") + "</ul>" +
       '<h3>' + t(L("Final project", "ผลงานท้ายคอร์ส")) + '</h3><p class="cd-project">' + t(d.project) + "</p></section></div>" +
+      mentorBox(c) +
       (notes ? '<details class="cd-notes"><summary>' + t(L("Good to know", "ข้อควรทราบ")) + "</summary><p>" + t(notes) + "</p></details>" : "") +
       (c.status === "closed" ? '<p class="cd-status cd-status--closed">' + t(L("This course is not taking new students right now. Contact us to join the waiting list or for a similar course.", "คอร์สนี้ปิดรับผู้เรียนใหม่ชั่วคราว ติดต่อเราเพื่อลงชื่อรอ หรือขอคอร์สที่ใกล้เคียง")) + "</p>"
         : c.status === "cancelled" ? '<p class="cd-status cd-status--cancelled">' + t(L("This course has been cancelled. Contact us and we will suggest the best alternative.", "คอร์สนี้ถูกยกเลิกแล้ว ติดต่อเราเพื่อรับคำแนะนำคอร์สทดแทนที่เหมาะสม")) + "</p>" : "") +
@@ -844,6 +871,15 @@
     var el = e.target.closest && e.target.closest('[data-course][role="button"]');
     if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); courseDialog(el.getAttribute("data-course")); }
   });
+  function missingCourse(code, title) {
+    var cfg = (window.DD_CONFIG && window.DD_CONFIG.contact) || {}, d = document.createElement("dialog");
+    d.className = "dialog dialog--course";
+    d.innerHTML = '<div class="dialog__body" style="padding:24px"><p class="eyebrow">' + esc(code) + "</p><h2>" + esc(title || code) + "</h2><p>" +
+      t(L("This course is planned with each learner — level, pace and hours. Ask us in LINE and we will send the full outline.", "คอร์สนี้วางแผนให้ผู้เรียนแต่ละคน ทั้งระดับ ความเร็ว และจำนวนชั่วโมง สอบถามทาง LINE แล้วเราจะส่งรายละเอียดทั้งหมดให้")) + "</p>" +
+      '<p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn--primary" href="' + base + 'pages/contact.html">' + t(L("Ask about this course", "สอบถามคอร์สนี้")) + '</a><button type="button" class="btn" data-x>' + t(L("Close", "ปิด")) + "</button></p></div>";
+    document.body.appendChild(d); d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-x]")) d.close(); });
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
   if (initialCourse) setTimeout(function () { courseDialog(initialCourse); }, 300);
 
   /* ------------------------------------------------------------ Forms (consent required on every submission) */

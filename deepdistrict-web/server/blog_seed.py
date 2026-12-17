@@ -11,7 +11,7 @@ import re
 
 import images
 
-V = 10       # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
+V = 11       # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
 
 
 def _cover(c1, c2, label, glyph):
@@ -240,6 +240,8 @@ def seed(con):
                 p["cover"], p["coverKind"] = "", ""
         _media(p, x)
         p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
+        if x.get("keep"):
+            p["keep"] = True
         if x.get("review"):                       # a claim we could not confirm: staff check it before it goes live
             blog.set_status(p, "review", cfg, "DeepDistrict")
         else:
@@ -316,6 +318,8 @@ def import_posts(con, items, by):
                 p["cover"], p["coverKind"] = "", ""
         _media(p, x)
         p["photoQuery"] = str(x.get("photoQuery") or "")[:120]
+        if x.get("keep"):
+            p["keep"] = True
         try:
             blog.set_status(p, "review" if x.get("review") else "published", cfg, by)
         except ValueError:                           # a check did not pass (e.g. a banned word): staff look first

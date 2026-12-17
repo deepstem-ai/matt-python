@@ -251,6 +251,8 @@ def clean_edit(p, body, cfg, check_cover):
     if "coverCredit" in body:
         cc = body["coverCredit"] if isinstance(body["coverCredit"], dict) else None
         p["coverCredit"] = {k: str(cc.get(k) or "")[:300] for k in ("title", "creator", "creatorUrl", "license", "licenseUrl", "source", "provider")} if cc else None
+    if "keep" in body:                 # r77.014: a kept post is never removed automatically; only staff delete it
+        p["keep"] = bool(body["keep"])
     if body.get("slug"):
         p["slug"] = body["slug"]
     return p
@@ -328,9 +330,22 @@ KEEP = 10   # the owner keeps only the 10 newest published posts (saves space); 
 def prune(con, keep=KEEP):
     """Keep the newest `keep` published posts; remove older published posts and archived ones for good, and the
     old copies of blog posts in the history archive (blog posts are not kept there any more). -> bytes removed.
-    Drafts, posts waiting for review and scheduled posts are never touched."""
-    old = con.execute("SELECT id, length(data) AS n FROM blog_posts WHERE status='archived' OR (status='published' AND id NOT IN "
-                      "(SELECT id FROM blog_posts WHERE status='published' ORDER BY published_at DESC, id DESC LIMIT ?))", (keep,)).fetchall()
+    Drafts, posts waiting for review and scheduled posts are never touched, and neither are posts marked
+    "keep" (r77.014): those stay until staff delete them, and they do not count towards the newest `keep`."""
+    rows = con.execute("SELECT id, status, length(data) AS n, data FROM blog_posts WHERE status IN ('published', 'archived') "
+                       "ORDER BY published_at DESC, id DESC").fetchall()
+    old, live = [], 0
+    for r in rows:
+        try:
+            kept = bool(json.loads(r["data"]).get("keep"))
+        except ValueError:
+            kept = False
+        if kept:
+            continue
+        if r["status"] == "published" and live < keep:
+            live += 1
+            continue
+        old.append(r)
     freed = sum(r["n"] or 0 for r in old)
     for r in old:
         con.execute("DELETE FROM blog_posts WHERE id=?", (r["id"],))
@@ -460,7 +475,7 @@ def apply_ai(p, data, found, cfg):
 # ---------------------------------------------------------------- public view
 def public(p, cfg, full=True):
     c = category(cfg, p.get("category"))
-    out = {k: p.get(k) for k in ("id", "slug", "branch", "category", "title", "summary", "tags", "cover", "coverKind", "coverCredit", "publishedAt", "updatedAt", "photoQuery")}
+    out = {k: p.get(k) for k in ("id", "slug", "branch", "category", "title", "summary", "tags", "cover", "coverKind", "coverCredit", "publishedAt", "updatedAt", "photoQuery", "keep")}
     out["categoryName"] = c["name"] if c else {"en": p.get("category"), "th": p.get("category")}
     out["aiLabel"] = cfg["label"] if p.get("ai", {}).get("used") else None
     out["reviewedAt"] = p.get("reviewedAt")

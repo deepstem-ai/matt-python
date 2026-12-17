@@ -6,6 +6,7 @@
   "use strict";
 
   var ORG = "DeepDistrict.si";
+  var LEGAL = "บริษัท ไอแมทธิโอ จำกัด";          // the registered company that operates DeepDistrict.si
   var EMAIL = "info@deepdistrict.si";
   var FOUNDED = 2026;
 
@@ -142,6 +143,7 @@
       .map(function (c) { return '<a href="' + base + c.href + '">' + (c.icon ? ico(c.icon) : "") + bi(c.en, c.th) + "</a>"; }).join("") + "</div>" +
     '<div class="dr-prefs"><div class="theme-seg dr-theme" role="group" aria-label="Theme">' + themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") + "</div>" +
     '<div class="lang-switch dr-lang" role="group" aria-label="Language / ภาษา"><button type="button" data-set-lang="en" aria-pressed="false">EN</button><button type="button" data-set-lang="th" aria-pressed="false">TH</button></div></div>' +
+    '<p class="dr-pal-h">' + bi("Colours", "สีของเว็บไซต์") + "</p>" + palPick() +
     '<a class="dr-signin" href="' + base + 'admin/index.html" rel="nofollow noopener" target="_blank">' + USER + bi("Sign in — students, parents, teachers", "เข้าสู่ระบบ — นักเรียน ผู้ปกครอง ครู") + "</a>" +
     '<p class="dr-foot"><a href="mailto:' + EMAIL + '">' + EMAIL + "</a> · " + bi("Bangkok, Thailand", "กรุงเทพฯ") + "</p>" +
     "</nav>";
@@ -151,6 +153,15 @@
 
   var VERSION = (window.DD_PREFS && window.DD_PREFS.SITE_VERSION) || "";
   function row(icon, html) { return '<li>' + ico(icon) + "<span>" + html + "</span></li>"; }
+  /* r77.014: colour palettes; each swatch shows the palette's paper, accent and second accent */
+  function palPick() {
+    var PALS = [["classic", "Classic", "คลาสสิก", "#ffffff", "#3b5bff", "#c8f53c"], ["academic", "Academic", "วิชาการ", "#f8f5ee", "#1e3a6e", "#8c2f39"],
+      ["pastel", "Pastel", "พาสเทล", "#fcf9fd", "#6a4fc8", "#f7bdd8"], ["vibrant", "Vibrant", "สดใส", "#fffdf7", "#2343f0", "#ff7a00"],
+      ["cool", "Cool", "โทนเย็น", "#f3f6f7", "#0e6f6a", "#2f5fb3"], ["warm", "Warm paper", "กระดาษอุ่น", "#faf6f1", "#a8461f", "#5d6b2f"]];
+    return '<div class="pal-pick" role="group" aria-label="Colours / สีของเว็บไซต์">' + PALS.map(function (p) {
+      return '<button type="button" data-pal="' + p[0] + '" aria-pressed="false" title="' + p[1] + ' / ' + p[2] + '"><i><b style="background:' + p[4] + '"></b><b style="background:' + p[3] + '"></b><b style="background:' + p[5] + '"></b></i>' + bi(p[1], p[2]) + "</button>";
+    }).join("") + "</div>";
+  }
   function themeBtn(v, svg, en, th) { return '<button type="button" data-theme-set="' + v + '" aria-pressed="false" title="' + en + " / " + th + '">' + svg + '<span class="visually-hidden">' + bi(en, th) + "</span></button>"; }
 
   var footer =
@@ -180,7 +191,7 @@
     "      </nav>" +
     "    </div>" +
     '    <div class="footer-bottom">' +
-    '      <p class="footer-copy">&copy; ' + years + " " + ORG + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
+    '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("operated by", "ดำเนินการโดย") + " " + LEGAL + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
     '      <div class="footer-legal">' +
     '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy", "ความเป็นส่วนตัว") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +
@@ -190,7 +201,7 @@
     '      <div class="footer-tools">' +
     '        <div class="theme-seg" role="group" aria-label="Theme / ธีม">' +
     themeBtn("auto", AUTO, "System", "ตามระบบ") + themeBtn("light", SUN, "Light", "สว่าง") + themeBtn("dark", MOON, "Dark", "มืด") +
-    "        </div>" +
+    "        </div>" + palPick() +
     '        <button type="button" class="icon-btn to-top" data-to-top aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
     "      </div>" +
     "    </div>" +
