@@ -17,6 +17,7 @@ import re
 import linekit
 import notify
 import school_guides
+from blog import REPLACED
 
 tr, wd = notify.tr, notify.wd
 
@@ -140,6 +141,8 @@ def _posts(con, limit=60):
         except (ValueError, TypeError):
             continue
         p["slug"] = r["slug"]
+        if p["slug"] in REPLACED:            # r77.026: an old version of a corrected article
+            continue
         out.append(p)
     out.sort(key=lambda p: 0 if p.get("keep") else 1)
     return out[:limit]
@@ -456,6 +459,9 @@ def _sbub(x, step, title, body, foot=None):
                                        T(f"{step}/5" + (" ›" if step < 5 else ""), size="xs", color="#FFFFFFCC", flex=0, align="end")]},
                                    T(title, size="lg", weight="bold", color="#FFFFFF")]},
            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "14px", "contents": body}}
+    if step in (1, 4, 5):            # r77.026: always say where the facts come from and to check with the school
+        body.append({"type": "box", "layout": "vertical", "cornerRadius": "10px", "paddingAll": "8px", "backgroundColor": "#FEF3C7", "margin": "md",
+                     "contents": [T(_t2(school_guides.CHECK), size="xxs", color="#92400E")]})
     if foot:
         bub["footer"] = {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": foot}
     return bub

@@ -35,7 +35,7 @@ def B(pair, i):
 
 def body(x, i):
     th = i == 1
-    out = [L(x["intro"], i), ""]
+    out = [L(x["intro"], i), "", "**" + B(school_guides.CHECK, i) + "**", ""]
     out += ["## " + H["glance"][i], ""]
     out += ["- **" + ("ระดับที่รับ" if th else "Entry") + ":** " + " · ".join(B(v, i) for v in x["entry"]),
             "- **" + ("ที่ตั้ง" if th else "Location") + ":** " + B(x["where"], i),
@@ -61,10 +61,9 @@ def body(x, i):
         out.append("- [" + c + " · " + L(school_guides.COURSE_NAMES.get(c, (c, c)), i) + "](/pages/programs.html#course-" + c + ")")
     if x.get("test"):
         out.append("- [" + ("ลองทำข้อสอบฟรี" if th else "Try a free practice test") + "](/pages/tests.html?exam=" + x["test"] + ")")
-    out += ["", ("_ข้อมูลรวบรวมจากประกาศของโรงเรียนและสื่อการศึกษา ณ ธันวาคม 2569 รายละเอียดอาจเปลี่ยนทุกปี "
-                 "โปรดตรวจสอบประกาศรับสมัครล่าสุดของโรงเรียนก่อนสมัครทุกครั้ง_") if th else
-            ("_Compiled from the school's announcements and education media as of December 2026. Details change every year — "
-             "always check the school's latest admission announcement before applying._")]
+    out += ["", "**" + B(school_guides.CHECK, i) + "**",
+            ("รายละเอียดการรับสมัครเปลี่ยนได้ทุกปี โปรดตรวจสอบประกาศรับสมัครล่าสุดจากเว็บไซต์ของโรงเรียน (ดูแหล่งอ้างอิงด้านล่าง) ก่อนสมัครทุกครั้ง") if th else
+            ("Admission details can change every year — always check the latest announcement on the school's website (see the sources below) before applying.")]
     return "\n".join(out)
 
 

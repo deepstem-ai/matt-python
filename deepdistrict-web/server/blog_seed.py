@@ -11,7 +11,7 @@ import re
 
 import images
 
-V = 12       # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
+V = 13       # bump to add newly written starter posts (existing posts are never touched: only new slugs are added)
 
 
 def _cover(c1, c2, label, glyph):

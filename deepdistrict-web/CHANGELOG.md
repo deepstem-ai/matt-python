@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r77.026 — 17 Dec 2026, 23:30 (Bangkok)
+
+- **🏫 School guides corrected.** All six were checked again against each school's own website and latest admission notice:
+  - Suankularb: adds the M.1 Robotic Science class (ห้องเรียนวิทยาศาสตร์หุ่นยนต์) and the 2570 dates.
+  - Triam Udom, Satit Prasarnmit and KVIS: the official 2570 intake, dates, places and subjects.
+  - Satit Pathumwan: programmes and dates from the school's own pages; MWIT: history and rounds corrected.
+  - Where a school's site could not be reached, the guide says so and names its sources.
+  - Neutral wording throughout; no ranking claims.
+  - Every guide (website and LINE cards) now carries "⚠️ Please check with the school · last updated from the school's own website and announcements, December 2026".
+  - The corrected articles are new posts. The earlier six are hidden from the public list, and their old links open the corrected articles. No existing record is changed.
+- **LINE menu without typing "menu".**
+  - A greeting (สวัสดี, hi, hello …) or a sticker opens the main menu.
+  - A message the chat cannot answer gets "sent to staff" plus the menu, at most once every 12 hours; staff are still alerted.
+  - New words: เมนูหลัก, main menu.
+- Menu designer: school buttons show the updated programme names.
+
 ## 6.5 r77.025 — 17 Dec 2026, 21:30 (Bangkok)
 
 - **🏫 School guides — on the website and in the LINE chat.**

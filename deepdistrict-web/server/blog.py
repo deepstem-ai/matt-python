@@ -484,8 +484,20 @@ def public(p, cfg, full=True):
     return out
 
 
+# r77.026: starter articles replaced by a corrected version under a new address. The old article stays in the database
+# (staff may delete it in News blog); the website and LINE no longer list it, and its old link opens the new one.
+REPLACED = {
+    "school-guide-suankularb-wittayalai": "school-guide-suankularb-wittayalai-2570",
+    "school-guide-triam-udom-suksa": "school-guide-triam-udom-suksa-2570",
+    "school-guide-satit-pathumwan": "school-guide-satit-pathumwan-2570",
+    "school-guide-satit-prasarnmit": "school-guide-satit-prasarnmit-2570",
+    "school-guide-mahidol-wittayanusorn-mwit": "school-guide-mahidol-wittayanusorn-mwit-2570",
+    "school-guide-kamnoetvidya-kvis": "school-guide-kamnoetvidya-kvis-2570",
+}
+
+
 def public_list(con, cfg, branch=None, cat=None, limit=12, offset=0):
-    q, args = "SELECT data FROM blog_posts WHERE status='published'", []
+    q, args = "SELECT data FROM blog_posts WHERE status='published' AND slug NOT IN (%s)" % ",".join("?" * len(REPLACED)), list(REPLACED)
     if branch in BRANCHES:
         q += " AND branch=?"; args.append(branch)
     if cat:
@@ -497,5 +509,10 @@ def public_list(con, cfg, branch=None, cat=None, limit=12, offset=0):
 
 
 def public_get(con, cfg, slug):
-    r = con.execute("SELECT data FROM blog_posts WHERE slug=? AND status='published'", (str(slug)[:80],)).fetchone()
+    slug = str(slug)[:80]
+    if slug in REPLACED:                      # the corrected version, when it is on the site
+        r = con.execute("SELECT data FROM blog_posts WHERE slug=? AND status='published'", (REPLACED[slug],)).fetchone()
+        if r:
+            return public(json.loads(r["data"]), cfg)
+    r = con.execute("SELECT data FROM blog_posts WHERE slug=? AND status='published'", (slug,)).fetchone()
     return public(json.loads(r["data"]), cfg) if r else None

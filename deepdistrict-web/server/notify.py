@@ -1829,7 +1829,22 @@ _tries = {}      # LINE user -> [wrong codes, since] (in memory: a restart only 
 # LINE OA chat. People not yet connected get the welcome at most once a week.
 SCHED_WORDS = ("ตาราง", "ตารางเรียน", "คาบถัดไป", "คาบเรียน", "schedule", "next lesson")
 HOURS_WORDS = ("ชั่วโมง", "ชั่วโมงคงเหลือ", "ชม", "hours", "hours left")
-HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?")
+HELP_WORDS = ("เมนู", "วิธีใช้", "ช่วยเหลือ", "help", "menu", "?", "เมนูหลัก", "main menu", "☰ เมนู", "☰ menu")
+
+# r77.026: the menu without typing "เมนู" — a greeting or a sticker opens it, and a message nothing else answers gets the
+# menu once in a while (the message still goes to staff). In memory: a restart only forgets when it was last shown.
+GREET_WORDS = {"สวัสดี", "หวัดดี", "ดีจ้า", "สวัสดีตอนเช้า", "สวัสดีตอนบ่าย", "สวัสดีตอนเย็น", "hello", "hi", "hey", "hii", "good morning",
+               "good afternoon", "start", "เริ่ม", "เริ่มต้น", "เริ่มใช้งาน", "ขอเมนู", "เปิดเมนู", "ดูเมนู"}
+AUTO_MENU_EVERY = 12 * 3600       # a message we can't answer: the menu at most every 12 hours
+STICKER_MENU_EVERY = 3 * 3600     # a sticker: the menu at most every 3 hours
+_auto_menu = {}                   # LINE user -> when the menu was last shown by itself
+
+
+def is_greeting(low):
+    t = re.sub(r"[^\w\u0E00-\u0E7F ]", " ", str(low or "")).strip().lower()
+    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"\s*(ค่ะ|คะ|ค้า|ครับ|คับ|ฮะ|จ้า|จ้ะ|จ้|นะคะ|นะครับ|นะ|หน่อย|ด้วย|ka|kha|krub|khrap|na|please)+$", "", t).strip()
+    return t in GREET_WORDS
 SUM_WORDS = ("สรุป", "สรุปการเรียน", "summary", "last lesson")
 COMMAND_WORDS = set(SCHED_WORDS + HOURS_WORDS + SUM_WORDS)
 
@@ -2084,6 +2099,16 @@ def webhook(con, events, cfg, site=""):
         con.execute("INSERT INTO line_help (line_user_id, at) VALUES (?,?) ON CONFLICT(line_user_id) DO UPDATE SET at=excluded.at", (src, now))
         return chat_menu(con, False, site, sub=tr("ยินดีต้อนรับสู่ DeepDistrict 🎉 ยังไม่รู้จะเริ่มตรงไหน แตะ 🧭 ช่วยเลือกคอร์ส ได้เลย หรือพิมพ์คุยกับเจ้าหน้าที่ได้ทุกเมื่อ",
                                                     "Welcome to DeepDistrict 🎉 Not sure where to start? Tap 🧭 Help me choose, or type to chat with our staff any time."))
+    def menu_once(src, every, sub):
+        """The main menu, shown by itself at most once per `every` seconds for this person."""
+        t = _auto_menu.get(src)
+        if t and now - t < every:
+            return None
+        _auto_menu[src] = now
+        ok = next((r["user_id"] for r in con.execute("SELECT user_id FROM line_users WHERE line_user_id=? ORDER BY linked_at", (src,)).fetchall()
+                   if consent(con, r["user_id"])), None)
+        return chat_menu(con, bool(ok), site, _name(con, ok) if ok else "", sub=sub)
+
     def _event(ev):
         token, src = ev.get("replyToken"), (ev.get("source") or {}).get("userId")
         if not src or (ev.get("source") or {}).get("type", "user") != "user":
@@ -2100,6 +2125,12 @@ def webhook(con, events, cfg, site=""):
             w = welcome_once(src)
             if w:
                 replies.append((token, w))
+        if ev.get("type") == "message" and (ev.get("message") or {}).get("type") == "sticker" and token and src:
+            m = menu_once(src, STICKER_MENU_EVERY, tr("แตะปุ่มด้านล่างได้เลย ไม่ต้องพิมพ์ค่ะ 😊", "Just tap a button below — no typing needed 😊"))
+            if m:                                      # r77.026: a sticker opens the menu (staff still see the chat)
+                UNANSWERED.add(token)
+                replies.append((token, m))
+            return
         if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token or not src:
             return
         text = (ev["message"].get("text") or "").strip()
@@ -2170,6 +2201,12 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, info_card(con, mine, "hours", site)))
         elif linked and consent(con, linked["user_id"]) and low in SUM_WORDS:
             replies.append((token, with_buttons(con, last_summary(con, mine, site), True, site)))
+        elif is_greeting(low):                                                  # r77.026: สวัสดี / hi → the menu at once
+            _auto_menu[src] = now
+            ok = bool(linked and consent(con, linked["user_id"]))
+            replies.append((token, chat_menu(con, ok, site, _name(con, linked["user_id"]) if ok else "",
+                                             sub=tr("สวัสดีค่ะ 😊 แตะเลือกได้เลย ไม่ต้องพิมพ์ หรือพิมพ์คุยกับเจ้าหน้าที่ได้ทุกเมื่อ",
+                                                    "Hello 😊 Just tap — no typing needed. Or type to chat with our staff any time."))))
         elif low in STAFF_WORDS:
             replies.append((token, note_card(con, bool(linked and consent(con, linked["user_id"])), site, "💬", tr("เจ้าหน้าที่พร้อมตอบค่ะ", "Our staff will answer"), tr(*STAFF_TEXT), "#7C3AED")))
         elif (en := linekit.enrol_reply(con, text, site, src)):                # "สมัครเรียน [CODE]": a personal form link
@@ -2191,10 +2228,15 @@ def webhook(con, events, cfg, site=""):
         elif low in HELP_WORDS:
             ok = bool(linked and consent(con, linked["user_id"]))
             replies.append((token, chat_menu(con, ok, site, _name(con, linked["user_id"]) if ok else "")))
-        elif not linked:
+        else:
             if token:
-                UNANSWERED.add(token)
-            w = welcome_once(src)               # otherwise stay quiet: staff answer in the LINE OA chat
+                UNANSWERED.add(token)           # staff still get it and answer in the LINE OA chat
+            w = welcome_once(src) if not linked else None
+            if w:
+                _auto_menu[src] = now
+            else:                                # r77.026: now and then, the menu by itself, so nobody has to type "เมนู"
+                w = menu_once(src, AUTO_MENU_EVERY, tr("ส่งข้อความถึงเจ้าหน้าที่แล้วค่ะ จะตอบกลับเร็ว ๆ นี้ · ระหว่างนี้แตะเมนูด้านล่างได้เลย ไม่ต้องพิมพ์",
+                                                       "Your message is with our staff — they'll reply soon · Meanwhile, just tap the menu below"))
             if w:
                 replies.append((token, w))
 
