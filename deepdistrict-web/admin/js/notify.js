@@ -546,6 +546,14 @@
       '<textarea readonly rows="7" class="rmx__text" data-rm-prompt>' + esc(RM_PROMPT) + '</textarea><button type="button" class="btn btn--xs" data-rm-copy>📋 ' + L("Copy", "คัดลอก") + "</button></details></div></div></section>";
   }
   function richMenu(image) {
+    return A.api("GET", "line/season").then(function (r) {
+      var se = r && r.season;
+      if (se && se.mode === "all" && !confirm(L("Everyone now has your own menu “" + se.title + "”.\nPut the standard 6-button menu in its place?\n(Your menu stays in the library — you can send it again any time.)",
+        "ตอนนี้ลูกค้าทุกคนเห็นเมนูที่คุณออกแบบเอง “" + se.title + "”\nจะเปลี่ยนเป็นเมนูมาตรฐาน 6 ปุ่มแทนไหม?\n(เมนูของคุณยังอยู่ในคลัง ส่งกลับไปใช้ได้ทุกเมื่อ)"))) return;
+      return richMenuGo(image);
+    }, function () { return richMenuGo(image); });
+  }
+  function richMenuGo(image) {
     A.toast(L("Setting the LINE menu…", "กำลังตั้งเมนู LINE…"));
     return A.api("POST", "line/richmenu", image ? { image: image } : {}).then(function (r) {
       if (r.ok) { A.toast("✅ " + L("The menu is now in LINE for everyone (open the chat again to see it).", "ตั้งเมนูใน LINE ให้ทุกคนแล้ว (ปิดแล้วเปิดแชทใหม่เพื่อดู)")); A.route(); return; }

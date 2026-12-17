@@ -259,18 +259,30 @@
     if (!cs.length) return '<span class="lk-it__empty">🃏</span>';
     return '<span class="lk-it__cards">' + cs.map(function (c, k) { return '<i style="background:linear-gradient(135deg,' + c.color + "," + darker(c.color) + ");--k:" + k + '"><em>' + esc(c.emoji || "📘") + "</em><b>" + esc(shortT(c.title, 16)) + "</b></i>"; }).join("") + "</span>";
   }
-  function bottomMenuHtml() {      // the main menu under the chat: always the first thing on this page
-    return '<section class="box lk-rm"><img src="../assets/images/line/richmenu.jpg?v=77005" alt="" class="lk-rm__pic">' +
-      '<div class="lk-rm__b"><h3>🧩 ' + L("Main menu under the chat", "เมนูหลักด้านล่างแชท") + ' <span class="lk-rm__st" data-lk-rmst>…</span></h3>' +
-      '<p class="muted small">' + L("6 big buttons every customer sees under the chat — no need to type “menu”. Press once; it stays until you remove it.", "ปุ่มใหญ่ 6 ปุ่มที่ลูกค้าทุกคนเห็นใต้แชท ไม่ต้องพิมพ์คำว่าเมนู กดตั้งครั้งเดียว อยู่ตลอดจนกว่าจะเอาออก") + "</p>" +
-      '<div class="btnrow"><button type="button" class="btn btn--primary" data-act="line-richmenu">🧩 ' + L("Put this menu in LINE", "ตั้งเมนูนี้ใน LINE") + "</button>" +
-      '<a class="btn btn--ghost" href="#/notify">' + L("Own picture · remove", "ใช้รูปของฉันเอง · เอาออก") + " ›</a></div></div></section>";
+  function bottomMenuHtml() {      // what is under the chat right now — one menu at a time
+    var se = S.season, it = se && se.libId ? S.lib.filter(function (z) { return z.id === se.libId; })[0] : null;
+    var pic = se ? (it && it.thumb ? it.thumb : "") : "../assets/images/line/richmenu.jpg?v=77005";
+    return '<section class="box lk-rm">' + (pic ? '<img src="' + esc(pic) + '" alt="" class="lk-rm__pic">' : '<span class="lk-rm__pic lk-rm__pic--own">📲</span>') +
+      '<div class="lk-rm__b"><p class="lk-rm__k">' + L("Menu under the chat now", "เมนูด้านล่างแชทตอนนี้") + ' <span class="lk-rm__st" data-lk-rmst>…</span></p>' +
+      "<h3>" + (se ? "🎨 " + esc(se.title) + ' <small class="muted">' + L("your own menu", "เมนูที่ออกแบบเอง") + " · " + (se.mode === "all" ? L("everyone", "ทุกคน") : L(se.count + " people", se.count + " คน")) + (se.until ? " · " + L("until ", "ถึง ") + esc(se.until) : "") + "</small>"
+        : "🧩 " + L("Standard menu · 6 buttons", "เมนูมาตรฐาน 6 ปุ่ม")) + "</h3>" +
+      '<p class="muted small">' + L("LINE shows one menu under the chat at a time. It folds down while the customer types — tapping the bar at the bottom (“" + (se ? se.title : "เมนู · Menu").slice(0, 14) + "”) opens it again.",
+        "LINE แสดงเมนูด้านล่างแชทได้ทีละ 1 เมนู เมื่อลูกค้าเปิดคีย์บอร์ดพิมพ์ เมนูจะพับลง แตะแถบ “" + (se ? se.title : "เมนู · Menu").slice(0, 14) + "” ด้านล่างสุดเพื่อเปิดอีกครั้ง") + "</p>" +
+      '<div class="btnrow">' + (se
+        ? '<a class="btn btn--primary" href="#/linekit?t=menu' + (se.libId ? "&id=" + esc(se.libId) : "") + '">✏️ ' + L("Change this menu", "แก้ไขเมนูนี้") + "</a>" +
+          '<button type="button" class="btn btn--ghost" data-act="line-richmenu">' + L("Use the standard 6-button menu instead", "เปลี่ยนเป็นเมนูมาตรฐาน 6 ปุ่ม") + "</button>"
+        : '<button type="button" class="btn btn--primary" data-act="line-richmenu">🧩 ' + L("Put the standard menu in LINE", "ตั้งเมนูมาตรฐานใน LINE") + "</button>" +
+          '<a class="btn btn--ghost" href="#/linekit?t=menu">🎨 ' + L("Use my own menu", "ใช้เมนูที่ออกแบบเอง") + " ›</a>") + "</div></div></section>";
   }
-  function bottomMenuState(root) {
+  function bottomMenuState(root) {         // asks LINE what customers really see
     var el = $("[data-lk-rmst]", root); if (!el) return;
-    A.api("GET", "line/check").then(function (r) {
-      el.className = "lk-rm__st " + (r.richMenu ? "is-ok" : "is-no");
-      el.textContent = !r.configured ? L("LINE not connected", "ยังไม่ได้เชื่อม LINE") : r.richMenu ? "✓ " + L("in LINE now", "ตั้งแล้ว") : L("not set yet", "ยังไม่ได้ตั้ง");
+    A.api("GET", "line/season?check=1&quick=1").then(function (r) {
+      var se = S.season, want = se && se.mode === "all" ? "festival" : "normal";
+      if (!r.ok) { el.className = "lk-rm__st is-no"; el.textContent = L("LINE not connected", "ยังไม่ได้เชื่อม LINE"); return; }
+      if (r.default === "none") { el.className = "lk-rm__st is-bad"; el.textContent = "⚠️ " + L("no menu in LINE — customers see nothing", "ไม่มีเมนูใน LINE — ลูกค้าไม่เห็นเมนู"); return; }
+      if (se && se.mode !== "all") { el.className = "lk-rm__st is-ok"; el.textContent = "✓ " + L("in LINE", "ใช้อยู่ใน LINE"); return; }
+      el.className = "lk-rm__st " + (r.default === want ? "is-ok" : "is-bad");
+      el.textContent = r.default === want ? "✓ " + L("checked with LINE: showing", "ตรวจกับ LINE แล้ว: แสดงอยู่") : "⚠️ " + L("LINE shows a different menu — press the button again", "LINE แสดงเมนูอื่นอยู่ — กดปุ่มด้านล่างอีกครั้ง");
     }).catch(function () { el.textContent = ""; });
   }
   function trashHtml() {

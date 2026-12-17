@@ -1686,6 +1686,13 @@ def line_admin_request(environ, start, path, body=None):
         if not site.startswith("https://"):
             with _lock, db() as con:
                 site = notify.public_site(get_kv(con, "siteUrl", "")) or site
+        with _lock, db() as con:
+            season = get_kv(con, "lineSeason", None)
+        if season and season.get("mode") == "all":   # the standard menu takes the place of the special menu for everyone:
+            notify.season_end(lc["token"], season)    # end it properly, so the back office never says it is still on
+            with _lock, db() as con:
+                set_kv(con, "lineSeason", None)
+                audit(con, me, f"LINE festival menu \"{season.get('title')}\" replaced by the standard menu")
         steps = notify.setup_richmenu(lc["token"], site, img)
         if all(x["ok"] for x in steps):     # people who chose English get the new English menu at once
             with _lock, db() as con:
@@ -1705,7 +1712,7 @@ def line_admin_request(environ, start, path, body=None):
                 if "check=1" not in environ.get("QUERY_STRING", ""):
                     return respond(start, "200 OK", {"season": season_public(season), "people": season_people(con)})
                 ppl = []
-                for r in con.execute("SELECT user_id, line_user_id FROM line_users"):
+                for r in ([] if "quick=1" in environ.get("QUERY_STRING", "") else con.execute("SELECT user_id, line_user_id FROM line_users")):
                     u = get_rec(con, "users", r["user_id"]) or {}
                     if u.get("active") is not False:
                         ppl.append((u.get("nick") or u.get("name") or "?", r["line_user_id"]))

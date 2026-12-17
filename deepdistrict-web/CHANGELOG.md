@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.028 — 18 Dec 2026, 01:30 (Bangkok)
+
+- **Menu under the LINE chat: always clear which one is on.**
+  - LINE shows one menu under the chat at a time: either the standard 6-button menu or a menu you designed. The box at the top of "LINE menu & course cards" now shows the one in use (name, picture, everyone or chosen people, end date) and checks with LINE that customers really see it.
+  - When you use your own menu, the box offers **Change this menu**; the standard menu is a secondary choice.
+  - Putting the standard menu in LINE while your own menu is on now asks first. If you go ahead, your menu is ended properly (it stays in the library), so the back office never says it is still on.
+  - The box explains that LINE folds the menu down while the customer types, and that tapping the bar at the bottom opens it again.
+
 ## 6.5 r77.027 — 18 Dec 2026, 00:30 (Bangkok)
 
 - **The main LINE menu is easy to find.**
