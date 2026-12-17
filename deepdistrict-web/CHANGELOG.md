@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r77.020 — 17 Dec 2026, 12:52 (Bangkok)
+
+- **Copyright and trademark notices now name the registered company.**
+  - Website: legal page and footer notice.
+  - Back office: test papers and the schedule report.
+  - They read "© บริษัท ไอแมทธิโอ จำกัด", operator of DeepDistrict.si. A brand name or web address is not a legal person, so it cannot own rights.
+- Removed a repeated list of names in the English trademark paragraph.
+- No stored record is changed.
+
 ## 6.5 r77.019 — 17 Dec 2026, 12:42 (Bangkok)
 
 - **Smaller sign-in card.** It fits a laptop screen without scrolling: a smaller logo and heading, tighter spacing, and a compact LINE box. On short screens the QR code is hidden.

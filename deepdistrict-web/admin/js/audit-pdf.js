@@ -126,7 +126,7 @@
     return block('<div class="ap-box ap-disc"><h2>Disclaimer & rights · ข้อจำกัดความรับผิดชอบและสิทธิ์</h2>' +
       "<p><b>Practice material — not an official test.</b> Not produced, endorsed or approved by the College Board (SAT®) or the IELTS partners (British Council, IDP: IELTS Australia, Cambridge University Press & Assessment). Scores are estimates and do not predict or guarantee official results or admission.</p>" +
       "<p><b>เอกสารฝึกสอบ ไม่ใช่ข้อสอบทางการ</b> ไม่ได้จัดทำ รับรอง หรืออนุมัติโดย College Board (SAT®) หรือเจ้าของ IELTS คะแนนเป็นค่าประมาณ ไม่ใช่การรับประกันผลสอบจริงหรือการได้รับเข้าศึกษา</p>" +
-      "<p><b>© " + new Date().getFullYear() + " DeepDistrict.si — all rights reserved · สงวนลิขสิทธิ์</b>. Licensed for use in DeepDistrict classes only. Copy " + esc(p.code) + " is traceable to its creator. Full terms on the last page. · ใช้ได้เฉพาะในชั้นเรียนของ DeepDistrict ฉบับนี้ติดตามได้ว่าใครสร้าง ดูเงื่อนไขฉบับเต็มที่หน้าสุดท้าย</p></div>");
+      "<p><b>© " + new Date().getFullYear() + " " + esc(A.legalName ? A.legalName() : "DeepDistrict.si") + " (DeepDistrict.si) — all rights reserved · สงวนลิขสิทธิ์</b>. Licensed for use in DeepDistrict classes only. Copy " + esc(p.code) + " is traceable to its creator. Full terms on the last page. · ใช้ได้เฉพาะในชั้นเรียนของ DeepDistrict ฉบับนี้ติดตามได้ว่าใครสร้าง ดูเงื่อนไขฉบับเต็มที่หน้าสุดท้าย</p></div>");
   }
   /* full legal notice (last page) */
   function legal(p) {
@@ -134,8 +134,8 @@
     var sec = function (n, en, th) { return '<div class="ap-lsec"><h3>' + n + "</h3><p>" + en + "</p><p class=\"th\">" + th + "</p></div>"; };
     return block('<div class="ap-legalbox"><h2>Legal notice, licence and disclaimer · ประกาศทางกฎหมาย สัญญาอนุญาต และข้อจำกัดความรับผิดชอบ</h2>' +
       sec("1. Copyright & ownership · ลิขสิทธิ์และความเป็นเจ้าของ",
-        "© " + y + " DeepDistrict.si. All rights reserved. The questions, passages, explanations, layout and score reports are original works of DeepDistrict.si (written by our team or drafted with AI and checked by our teachers) and are protected by the Copyright Act B.E. 2537 (1994) of Thailand and international copyright law. They are not copied from any official or published test.",
-        "© " + y + " DeepDistrict.si สงวนลิขสิทธิ์ ข้อสอบ บทอ่าน คำอธิบาย รูปแบบเอกสาร และรายงานผล เป็นงานต้นฉบับของ DeepDistrict.si (เขียนโดยทีมงาน หรือร่างด้วย AI และตรวจโดยครู) ได้รับความคุ้มครองตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 และกฎหมายลิขสิทธิ์ระหว่างประเทศ และไม่ได้คัดลอกจากข้อสอบทางการหรือหนังสือที่ตีพิมพ์") +
+        "© " + y + " บริษัท ไอแมทธิโอ จำกัด (DeepDistrict.si). All rights reserved. The questions, passages, explanations, layout and score reports are original works of บริษัท ไอแมทธิโอ จำกัด, operator of DeepDistrict.si (written by our team or drafted with AI and checked by our teachers) and are protected by the Copyright Act B.E. 2537 (1994) of Thailand and international copyright law. They are not copied from any official or published test.",
+        "© " + y + " บริษัท ไอแมทธิโอ จำกัด (DeepDistrict.si) สงวนลิขสิทธิ์ ข้อสอบ บทอ่าน คำอธิบาย รูปแบบเอกสาร และรายงานผล เป็นงานต้นฉบับของ บริษัท ไอแมทธิโอ จำกัด ผู้ดำเนินการ DeepDistrict.si (เขียนโดยทีมงาน หรือร่างด้วย AI และตรวจโดยครู) ได้รับความคุ้มครองตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 และกฎหมายลิขสิทธิ์ระหว่างประเทศ และไม่ได้คัดลอกจากข้อสอบทางการหรือหนังสือที่ตีพิมพ์") +
       sec("2. Licence · สิทธิ์ในการใช้งาน",
         "DeepDistrict grants a limited, non-exclusive, non-transferable licence to the creator named on this document and to learners enrolled in their DeepDistrict class, to view, print and write on this copy for that class and for personal revision.",
         "DeepDistrict อนุญาตแบบจำกัด ไม่ผูกขาด และโอนไม่ได้ ให้ผู้สร้างที่ระบุในเอกสาร และผู้เรียนที่ลงทะเบียนในชั้นเรียนของ DeepDistrict ใช้ดู พิมพ์ และเขียนลงในฉบับนี้ เพื่อการเรียนในชั้นเรียนนั้นและการทบทวนส่วนตัวเท่านั้น") +
