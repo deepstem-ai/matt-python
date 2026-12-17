@@ -48,7 +48,7 @@
           if (!$("[data-lcc]")) { clearInterval(poll); poll = null; return; }
           if (document.hidden || S.sending) return;
           loadList(true); if (S.cur) openThread(S.cur, true);
-        }, 8000);
+        }, 15000);
       }
     };
   };

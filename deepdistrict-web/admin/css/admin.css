@@ -2561,3 +2561,15 @@ body.nav-mini .side nav .nav-grp .nav-item { margin-left: 0; border-left: 0; }
 @media (max-height: 700px) { .auth { place-items: start center; } .auth__box .auth__lineqr { display: none; } }
 /* r77.018: signature button in the document viewer */
 .docview__bar .docsig[aria-pressed="true"] { border-color: color-mix(in srgb, #16a34a 55%, var(--line)); color: #15803d; background: color-mix(in srgb, #16a34a 9%, var(--surface)); }
+
+/* r77.023: readable message box + "didn't load" card */
+.ddalert { width: min(460px, calc(100% - 32px)); }
+.ddalert__body { padding: 26px 26px 8px; font-size: 1.05rem; line-height: 1.6; }
+.ddalert__body h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.ddalert__body p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.ddalert footer { justify-content: flex-end; border-top: 0; padding: 8px 22px 20px; }
+.ddalert footer .btn { min-width: 110px; min-height: 44px; font-size: 1rem; }
+.loadfail { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--amber, #d97706) 40%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--amber, #d97706) 9%, var(--surface)); }
+.loadfail__ic { font-size: 1.5rem; }
+.loadfail > div { flex: 1 1 220px; }
+.loadfail p { margin: 2px 0 0; color: var(--text-dim); font-size: .92rem; }

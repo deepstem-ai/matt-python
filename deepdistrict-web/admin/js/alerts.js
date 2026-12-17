@@ -112,7 +112,7 @@
     if (polling || !A.me || !A.isAdmin()) return;
     if (!seenTs) seenTs = Date.now() / 1000 - 60;          // first visit: only what arrives from now on rings
     check();
-    polling = setInterval(check, 20000);
+    polling = setInterval(function () { if (!document.hidden) check(); }, 45000);
   }
 
   /* ------------------------------------------------------------ Settings → Staff alerts */

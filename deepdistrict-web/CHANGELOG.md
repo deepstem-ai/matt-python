@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r77.023 — 17 Dec 2026, 13:40 (Bangkok)
+
+- **The site no longer freezes (Cloudflare error 524).**
+  - Website files (pictures, styles, scripts) never wait for the database any more.
+  - A request that cannot get the database within 20 seconds gets "busy, try again" at once, instead of hanging until Cloudflare gives up.
+  - The timer link (/api/cron) now starts its work in the background and answers at once, so it never keeps a web worker busy.
+  - The daily backup copy runs without blocking the site.
+  - Calls to LINE give up sooner (6–8 s), and "Load LINE friends" stops after 20 seconds.
+  - Slow work is written to the error log ("SLOW LOCK", "SLOW REQUEST", "LOCK BUSY") so the cause can be found.
+- **Back office never stays on "Loading…".**
+  - Every request has a time limit (30 s to read, 90 s to save). A busy server is asked once more after 4 seconds.
+  - If a page still cannot load, it shows "This part didn't load" with a Try again button. Messages are in plain Thai or English.
+- **New message box.** The small browser box ("deepdistrict.si says") is replaced by a large, readable box with an OK button.
+- Lighter background checks: staff alerts every 45 s (paused when the tab is hidden), LINE chat every 15 s, screen refresh every 60 s.
+- No stored record is changed.
+
 ## 6.5 r77.022 — 17 Dec 2026, 12:55 (Bangkok)
 
 - **Theme menu moved to the website header.**

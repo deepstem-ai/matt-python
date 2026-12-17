@@ -77,7 +77,51 @@ OPEN_POSTS = ("login", "forgot", "reset", "setup", "logout", "consent", "signup"
 DEFAULT_ORG = {"name": "DeepDistrict.si", "address": "Bangkok, Thailand", "email": "info@deepdistrict.si", "phone": "",
                "taxId": "", "currency": "THB", "rate": 800, "lowHours": 2, "noShowCounts": True, "teachersApprove": False}
 
-_lock = threading.Lock()
+class ServerBusy(Exception):
+    """the site lock stayed taken too long: answer "busy, try again" instead of hanging (Cloudflare 524)"""
+
+
+class TimedLock:
+    """r77.023: the one lock around the database work. Waits at most WAIT seconds, never for ever; re-entrant;
+    work that keeps it longer than SLOW seconds is written to the error log (PythonAnywhere: Web tab → Error log)."""
+    WAIT, SLOW = 20, 4
+
+    def __init__(self):
+        self._l = threading.RLock()
+        self._t = threading.local()
+        self.since, self.who = 0.0, ""
+
+    def acquire(self, blocking=True, timeout=-1):
+        ok = self._l.acquire(blocking, timeout)
+        if ok:
+            d = getattr(self._t, "d", 0)
+            if d == 0:
+                self.since, self.who = time.time(), getattr(_req, "path", "") or threading.current_thread().name
+            self._t.d = d + 1
+        return ok
+
+    def release(self):
+        d = self._t.d = getattr(self._t, "d", 1) - 1
+        if d == 0:
+            held = time.time() - self.since
+            if held > self.SLOW:
+                print(f"SLOW LOCK {held:.1f}s by {self.who}", file=sys.stderr)
+        self._l.release()
+
+    def __enter__(self):
+        if not self.acquire(True, self.WAIT):
+            print(f"LOCK BUSY: waited {self.WAIT}s; held {time.time() - self.since:.0f}s by {self.who} "
+                  f"(waiting: {getattr(_req, 'path', '') or threading.current_thread().name})", file=sys.stderr)
+            raise ServerBusy()
+        return self
+
+    def __exit__(self, *exc):
+        self.release()
+        return False
+
+
+_req = threading.local()        # per request: which API path (for the slow-lock log)
+_lock = TimedLock()
 _hash_slots = threading.BoundedSemaphore(4)   # password checks run OUTSIDE _lock, at most 4 at once: many sign-ins never slow the site
 _login_fail = {}   # key -> [count, first_ts]
 
@@ -1839,16 +1883,34 @@ def cron(environ, start):
         key = get_kv(con, "cron_key", None)
     if not key or not hmac.compare_digest((q.get("key") or [""])[0], key):
         return respond(start, "403 Forbidden", {"error": "bad key"})
-    with _lock, db() as con:
-        auto_complete(con)
-    run_notifications(with_reminders=True)
-    learning.tick()
-    try:                      # on a host the timer link is the only clock: checked copies of the data as well
-        daily_backup()
-        latest_backup()
+    if not _cron_run.acquire(blocking=False):
+        return respond(start, "200 OK", {"ok": True, "running": True})
+    threading.Thread(target=_cron_work, daemon=True).start()
+    return respond(start, "200 OK", {"ok": True, "started": True})
+
+
+_cron_run = threading.Lock()
+
+
+def _cron_work():
+    """r77.023: the timer's work, in the background (the timer link never keeps a web worker busy)"""
+    try:
+        try:
+            with _lock, db() as con:
+                auto_complete(con)
+        except Exception as e:  # noqa: BLE001
+            print("auto-complete error", repr(e), file=sys.stderr)
+        run_notifications(with_reminders=True)
+        learning.tick()
+        try:                      # on a host the timer link is the only clock: checked copies of the data as well
+            daily_backup()
+            latest_backup()
+        except Exception as e:  # noqa: BLE001
+            print("backup error", repr(e), file=sys.stderr)
     except Exception as e:  # noqa: BLE001
-        print("backup error", repr(e), file=sys.stderr)
-    return respond(start, "200 OK", {"ok": True})
+        print("cron error", repr(e), file=sys.stderr)
+    finally:
+        _cron_run.release()
 
 # ---------------------------------------------------------------- calendar feeds (Google / Apple / Outlook subscribe)
 # A secret link per feed: everything, one teacher or one learner. Calendar apps fetch it on their own and keep
@@ -3455,9 +3517,14 @@ def mail_backup_if_due():
             if st.get("slot") == slot:
                 return
             st = dict(st, slot=slot)                      # one try per planned time, even if it fails
-            with _lock:
+            if not _lock.acquire(True, 2):               # busy: check again on a later visit
+                _mail_check[0] = 0.0
+                return
+            try:
                 set_kv(con, "backupMailState", st)
                 con.commit()
+            finally:
+                _lock.release()
         threading.Thread(target=_mail_job, daemon=True).start()
     except Exception as e:  # noqa: BLE001
         print("backup mail check error", repr(e), file=sys.stderr)
@@ -3479,7 +3546,7 @@ def backup_once_a_day():
     day = datetime.now().strftime("%Y-%m-%d")
     if _backup_day[0] != day:
         _backup_day[0] = day
-        threading.Thread(target=lambda: _locked(daily_backup), daemon=True).start()
+        threading.Thread(target=lambda: _quiet(daily_backup), daemon=True).start()
 
 
 def _locked(fn):
@@ -3490,17 +3557,34 @@ def _locked(fn):
         print("backup error", repr(e), file=sys.stderr)
 
 
+def _quiet(fn):
+    try:
+        fn()
+    except Exception as e:  # noqa: BLE001
+        print("backup error", repr(e), file=sys.stderr)
+
+
 def application(environ, start):
     path = environ.get("PATH_INFO", "/")
     _https.on = environ.get("wsgi.url_scheme") == "https" or environ.get("HTTP_X_FORWARDED_PROTO") == "https"
-    backup_once_a_day()
-    mail_backup_if_due()
     try:
-        apply_password_reset()
         if path.startswith("/api/"):
-            if path != "/api/line/webhook":
-                kick_if_due()
-            return api(environ, start, path[5:].strip("/"))
+            _req.path = path[5:]
+            t0 = time.time()
+            try:
+                backup_once_a_day()
+                mail_backup_if_due()
+                apply_password_reset()
+                if path != "/api/line/webhook":
+                    kick_if_due()
+                return api(environ, start, path[5:].strip("/"))
+            except ServerBusy:
+                return respond(start, "503 Service Unavailable", {"error": "The server is busy for a moment — please try again in a few seconds.", "busy": True},
+                               extra=[("Retry-After", "5")])
+            finally:
+                if time.time() - t0 > 8:
+                    print(f"SLOW REQUEST {time.time() - t0:.1f}s {environ.get('REQUEST_METHOD')} {path}", file=sys.stderr)
+                _req.path = ""
         if environ["REQUEST_METHOD"] not in ("GET", "HEAD"):
             return respond(start, "405 Method Not Allowed", "", "text/plain")
         if path.startswith("/f/lm/"):                    # a saved LINE menu as a picture in the chat (imagemap)

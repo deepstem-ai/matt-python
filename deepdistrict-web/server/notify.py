@@ -1433,7 +1433,7 @@ def line_request(token, path, payload):
     req = urllib.request.Request(LINE_API + path, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
     try:
-        with urllib.request.urlopen(req, timeout=12) as r:
+        with urllib.request.urlopen(req, timeout=8) as r:
             return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()[:300]
@@ -1444,7 +1444,7 @@ def line_request(token, path, payload):
 def line_get(token, path):
     req = urllib.request.Request(LINE_API + path, headers={"Authorization": "Bearer " + token})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=6) as r:
             return r.status, json.loads(r.read().decode() or "{}")
     except urllib.error.HTTPError as e:
         return e.code, {}
@@ -1459,7 +1459,7 @@ def line_call(token, method, path, payload=None):
     req = urllib.request.Request(LINE_API + path, data=data, method=method,
                                  headers={"Authorization": "Bearer " + token, **({"Content-Type": "application/json"} if data else {})})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=8) as r:
             body = r.read().decode() or "{}"
             return r.status, json.loads(body)
     except urllib.error.HTTPError as e:
@@ -1518,8 +1518,10 @@ def add_friends(con, profiles):
 
 def fetch_profiles(token, srcs, limit=20):
     """LINE name and picture of people in touch (outside the DB lock). Returns {src: profile}."""
-    out = {}
+    out, t_end = {}, time.time() + 20
     for src in list(srcs)[:limit]:
+        if time.time() > t_end:                    # never keep a web worker busy for long
+            break
         if not re.fullmatch(r"U[0-9a-f]{32}", src or ""):
             continue
         code, prof = line_get(token, "/v2/bot/profile/" + src)

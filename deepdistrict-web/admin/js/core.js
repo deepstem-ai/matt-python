@@ -77,18 +77,67 @@
   A.hrs = function (n) { return A.num(n, 2) + " " + A.L("h", "ชม."); };
 
   /* ------------------------------------------------------------ server API */
-  A.api = function (method, path, body) {
+  /* r77.023: a request never waits for ever (GET 30 s, POST 90 s), a busy server is asked once more, and the
+     message is one a person can read. Pages still showing "Loading…" get a message and a Try again button. */
+  function apiOnce(method, path, body) {
+    var ctl = window.AbortController ? new AbortController() : null, timedOut = false;
+    var t = ctl ? setTimeout(function () { timedOut = true; ctl.abort(); }, method === "GET" ? 30000 : 90000) : null;
     return fetch("../api/" + path, {
-      method: method, credentials: "same-origin",
+      method: method, credentials: "same-origin", signal: ctl ? ctl.signal : undefined,
       headers: method === "POST" ? { "Content-Type": "application/json", "X-DD": "1" } : {},
       body: method === "POST" ? JSON.stringify(body || {}) : undefined
     }).then(function (r) {
+      clearTimeout(t);
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; e.data = j; throw e; }
+        if (!r.ok) {
+          var busy = r.status === 503 || r.status === 502 || r.status === 504 || r.status === 520 || r.status === 522 || r.status === 524;
+          var msg = busy ? A.L("The server is busy right now. Please try again in a moment.", "เซิร์ฟเวอร์กำลังทำงานหนัก กรุณาลองใหม่อีกครั้งในอีกสักครู่") : (j.error || ("HTTP " + r.status));
+          var e = new Error(msg); e.status = r.status; e.data = j; e.busy = busy; throw e;
+        }
         return j;
       });
+    }, function (err) {
+      clearTimeout(t);
+      var e = new Error(timedOut ? A.L("The server took too long to answer. Please try again.", "เซิร์ฟเวอร์ตอบช้าเกินไป กรุณาลองใหม่อีกครั้ง")
+        : A.L("Can't reach the server. Check the internet connection and try again.", "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง"));
+      e.status = 0; e.busy = true; e.timeout = timedOut; e.cause = err; throw e;
+    });
+  }
+  A.api = function (method, path, body) {
+    return apiOnce(method, path, body).catch(function (e) {
+      if (method !== "GET" || !e.busy || e.timeout) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 4000); }).then(function () { return apiOnce(method, path, body); });
+    }).catch(function (e) { if (method === "GET") A.loadFailed(e); throw e; });
+  };
+  var LOADING = ["Loading…", "กำลังโหลด…"];
+  A.loadFailed = function (e) {
+    if (e && e.status === 401) return;
+    document.querySelectorAll("#app p.muted, #app .muted").forEach(function (p) {
+      if (LOADING.indexOf((p.textContent || "").trim()) === -1) return;
+      var d = document.createElement("div"); d.className = "loadfail";
+      d.innerHTML = '<span class="loadfail__ic" aria-hidden="true">⚠️</span><div><b>' + A.esc(A.L("This part didn't load", "ส่วนนี้โหลดไม่สำเร็จ")) + "</b><p>" + A.esc(e && e.message || "") +
+        '</p></div><button type="button" class="btn btn--primary" data-loadretry>' + A.esc(A.L("Try again", "ลองอีกครั้ง")) + "</button>";
+      p.replaceWith(d);
     });
   };
+  document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("[data-loadretry]"); if (b && A.route) { b.disabled = true; A.route(); } });
+
+  /* r77.023: a large, readable message box in place of the browser's small "deepdistrict.si says" box */
+  A.alertBox = function (msg, title) {
+    var dlg = document.createElement("dialog"); dlg.className = "modal ddalert";
+    var lines = String(msg == null ? "" : msg).split("\n");
+    dlg.innerHTML = '<div class="modal__box"><div class="ddalert__body">' + (title ? "<h2>" + A.esc(title) + "</h2>" : "") +
+      lines.map(function (l) { return l.trim() ? "<p>" + A.esc(l) + "</p>" : ""; }).join("") +
+      '</div><footer><button type="button" class="btn btn--primary" data-ok autofocus>' + A.esc(A.L("OK", "ตกลง")) + "</button></footer></div>";
+    document.body.appendChild(dlg);
+    return new Promise(function (done) {
+      dlg.addEventListener("close", function () { dlg.remove(); done(); });
+      dlg.querySelector("[data-ok]").addEventListener("click", function () { dlg.close(); });
+      dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+      try { dlg.showModal(); } catch (err) { dlg.setAttribute("open", ""); }
+    });
+  };
+  window.alert = function (msg) { A.alertBox(msg); };
 
   /* ------------------------------------------------------------ data store
      A.db holds what the server sent for this person. Pages change A.db and call

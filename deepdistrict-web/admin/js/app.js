@@ -2171,13 +2171,15 @@
   };
 
   /* keep everyone's screen up to date: refresh every 30 s and when the tab regains focus */
+  var refreshing = false;
   function refresh() {
-    if (!A.me || document.hidden || $("dialog[open]")) return;
+    if (!A.me || document.hidden || $("dialog[open]") || refreshing) return;
+    refreshing = true;
     var before = JSON.stringify([A.db.users, A.db.enrolments, A.db.sessions, A.db.payments, A.db.requests]);
     (A.dirty() ? A.save() : Promise.resolve(true)).then(function (ok) { return ok === false ? Promise.reject({}) : A.load(); }).then(function () {
       if (JSON.stringify([A.db.users, A.db.enrolments, A.db.sessions, A.db.payments, A.db.requests]) !== before) { root.innerHTML = ""; A.route(); }
-    }).catch(function (e) { if (e.status === 401) { A.me = null; A.boot(); } });
+    }).catch(function (e) { if (e.status === 401) { A.me = null; A.boot(); } }).then(function () { refreshing = false; });
   }
-  setInterval(refresh, 30000);
+  setInterval(refresh, 60000);
   window.addEventListener("focus", refresh);
 })();
