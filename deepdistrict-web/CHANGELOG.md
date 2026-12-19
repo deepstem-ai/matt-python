@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r77.033 — 19 Dec 2026, 18:00 (Bangkok)
+
+- Calendar: each lesson shows its start–end time on the first line, learner · course on the second.
+- Courses in progress redesigned: summary tiles (courses, lessons in 7 days, hours left, ending soon) and one card per course with hours-left ring, next lesson (date and time), regular days & times, teacher, flags and quick buttons (Timetable, Renew, Payment).
+- Lesson summaries to LINE: the log shows status with date & time (sent at / will send at), who it went to (LINE ✓ or inbox), which lesson (learner, course, date, time) and what was sent, with View message / Send again.
+- Home shows "Lesson summaries to LINE — today" (sent / waiting, to whom, when) with a link to the page; the lesson log says when summaries are off and links to turn them on.
+
 ## 6.5 r77.032 — 19 Dec 2026, 17:00 (Bangkok)
 
 - **Course days & times and the calendar now always change together.** Saving new regular days & times on a course (Edit enrolment) moves the coming lessons to the new days in the same save: same total hours, lessons already taught stay, moved lessons show ✎ with the old date and "Regular days & times changed". Google Calendar is updated right after, as with any lesson change. A time clash still asks first.

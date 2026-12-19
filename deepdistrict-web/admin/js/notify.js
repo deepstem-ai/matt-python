@@ -239,7 +239,7 @@
     var stu = A.byId("users", e.studentId) || {}, par = stu.guardianId && A.byId("users", stu.guardianId) ? stu.guardianId : null;
     var ids = sm.to === "student" ? [stu.id] : sm.to === "both" ? [stu.id, par] : [par || stu.id];
     ids = ids.filter(Boolean);
-    return { delay: sm.delayMin, noshow: sm.noshow !== false, people: ids.map(function (id) { return { id: id, ok: lineState(id) === "ok", parent: id === par }; }) };
+    return { delay: sm.delayMin, wait: sm.delaySec != null ? +sm.delaySec : (sm.delayMin != null ? +sm.delayMin * 60 : 60), noshow: sm.noshow !== false, people: ids.map(function (id) { return { id: id, ok: lineState(id) === "ok", parent: id === par }; }) };
   };
 
   /* ------------------------------------------------------------ admin: notifications & LINE */
@@ -274,6 +274,27 @@
       A.db.held = r.held || []; A.toast(send ? L("Sent", "ส่งแล้ว") : L("Not sent", "ไม่ส่งแล้ว")); A.route();
     }).catch(function (er) { b.disabled = false; A.toast(er.message, "err"); });
   });
+  /* r77.033: Home shows today's lesson summaries (to whom, when, which lesson) with a link to the page */
+  A.homeSummaries = function () {
+    A.api("GET", "notify").then(function (d) {
+      var el = $("[data-homesum]"); if (!el) return;
+      var sm = d.settings.summary || {}, today = A.today(), linked = {};
+      (d.linked || []).forEach(function (id) { if (!d.consents || d.consents[id]) linked[id] = 1; });
+      var tm = function (v) { var dt = typeof v === "number" ? new Date(v * 1000) : v ? new Date(v) : null; return dt && !isNaN(dt) ? dt.toLocaleTimeString(A.lang === "th" ? "th-TH" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : ""; };
+      var mine = (d.summaries || []).filter(function (r) { var s = A.byId("sessions", r.session_id); return s && (s.date === today || (r.sent_at || "").slice(0, 10) === today); });
+      var sent = mine.filter(function (r) { return r.state === "sent"; }).length, wait = mine.filter(function (r) { return r.state === "waiting"; }).length;
+      el.innerHTML = '<header><h2>📲 ' + L("Lesson summaries to LINE — today", "สรุปการเรียนส่ง LINE — วันนี้") + "</h2>" +
+        '<a class="btn btn--sm" href="#/lessonsum">' + L("Open · settings", "เปิดดู · ตั้งค่า") + " →</a></header>" +
+        (!sm.on ? '<p class="note note--warn">⏸ ' + L("Off — no summaries are sent. Turn it on in Lesson summaries to LINE.", "ปิดอยู่ — ยังไม่ส่งสรุป เปิดได้ที่ สรุปการเรียนส่ง LINE") + "</p>"
+          : '<p class="hs-sum"><span class="sl-st sl-st--ok">✓ ' + L("sent ", "ส่งแล้ว ") + sent + '</span> <span class="sl-st sl-st--wait">⏳ ' + L("waiting ", "รอส่ง ") + wait + "</span></p>" +
+            (mine.length ? '<ul class="hs-list">' + mine.slice(0, 6).map(function (r) {
+              var s = A.byId("sessions", r.session_id), e = A.byId("enrolments", s.enrolmentId) || {}, u = A.byId("users", e.studentId) || {};
+              var to = (r.info || "").split(",").map(function (x) { return A.byId("users", x); }).filter(Boolean).map(function (p) { return (p.nick || p.name) + (linked[p.id] ? " (LINE)" : ""); }).join(", ");
+              return "<li><b>" + (r.state === "sent" ? "✓ " + esc(tm(r.sent_at)) : r.state === "waiting" ? "⏳ " + esc(tm(r.due)) : "–") + "</b> " + esc(u.nick || u.name || "") + " <code>" + esc(e.courseCode || "") + "</code> " +
+                '<span class="muted">' + esc(s.start ? A.span(s) : "") + (to ? " → " + esc(to) : "") + "</span></li>";
+            }).join("") + "</ul>" : '<p class="muted">' + L("Nothing yet today. A summary is sent after the lesson ends and the teacher saves the lesson log.", "วันนี้ยังไม่มี สรุปจะส่งหลังเรียนจบและครูบันทึกการสอน") + "</p>"));
+    }).catch(function () { var el = $("[data-homesum]"); if (el) el.remove(); });
+  };
   /* r77.030: own page in the menu — Today's work → Lesson summaries to LINE */
   A.pages.lessonsum = function () {
     if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
@@ -357,6 +378,22 @@
   var SST = { waiting: ["⏳ waiting", "⏳ รอส่ง"], sent: ["✓ sent", "✓ ส่งแล้ว"], skipped: ["– not sent", "– ไม่ได้ส่ง"] };
   function summariesHtml(d) {
     var sm = d.settings.summary || {};
+    var at = function (v) { var dt = typeof v === "number" ? new Date(v * 1000) : v ? new Date(v) : null; return dt && !isNaN(dt) ? dt.toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–"; };
+    var linked = {}; (d.linked || []).forEach(function (id) { if (!d.consents || d.consents[id]) linked[id] = 1; });
+    var rows2 = (d.summaries || []).slice(0, 40).map(function (r) {
+      var s = A.byId("sessions", r.session_id), e = s && A.byId("enrolments", s.enrolmentId);
+      if (!s || !e) return "";
+      var ids = (r.info || "").split(",").filter(function (x) { return A.byId("users", x); });
+      var to = ids.map(function (x) { var u = A.byId("users", x); return esc(u.nick || u.name) + (linked[x] ? ' <span class="sl-line">LINE ✓</span>' : ' <span class="muted">(' + L("inbox", "ในระบบ") + ")</span>"); }).join(", ");
+      var what = (A.topicText ? A.topicText(s) : "") || (A.activityText ? A.activityText(s) : "") || s.topic || "";
+      var st = r.state === "sent" ? '<span class="sl-st sl-st--ok">✓ ' + L("Sent", "ส่งแล้ว") + "</span><small>" + esc(at(r.sent_at)) + "</small>"
+        : r.state === "waiting" ? '<span class="sl-st sl-st--wait">⏳ ' + L("Will send", "จะส่ง") + "</span><small>" + esc(at(r.due)) + "</small>"
+        : '<span class="sl-st">– ' + L("Not sent", "ไม่ได้ส่ง") + "</span><small>" + esc(r.info && !ids.length ? r.info : "") + "</small>";
+      return '<tr><td data-l="' + esc(L("Status", "สถานะ")) + '">' + st + '</td><td data-l="' + esc(L("To", "ส่งถึง")) + '">' + (to || '<span class="muted">–</span>') + "</td>" +
+        '<td data-l="' + esc(L("Lesson", "คาบเรียน")) + '"><b>' + esc(A.userName(e.studentId)) + '</b> <code>' + esc(e.courseCode) + "</code><br><small>" + esc(A.fmtDate(s.date, { weekday: "short", day: "numeric", month: "short" })) + " " + esc(s.start ? A.span(s) : "") + "</small></td>" +
+        '<td data-l="' + esc(L("What was sent", "เรื่องที่ส่ง")) + '">📘 ' + L("Lesson summary", "สรุปการเรียน") + (what ? '<br><small class="muted">' + esc(String(what).slice(0, 90)) + "</small>" : "") + "</td>" +
+        '<td class="ctr"><button class="btn btn--xs" data-act="sum-preview" data-id="' + esc(s.id) + '">' + L("View message", "ดูข้อความ") + '</button> <button class="btn btn--xs" data-act="sum-resend" data-id="' + esc(s.id) + '">' + L("Send again", "ส่งอีกครั้ง") + "</button></td></tr>";
+    }).join("");
     var rows = (d.summaries || []).slice(0, 15).map(function (r) {
       var s = A.byId("sessions", r.session_id), e = s && A.byId("enrolments", s.enrolmentId);
       if (!s || !e) return "";
@@ -368,8 +405,9 @@
       '<p class="sm-rule">' + (sm.on ? "✅ " + L("On", "เปิดอยู่") + " · " + L("sent ", "ส่ง ") + (waitNow().n ? waitText() + L(" after the lesson ends and the teacher saves the log", " หลังเรียนจบและครูบันทึกการสอน") : L("as soon as the lesson ends and the log is saved", "ทันทีที่เรียนจบและครูบันทึกการสอน")) + " · 🧪 " + L("marked Beta in LINE", "ใน LINE ระบุว่าเป็นเบต้า ส่งโดยระบบอัตโนมัติ") +
         " · " + L("to: ", "ถึง: ") + esc(L.apply(null, TO[sm.to] || TO.parent)) + " · " + (sm.noshow ? L("absences too", "แจ้งเมื่อไม่มาเรียนด้วย") : L("not for absences", "ไม่แจ้งเมื่อไม่มาเรียน"))
         : "⏸ " + L("Off — no summaries are sent.", "ปิดอยู่ — ไม่ส่งสรุป")) + "</p>" +
+      (rows2 ? '<div class="tbl-wrap"><table class="tbl sl-tbl"><thead><tr><th>' + L("Status · when", "สถานะ · วันเวลา") + "</th><th>" + L("Sent to", "ส่งถึง") + "</th><th>" + L("Lesson", "คาบเรียน") + "</th><th>" + L("What was sent", "เรื่องที่ส่ง") + "</th><th></th></tr></thead><tbody>" + rows2 + "</tbody></table></div>" : '<p class="muted">' + L("No summaries yet. They appear here after a teacher logs a lesson.", "ยังไม่มีการส่งสรุป จะแสดงที่นี่หลังครูบันทึกการสอน") + "</p>") +
       '<p class="muted small">' + L("Only lessons a teacher logged (📝) are summarised; lessons recorded automatically are not. A later edit is not sent again unless you press Send again. Each person can switch summaries off in their own settings.", "สรุปเฉพาะคาบที่ครูบันทึก (📝) คาบที่ระบบบันทึกอัตโนมัติจะไม่ส่ง แก้ไขภายหลังจะไม่ส่งซ้ำ เว้นแต่กด ส่งอีกครั้ง · แต่ละคนปิดการรับสรุปเองได้ในตั้งค่าของตน") + "</p>" +
-      (rows ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + L("Lesson", "คาบ") + "</th><th>" + L("Learner", "นักเรียน") + "</th><th>" + L("Status", "สถานะ") + "</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>" : "") + "</section>";
+      "</section>";
   }
   var peopleFilter = "";
   function peopleHtml(d) {

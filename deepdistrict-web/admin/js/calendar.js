@@ -79,7 +79,7 @@
     var e = A.byId("enrolments", s.enrolmentId), u = A.byId("users", e.studentId) || {};
     /* r77.014: calmer chips — start time + learner, course code after; one colour bar; the rest is in the tooltip */
     return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
-      (bad && bad[s.id] ? "⚠ " : "") + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + "<b>" + esc(s.start || "–") + "</b> " + esc(u.nick || (u.name || "").split(" ")[0]) + ' <span>' + esc(e.courseCode) + "</span></button>";
+      (bad && bad[s.id] ? "⚠ " : "") + '<b class="ev__t">' + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + esc(s.start ? A.span(s) : L("time TBC", "รอระบุเวลา")) + '</b><span class="ev__w">' + esc(u.nick || (u.name || "").split(" ")[0]) + " · " + esc(e.courseCode) + "</span></button>";
   }
 
   function calTerm() { try { return sessionStorage.getItem("dd-calq") || ""; } catch (x) { return ""; } }
@@ -180,7 +180,7 @@
       html += days.length ? '<div class="agenda">' + days.map(function (k) {
         return '<section><h3' + (k === today ? ' class="is-today"' : "") + ">" + esc(A.fmtDate(k, { weekday: "long", day: "numeric", month: "long" })) + "</h3>" + byDate[k].map(function (s) {
           var e = A.byId("enrolments", s.enrolmentId);
-          return '<button type="button" class="aev' + A.markClass(s) + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '"><span class="aev__t">' + esc(s.start || "") + "<small>" + A.hrs(s.hours) + "</small></span><span><b>" + esc(A.userName(e.studentId)) + "</b> · " + esc(A.courseName(e.courseCode)) + (s.topic ? "<br><span class=muted>" + esc(s.topic) + "</span>" : "") + (A.markHtml(s) ? '<br><span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</span>" + A.badge(s.status) + "</button>";
+          return '<button type="button" class="aev' + A.markClass(s) + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '"><span class="aev__t">' + esc(s.start ? A.span(s) : "") + "<small>" + A.hrs(s.hours) + "</small></span><span><b>" + esc(A.userName(e.studentId)) + "</b> · " + esc(A.courseName(e.courseCode)) + (s.topic ? "<br><span class=muted>" + esc(s.topic) + "</span>" : "") + (A.markHtml(s) ? '<br><span class="lm-list">' + A.markHtml(s, true) + "</span>" : "") + "</span>" + A.badge(s.status) + "</button>";
         }).join("") + "</section>";
       }).join("") + "</div>" : A.empty("No lessons in this period.", "ไม่มีคาบเรียนในช่วงนี้");
     }

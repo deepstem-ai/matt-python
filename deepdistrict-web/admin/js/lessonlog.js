@@ -102,11 +102,12 @@
     }
     function sumHint() {
       var t = A.summaryTarget && A.summaryTarget(e);
+      if (!t && A.isAdmin() && !((A.db.notify || {}).summary || {}).on) return '<p class="ll-sum muted">📲 ' + L("LINE lesson summaries are off — ", "สรุปการเรียนส่ง LINE ปิดอยู่ — ") + '<a href="#/lessonsum">' + L("turn on", "เปิดใช้") + "</a></p>";
       if (!t || (status === "noshow" && !t.noshow)) return "";
       var ok = t.people.filter(function (p) { return p.ok; }), no = t.people.filter(function (p) { return !p.ok; });
       var nm = function (p) { return (p.parent ? L("parent ", "ผู้ปกครอง ") : "") + ((A.byId("users", p.id) || {}).nick || A.userName(p.id)); };
       return '<p class="ll-sum">' + (ok.length
-        ? "📲 " + L("Summary goes to ", "สรุปจะส่งถึง ") + esc(ok.map(nm).join(", ")) + L(" on LINE", " ทาง LINE") + (t.delay ? L(" in " + t.delay + " min", " ใน " + t.delay + " นาที") : "")
+        ? "📲 " + L("Summary goes to ", "สรุปจะส่งถึง ") + esc(ok.map(nm).join(", ")) + L(" on LINE", " ทาง LINE") + (t.wait ? (t.wait % 60 ? L(" " + t.wait + " s after the lesson ends", " " + t.wait + " วินาทีหลังเรียนจบ") : L(" " + t.wait / 60 + " min after the lesson ends", " " + t.wait / 60 + " นาทีหลังเรียนจบ")) : "")
         : '<span class="muted">📲 ' + L("Not on LINE yet — the summary waits in their inbox.", "ยังไม่ได้เชื่อม LINE — สรุปจะอยู่ในกล่องแจ้งเตือนในระบบ") + "</span>") +
         (ok.length && no.length ? ' <span class="muted">· ' + esc(no.map(nm).join(", ")) + L(": inbox", ": ในระบบ") + "</span>" : "") + "</p>";
     }
