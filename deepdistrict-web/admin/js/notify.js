@@ -304,29 +304,55 @@
       after: function () { A.api("GET", "notify").then(drawSum).catch(function (e) { A.toast(e.message, "err"); }); }
     };
   };
+  function timerHtml(d) {         // r77.036: is the every-minute timer running? (on PythonAnywhere it comes from Cloudflare)
+    var c = d.cronLast || {}, ago = c.at ? Math.round(Date.now() / 1000 - c.at) : null, ok = ago !== null && ago < 180;
+    var when = ago === null ? L("never", "ยังไม่เคย") : ago < 90 ? L(ago + " s ago", ago + " วินาทีที่แล้ว") : ago < 5400 ? L(Math.round(ago / 60) + " min ago", Math.round(ago / 60) + " นาทีที่แล้ว") : new Date(c.at * 1000).toLocaleString(A.lang === "en" ? "en-GB" : "th-TH");
+    return '<div class="lsum-timer ' + (ok ? "is-ok" : "is-off") + '"><b>' + (ok ? "✅ " + L("Timer is running", "ตัวจับเวลาทำงานอยู่") : "⏱ " + L("Timer not running every minute", "ตัวจับเวลายังไม่ทำงานทุกนาที")) + "</b> · " +
+      L("last run ", "ทำงานล่าสุด ") + esc(when) +
+      (ok ? "" : '<p class="small">' + L("Without it, summaries go out only when someone opens the back office. Cloudflare → Workers → your worker: (1) paste the new worker.js, (2) Settings → Variables and Secrets → Secret CRON_URL = the timer link, (3) Settings → Trigger events → Cron Triggers → every minute (* * * * *).",
+        "ถ้าไม่ตั้ง สรุปจะส่งเมื่อมีคนเปิดหลังบ้านเท่านั้น · Cloudflare → Workers → worker ของเรา: (1) วางโค้ด worker.js ใหม่ (2) Settings → Variables and Secrets → เพิ่ม Secret ชื่อ CRON_URL = ลิงก์ตัวจับเวลา (3) Settings → Trigger events → Cron Triggers → ทุก 1 นาที (* * * * *)") +
+        ' <button type="button" class="btn btn--sm" data-cronlink>' + L("Copy the timer link", "คัดลอกลิงก์ตัวจับเวลา") + "</button></p>") + "</div>";
+  }
   function drawSum(d) {
     last = d;
     var el = $("[data-lsum]"); if (!el) return;
     var sm = d.settings.summary || {}, w = waitNow();
     el.innerHTML = '<section class="box lsum"><form data-lsumf>' +
       '<label class="lsum__on"><input type="checkbox" name="on"' + (sm.on ? " checked" : "") + '> <span><b>' + L("Send a LINE summary to the parent after each lesson", "ส่งสรุปการเรียนทาง LINE ให้ผู้ปกครองหลังเรียนจบทุกครั้ง") + "</b><small>" +
-        L("Starts when the lesson has ended and the teacher has saved the lesson log (📝).", "เริ่มนับเมื่อเรียนจบ และครูบันทึกการสอน (📝) แล้ว") + "</small></span></label>" +
+        L("Counted from the end of the lesson. Parents see that it was sent automatically.", "นับจากเวลาเลิกเรียน · ผู้ปกครองจะเห็นว่าเป็นข้อความที่ระบบส่งอัตโนมัติ") + "</small></span></label>" +
       '<div class="lsum__row"><span>' + L("Send after", "ส่งหลังเรียนจบ") + '</span><input type="number" name="n" min="0" max="14400" step="1" value="' + w.n + '" inputmode="numeric">' +
         '<select name="u"><option value="sec"' + (w.u === "sec" ? " selected" : "") + ">" + L("seconds", "วินาที") + '</option><option value="min"' + (w.u === "min" ? " selected" : "") + ">" + L("minutes", "นาที") + "</option></select>" +
         '<button type="button" class="btn btn--sm" data-lsum1>' + L("1 minute (suggested)", "1 นาที (แนะนำ)") + "</button></div>" +
       '<div class="lsum__row"><span>' + L("Send to", "ส่งถึง") + '</span><select name="to">' + Object.keys(TO).map(function (k) { return '<option value="' + k + '"' + ((sm.to || "parent") === k ? " selected" : "") + ">" + esc(L.apply(null, TO[k])) + "</option>"; }).join("") + "</select></div>" +
       '<label class="lsum__chk"><input type="checkbox" name="noshow"' + (sm.noshow !== false ? " checked" : "") + "> " + L("Also tell the parent when the learner did not come", "แจ้งผู้ปกครองเมื่อนักเรียนไม่มาเรียนด้วย") + "</label>" +
-      '<p class="muted small">🧪 ' + L("Each message ends with “Beta · sent automatically”.", "ท้ายข้อความทุกครั้งมี “🧪 เบต้า · ส่งโดยระบบอัตโนมัติ”") + "</p>" +
+      '<label class="lsum__chk"><input type="checkbox" name="auto"' + (sm.auto !== false ? " checked" : "") + "> " + L("Send for every finished lesson — also lessons the system records by itself (the teacher does not need to save anything)", "ส่งทุกคาบที่เรียนจบ รวมคาบที่ระบบบันทึกให้อัตโนมัติ (ครูไม่ต้องกดบันทึก)") + "</label>" +
+      '<label class="lsum__chk"><input type="checkbox" name="image"' + (sm.image !== false ? " checked" : "") + "> " + L("Attach a picture of the whole course timeline (like the schedule report)", "แนบรูปตารางเรียนทั้งคอร์สเป็นไทม์ไลน์ (แบบใบรายงานวันเวลาเรียน)") +
+        ' <button type="button" class="btn btn--sm btn--ghost" data-lsumimg>' + L("See an example", "ดูตัวอย่างรูป") + "</button></label>" +
+      (d.picture === false ? '<p class="mm-note">' + L("This server cannot draw pictures (Pillow is missing) — the LINE card is sent without the picture.", "เซิร์ฟเวอร์นี้วาดรูปไม่ได้ (ไม่มี Pillow) — จะส่งการ์ด LINE โดยไม่มีรูป") + "</p>" : "") +
+      '<p class="muted small">🤖 ' + L("Each message ends with “Sent automatically by our system after the lesson”.", "ท้ายข้อความทุกครั้งมี “🤖 ข้อความนี้ส่งอัตโนมัติจากระบบหลังจบคาบเรียน”") + "</p>" +
+      timerHtml(d) +
       '<div class="lsum__save"><button class="btn btn--primary" type="submit">' + L("Save", "บันทึก") + '</button><span data-lsumst class="muted"></span></div></form></section>' +
       summariesHtml(d).replace(/<button class="btn" data-act="notify-settings">[^<]*<\/button>/, "");
     var f = el.querySelector("[data-lsumf]");
     el.querySelector("[data-lsum1]").addEventListener("click", function () { f.elements.n.value = 1; f.elements.u.value = "min"; });
+    el.querySelector("[data-lsumimg]").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      A.api("GET", "notify/sample?lang=" + (A.lang === "en" ? "en" : "th")).then(function (r) {
+        b.disabled = false;
+        if (!r.img) return A.toast(L("This server cannot draw pictures.", "เซิร์ฟเวอร์นี้วาดรูปไม่ได้"), "err");
+        var dlg = document.createElement("dialog"); dlg.className = "lsum-pic";
+        dlg.innerHTML = '<form method="dialog" class="lsum-pic__bar"><b>' + L("Example — the picture parents get on LINE", "ตัวอย่าง — รูปที่ผู้ปกครองได้รับทาง LINE") + '</b><button class="btn btn--sm">' + L("Close", "ปิด") + '</button></form><img alt="" src="' + r.img + '">';
+        document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); }); dlg.showModal();
+      }).catch(function (e) { b.disabled = false; A.toast(e.message, "err"); });
+    });
+    var cp = el.querySelector("[data-cronlink]");
+    if (cp) cp.addEventListener("click", function () { navigator.clipboard.writeText(d.cron).then(function () { A.toast("✅ " + L("Copied", "คัดลอกแล้ว")); }); });
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var sec = Math.round((+f.elements.n.value || 0) * (f.elements.u.value === "sec" ? 1 : 60));
       if (sec > 14400) return A.toast(L("Wait at most 240 minutes.", "รอได้ไม่เกิน 240 นาที"), "err");
       var st = last.settings, body = { events: Object.assign({}, st.events), reminderHour: st.reminderHour, quota: st.quota,
-        summary: { on: f.elements.on.checked, to: f.elements.to.value, delaySec: sec, noshow: f.elements.noshow.checked } };
+        summary: { on: f.elements.on.checked, to: f.elements.to.value, delaySec: sec, noshow: f.elements.noshow.checked, auto: f.elements.auto.checked, image: f.elements.image.checked } };
       Object.keys(EVENTS).forEach(function (k) { body.events[k] = st.events[k] !== false; });
       A.api("POST", "notify", body).then(function () { A.toast("✅ " + L("Saved", "บันทึกแล้ว")); return A.api("GET", "notify").then(drawSum); }).catch(function (e) { A.toast(e.message, "err"); });
     });

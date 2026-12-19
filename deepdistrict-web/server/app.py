@@ -1205,7 +1205,11 @@ def auto_complete(con):
             new["topic"] = AUTO_TOPIC
         put_rec(con, "sessions", new, "auto")
         changes.append(("sessions", s, new))
-    if changes:      # no message is sent to parents for these; the portal, hours and schedule PDF simply stay up to date
+        try:              # r77.036: the parents' lesson summary goes out for these too (a few minutes after the lesson)
+            notify.auto_summary(con, new)
+        except Exception as e:  # noqa: BLE001
+            print("auto summary error", repr(e), file=sys.stderr)
+    if changes:      # the portal, hours and schedule PDF stay up to date; the summary follows the lesson-summary settings
         audit(con, None, f"{len(changes)} past lesson(s) recorded as regular lessons automatically")
     return len(changes)
 
@@ -1912,6 +1916,11 @@ def cron(environ, start):
         key = get_kv(con, "cron_key", None)
     if not key or not hmac.compare_digest((q.get("key") or [""])[0], key):
         return respond(start, "403 Forbidden", {"error": "bad key"})
+    try:                 # r77.036: shown on the lesson-summary page, so staff can see the timer is running
+        with _lock, db() as con:
+            set_kv(con, "cron_last", {"at": time.time(), "by": str(environ.get("HTTP_USER_AGENT") or "")[:40]})
+    except Exception:  # noqa: BLE001
+        pass
     if not _cron_run.acquire(blocking=False):
         return respond(start, "200 OK", {"ok": True, "running": True})
     threading.Thread(target=_cron_work, daemon=True).start()
@@ -2896,8 +2905,19 @@ def api(environ, start, path):
             linked = [r["user_id"] for r in con.execute("SELECT user_id FROM line_users")]
             consents = {x: notify.consent(con, x) for x in linked}
             return respond(start, "200 OK", {"settings": notify.settings(con), "line": {"configured": bool(lc.get("token")), "hasSecret": bool(lc.get("secret")), "basicId": lc.get("basicId", ""), "liffId": lc.get("liffId", "")},
-                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "lastWebhook": get_kv(con, "line_last_webhook", 0), "cron": host + "/api/cron?key=" + key, "log": log, "linked": linked,
+                                             "used": notify.line_used(con), "month": notify.month_key(), "webhook": host + "/api/line/webhook", "lastWebhook": get_kv(con, "line_last_webhook", 0), "cron": host + "/api/cron?key=" + key, "cronLast": get_kv(con, "cron_last", {}), "picture": notify.picture_ready(), "log": log, "linked": linked,
                                              "consents": consents, "summaries": notify.summaries_log(con)})
+        if path == "notify/sample" and method == "GET":       # r77.036: what the parents' timeline picture looks like (latest finished lesson)
+            today = datetime.now(BKK).date().isoformat()
+            done = sorted((x for x in load_col(con, "sessions") if x.get("status") == "done" and str(x.get("date", "")) <= today),
+                          key=lambda x: str(x.get("date", "")) + str(x.get("start", "")))
+            if not done:
+                return respond(start, "404 Not Found", {"error": "no finished lesson yet"})
+            lang = "en" if parse_qs(environ.get("QUERY_STRING", "")).get("lang") == ["en"] else "th"
+            data = notify.sample_picture(con, done[-1], lang)
+            if not data:
+                return respond(start, "200 OK", {"img": None})
+            return respond(start, "200 OK", {"img": "data:image/jpeg;base64," + base64.b64encode(data).decode()})
         if path == "notify" and method == "POST":
             st = notify.settings(con)
             st["events"].update({k: bool(v) for k, v in (body.get("events") or {}).items() if k in notify.EVENTS})
@@ -2912,7 +2932,8 @@ def api(environ, start, path):
                     sec = None
                 st["summary"] = {"on": bool(b.get("on", True)), "noshow": bool(b.get("noshow", True)),
                                  "delayMin": max(0, min(240, int(b.get("delayMin") or 0))) if sec is None else max(0, min(240, sec // 60)),
-                                 "to": b.get("to") if b.get("to") in ("parent", "student", "both") else "parent"}
+                                 "to": b.get("to") if b.get("to") in ("parent", "student", "both") else "parent",
+                                 "auto": bool(b.get("auto", True)), "image": bool(b.get("image", True))}
                 if sec is not None:
                     st["summary"]["delaySec"] = sec
             set_kv(con, "notify", st); audit(con, me, "Updated notification settings")

@@ -37,10 +37,10 @@ HOLD = ("receipt", "low_hours")
 EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "lesson_summary", "reminder", "low_hours"]
 # lesson summary: sent `delayMin` minutes after the teacher logs a lesson (time to fix a typo); built from the lesson as
 # it is THEN, so a later edit inside the wait is what goes out. to: parent (or the learner when there is no parent) / student / both
-SUMMARY_DEFAULT = {"on": True, "delayMin": 1, "to": "parent", "noshow": True}
+SUMMARY_DEFAULT = {"on": True, "delayMin": 1, "to": "parent", "noshow": True, "auto": True, "image": True}
 # r77.029: the wait can also be given in seconds (delaySec, optional; when it is there it wins over delayMin).
 # The wait starts when the lesson has ended AND the teacher has logged it, whichever is later.
-BETA_NOTE = ("🧪 เบต้า · ส่งโดยระบบอัตโนมัติ", "🧪 Beta · sent automatically")
+BETA_NOTE = ("🤖 ข้อความนี้ส่งอัตโนมัติจากระบบหลังจบคาบเรียน", "🤖 Sent automatically by our system after the lesson")
 
 
 def summary_wait(sm):
@@ -1408,6 +1408,90 @@ def _card_session(x):
     return (summary_card if m.group(1) == "sum" else reminder_card), m.group(2)
 
 
+def summary_info(con, s, lang="th"):
+    """Plain facts for lesson_image.render (the picture of the whole course timeline)."""
+    enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
+    st = stats(con, enr) if enr.get("id") else {"total": 0, "used": 0, "remaining": 0, "planned": 0}
+    today = datetime.now(TZ).date().isoformat()
+    mine = sorted((x for x in _col(con, "sessions") if x.get("enrolmentId") == enr.get("id") and x.get("status") != "rescheduled"),
+                  key=lambda x: str(x.get("date", "")) + str(x.get("start", "")))
+    pts, n, here_n = [], 0, 0
+    for x in mine:
+        stt = x.get("status")
+        if stt != "cancelled":
+            n += 1
+        if stt == "scheduled" and str(x.get("date", "")) < today:
+            stt = "overdue"
+        if x.get("id") == s.get("id"):
+            here_n = n
+        pts.append({"date": x.get("date"), "status": stt, "n": n if x.get("status") != "cancelled" else "×",
+                    "moved": bool(x.get("movedFrom") or x.get("makeUpFor") or x.get("changedFrom")), "here": x.get("id") == s.get("id")})
+    nxt = next((x for x in mine if x.get("status") == "scheduled" and str(x.get("date", "")) >= today and x.get("id") != s.get("id")), None)
+    course = next((c.get("titleTh" if lang == "th" else "title") or c.get("title") or "" for c in (_kv(con, "customCourses", []) or [])
+                   if isinstance(c, dict) and c.get("code") == enr.get("courseCode")), "")
+    acts = [_act(a, lang) for a in (s.get("activities") or []) if isinstance(a, str)]
+    note = "" if s.get("topic") == AUTO_TOPIC else (s.get("topic") or "").strip()
+    span = lambda x: {"date": x.get("date"), "start": x.get("start") or "", "end": _end(x) if x.get("start") else ""}
+    return {"name": _name(con, enr.get("studentId")) or "–", "code": enr.get("courseCode", ""), "title": enr.get("courseTitle") or course or "",
+            "teacher": _name(con, enr.get("teacherId")) or _name(con, s.get("loggedBy")),
+            "lesson": dict(span(s), status=s.get("status"), n=here_n),
+            "points": pts, "used": st["used"], "planned": st.get("planned", 0), "total": st["total"], "left": st["remaining"],
+            "done_n": sum(1 for x in mine if x.get("status") == "done"), "plan_n": sum(1 for x in mine if x.get("status") == "scheduled" and str(x.get("date", "")) >= today),
+            "activities": acts, "note": note, "next": span(nxt) if nxt else None,
+            "sent_at": datetime.now(TZ).strftime("%d/%m/%Y %H:%M")}
+
+
+def summary_picture(con, s, lang="th"):
+    """The timeline picture saved as a private LINE file; returns its token or None (never stops the summary)."""
+    try:
+        import lesson_image
+        if not lesson_image.available():
+            return None
+        data = lesson_image.render(summary_info(con, s, lang), lang)
+        if not data:
+            return None
+        f = save_file(con, f"summary-{s.get('date', '')}-{lang}.jpg", data, lesson_image.preview(data), by="system")
+        return f["token"]
+    except Exception as e:  # noqa: BLE001
+        import sys
+        print("summary picture error", repr(e), file=sys.stderr)
+        return None
+
+
+def picture_ready():
+    try:
+        import lesson_image
+        return lesson_image.available()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def sample_picture(con, s, lang="th"):
+    import lesson_image
+    return lesson_image.render(summary_info(con, s, lang), lang) if lesson_image.available() else None
+
+
+def recipient_lang(con, uid):
+    lid = line_user(con, uid)
+    try:
+        return lang_of(con, lid) if lid else prefs(con, uid)["lang"]
+    except Exception:  # noqa: BLE001
+        return "th"
+
+
+def auto_summary(con, s):
+    """r77.036: a lesson the system recorded by itself (its time passed) gets the same summary, if that is switched on.
+    Only lessons that ended in the last 12 hours, so a server that was off for days does not send old lessons."""
+    sm = settings(con)["summary"]
+    if not sm.get("on") or sm.get("auto", True) is False or s.get("status") != "done":
+        return False
+    end = lesson_end(s)
+    if not end or time.time() - end > 12 * 3600:
+        return False
+    plan_summary(con, s["id"])
+    return True
+
+
 def due_summaries(con, smtp_ready, now=None):
     """Queue the summaries whose wait is over (inside the DB lock). Returns how many went out."""
     now = now or time.time()
@@ -1423,8 +1507,16 @@ def due_summaries(con, smtp_ready, now=None):
         enr = _rec(con, "enrolments", s.get("enrolmentId")) or {}
         th, en = summary_text(con, s, site)
         to = summary_to(con, enr)
+        pics = {}
         for uid in to:
-            queue(con, uid, "lesson_summary", th, en, f"sum:{s['id']}:{r['n']}", smtp_ready, s.get("summaryFiles"))
+            files = list(s.get("summaryFiles") or [])
+            if sm.get("image", True) and line_ok(con, uid):        # the course timeline as a picture, in the person's language
+                lg = recipient_lang(con, uid)
+                if lg not in pics:
+                    pics[lg] = summary_picture(con, s, lg)
+                if pics[lg]:
+                    files = [pics[lg]] + files
+            queue(con, uid, "lesson_summary", th, en, f"sum:{s['id']}:{r['n']}", smtp_ready, files)
         con.execute("UPDATE lesson_summaries SET state='sent', sent_at=?, n=n+1, info=? WHERE session_id=?",
                     (datetime.now(timezone.utc).isoformat(timespec="seconds"), ",".join(to), r["session_id"]))
         n += 1

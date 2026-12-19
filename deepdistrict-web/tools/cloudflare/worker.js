@@ -2,6 +2,9 @@
 // Visitors stay on https://deepdistrict.si ; the pages come from the DeepDistrict server on PythonAnywhere.
 // Paste this whole file into Cloudflare -> Workers & Pages -> (worker) -> Edit code -> Deploy.
 // Change only the two lines below if the addresses ever change.
+// Timer (r77.036): Settings -> Variables and Secrets -> add a Secret named CRON_URL = the "timer link" from the back office
+// (LINE settings), then Settings -> Trigger events -> Cron Triggers -> "* * * * *" (every minute). The worker then opens
+// the timer link every minute, so lessons are recorded and parents get the lesson summary a minute after the lesson ends.
 const ORIGIN = "deepdistrict.pythonanywhere.com";   // where DeepDistrict runs
 const HOME = "deepdistrict.si";                     // the address people see (www.deepdistrict.si comes here too)
 
@@ -29,5 +32,10 @@ export default {
     const loc = out.headers.get("Location");
     if (loc) out.headers.set("Location", loc.split("https://" + ORIGIN).join("https://" + HOME).split("http://" + ORIGIN).join("https://" + HOME));
     return out;
+  },
+  async scheduled(event, env, ctx) {
+    if (!env.CRON_URL) return;                       // no timer link saved yet: nothing to do
+    const u = new URL(env.CRON_URL); u.protocol = "https:"; u.hostname = ORIGIN;   // straight to the server (not through this worker)
+    ctx.waitUntil(fetch(u.toString(), { headers: { "User-Agent": "DeepDistrict-timer" } }).catch(() => {}));
   },
 };

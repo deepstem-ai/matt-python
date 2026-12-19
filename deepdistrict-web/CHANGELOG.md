@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.5 r77.036 — 19 Dec 2026, 21:30 (Bangkok)
+
+- **Lesson summary to parents now goes out by itself after every lesson** — also for lessons the system records automatically
+  (before, only when the teacher saved the lesson log). Only lessons that ended in the last 12 hours, never old ones.
+- **Timeline picture in LINE**: with the summary card, parents get a picture like the schedule report — learner, course, this lesson,
+  hours done / booked / left / total, progress bar, every lesson of the course in colour (done, booked, absent, moved, this lesson),
+  what was done today, the next lesson. Drawn on the server (Thai or English, by the family's language), private link.
+- Every message says clearly that it was **sent automatically** after the lesson.
+- Lesson summaries page: on/off for "every finished lesson" and "attach the picture", **See an example**, and a timer status
+  (when the every-minute timer last ran, with the Cloudflare steps if it is not running).
+- Cloudflare worker: a `scheduled` part that opens the timer link every minute (secret `CRON_URL`, Cron Trigger `* * * * *`).
+- Screens: fixed content running off the screen on phones (tables, long buttons, links, LINE test page, settings, signature seal);
+  the calendar hover timeline shrinks to fit on short screens.
+- No records are changed by this update.
+
 ## 6.5 r77.035 — 19 Dec 2026, 20:00 (Bangkok)
 
 - Calendar: point the mouse at any lesson (month, week or list) to see that course's whole timeline in a tooltip — every lesson from first to last in the same colours as the learning report (learned, coming, date changed, not updated), the pointed lesson outlined, hours learned / left and the first → last date. No window opens; a tap or click still opens the lesson.

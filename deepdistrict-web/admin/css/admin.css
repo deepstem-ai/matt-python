@@ -2191,7 +2191,7 @@ body.nav-mini .side .nav-cat[data-cat] { padding: 2px 0; border-left-width: 3px;
 .ltc p:nth-child(3) { font-weight: 800; font-size: 1rem; margin-bottom: 6px; }
 .ltc__btns { display: grid; gap: 6px; margin-top: 8px; }
 .ltc__btn { display: block; text-align: center; padding: 6px 8px; border-radius: var(--ar-s, 8px); background: #EEF2FF; color: #3730A3; font-weight: 700; font-size: .8rem; }
-@media (max-width: 760px) { .lt { grid-template-columns: 1fr; } .lt__side { position: static; } }
+@media (max-width: 760px) { .lt { grid-template-columns: minmax(0, 1fr); } .lt__side { position: static; } }
 .ltc__n b { font-size: 1.05rem; color: #B45309; margin-right: 2px; }
 
 /* r77.014: payment / renewal messages waiting for an admin */
@@ -2717,3 +2717,25 @@ dialog .ddstack { top: 16px; bottom: auto; }
 .ctip__key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; color: var(--text-dim, #64748b); font-size: .78rem; }
 .ctip__key .lsx { min-width: 14px; width: 14px; height: 14px; padding: 0; margin-left: 6px; }
 .lsx.lsx--here { outline: 3px solid #f59e0b; outline-offset: 1px; }
+
+/* r77.036: nothing may run off the screen (phones, tablets, short screens) */
+fieldset { min-width: 0; }
+#view code { overflow-wrap: anywhere; }
+#view .btn { max-width: 100%; }
+@media (max-width: 700px) {
+  #view .btn { white-space: normal; text-align: center; }
+  #view :not(.tbl-wrap) > table.tbl, #view table.rp-tbl { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .doc-sign { flex-wrap: wrap; }
+  .doc-sign__seal { max-width: 34vw; height: auto; }
+  .doc-sign__seal svg, .doc-sign__seal img { max-width: 100%; height: auto; }
+}
+dialog { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+.lsum-timer { margin: 10px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); font-size: .9rem; }
+.lsum-timer.is-ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.lsum-timer.is-off { background: #fff7ed; border-color: #fed7aa; color: #7c2d12; }
+.lsum-timer p { margin: 6px 0 0; }
+dialog.lsum-pic { padding: 0; border: 0; border-radius: 16px; width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
+.lsum-pic__bar { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: var(--surface, #fff); border-bottom: 1px solid var(--line); }
+.lsum-pic img { display: block; width: 100%; height: auto; }
+.lt__main { grid-template-columns: minmax(0, 1fr); }
+.lt__bar .seg { flex-wrap: wrap; max-width: 100%; }

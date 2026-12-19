@@ -119,7 +119,10 @@
       var s = A.byId("sessions", id); if (!s || tipFor !== id) return;
       if (!tip) { tip = document.createElement("div"); tip.className = "ctip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip); }
       tip.innerHTML = tipHtml(s); if (!tip.innerHTML) return;
-      tip.hidden = false; tipPlace(x, y);
+      tip.hidden = false; tip.style.zoom = "";
+      var room = window.innerHeight - 16;                 // a long course: shrink the card so the whole timeline fits on the screen
+      if (tip.scrollHeight > room) tip.style.zoom = Math.max(0.5, room / tip.scrollHeight).toFixed(3);
+      tipPlace(x, y);
     }, 250);
   });
   document.addEventListener("pointermove", function (ev) { if (tip && !tip.hidden && tipFor) tipPlace(ev.clientX, ev.clientY); });
