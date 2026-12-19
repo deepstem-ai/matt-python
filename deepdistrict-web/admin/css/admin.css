@@ -2748,3 +2748,12 @@ dialog.lsum-pic { padding: 0; border: 0; border-radius: 16px; width: min(560px, 
 .gc-panel .modal__box { overflow: auto; }
 .modal__box > .modal__intro, .modal__box > header, .modal__box > .modal__foot, .modal__box > footer { flex-shrink: 0; }
 .gc-noapi__send { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; }
+/* r77.041: lesson log — even margins on both sides, nothing touching the edge */
+.modal.ll { width: min(620px, calc(100% - 24px)); }
+.ll__box { max-width: none; padding: 0 24px 20px; overflow: auto; }
+.ll__box > .ll__head { margin: 0 -24px; }
+.ll__box > * { flex-shrink: 0; }
+.ll__box .modal__foot { margin: 14px 0 0; padding: 14px 0 0; }
+@media (max-width: 480px) { .ll__box { padding: 0 14px 16px; } .ll__box > .ll__head { margin: 0 -14px; } }
+.ll__box .modal__foot { position: sticky; bottom: -20px; z-index: 2; margin: 14px -24px -20px; padding: 12px 24px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+@media (max-width: 480px) { .ll__box .modal__foot { bottom: -16px; margin: 12px -14px -16px; padding: 10px 14px 14px; } }

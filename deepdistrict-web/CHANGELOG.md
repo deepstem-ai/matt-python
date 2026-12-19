@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5 r77.041 — 20 Dec 2026, 01:00 (Bangkok)
+
+- Lesson log window: even margins on both sides (nothing touches the edge, no empty strip on the right), fits phones,
+  and the Save button stays visible at the bottom while scrolling.
+
 ## 6.5 r77.040 — 20 Dec 2026, 00:30 (Bangkok)
 
 - Fixed: the calendar-links window (and the Google Calendar settings, add-person and PDF test windows) squeezed its text and
