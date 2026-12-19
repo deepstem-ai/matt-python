@@ -2739,3 +2739,12 @@ dialog.lsum-pic { padding: 0; border: 0; border-radius: 16px; width: min(560px, 
 .lsum-pic img { display: block; width: 100%; height: auto; }
 .lt__main { grid-template-columns: minmax(0, 1fr); }
 .lt__bar .seg { flex-wrap: wrap; max-width: 100%; }
+/* r77.040: a tall dialog scrolls instead of squeezing its parts on top of each other */
+.cal-links .modal__box > *, .gc-noapi .modal__box > * { flex-shrink: 0; }
+.gc-noapi .modal__box { padding: 20px; gap: 12px; overflow: auto; }
+.gc-noapi .modal__box p { margin: 0; line-height: 1.6; }
+.gc-noapi input { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+.gc-panel .modal__box > * { flex-shrink: 0; }
+.gc-panel .modal__box { overflow: auto; }
+.modal__box > .modal__intro, .modal__box > header, .modal__box > .modal__foot, .modal__box > footer { flex-shrink: 0; }
+.gc-noapi__send { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; }

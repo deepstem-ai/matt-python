@@ -609,6 +609,10 @@
         '<div class="btnrow"><a class="btn btn--primary" target="_blank" rel="noopener" href="' + esc(A.feedGoogleUrl(f)) + '">+ ' + L("Add to Google Calendar", "เพิ่มใน Google Calendar") + "</a>" +
         '<button type="button" class="btn" data-gn="now">⚡ ' + L("Update now (new link)", "อัปเดตทันที (ลิงก์ใหม่)") + "</button>" +
         '<button type="button" class="btn" data-gn="copy">' + L("Copy link", "คัดลอกลิงก์") + "</button></div>" +
+        '<div class="gc-noapi__send"><b>👪 ' + L("For the parent", "สำหรับผู้ปกครอง") + "</b><p class=\"muted small\">" +
+          L("Sends the parent their child's own calendar link on LINE (all of the child's courses). It updates by itself, never doubles, and lessons that were wrong or removed disappear. Your “Update now” above does not change the parent's link.",
+            "ส่งลิงก์ปฏิทินของลูกให้ผู้ปกครองทาง LINE (ทุกคอร์สของลูก) อัปเดตเอง ไม่ซ้ำ คาบที่ผิดหรือถูกลบจะหายไปเอง และการกด อัปเดตทันที ด้านบนไม่ทำให้ลิงก์ของผู้ปกครองเปลี่ยน") + "</p>" +
+          '<button type="button" class="btn btn--primary btn--sm" data-gn="line">📲 ' + L("Send the calendar link to the parent on LINE", "ส่งลิงก์ปฏิทินให้ผู้ปกครองทาง LINE") + "</button></div>" +
         '<p class="muted small">' + L("Want every change in Google within seconds, for all courses? ", "อยากให้ทุกคอร์สอัปเดตใน Google ภายในไม่กี่วินาที? ") + '<a href="#" data-gn="api">' + L("Connect the Google API (optional)", "เชื่อม Google API (ไม่บังคับ)") + "</a></p>" +
         '<div class="btnrow modal__foot"><button type="button" class="btn" data-gn="close">' + L("Close", "ปิด") + "</button></div></div>";
       cur = f;
@@ -624,6 +628,23 @@
       if (k === "close") { dlg.close(); dlg.remove(); }
       else if (k === "copy") navigator.clipboard.writeText(A.feedUrl(cur)).then(function () { A.toast("✅ " + L("Copied", "คัดลอกแล้ว")); });
       else if (k === "now") get(true);
+      else if (k === "line") {
+        var ids = A.lineIds ? A.lineIds(e) : [];
+        if (!ids.length) return A.toast(L("This family is not on LINE yet.", "ครอบครัวนี้ยังไม่ได้เชื่อม LINE"), "err");
+        if (!confirm(L("Send the calendar link to the parent on LINE now?", "ส่งลิงก์ปฏิทินให้ผู้ปกครองทาง LINE ตอนนี้เลยไหม?"))) return;
+        b.disabled = true;
+        A.api("POST", "calfeeds", { scope: "student:" + e.studentId }).then(function (r) {
+          var text = "📅 ตารางเรียนของ " + who + " ใน Google Calendar\n" +
+            "กดลิงก์นี้ แล้วกด “เพิ่ม” (ทำครั้งเดียว):\n" + A.feedGoogleUrl(r.feed) + "\n\n" +
+            "• ตารางจะอัปเดตเองเมื่อมีการเปลี่ยนวันเวลา ไม่มีนัดซ้ำ คาบที่ยกเลิกจะหายไปเอง (Google ดึงข้อมูลใหม่ทุก ๆ ไม่กี่ชั่วโมง)\n" +
+            "• ถ้าเคยนำไฟล์ตารางเรียนเข้าปฏิทินเองมาก่อน กรุณาลบชุดเก่านั้นออก เพื่อไม่ให้เห็นซ้ำ\n\n" +
+            "📅 " + who + "'s timetable in Google Calendar — tap the link and press Add (once). It updates by itself, never doubles; cancelled lessons disappear.";
+          return A.api("POST", "line/send", { ids: ids, text: text });
+        }).then(function (r) {
+          b.disabled = false;
+          A.toast(r && r.queued ? "✅ " + L("Sent on LINE", "ส่งทาง LINE แล้ว") : L("Not sent — the parent is not on LINE.", "ยังไม่ได้ส่ง — ผู้ปกครองยังไม่ได้เชื่อม LINE"), r && r.queued ? "" : "err");
+        }).catch(function (er) { b.disabled = false; A.toast(er.message, "err"); });
+      }
       else if (k === "api") { dlg.close(); dlg.remove(); A.gcalPanel(); }
     });
     get(false);

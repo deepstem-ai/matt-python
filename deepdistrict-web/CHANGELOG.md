@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r77.040 — 20 Dec 2026, 00:30 (Bangkok)
+
+- Fixed: the calendar-links window (and the Google Calendar settings, add-person and PDF test windows) squeezed its text and
+  buttons on top of each other on shorter screens — they now scroll normally.
+- Course → 🔄 Google (without the API): **📲 Send the calendar link to the parent on LINE** — the child's own link (all their courses),
+  updates by itself, never doubles, wrong / removed lessons disappear. "Update now" on the course does not change the parent's link.
+
 ## 6.5 r77.039 — 19 Dec 2026, 23:30 (Bangkok)
 
 - **Documents are issued and signed in the name of DeepDistrict** (header, signature, footer). The company (legal name, tax ID)
