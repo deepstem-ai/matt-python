@@ -1,5 +1,23 @@
 # Changelog
 
+## 6.5 r77.042 — 20 Dec 2026, 03:00 (Bangkok)
+
+- Colour themes look clearly different: each palette now colours the back-office sidebar and top bar, and on the website
+  the hero (a see-through colour shade over the night-city picture), the footer and the page — in light and dark.
+- PDPA: 🔒 Personal data on a learner's page (also for the parent) makes one readable file with everything kept about the
+  person, from every place it is stored, with where each record came from; never passwords or links. Settings → Download my
+  data lets anyone signed in get their own data. New register of personal-data requests (Settings) with the 15-day check
+  and 30-day answer dates of the PDPC rule in force since 14 Sep 2026; refusals and extensions need a reason; rows kept.
+- Security: a teacher can no longer get a sign-in link for an account (only by email, only for a learner with no password
+  yet; parents' links from an admin). Forgot password works again (it failed once email was set up). Rate limits now see
+  each visitor behind the Cloudflare worker (update worker.js), so one person cannot lock everyone out. Old import batches
+  cannot run once data is frozen. Cookie-consent log limited per visitor. LINE link codes: site-wide limit on wrong codes.
+  Safer email attachments, calendar text and link checks.
+- Fixed: saving a course's details without touching its days could move all coming lessons. Now the stored days are kept
+  as they are, and changing the days always asks before moving lessons (make-ups and moved lessons stay put).
+- Fixed: opening Edit on website content and pressing Cancel no longer stores a copy of the built-in content.
+- Google Calendar (no API) window: Esc closes it cleanly, Copy works on every device, "Update now" says what happens.
+
 ## 6.5 r77.041 — 20 Dec 2026, 01:00 (Bangkok)
 
 - Lesson log window: even margins on both sides (nothing touches the edge, no empty strip on the right), fits phones,

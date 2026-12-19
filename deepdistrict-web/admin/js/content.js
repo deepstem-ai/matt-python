@@ -24,7 +24,19 @@
   function stBadge(k) { return A.badge(k === "open" ? "done" : k === "closed" ? "paused" : "cancelled", stLabel(k)); }
   function visBadge(v) { return v === false ? A.badge("paused", L("Hidden", "ไม่แสดง")) : A.badge("done", L("Shown", "แสดง")); }
   function courseOpts() { return [["", L("— none: links to the contact form —", "— ไม่ผูกคอร์ส: ลิงก์ไปแบบฟอร์มติดต่อ —")]].concat(A.coursesByGroup(A.courses().filter(function (c) { return c.source === "site"; })).map(function (c) { return [c.code, c.code + " · " + A.tx(c.title), A.groupName(c.group)]; })); }
-  function commit(msg) { A.logAct(msg); return A.save().then(function (ok) { if (ok !== false) A.toast(L("Saved — the website shows it now", "บันทึกแล้ว เว็บไซต์แสดงผลทันที")); A.route(); }); }
+  /* r77.042: opening Edit copies the built-in content so it can be edited; if the form is closed without saving,
+     the copy is dropped again (otherwise the background refresh would store it and stop later updates showing) */
+  var temp = null;
+  function hold(key) {
+    if (!usingDefaults(key)) return;
+    temp = key;
+    setTimeout(function () {
+      var dlgs = document.querySelectorAll("dialog.modal"), d = dlgs[dlgs.length - 1];
+      if (!d) return;
+      new MutationObserver(function (m, ob) { if (!document.body.contains(d)) { ob.disconnect(); if (temp === key) { delete A.db[key]; temp = null; } } }).observe(document.body, { childList: true });
+    }, 0);
+  }
+  function commit(msg) { temp = null; A.logAct(msg); return A.save().then(function (ok) { if (ok !== false) A.toast(L("Saved — the website shows it now", "บันทึกแล้ว เว็บไซต์แสดงผลทันที")); A.route(); }); }
   function move(list, i, d) { var j = i + d; if (j < 0 || j >= list.length) return; var x = list[i]; list[i] = list[j]; list[j] = x; }
   function splitList(v) { return String(v || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
 
@@ -151,14 +163,14 @@
   var prev = A.onAct;
   A.onAct = function (act, b, ev) {
     var i = b.hasAttribute("data-i") ? +b.getAttribute("data-i") : null, j = b.hasAttribute("data-j") ? +b.getAttribute("data-j") : null;
-    if (act === "cat-new") editCat(null);
-    else if (act === "cat-edit") { prep(); editCat(i); }
+    if (act === "cat-new") { hold("prepCatalog"); editCat(null); }
+    else if (act === "cat-edit") { hold("prepCatalog"); prep(); editCat(i); }
     else if (act === "cat-up" || act === "cat-down") { move(prep(), i, act === "cat-up" ? -1 : 1); commit("Reordered test-prep categories"); }
-    else if (act === "item-new") { prep(); editItem(i, null); }
-    else if (act === "item-edit") { prep(); editItem(i, j); }
+    else if (act === "item-new") { hold("prepCatalog"); prep(); editItem(i, null); }
+    else if (act === "item-edit") { hold("prepCatalog"); prep(); editItem(i, j); }
     else if (act === "item-up" || act === "item-down") { move(prep()[i].items, j, act === "item-up" ? -1 : 1); commit("Reordered test-prep items"); }
-    else if (act === "path-new") editPath(null);
-    else if (act === "path-edit") { paths(); editPath(i); }
+    else if (act === "path-new") { hold("pathways"); editPath(null); }
+    else if (act === "path-edit") { hold("pathways"); paths(); editPath(i); }
     else if (act === "content-reset") {
       if (!confirm(L("Replace your edits with the built-in content?", "แทนที่การแก้ไขทั้งหมดด้วยเนื้อหาตั้งต้น?"))) return;
       A.db[b.getAttribute("data-key")] = null; commit("Reset website content to defaults");

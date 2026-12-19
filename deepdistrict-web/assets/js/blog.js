@@ -260,7 +260,7 @@
       if (!d.items.length) return;
       var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var own = d.items.map(function (p) { return '<a href="' + postUrl(p) + '"><b>' + both(p.categoryName) + "</b> " + both(p.title, 110) + "</a>"; });
-      var others = (window.__ddFeedTicker || []).map(function (it) { return '<a href="' + esc(safeUrl(it.link) || it.link) + '" target="_blank" rel="noopener nofollow"><b>' + esc(it.source) + "</b> " + esc(cut(it.title, 110)) + " ↗</a>"; });
+      var others = (window.__ddFeedTicker || []).map(function (it) { return '<a href="' + esc(safeUrl(it.link) || "#") + '" target="_blank" rel="noopener nofollow"><b>' + esc(it.source) + "</b> " + esc(cut(it.title, 110)) + " ↗</a>"; });
       var mixed = []; for (var k = 0; k < Math.max(own.length, others.length); k++) { if (own[k]) mixed.push(own[k]); if (others[k]) mixed.push(others[k]); }
       var line = mixed.join('<span class="news-ticker__dot" aria-hidden="true">•</span>');
       el.innerHTML = '<span class="news-ticker__label">' + bi("Latest news", "ข่าวล่าสุด") + '</span><div class="news-ticker__win"><div class="news-ticker__run' + (calm ? " is-calm" : "") + '">' +

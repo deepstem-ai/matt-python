@@ -303,6 +303,7 @@
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DeepDistrict.si//Back office//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:DeepDistrict lessons", "X-WR-TIMEZONE:Asia/Bangkok"];
     list.forEach(function (s) {
       var e = A.byId("enrolments", s.enrolmentId);
+      if (!e) return;                                   // r77.042: a lesson of a course that is not loaded
       lines.push("BEGIN:VEVENT", "UID:" + s.id + "@deepdistrict.si", "DTSTAMP:" + stamp(A.today(), "00:00"),
         "DTSTART;TZID=Asia/Bangkok:" + stamp(s.date, s.start), "DTEND;TZID=Asia/Bangkok:" + stamp(s.date, s.start, +s.hours || 1),
         "SUMMARY:" + icsEsc(e.courseCode + " · " + A.userName(e.studentId)),
@@ -598,6 +599,7 @@
   A.gcalNoApi = function (enrId) {
     var e = A.byId("enrolments", enrId) || {}, who = (A.byId("users", e.studentId) || {}).nick || A.userName(e.studentId);
     var dlg = document.createElement("dialog"); dlg.className = "modal gc-noapi"; document.body.appendChild(dlg);
+    dlg.addEventListener("close", function () { dlg.remove(); });   // r77.042: Esc leaves nothing behind
     function draw(f, fresh) {
       dlg.innerHTML = '<div class="modal__box"><h2>📅 ' + esc(who + " · " + (e.courseCode || "")) + " → Google Calendar</h2>" +
         '<p class="muted">' + L("Without the Google API: this course is a calendar of its own in Google, made from a link. Google shows exactly what the back office has — changed times, removed and new lessons.", "ไม่ต้องใช้ Google API: คอร์สนี้เป็นปฏิทินของตัวเองใน Google ที่สร้างจากลิงก์ Google แสดงตรงกับหลังบ้านทุกอย่าง ทั้งเวลาที่เปลี่ยน คาบที่ลบ และคาบใหม่") + "</p>" +
@@ -626,8 +628,12 @@
       var b = ev.target.closest("[data-gn]"); if (!b) return;
       var k = b.getAttribute("data-gn"); ev.preventDefault();
       if (k === "close") { dlg.close(); dlg.remove(); }
-      else if (k === "copy") navigator.clipboard.writeText(A.feedUrl(cur)).then(function () { A.toast("✅ " + L("Copied", "คัดลอกแล้ว")); });
-      else if (k === "now") get(true);
+      else if (k === "copy") {
+        var link = A.feedUrl(cur), okc = function () { A.toast("✅ " + L("Copied", "คัดลอกแล้ว")); };
+        var fall = function () { var t = document.createElement("textarea"); t.value = link; dlg.appendChild(t); t.select(); try { document.execCommand("copy"); okc(); } catch (x) { A.toast(link); } t.remove(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(okc, fall); else fall();
+      }
+      else if (k === "now") { if (confirm(L("Make a new link? The old link's calendar turns empty: unsubscribe it in Google Calendar (Other calendars → ⋮ → Unsubscribe).", "สร้างลิงก์ใหม่? ปฏิทินจากลิงก์เดิมจะว่างเปล่า ให้ยกเลิกการติดตามใน Google Calendar (ปฏิทินอื่นๆ → ⋮ → ยกเลิกการติดตาม)"))) get(true); }
       else if (k === "line") {
         var ids = A.lineIds ? A.lineIds(e) : [];
         if (!ids.length) return A.toast(L("This family is not on LINE yet.", "ครอบครัวนี้ยังไม่ได้เชื่อม LINE"), "err");

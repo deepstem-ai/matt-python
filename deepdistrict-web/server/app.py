@@ -50,6 +50,7 @@ import history  # noqa: E402  (every version and every removed row is kept)
 import signup  # noqa: E402  (self sign-up, approved by an admin)
 import linekit  # noqa: E402  (LINE course cards, quick replies, enrolment form)
 import example_data  # noqa: E402  (5 example learners, tagged)
+import pdpa  # noqa: E402  (r77.042: a person's own data, for a PDPA access request)
 
 VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip() if (Path(__file__).resolve().parent.parent / "VERSION").exists() else "dev"
 
@@ -173,6 +174,7 @@ def init_db():
         RUN_SINCE = float(run.get("since") or 0)
         notify.init(con)
         signup.init(con)
+        pdpa.init(con)
         linekit.init(con)
         staffalert.init(con)
         learning.init(con)
@@ -625,8 +627,6 @@ def send_reset_link(con, environ, email):
               and x.get("active", True) is not False and not x.get("example")), None)
     if not u:
         return True
-    if me["role"] != "admin" and not get_kv(con, "smtp", {}).get("host"):   # r77.015: a teacher never holds someone else's link
-        raise ValueError("email is not set up: ask an admin to send the sign-up link")
     t = secrets.token_urlsafe(32)
     con.execute("DELETE FROM pw_resets WHERE user_id=? OR expires < ?", (u["id"], time.time()))
     con.execute("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?,?,?)", (token_hash(t), u["id"], time.time() + RESET_MINUTES * 60))
@@ -659,6 +659,15 @@ def make_invite(con, environ, me, uid):
         raise ValueError("admins set their own password with Forgot password")
     if me["role"] != "admin" and not (u.get("role") in ("student", "parent") and teacher_owns(con, me, uid)):
         raise Denied("only your own learners and their parents")
+    if me["role"] != "admin":
+        # r77.042: a teacher never holds a sign-in link and never resets an account that already signs in,
+        # so no one but the person (or an admin) can take an account over. Parents' links come from an admin.
+        if u.get("role") != "student":
+            raise Denied("ask an admin to send the parent's sign-up link")
+        if con.execute("SELECT 1 FROM credentials WHERE user_id=?", (u["id"],)).fetchone():
+            raise Denied("this person already signs in: they can use Forgot password, or ask an admin")
+        if not get_kv(con, "smtp", {}).get("host"):
+            raise Denied("email is not set up: ask an admin to send the sign-up link")
     email = (u.get("email") or "").strip()
     if "@" not in email:
         raise ValueError("add the person's email first (Edit details)")
@@ -729,6 +738,13 @@ def client_ip(environ):
         peer = real
     cf = (environ.get("HTTP_CF_CONNECTING_IP") or "").strip()[:64]
     if cf and _ip_in(peer, CLOUDFLARE_NETS):
+        # r77.042: through the deepdistrict.si worker, CF-Connecting-IP is the worker's own address (the same for
+        # every visitor), so the worker passes the visitor's address in X-DD-Visitor. With DD_EDGE_KEY set on both
+        # sides only a request carrying that key is believed; without it, only requests that came through Cloudflare.
+        vis = (environ.get("HTTP_X_DD_VISITOR") or "").strip()[:64]
+        key = os.environ.get("DD_EDGE_KEY", "")
+        if vis and (not key or hmac.compare_digest(key.encode(), (environ.get("HTTP_X_DD_EDGE") or "").encode())):
+            return vis
         return cf
     return peer
 
@@ -1288,15 +1304,24 @@ def send_mail(con, me, body):
     msg = EmailMessage()
     msg["From"] = cfg.get("sender") or cfg.get("user")
     msg["To"] = ", ".join(to)
-    msg["Subject"] = (body.get("subject") or "DeepDistrict")[:200]
+    msg["Subject"] = re.sub(r"[\r\n]+", " ", str(body.get("subject") or "DeepDistrict"))[:200]   # r77.042: no header breaks
     org = get_kv(con, "org", DEFAULT_ORG)
     if org.get("email"):
         msg["Reply-To"] = org["email"]
     msg.set_content(notify.own_text((body.get("text") or "")[:20000]))
-    for a in (body.get("attachments") or [])[:5]:
-        data = base64.b64decode(a.get("data") or "")
-        maintype, _, subtype = (a.get("mime") or "application/octet-stream").partition("/")
-        msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=(a.get("filename") or "document")[:120])
+    atts = body.get("attachments") if isinstance(body.get("attachments"), list) else []
+    for a in atts[:5]:
+        if not isinstance(a, dict):
+            raise MailError("bad attachment")
+        try:
+            data = base64.b64decode(str(a.get("data") or ""), validate=True)
+        except (binascii.Error, ValueError):
+            raise MailError("bad attachment")
+        maintype, _, subtype = str(a.get("mime") or "application/octet-stream").partition("/")
+        if not re.fullmatch(r"[a-z]+", maintype) or not re.fullmatch(r"[a-z0-9.+-]*", subtype):
+            maintype, subtype = "application", "octet-stream"
+        fname = re.sub(r"[\r\n\"]+", " ", str(a.get("filename") or "document"))[:120]
+        msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=fname)
     smtp_send(cfg, msg)
     audit(con, me, "Emailed '" + msg["Subject"] + "' to " + ", ".join(to))
 
@@ -1914,7 +1939,7 @@ def cron(environ, start):
     q = parse_qs(environ.get("QUERY_STRING", ""))
     with _lock, db() as con:
         key = get_kv(con, "cron_key", None)
-    if not key or not hmac.compare_digest((q.get("key") or [""])[0], key):
+    if not key or not hmac.compare_digest((q.get("key") or [""])[0].encode(), key.encode()):
         return respond(start, "403 Forbidden", {"error": "bad key"})
     try:                 # r77.036: shown on the lesson-summary page, so staff can see the timer is running
         with _lock, db() as con:
@@ -1993,7 +2018,7 @@ def course_marks(enrolments):
 
 
 def _ics(s):
-    return str(s or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    return str(s or "").replace("\r", "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _fold(line):
@@ -2247,12 +2272,12 @@ EMPTY_FEED = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//DeepDistrict//Lessons
 def feed_request(environ, start, token):
     with _lock, db() as con:
         feeds = get_kv(con, "calFeeds", []) or []
-        f = next((x for x in feeds if hmac.compare_digest(str(x.get("token", "")), token)), None)
+        f = next((x for x in feeds if hmac.compare_digest(str(x.get("token", "")).encode(), token.encode())), None)
         if not f:
             # A link that was stopped or replaced answers with an EMPTY calendar (not "not found"), so Google
             # clears the lessons it copied from it instead of keeping an old second copy of every lesson.
             stopped = get_kv(con, "calFeedsStopped", []) or []
-            if any(hmac.compare_digest(str(t), token) for t in stopped):
+            if any(hmac.compare_digest(str(t).encode(), token.encode()) for t in stopped):
                 return respond(start, "200 OK", EMPTY_FEED, "text/calendar; charset=utf-8", extra=[("Cache-Control", "no-cache")])
             return respond(start, "404 Not Found", "not found", "text/plain")
         body = calendar_feed(con, f)
@@ -2316,6 +2341,10 @@ def api(environ, start, path):
             if not re.fullmatch(r"[a-z0-9]{6,32}", ref) or choices is None:
                 return respond(start, "400 Bad Request", {"error": "bad consent record"})
             clean = {k: bool(choices.get(k)) for k in ("necessary", "preferences", "analytics", "marketing")}
+            ck = ("consent-ip", client_ip(environ))                     # r77.042: one visitor cannot flood the log
+            if too_many_attempts(ck, 20):
+                return respond(start, "200 OK", {"ok": True})
+            note_failure(ck)
             if con.execute("SELECT COUNT(*) FROM consent_log").fetchone()[0] >= 500000:   # simple flood guard
                 return respond(start, "200 OK", {"ok": True})
             con.execute("INSERT INTO consent_log (ref, at, received, version, choices, page) VALUES (?,?,?,?,?,?)",
@@ -2337,7 +2366,7 @@ def api(environ, start, path):
         if path == "forgot" and method == "POST":
             email = str(body.get("email") or "").strip().lower()[:254]
             key, everyone = ("forgot", email), ("forgot", "*")
-            if too_many_attempts(key, 3) or too_many_attempts(everyone, 60):   # 3 links per address, 60 for the whole site, per 15 minutes
+            if too_many_attempts(key, 3) or too_many_attempts(everyone, 300):   # 3 links per address, 300 for the whole site, per 15 minutes
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             note_failure(key); note_failure(everyone)
             mail = send_reset_link(con, environ, email) if "@" in email else bool(get_kv(con, "smtp", {}).get("host"))
@@ -2366,7 +2395,7 @@ def api(environ, start, path):
                 c = con.execute("SELECT display_name FROM line_contacts WHERE line_user_id=?", (uid,)).fetchone()
                 d.update(lineUser=uid, lineName=(c["display_name"] if c else "") or "", src="line")
             ipkey, everyone = ("enrol-ip", client_ip(environ)), ("enrol", "*")
-            if too_many_attempts(ipkey, 6) or too_many_attempts(everyone, 80):   # per 15 minutes
+            if too_many_attempts(ipkey, 6) or too_many_attempts(everyone, 300):   # per 15 minutes
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             note_failure(ipkey); note_failure(everyone)
             got = linekit.add(con, d)
@@ -2422,7 +2451,7 @@ def api(environ, start, path):
 
         if path == "reset" and method == "POST":
             key = ("reset", "*")
-            if too_many_attempts(key, 100):
+            if too_many_attempts(key, 300):
                 return respond(start, "429 Too Many Requests", {"error": "too many attempts, try again in 15 minutes"})
             pw = body.get("password") or ""
             if len(pw) < 8:
@@ -2649,6 +2678,36 @@ def api(environ, start, path):
         if path == "inbox/read" and method == "POST":
             con.execute("UPDATE notifications SET read=1 WHERE user_id=?", (me["id"],))
             return respond(start, "200 OK", {"ok": True})
+        if path == "pdpa/mine" and method == "GET":
+            # r77.042 (PDPA): anyone signed in downloads their own data (a parent: with their children's), over their own
+            # signed-in connection, so it never travels by chat or email. Read-only; noted in the log.
+            audit(con, me, "Downloaded own data (PDPA)")
+            return respond(start, "200 OK", pdpa.export(con, me["id"]), extra=[("Cache-Control", "no-store")])
+        if path == "pdpa/requests" and method in ("GET", "POST"):
+            # r77.042: the register of PDPA access requests (admins). Kept for good; never deleted.
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admins only"})
+            if method == "POST":
+                try:
+                    r = pdpa.save_request(con, body, me.get("name") or me["id"])
+                except ValueError as e:
+                    return respond(start, "400 Bad Request", {"error": str(e)})
+                audit(con, me, "PDPA request " + r["id"] + " — " + r["state"] + " (" + (r.get("personName") or r.get("requester") or "") + ")")
+            return respond(start, "200 OK", {"requests": pdpa.list_requests(con)}, extra=[("Cache-Control", "no-store")])
+        if path == "pdpa/export" and method == "POST":
+            # r77.042 (PDPA): admin only — a person asked for their data. Read-only; who/why is noted in the log.
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admins only"})
+            uid = str(body.get("id") or "")
+            why = re.sub(r"\s+", " ", str(body.get("why") or "")).strip()[:200]
+            if not why:
+                return respond(start, "400 Bad Request", {"error": "write why (e.g. the person asked on 1 Dec by email)"})
+            try:
+                data = pdpa.export(con, uid)
+            except ValueError as e:
+                return respond(start, "404 Not Found", {"error": str(e)})
+            audit(con, me, "Exported personal data (PDPA) of " + (data["person"].get("name") or uid) + " — " + why)
+            return respond(start, "200 OK", data, extra=[("Cache-Control", "no-store")])
         if path == "prefs" and method == "POST":
             return respond(start, "200 OK", {"prefs": notify.set_prefs(con, me["id"], body)})
         if path == "line/code" and method == "POST":
@@ -3438,6 +3497,8 @@ def api(environ, start, path):
                 return respond(start, "400 Bad Request", {"error": str(e)})
             return respond(start, "200 OK", summary)
         if path == "import/batch" and method == "POST":
+            if get_kv(con, "dataFrozen", None):   # r77.042: real data in use: an old batch file must never rewrite records
+                return respond(start, "409 Conflict", {"error": "data is frozen: records are changed only in the back office"})
             bid = str(body.get("id") or "")
             f = ROOT / "server" / "real_data" / (bid + ".json")
             if not re.fullmatch(r"[a-z0-9-]{3,40}", bid) or not f.is_file():

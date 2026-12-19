@@ -2270,13 +2270,17 @@ def webhook(con, events, cfg, site=""):
         pend = con.execute("SELECT user_id FROM line_pending WHERE line_user_id=? AND at > ?", (src, now - PENDING_SECS)).fetchone()
         if text.isdigit() and len(text) == 6:
             t = _tries.get(src)
-            if t and now - t[1] < 3600 and t[0] >= 5:      # no guessing other people's codes
+            hr = time.strftime("%Y%m%d%H", time.gmtime(now))
+            miss = _kv(con, "lineCodeMisses", {}) or {}
+            site_busy = int(miss.get(hr) or 0) >= 30         # r77.042: 30 wrong codes an hour for the whole site, kept across restarts
+            if (t and now - t[1] < 3600 and t[0] >= 5) or site_busy:      # no guessing other people's codes
                 replies.append((token, note_card(con, False, site, "⏳", tr("ลองหลายครั้งเกินไป", "Too many tries"), tr("กรุณารอ 1 ชั่วโมง แล้วขอรหัสใหม่จากเจ้าหน้าที่ค่ะ", "Too many wrong codes — please wait an hour, then ask our staff for a new one."), "#DC2626", (tr("💬 คุยกับเจ้าหน้าที่", "💬 Talk to staff"), wd("ติดต่อเจ้าหน้าที่")))))
                 return
             r = con.execute("SELECT user_id FROM line_codes WHERE code=? AND expires > ?", (text, now)).fetchone()
             u = _rec(con, "users", r["user_id"]) if r else None
             if not u:
                 _tries[src] = [(t[0] + 1) if t and now - t[1] < 3600 else 1, t[1] if t and now - t[1] < 3600 else now]
+                _set_kv(con, "lineCodeMisses", {hr: int(miss.get(hr) or 0) + 1})
                 replies.append((token, note_card(con, False, site, "⚠️", tr("รหัสไม่ถูกต้อง", "Code not valid"), tr("รหัสผิดหรือหมดอายุแล้ว ลองพิมพ์ใหม่ หรือขอรหัสใหม่จากเจ้าหน้าที่ค่ะ", "The code is wrong or has expired. Type it again, or ask our staff for a new one."), "#DC2626", (tr("💬 ขอรหัสใหม่", "💬 Ask for a new code"), wd("ติดต่อเจ้าหน้าที่")))))
             elif u.get("role") == "student" and (_age(u) is not None and _age(u) < 10):
                 replies.append((token, note_card(con, False, site, "👨‍👩‍👧", tr("ให้ผู้ปกครองเชื่อมแทน", "A parent connects instead"), tr("นักเรียนอายุต่ำกว่า 10 ปี ขอให้ผู้ปกครองเป็นผู้เชื่อม LINE นะคะ 🙏", "For learners under 10, a parent connects LINE instead 🙏"), "#7C3AED", (tr("🔗 วิธีเชื่อม", "🔗 How to connect"), wd("เชื่อมต่อ")))))

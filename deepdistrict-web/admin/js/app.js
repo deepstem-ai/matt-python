@@ -377,7 +377,7 @@
         { name: "fee", label: L("Total fee", "ค่าเรียนรวม") + " (" + A.db.org.currency + ")", type: "number", step: "1", min: 0, value: e.fee, hint: L("Calculated from hours × rate − discount; you can override it.", "คำนวณจาก ชั่วโมง × ราคา − ส่วนลด และแก้ไขเองได้") },
         { name: "start", label: L("Enrolment date", "วันที่ลงทะเบียน"), type: "date", value: e.start, required: true },
         { name: "status", label: L("Status", "สถานะ"), type: "select", options: Object.keys(A.ENR_STATUS).map(function (k) { return [k, A.enrStatusName(k)]; }), value: e.status, more: isNew },
-        { name: "pattern", label: L("Regular days & times (each day can differ)", "วันและเวลาเรียนปกติ (แต่ละวันต่างกันได้)"), type: "slots", value: e.pattern, hint: L("e.g. Mon 09:00–10:30, Tue 14:00–15:00, Wed 19:00–20:30", "เช่น จันทร์ 09:00–10:30, อังคาร 14:00–15:00, พุธ 19:00–20:30") }
+        { name: "pattern", label: L("Regular days & times (each day can differ)", "วันและเวลาเรียนปกติ (แต่ละวันต่างกันได้)"), type: "slots", value: e.pattern, blank: !isNew, hint: L("e.g. Mon 09:00–10:30, Tue 14:00–15:00, Wed 19:00–20:30", "เช่น จันทร์ 09:00–10:30, อังคาร 14:00–15:00, พุธ 19:00–20:30") }
       ].concat(isNew ? [
         { name: "auto", label: L("Create the lessons in the calendar now", "สร้างคาบเรียนในปฏิทินทันที"), type: "checkbox", value: true },
         { name: "firstFrom", label: L("First lesson on or after", "เริ่มคาบแรกตั้งแต่วันที่"), type: "date", value: A.addDays(e.start || A.today(), 1), more: true },
@@ -631,7 +631,9 @@
       (A.isAdmin() && !u.example ? '<button class="btn" data-act="cal-links" data-scope="student:' + u.id + '">🔗 ' + L("Calendar link for parents", "ลิงก์ปฏิทินให้ผู้ปกครอง") + "</button>" : "") +
       (A.isStaff() ? '<button class="btn" data-act="invite" data-id="' + u.id + '">✉️ ' + (u.hasLogin ? L("New password link", "ลิงก์ตั้งรหัสผ่านใหม่") : L("Sign-up link", "ลิงก์สมัครเข้าใช้งาน")) + "</button>" +
         (g ? '<button class="btn" data-act="invite" data-id="' + g.id + '">✉️ ' + (g.hasLogin ? L("New password link for the parent", "ลิงก์ตั้งรหัสใหม่ให้ผู้ปกครอง") : L("Sign-up link for the parent", "ลิงก์สมัครให้ผู้ปกครอง")) + "</button>" : "") : "") +
-      '<button class="btn" data-act="edit-person" data-id="' + u.id + '">' + L("Edit details", "แก้ไขข้อมูล") + "</button></div></section>" +
+      '<button class="btn" data-act="edit-person" data-id="' + u.id + '">' + L("Edit details", "แก้ไขข้อมูล") + "</button>" +
+      (A.isAdmin() && !u.example ? '<button class="btn" data-pdpa="' + u.id + '" title="' + esc(L("Everything kept about this learner (PDPA request)", "ข้อมูลทั้งหมดที่เก็บเกี่ยวกับผู้เรียนนี้ (คำขอตาม PDPA)")) + '">🔒 ' + L("Personal data", "ข้อมูลส่วนบุคคล") + "</button>" +
+        (g ? '<button class="btn" data-pdpa="' + g.id + '">🔒 ' + L("Parent's personal data", "ข้อมูลส่วนบุคคลผู้ปกครอง") + "</button>" : "") : "") + "</div></section>" +
       (done.length ? '<p class="hist-note">🎓 ' + L(done.length + " finished course(s): ", "คอร์สที่จบแล้ว " + done.length + " คอร์ส: ") + done.map(function (e) { return '<a href="#/enrolment/' + e.id + '">' + esc(A.courseName(e.courseCode)) + "</a>"; }).join(" · ") + ' — <a href="#/history?q=' + encodeURIComponent(u.name || "") + '">' + L("Completed courses", "คอร์สที่จบแล้ว") + "</a></p>" : "") +
       (enrs.length ? enrs.map(function (e) {
         var st = A.stats(e), ls = st.sessions, n = 0, cum = 0;
@@ -1484,7 +1486,8 @@
     var o = A.db.org, used = 0;
     used = JSON.stringify(A.db).length;
     var html =
-      '<section class="box"><header><h2>' + L("My account", "บัญชีของฉัน") + "</h2></header><p>" + esc(A.me.name) + " · " + esc(A.me.email) + " · " + esc(A.roleName(A.me.role)) + '</p><button class="btn" data-act="my-password">' + L("Change my password", "เปลี่ยนรหัสผ่าน") + "</button></section>" +
+      '<section class="box"><header><h2>' + L("My account", "บัญชีของฉัน") + "</h2></header><p>" + esc(A.me.name) + " · " + esc(A.me.email) + " · " + esc(A.roleName(A.me.role)) + '</p><button class="btn" data-act="my-password">' + L("Change my password", "เปลี่ยนรหัสผ่าน") + '</button> <button class="btn" data-pdpa="mine">🔒 ' + L("Download my data", "ดาวน์โหลดข้อมูลของฉัน") + "</button>" +
+        '<p class="muted" style="margin:8px 0 0">' + L("Everything DeepDistrict keeps about you" + (A.me.role === "parent" ? " and your children" : "") + " (PDPA), in one file on this device.", "ข้อมูลทั้งหมดที่ DeepDistrict เก็บเกี่ยวกับคุณ" + (A.me.role === "parent" ? "และบุตรหลาน" : "") + " (PDPA) เป็นไฟล์เดียวในเครื่องนี้") + "</p></section>" +
       '<section class="box"><header><h2>' + L("Notifications & app", "การแจ้งเตือนและแอป") + '</h2></header><p class="muted">' + L("Choose what you are told about and how (in the app, email, LINE).", "เลือกเรื่องที่ต้องการรับแจ้งและช่องทาง (ในระบบ อีเมล LINE)") +
         (A.db.me && A.db.me.lineLinked ? " · LINE ✓" : "") + '</p><div class="btnrow"><a class="btn" href="#/inbox?tab=prefs">' + L("My notifications", "การแจ้งเตือนของฉัน") + "</a>" +
         (A.isAdmin() ? '<a class="btn" href="#/notify">' + L("Notifications & LINE (admin)", "ตั้งค่าแจ้งเตือนและ LINE (ผู้ดูแล)") + "</a>" : "") +
@@ -1498,6 +1501,7 @@
         '<dl class="dl"><dt>' + L("Name", "ชื่อ") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + esc(o.address) + "</dd><dt>" + L("Email / phone", "อีเมล / โทร") + "</dt><dd>" + esc([o.email, o.phone].filter(Boolean).join(" · ")) + "</dd><dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + esc(o.taxId || "–") + "</dd>" +
         "<dt>" + L("Default rate", "ราคามาตรฐาน") + "</dt><dd>" + A.money(o.rate) + " / " + L("h", "ชม.") + "</dd><dt>" + L("Low-hours alert", "แจ้งเตือนชั่วโมงใกล้หมด") + "</dt><dd>≤ " + A.hrs(o.lowHours) + "</dd><dt>" + L("No-show uses hours", "ขาดเรียนนับชั่วโมง") + "</dt><dd>" + (o.noShowCounts ? L("Yes", "ใช่") : L("No", "ไม่")) + "</dd><dt>" + L("Who approves requests", "ผู้อนุมัติคำขอ") + "</dt><dd>" + (o.teachersApprove ? L("Admins and teachers", "ผู้ดูแลระบบและครู") : L("Admins only", "เฉพาะผู้ดูแลระบบ")) + "</dd><dt>" + L("How to pay", "ช่องทางชำระเงิน") + "</dt><dd>" + esc(o.paymentInfo || "–") + "</dd></dl></section>" +
         '<section class="box"><header><h2>' + L("Email", "อีเมล") + '</h2><button class="btn" data-act="smtp">' + L("Set up", "ตั้งค่า") + '</button></header><p class="muted" data-smtp-status>' + L("Checking…", "กำลังตรวจสอบ…") + "</p></section>" +
+        (A.pdpaBox ? A.pdpaBox() : "") +
         '<section class="box"><header><h2>' + L("Cookie consent records (PDPA)", "บันทึกความยินยอมคุกกี้ (PDPA)") + '</h2><button class="btn" data-act="consent-log">' + L("Download CSV", "ดาวน์โหลด CSV") + "</button></header>" +
         '<p class="muted" data-consent-count>' + L("Every Accept / Reject / Save on the public website is recorded here as proof of consent: a random reference, the time, the policy version and the choices. No names, emails or IP addresses. Kept permanently.", "ทุกครั้งที่ผู้เข้าชมกดยอมรับ ปฏิเสธ หรือบันทึกตัวเลือกบนเว็บไซต์ จะถูกบันทึกไว้ที่นี่เป็นหลักฐานความยินยอม ได้แก่ รหัสอ้างอิงแบบสุ่ม เวลา ฉบับนโยบาย และตัวเลือก โดยไม่มีชื่อ อีเมล หรือ IP เก็บไว้ถาวร") + "</p></section>" +
         '<section class="box"><header><h2>' + L("Backup & restore", "สำรองและกู้คืนข้อมูล") + "</h2></header>" +

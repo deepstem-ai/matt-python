@@ -414,7 +414,7 @@
       var out = {};
       opts.fields.forEach(function (f) {
         if (f.type === "checkbox") out[f.name] = form.elements[f.name].checked;
-        else if (f.type === "slots") out[f.name] = A.$$('[data-slots="' + f.name + '"] .slot', form).map(function (r) { return { day: +r.querySelector("[data-k=day]").value, start: r.querySelector("[data-k=start]").value, end: r.querySelector("[data-k=end]").value, location: r.querySelector("[data-k=location]").value.trim() }; }).filter(function (x) { return x.start && x.end; });
+        else if (f.type === "slots") out[f.name] = A.$$('[data-slots="' + f.name + '"] .slot', form).map(function (r) { return { day: +r.querySelector("[data-k=day]").value, start: r.querySelector("[data-k=start]").value, end: r.querySelector("[data-k=end]").value, location: r.querySelector("[data-k=location]").value.trim() }; }).filter(function (x) { return x.start; });   // r77.042: a stored slot without an end time is kept as it is
         else if (f.type === "days") out[f.name] = A.$$('input[name="' + f.name + '"]:checked', form).map(function (i) { return +i.value; });
         else if (f.type === "checks") out[f.name] = A.$$('input[name="' + f.name + '"]:checked', form).map(function (i) { return i.value; });
         else if (f.type === "image") out[f.name] = form.elements[f.name].value;
@@ -451,13 +451,13 @@
       function row(sl) {
         var d = document.createElement("div"); d.className = "slot";
         d.innerHTML = '<select data-k="day" aria-label="Day">' + [1, 2, 3, 4, 5, 6, 0].map(function (n) { return '<option value="' + n + '"' + (+sl.day === n ? " selected" : "") + ">" + A.dayName(n, true) + "</option>"; }).join("") + "</select>" +
-          '<input type="time" data-k="start" aria-label="Start" value="' + A.esc(sl.start || "18:00") + '"><span>–</span><input type="time" data-k="end" aria-label="End" value="' + A.esc(sl.end || "19:00") + '">' +
+          '<input type="time" data-k="start" aria-label="Start" value="' + A.esc(sl.start || "18:00") + '"><span>–</span><input type="time" data-k="end" aria-label="End" value="' + A.esc(sl.end || (sl.start ? "" : "19:00")) + '">' +
           '<input data-k="location" placeholder="' + A.esc(A.L("Room / place (optional)", "ห้อง / สถานที่ (ไม่บังคับ)")) + '" value="' + A.esc(sl.location || "") + '">' +
           '<button type="button" class="ibtn" data-del-slot aria-label="Remove">✕</button>';
         d.querySelector("[data-del-slot]").addEventListener("click", function () { d.remove(); form.dispatchEvent(new Event("input")); });
         box.appendChild(d);
       }
-      (f.value && f.value.length ? f.value : [{ day: 2, start: "18:00", end: "19:00" }]).forEach(row);
+      (f.value && f.value.length ? f.value : (f.blank ? [] : [{ day: 2, start: "18:00", end: "19:00" }])).forEach(row);   // r77.042: editing shows what is stored
       form.querySelector('[data-slots="' + f.name + '"] [data-add-slot]').addEventListener("click", function () {
         var last = A.$$(".slot", box).pop();
         row(last ? { day: (+last.querySelector("[data-k=day]").value + 1) % 7, start: last.querySelector("[data-k=start]").value, end: last.querySelector("[data-k=end]").value } : {});

@@ -223,7 +223,7 @@
      (lessons already taught, cancelled or moved one by one stay as they are; moved lessons keep ✎ and the old date). */
   A.followPattern = function (e) {
     var today = A.today(), pat = (e.pattern || []).filter(function (p) { return p.start && A.slotHours(p) > 0; });
-    var coming = A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && !A.counts(s) && s.date >= today; });
+    var coming = A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && !A.counts(s) && s.date >= today && !s.movedFrom && !s.makeUpFor && !s.changedFrom; });   // r77.042: lessons moved one by one and make-ups stay put
     if (!pat.length || !coming.length) { A.toast(L("Saved", "บันทึกแล้ว")); return; }
     var pl = A.shiftPlan(e, coming[0].date, pat);
     pl.mov = pl.mov.filter(function (s) { return s.date >= today; });
@@ -232,7 +232,19 @@
     if (same) { A.toast(L("Saved · lessons already follow these days", "บันทึกแล้ว · คาบตรงกับวันเรียนอยู่แล้ว")); return; }
     var reason = L("Regular days & times changed", "เปลี่ยนวันเวลาเรียนปกติ"), now = new Date().toISOString(), moved = 0;
     var cands = pl.gen.map(function (x) { return Object.assign({}, x, { _stu: e.studentId }); });
-    return A.clashOK(cands, pl.mov.map(function (s) { return s.id; })).then(function (ok) {
+    /* r77.042: never move lessons without asking — show what will change and wait for "Move" */
+    var nMove = pl.mov.filter(function (s, i) { var g = pl.gen[i]; return !g || s.date !== g.date || (s.start || "") !== g.start; }).length;
+    var nDrop = Math.max(0, pl.mov.length - pl.gen.length), nAdd = Math.max(0, pl.gen.length - pl.mov.length);
+    var html = "<p>" + A.esc(L("The regular days & times are now " + A.patternText(pat) + ". Move the coming lessons to match?", "วันเวลาเรียนปกติเป็น " + A.patternText(pat) + " แล้ว ย้ายคาบที่จะถึงให้ตรงไหม?")) + "</p><ul>" +
+      "<li>" + A.esc(L(nMove + " coming lesson(s) move", "ย้าย " + nMove + " คาบที่จะถึง")) + "</li>" +
+      (nAdd ? "<li>" + A.esc(L(nAdd + " lesson(s) added", "เพิ่ม " + nAdd + " คาบ")) + "</li>" : "") +
+      (nDrop ? "<li>" + A.esc(L(nDrop + " extra lesson(s) removed", "นำออก " + nDrop + " คาบที่เกิน")) + "</li>" : "") +
+      "<li>" + A.esc(L("Lessons already taught, moved one by one or make-ups stay as they are.", "คาบที่เรียนแล้ว คาบที่ย้ายทีละคาบ และคาบชดเชย ไม่เปลี่ยน")) + "</li></ul>";
+    return A.confirmCard(L("Move the coming lessons?", "ย้ายคาบที่จะถึง?"), html, L("Move lessons", "ย้ายคาบ"), L("Keep lessons as they are", "ไม่ย้าย คงคาบเดิม")).then(function (yes) {
+      if (!yes) { A.toast(L("Saved · lessons were not moved", "บันทึกแล้ว · ไม่ได้ย้ายคาบ")); A.route(); return "kept"; }
+      return A.clashOK(cands, pl.mov.map(function (s) { return s.id; }));
+    }).then(function (ok) {
+      if (ok === "kept") return;
       if (!ok) { A.toast(L("Lessons were not moved — open 🗓 Timetable to choose other times.", "ยังไม่ได้ย้ายคาบ — เปิด 🗓 ตารางเรียน เพื่อเลือกเวลาอื่น"), "err"); A.route(); return; }
       pl.mov.forEach(function (s, i) {
         var g = pl.gen[i];

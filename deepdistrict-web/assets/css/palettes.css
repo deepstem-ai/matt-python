@@ -162,3 +162,82 @@ html[data-palette="y2k"][data-theme="dark"] { --pop: 4px 4px 0 #ff8fd0; --pop-lg
 .footer-tools .pal-pick { margin-left: 8px; }
 .footer-tools .pal-pick button { padding: 4px 6px; }
 .footer-tools .pal-pick button > span[lang] { display: none; }
+
+/* ==========================================================================
+   Signature colours (r77.042) — each palette now owns the big surfaces too:
+   the back-office sidebar and top bar, the website's hero, page and footer.
+   Before this, palettes only changed small accents on near-white pages, so
+   they looked alike. --ch-* = the "chrome" (sidebar / hero / footer) colours.
+   Dark-chrome palettes repaint everything inside the sidebar and footer by
+   re-scoping the usual colour variables there.
+   ========================================================================== */
+html[data-palette="academic"][data-theme="light"] { --bg: #f3ecdc; --bg-2: #e9dfc8; --surface-2: #f2ead8; --ch-bg: #1b2747; --ch-2: #24335b; --ch-tx: #f6efdf; --ch-dim: #cfc5ad; --ch-line: #33426b; --ch-acc: #e3b85c; --top: #fbf6ea; }
+html[data-palette="pastel"][data-theme="light"]   { --bg: #f8efff; --bg-2: #efe2fd; --surface-2: #f6edff; --ch-bg: #e4d6ff; --ch-2: #d8c6fb; --ch-tx: #2a2340; --ch-dim: #574b74; --ch-line: #cdb9f5; --ch-acc: #b8407a; --top: #fdf3fa; }
+html[data-palette="vibrant"][data-theme="light"]  { --bg: #fff3dc; --bg-2: #ffe6bd; --surface-2: #fff3df; --ch-bg: #2343f0; --ch-2: #3a58f5; --ch-tx: #ffffff; --ch-dim: #d9e0ff; --ch-line: #4c67f7; --ch-acc: #b9f227; --top: #fffaf0; }
+html[data-palette="cool"][data-theme="light"]     { --bg: #e7f1f2; --bg-2: #d6e7ea; --surface-2: #eaf3f4; --ch-bg: #0c3c40; --ch-2: #14494e; --ch-tx: #e8f6f4; --ch-dim: #a9cbc7; --ch-line: #1d575c; --ch-acc: #7fe0c8; --top: #f4f9fa; }
+html[data-palette="warm"][data-theme="light"]     { --bg: #f5eadc; --bg-2: #ecdcc8; --surface-2: #f5ecdf; --ch-bg: #8c3a19; --ch-2: #9c4621; --ch-tx: #fff4e8; --ch-dim: #f1cdb4; --ch-line: #a8532c; --ch-acc: #f6c36f; --top: #fcf6ee; }
+html[data-palette="ai"][data-theme="light"]       { --bg: #ecedff; --bg-2: #dfe1fd; --surface-2: #eef0ff; --ch-bg: #11133a; --ch-2: #1c1f52; --ch-tx: #eef0ff; --ch-dim: #aab0e6; --ch-line: #2a2e6a; --ch-acc: #22d3ee; --top: #f7f7ff; }
+html[data-palette="genz"][data-theme="light"]     { --bg: #efe6ff; --bg-2: #e2d4ff; --surface-2: #f2ebff; --ch-bg: #111014; --ch-2: #1f1d26; --ch-tx: #f7f4ff; --ch-dim: #bdb6cf; --ch-line: #2e2b38; --ch-acc: #d4ff3a; --top: #f8f4ff; }
+html[data-palette="kids"][data-theme="light"]     { --bg: #fff4c2; --bg-2: #ffe98f; --surface-2: #fff6d1; --ch-bg: #ffd23f; --ch-2: #ffc61a; --ch-tx: #1f2a44; --ch-dim: #4b4320; --ch-line: #efbb12; --ch-acc: #1b64c4; --top: #fffbe6; }
+html[data-palette="y2k"][data-theme="light"]      { --bg: #e9ebf1; --bg-2: #dadde6; --surface-2: #eceef3; --ch-bg: #cfd4df; --ch-2: #bfc5d3; --ch-tx: #16161d; --ch-dim: #42434f; --ch-line: #b2b8c7; --ch-acc: #c2186b; --top: #f6f7fa; }
+
+html[data-palette="academic"][data-theme="dark"] { --ch-bg: #1a2442; --ch-2: #233056; --ch-tx: #f3ecdc; --ch-dim: #c6bda7; --ch-line: #2f3d66; --ch-acc: #e3b85c; --top: #121725; }
+html[data-palette="pastel"][data-theme="dark"]   { --ch-bg: #2c2247; --ch-2: #382c5a; --ch-tx: #f4eefe; --ch-dim: #cbbfe5; --ch-line: #43356a; --ch-acc: #f4a6c9; --top: #1b1626; }
+html[data-palette="vibrant"][data-theme="dark"]  { --ch-bg: #1631c9; --ch-2: #2342db; --ch-tx: #ffffff; --ch-dim: #d0d8ff; --ch-line: #3550e6; --ch-acc: #b9f227; --top: #14141c; }
+html[data-palette="cool"][data-theme="dark"]     { --ch-bg: #0d3437; --ch-2: #134246; --ch-tx: #e6f4f2; --ch-dim: #a3c6c2; --ch-line: #1b5155; --ch-acc: #7fe0c8; --top: #0f191c; }
+html[data-palette="warm"][data-theme="dark"]     { --ch-bg: #5e2711; --ch-2: #6f3218; --ch-tx: #fff1e3; --ch-dim: #e8c3a8; --ch-line: #7e3d20; --ch-acc: #f6c36f; --top: #1b1511; }
+html[data-palette="ai"][data-theme="dark"]       { --ch-bg: #1b1150; --ch-2: #26196a; --ch-tx: #eeeaff; --ch-dim: #b7ade8; --ch-line: #33247f; --ch-acc: #22d3ee; --top: #0d0f26; }
+html[data-palette="genz"][data-theme="dark"]     { --ch-bg: #000000; --ch-2: #16141c; --ch-tx: #f7f4ff; --ch-dim: #b8b1cc; --ch-line: #2a2734; --ch-acc: #d4ff3a; --top: #14111d; }
+html[data-palette="kids"][data-theme="dark"]     { --ch-bg: #3d2f00; --ch-2: #4d3c06; --ch-tx: #fff6d6; --ch-dim: #e6d49a; --ch-line: #5e4a0c; --ch-acc: #ffd23f; --top: #141c30; }
+html[data-palette="y2k"][data-theme="dark"]      { --ch-bg: #3a0e2a; --ch-2: #4a1437; --ch-tx: #ffeef8; --ch-dim: #e6b5d2; --ch-line: #5c1c45; --ch-acc: #5ce6f5; --top: #13131a; }
+
+/* back office: coloured sidebar, tinted top bar and page */
+html[data-palette] body { background: var(--bg); }
+html[data-palette] .side {
+  --surface: var(--ch-bg); --surface-2: var(--ch-2); --text: var(--ch-tx); --text-dim: var(--ch-dim); --text-faint: var(--ch-dim);
+  --line: var(--ch-line); --accent: var(--ch-acc); --bg: var(--ch-bg); --bg-2: var(--ch-2);
+  background: var(--ch-bg); color: var(--ch-tx); border-right-color: var(--ch-line);
+}
+html[data-palette] .side :is(input, select) { background: var(--ch-2); color: var(--ch-tx); border-color: var(--ch-line); }
+html[data-palette] .side :is(input)::placeholder { color: var(--ch-dim); }
+html[data-palette] .side nav a.is-on { background: var(--ch-acc); color: var(--ch-bg); }
+html[data-palette] .side nav a.is-on svg { color: var(--ch-bg); }
+html[data-palette] .top { background: color-mix(in srgb, var(--top) 88%, transparent); border-bottom: 3px solid var(--ch-bg); }
+/* dark sidebars: use the light versions of the colour-coded menu groups so they stay readable */
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .side,
+html[data-palette][data-theme="dark"] .side { color-scheme: dark; }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .side :is(.on-dark),
+html[data-palette][data-theme="dark"] .side .on-dark { display: block; }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .side :is(.on-light),
+html[data-palette][data-theme="dark"] .side .on-light { display: none; }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .side :is(.nav-tile svg, .nav-grp__ic, .nav-cat[data-cat] > summary),
+html[data-palette][data-theme="dark"] .side :is(.nav-tile svg, .nav-grp__ic) { color: color-mix(in srgb, var(--gc, var(--g, #fff)) 45%, #fff); }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .side .nav-cat[data-cat] { background: color-mix(in srgb, var(--g) 16%, transparent); border-color: color-mix(in srgb, var(--g) 40%, transparent); border-left-color: color-mix(in srgb, var(--g) 55%, #fff); }
+
+/* website: hero, footer and page take the palette's colour */
+html[data-palette] { --hero: var(--ch-bg); }
+html[data-palette="pastel"][data-theme="light"] { --hero: #3b2a6e; }
+html[data-palette="kids"][data-theme="light"] { --hero: #1d8a55; }
+html[data-palette="y2k"][data-theme="light"] { --hero: #6e0f45; }
+html[data-palette="academic"] { --glow: #e3b85c; } html[data-palette="pastel"] { --glow: #ff9fcf; } html[data-palette="vibrant"] { --glow: #ff7a00; }
+html[data-palette="cool"] { --glow: #3fe0bf; } html[data-palette="warm"] { --glow: #ffb25c; } html[data-palette="ai"] { --glow: #22d3ee; }
+html[data-palette="genz"] { --glow: #c6ff1a; } html[data-palette="kids"] { --glow: #ffd23f; } html[data-palette="y2k"] { --glow: #5ce6f5; }
+html[data-palette="ai"] { --hero: #2a1a8a; } html[data-palette="genz"] { --hero: #121016; }
+/* a see-through colour shade over the night-city picture: the palette's colour on the left,
+   a soft glow of its second colour on the right, the picture still visible through both */
+html[data-palette] .panel::after {
+  background:
+    radial-gradient(60% 75% at 88% 18%, color-mix(in srgb, var(--glow) 42%, transparent), transparent 70%),
+    linear-gradient(to top, color-mix(in srgb, var(--hero) 88%, #000) 0%, color-mix(in srgb, var(--hero) 25%, transparent) 45%, transparent 75%),
+    linear-gradient(100deg, color-mix(in srgb, var(--hero) 86%, transparent) 0%, color-mix(in srgb, var(--hero) 55%, transparent) 45%, color-mix(in srgb, var(--hero) 18%, transparent) 100%);
+}
+html[data-palette] .hero-focus a { background: color-mix(in srgb, var(--hero) 45%, transparent); border-color: color-mix(in srgb, var(--glow) 55%, rgba(255, 255, 255, .5)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html[data-palette] .panel .btn--primary { background: var(--ch-acc); color: #111; }
+html[data-palette] .site-footer {
+  --text: var(--ch-tx); --text-dim: var(--ch-dim); --text-faint: var(--ch-dim); --line: var(--ch-line);
+  background: var(--ch-bg); color: var(--ch-tx); border-top: 4px solid var(--ch-acc);
+}
+html[data-palette] .site-footer a:not(.btn) { color: var(--ch-tx); }
+html[data-palette] .site-footer .footer-cta { --text: inherit; color: var(--ch-tx); background: var(--ch-2); border-color: var(--ch-line); }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .footer-brand .on-light { display: none; }
+html[data-palette]:is([data-palette="academic"], [data-palette="vibrant"], [data-palette="cool"], [data-palette="warm"], [data-palette="ai"], [data-palette="genz"]) .footer-brand .on-dark { display: block; }
