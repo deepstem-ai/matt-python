@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.039 — 19 Dec 2026, 23:30 (Bangkok)
+
+- **Documents are issued and signed in the name of DeepDistrict** (header, signature, footer). The company (legal name, tax ID)
+  appears **only on receipts**, and only when "Show the company name and tax ID on receipts" is on (Company page → Edit; on by default).
+- **🔄 Google on a course works without the Google API**: when the API is not connected, the course gets its own calendar link
+  (Add to Google Calendar). Google shows exactly that course — changed, removed and new lessons. **Update now** makes a new link
+  that Google reads at once; the old link turns empty. With the API connected, the button updates Google directly as before.
+
 ## 6.5 r77.038 — 19 Dec 2026, 22:30 (Bangkok)
 
 - **🔄 Google button on every course card** (Courses in progress) and on the course page: puts that course's latest timetable

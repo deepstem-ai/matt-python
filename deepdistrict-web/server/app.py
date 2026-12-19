@@ -2071,7 +2071,8 @@ def lesson_events(con, kind="all", who=""):
         if s.get("example") or not e or not s.get("date") or (s.get("status") or "") in gone:
             continue
         tid = s.get("teacherId") or e.get("teacherId") or ""
-        if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who or kind == "course" and e.get("courseCode") != who:
+        if kind == "student" and e.get("studentId") != who or kind == "teacher" and tid != who or kind == "course" and e.get("courseCode") != who \
+                or kind == "enrolment" and e.get("id") != who:          # r77.039: one learner's course
             continue
         try:
             day = datetime.strptime(s["date"], "%Y-%m-%d")
@@ -2137,6 +2138,10 @@ def calendar_feed(con, feed):
         title += u.get("nick") or u.get("name") or ""
     if kind == "course":
         title += who + (" " + names[who] if names.get(who) else "")
+    if kind == "enrolment":
+        e = next((x for x in load_col(con, "enrolments") if x.get("id") == who), {})
+        u = users.get(e.get("studentId")) or {}
+        title = "DeepDistrict · " + (u.get("nick") or u.get("name") or "") + " · " + str(e.get("courseCode") or "")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DeepDistrict//Back office//TH", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
              "X-WR-CALNAME:" + _ics(title), "X-WR-TIMEZONE:Asia/Bangkok", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
     fmt = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
@@ -2854,7 +2859,7 @@ def api(environ, start, path):
                 set_kv(con, "calFeeds", feeds); audit(con, me, "Stopped a calendar link")
                 return respond(start, "200 OK", {"feeds": feeds})
             scope = str(body.get("scope") or "all")
-            if not re.fullmatch(r"all|(student|teacher):[A-Za-z0-9_-]{1,64}|course:[A-Za-z0-9_.-]{1,40}", scope):
+            if not re.fullmatch(r"all|(student|teacher|enrolment):[A-Za-z0-9_-]{1,64}|course:[A-Za-z0-9_.-]{1,40}", scope):
                 return respond(start, "400 Bad Request", {"error": "bad scope"})
             f = next((x for x in feeds if x.get("scope") == scope), None)
             if f and body.get("new"):

@@ -325,10 +325,12 @@
   var A = window.DDA, L = A.L, esc = A.esc;
   function feedUrl(f) { return A.SITE + "/api/cal/" + f.token + ".ics"; }
   function googleUrl(f) { return "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(feedUrl(f).replace(/^https?:/, "webcal:")); }
+  A.feedUrl = feedUrl; A.feedGoogleUrl = googleUrl;
   function scopeName(sc) {
     var k = sc.split(":")[0], id = sc.split(":")[1];
     if (k === "all") return L("All lessons (every learner)", "ทุกคาบเรียน (นักเรียนทุกคน)");
     if (k === "course") return L("Course: ", "คอร์ส: ") + A.courseName(id);
+    if (k === "enrolment") { var en = A.byId("enrolments", id) || {}, us = A.byId("users", en.studentId) || {}; return L("Learner's course: ", "คอร์สของนักเรียน: ") + (us.nick || us.name || "") + " · " + (en.courseCode || id); }
     var u = A.byId("users", id) || {};
     return (k === "teacher" ? L("Teacher: ", "ครู: ") : L("Learner: ", "นักเรียน: ")) + (u.nick ? u.nick + " · " : "") + (u.name || id);
   }
@@ -590,10 +592,47 @@
         ' <button type="button" class="btn btn--sm" data-gcbanner="open">' + L("Settings", "ตั้งค่า") + "</button></span>";
     }).catch(function () {});
   };
-  document.addEventListener("click", function (ev) {      // r77.038: one course -> Google Calendar
+  /* r77.039: one course in Google Calendar WITHOUT the Google API — a calendar link for this course only.
+     Google keeps that calendar exactly like the link (changed, removed and new lessons). Google re-reads a link by itself
+     every few hours; "Update now" makes a new link: Google reads a new link at once, and the old one turns empty. */
+  A.gcalNoApi = function (enrId) {
+    var e = A.byId("enrolments", enrId) || {}, who = (A.byId("users", e.studentId) || {}).nick || A.userName(e.studentId);
+    var dlg = document.createElement("dialog"); dlg.className = "modal gc-noapi"; document.body.appendChild(dlg);
+    function draw(f, fresh) {
+      dlg.innerHTML = '<div class="modal__box"><h2>📅 ' + esc(who + " · " + (e.courseCode || "")) + " → Google Calendar</h2>" +
+        '<p class="muted">' + L("Without the Google API: this course is a calendar of its own in Google, made from a link. Google shows exactly what the back office has — changed times, removed and new lessons.", "ไม่ต้องใช้ Google API: คอร์สนี้เป็นปฏิทินของตัวเองใน Google ที่สร้างจากลิงก์ Google แสดงตรงกับหลังบ้านทุกอย่าง ทั้งเวลาที่เปลี่ยน คาบที่ลบ และคาบใหม่") + "</p>" +
+        (fresh ? '<p class="note">✅ ' + L("New link made. Press Add below; Google reads it at once. The old calendar of this course turns empty — remove it in Google (⋮ → Unsubscribe).", "สร้างลิงก์ใหม่แล้ว กด เพิ่ม ด้านล่าง Google จะดึงข้อมูลล่าสุดทันที ปฏิทินเก่าของคอร์สนี้จะว่างเปล่า ลบออกใน Google ได้ (⋮ → ยกเลิกการติดตาม)") + "</p>" : "") +
+        '<ol class="cal-steps"><li>' + L("<b>First time:</b> press <b>Add to Google Calendar</b> → Google opens → <b>Add</b>.", "<b>ครั้งแรก:</b> กด <b>เพิ่มใน Google Calendar</b> → Google เปิดขึ้นมา → กด <b>เพิ่ม</b>") + "</li><li>" +
+        L("<b>After that</b> Google updates it by itself (every few hours).", "<b>หลังจากนั้น</b> Google อัปเดตเองทุก ๆ ไม่กี่ชั่วโมง") + "</li><li>" +
+        L("<b>Need it right now?</b> Press <b>Update now</b>, then Add again.", "<b>ต้องการให้ตรงทันที?</b> กด <b>อัปเดตทันที</b> แล้วกด เพิ่ม อีกครั้ง") + "</li></ol>" +
+        '<input readonly value="' + esc(A.feedUrl(f)) + '" aria-label="link">' +
+        '<div class="btnrow"><a class="btn btn--primary" target="_blank" rel="noopener" href="' + esc(A.feedGoogleUrl(f)) + '">+ ' + L("Add to Google Calendar", "เพิ่มใน Google Calendar") + "</a>" +
+        '<button type="button" class="btn" data-gn="now">⚡ ' + L("Update now (new link)", "อัปเดตทันที (ลิงก์ใหม่)") + "</button>" +
+        '<button type="button" class="btn" data-gn="copy">' + L("Copy link", "คัดลอกลิงก์") + "</button></div>" +
+        '<p class="muted small">' + L("Want every change in Google within seconds, for all courses? ", "อยากให้ทุกคอร์สอัปเดตใน Google ภายในไม่กี่วินาที? ") + '<a href="#" data-gn="api">' + L("Connect the Google API (optional)", "เชื่อม Google API (ไม่บังคับ)") + "</a></p>" +
+        '<div class="btnrow modal__foot"><button type="button" class="btn" data-gn="close">' + L("Close", "ปิด") + "</button></div></div>";
+      cur = f;
+    }
+    var cur;
+    function get(fresh) {
+      return A.api("POST", "calfeeds", fresh ? { scope: "enrolment:" + enrId, new: true } : { scope: "enrolment:" + enrId })
+        .then(function (r) { draw(r.feed, fresh); if (!dlg.open) dlg.showModal(); }).catch(function (er) { A.toast(er.message, "err"); dlg.remove(); });
+    }
+    dlg.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-gn]"); if (!b) return;
+      var k = b.getAttribute("data-gn"); ev.preventDefault();
+      if (k === "close") { dlg.close(); dlg.remove(); }
+      else if (k === "copy") navigator.clipboard.writeText(A.feedUrl(cur)).then(function () { A.toast("✅ " + L("Copied", "คัดลอกแล้ว")); });
+      else if (k === "now") get(true);
+      else if (k === "api") { dlg.close(); dlg.remove(); A.gcalPanel(); }
+    });
+    get(false);
+  };
+  document.addEventListener("click", function (ev) {      // r77.038: one course -> Google Calendar (API if connected, else the course link)
     var c = ev.target.closest("[data-gccourse]"); if (!c) return;
     ev.preventDefault(); ev.stopPropagation();
-    A.gcalRunNow(c.getAttribute("data-gccourse"));
+    var id = c.getAttribute("data-gccourse");
+    A.api("GET", "gcal").then(function (g) { if (g.connected) A.gcalRunNow(id); else A.gcalNoApi(id); }).catch(function () { A.gcalNoApi(id); });
   }, true);
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-gcbanner]"); if (!b) return;

@@ -141,7 +141,7 @@
       var mark = { done: "✅", scheduled: "🗓️", noshow: "⚠️", cancelled: "✖️", overdue: "❗", rescheduled: "↪️" }[r.st] || "•";
       lines.push((r.no ? (r.no < 10 ? " " : "") + r.no + "." : "  –") + " " + d(r.s.date) + " " + A.span(r.s) + " · " + A.num(r.s.hours) + L(" h ", " ชม. ") + mark + " " + (r.st === "overdue" ? L("past, not updated", "ผ่านแล้วยังไม่อัปเดต") : A.statusName(r.st)) + (A.markText(r.s) ? "\n      " + A.markText(r.s) : ""));
     });
-    lines.push(rule, "© " + new Date().getFullYear() + " " + A.legalName() + " (" + (A.db.org.name || "DeepDistrict.si") + ") · " + L("All rights reserved", "สงวนลิขสิทธิ์"),
+    lines.push(rule, "© " + new Date().getFullYear() + " " + (A.db.org.name || "DeepDistrict.si") + " · " + L("All rights reserved", "สงวนลิขสิทธิ์"),
       L("Dates and times can change by agreement; the latest schedule is in the DeepDistrict portal.", "วันเวลาเรียนอาจเปลี่ยนแปลงได้ตามที่ตกลงกัน ตารางล่าสุดดูได้ในระบบ DeepDistrict"));
     return lines.join("\n");
   };

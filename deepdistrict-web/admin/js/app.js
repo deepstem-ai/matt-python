@@ -1471,6 +1471,8 @@
           : '<p class="muted">' + L("No signature yet: documents show an empty line. Make one from a name, sign on the screen, or use a photo.", "ยังไม่มีลายเซ็น เอกสารจะเป็นเส้นว่าง สร้างจากชื่อ เซ็นบนหน้าจอ หรือใช้รูปถ่ายลายเซ็นได้") + "</p>") +
         '<p class="muted small">' + L("Printed above the signing line on every receipt, report and timetable, next to the seal.", "แสดงเหนือเส้นลงนามบนใบเสร็จ รายงาน และตารางเรียนทุกฉบับ ข้างตราประทับ") + "</p></section>" +
       '<section class="box"><header><h2>🏢 ' + L("Company on receipts", "ข้อมูลบริษัทบนใบเสร็จ") + '</h2><button class="btn" data-act="org">' + L("Edit", "แก้ไข") + "</button></header>" +
+        '<p class="muted small">' + L("All documents are issued and signed in the name of ", "เอกสารทุกฉบับออกและลงนามในนาม ") + "<b>" + esc(o.name || "DeepDistrict.si") + "</b>" +
+          L(" · company name on receipts: ", " · ชื่อบริษัทบนใบเสร็จ: ") + "<b>" + (o.receiptCompany !== false ? L("shown", "แสดง") : L("hidden", "ไม่แสดง")) + "</b></p>" +
         '<dl class="dl"><dt>' + L("Operated by", "ดำเนินการโดย") + "</dt><dd><b>" + esc(o.legalName || A.LEGAL_TH) + "</b>" + (o.legalNameEn ? "<br>" + esc(o.legalNameEn) : "") + (o.branch ? " · " + esc(o.branch) : "") + "</dd>" +
         "<dt>" + L("Brand", "แบรนด์") + "</dt><dd>" + esc(o.name) + "</dd><dt>" + L("Address", "ที่อยู่") + "</dt><dd>" + (esc(o.address) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd>" +
         "<dt>" + L("Tax ID", "เลขประจำตัวผู้เสียภาษี") + "</dt><dd>" + (esc(o.taxId) || '<span class="neg">' + L("not set", "ยังไม่ได้ใส่") + "</span>") + "</dd></dl>" +
@@ -1523,7 +1525,8 @@
       title: L("Organisation & rules", "ข้อมูลองค์กรและกติกา"),
       fields: [
         { name: "name", label: L("Brand / centre name", "ชื่อแบรนด์ / ศูนย์"), value: o.name, required: true },
-        { name: "legalName", label: L("Company legal name (Thai)", "ชื่อนิติบุคคล (ตามหนังสือรับรอง)"), value: o.legalName || A.LEGAL_TH, required: true, hint: L("Shown on receipts and documents", "แสดงบนใบเสร็จและเอกสารทุกฉบับ") },
+        { name: "legalName", label: L("Company legal name (Thai)", "ชื่อนิติบุคคล (ตามหนังสือรับรอง)"), value: o.legalName || A.LEGAL_TH, required: true, hint: L("Documents are issued in the name of the brand; the company appears only on receipts (option below)", "เอกสารทุกฉบับออกในนามแบรนด์ ชื่อบริษัทแสดงเฉพาะบนใบเสร็จ (ตัวเลือกด้านล่าง)") },
+        { name: "receiptCompany", label: L("Show the company name and tax ID on receipts", "แสดงชื่อบริษัทและเลขผู้เสียภาษีบนใบเสร็จรับเงิน"), type: "checkbox", value: o.receiptCompany !== false, full: true },
         { name: "legalNameEn", label: L("Company legal name (English)", "ชื่อนิติบุคคล (ภาษาอังกฤษ)"), value: o.legalNameEn || "", hint: L("Exactly as registered, e.g. … Co., Ltd.", "ตามที่จดทะเบียน เช่น … Co., Ltd.") },
         { name: "branch", label: L("Office (e.g. Head office)", "สำนักงาน (เช่น สำนักงานใหญ่)"), value: o.branch || "" },
         { name: "email", label: L("Email", "อีเมล"), value: o.email },
