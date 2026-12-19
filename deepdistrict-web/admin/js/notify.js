@@ -329,7 +329,7 @@
         (to ? '<br><small class="muted">→ ' + esc(to) + "</small>" : "") + '</td><td class="ctr"><button class="btn btn--xs" data-act="sum-preview" data-id="' + esc(s.id) + '">' + L("View", "ดู") + '</button> <button class="btn btn--xs" data-act="sum-resend" data-id="' + esc(s.id) + '">' + L("Send again", "ส่งอีกครั้ง") + "</button></td></tr>";
     }).join("");
     return '<section class="box"><header><h2>📘 ' + L("Lesson summaries (automatic)", "สรุปการเรียนอัตโนมัติ") + '</h2><button class="btn" data-act="notify-settings">' + L("Edit", "แก้ไข") + "</button></header>" +
-      '<p class="sm-rule">' + (sm.on ? "✅ " + L("On", "เปิดอยู่") + " · " + L("sent ", "ส่ง ") + (sm.delayMin ? sm.delayMin + L(" min after the teacher saves the lesson log", " นาทีหลังครูบันทึกการสอน") : L("right after the lesson log is saved", "ทันทีหลังบันทึกการสอน")) +
+      '<p class="sm-rule">' + (sm.on ? "✅ " + L("On", "เปิดอยู่") + " · " + L("sent ", "ส่ง ") + (waitNow().n ? waitText() + L(" after the lesson ends and the teacher saves the log", " หลังเรียนจบและครูบันทึกการสอน") : L("as soon as the lesson ends and the log is saved", "ทันทีที่เรียนจบและครูบันทึกการสอน")) + " · 🧪 " + L("marked Beta in LINE", "ใน LINE ระบุว่าเป็นเบต้า ส่งโดยระบบอัตโนมัติ") +
         " · " + L("to: ", "ถึง: ") + esc(L.apply(null, TO[sm.to] || TO.parent)) + " · " + (sm.noshow ? L("absences too", "แจ้งเมื่อไม่มาเรียนด้วย") : L("not for absences", "ไม่แจ้งเมื่อไม่มาเรียน"))
         : "⏸ " + L("Off — no summaries are sent.", "ปิดอยู่ — ไม่ส่งสรุป")) + "</p>" +
       '<p class="muted small">' + L("Only lessons a teacher logged (📝) are summarised; lessons recorded automatically are not. A later edit is not sent again unless you press Send again. Each person can switch summaries off in their own settings.", "สรุปเฉพาะคาบที่ครูบันทึก (📝) คาบที่ระบบบันทึกอัตโนมัติจะไม่ส่ง แก้ไขภายหลังจะไม่ส่งซ้ำ เว้นแต่กด ส่งอีกครั้ง · แต่ละคนปิดการรับสรุปเองได้ในตั้งค่าของตน") + "</p>" +
@@ -480,6 +480,12 @@
   A.previewSummary = previewSummary;
   A.lineSend = sendDialog;
 
+  function waitNow() {          // the summary wait as shown in the form: seconds when it is not whole minutes
+    var sm = ((last && last.settings) || {}).summary || {};
+    var sec = sm.delaySec != null ? +sm.delaySec : (sm.delayMin != null ? +sm.delayMin * 60 : 60);
+    return sec % 60 ? { n: sec, u: "sec" } : { n: sec / 60, u: "min" };
+  }
+  function waitText() { var w = waitNow(); return w.n + " " + (w.u === "sec" ? L("seconds", "วินาที") : L("minutes", "นาที")); }
   function editSettings() {
     var st = last.settings;
     A.form({
@@ -489,12 +495,13 @@
         { name: "quota", label: L("LINE pushes per month (free plan ≈ 300)", "จำนวน push ทาง LINE ต่อเดือน (ฟรี ≈ 300)"), type: "number", min: 0, step: "1", value: st.quota, required: true },
         { name: "sm_on", label: "📘 " + L("Send a lesson summary after each logged lesson", "ส่งสรุปการเรียนหลังครูบันทึกการสอนทุกครั้ง"), type: "checkbox", value: !!(st.summary || {}).on, full: true },
         { name: "sm_to", label: L("Summary goes to", "ส่งสรุปถึง"), type: "select", options: Object.keys(TO).map(function (k) { return [k, L.apply(null, TO[k])]; }), value: (st.summary || {}).to || "parent" },
-        { name: "sm_delay", label: L("Wait before sending (minutes, time to fix the log)", "รอก่อนส่ง (นาที เผื่อแก้บันทึก)"), type: "number", min: 0, step: "1", value: (st.summary || {}).delayMin != null ? st.summary.delayMin : 10, required: true },
+        { name: "sm_delay", label: L("Send after the lesson ends — wait", "ส่งหลังเรียนจบ — รอ"), type: "number", min: 0, max: 14400, step: "1", value: waitNow().n, required: true },
+        { name: "sm_unit", label: L("Unit", "หน่วย"), type: "select", options: [["sec", L("seconds", "วินาที")], ["min", L("minutes", "นาที")]], value: waitNow().u },
         { name: "sm_noshow", label: L("Also tell the parent when the learner did not come", "แจ้งผู้ปกครองเมื่อนักเรียนไม่มาเรียนด้วย"), type: "checkbox", value: (st.summary || {}).noshow !== false, full: true }
       ]),
       validate: function (v) { if (v.reminderHour > 23) return L("Hour must be 0–23.", "ชั่วโมงต้องอยู่ระหว่าง 0–23"); if (v.sm_delay > 240) return L("Wait at most 240 minutes.", "รอได้ไม่เกิน 240 นาที"); },
       onSave: function (v) {
-        var body = { events: {}, reminderHour: v.reminderHour, quota: v.quota, summary: { on: v.sm_on, to: v.sm_to, delayMin: v.sm_delay, noshow: v.sm_noshow } };
+        var body = { events: {}, reminderHour: v.reminderHour, quota: v.quota, summary: { on: v.sm_on, to: v.sm_to, delaySec: Math.round(+v.sm_delay * (v.sm_unit === "sec" ? 1 : 60)), noshow: v.sm_noshow } };
         Object.keys(EVENTS).forEach(function (k) { body.events[k] = v["ev_" + k]; });
         return A.api("POST", "notify", body).then(function () { A.toast(L("Saved", "บันทึกแล้ว")); A.load().then(function () { A.route(); }); }).catch(function (e) { A.toast(e.message, "err"); return false; });
       }

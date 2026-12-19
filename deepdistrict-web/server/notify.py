@@ -37,7 +37,29 @@ HOLD = ("receipt", "low_hours")
 EVENTS = ["enrolment", "receipt", "request_new", "request_decided", "lesson_changed", "lesson_done", "lesson_summary", "reminder", "low_hours"]
 # lesson summary: sent `delayMin` minutes after the teacher logs a lesson (time to fix a typo); built from the lesson as
 # it is THEN, so a later edit inside the wait is what goes out. to: parent (or the learner when there is no parent) / student / both
-SUMMARY_DEFAULT = {"on": True, "delayMin": 10, "to": "parent", "noshow": True}
+SUMMARY_DEFAULT = {"on": True, "delayMin": 1, "to": "parent", "noshow": True}
+# r77.029: the wait can also be given in seconds (delaySec, optional; when it is there it wins over delayMin).
+# The wait starts when the lesson has ended AND the teacher has logged it, whichever is later.
+BETA_NOTE = ("🧪 เบต้า · ส่งโดยระบบอัตโนมัติ", "🧪 Beta · sent automatically")
+
+
+def summary_wait(sm):
+    """Seconds to wait before a summary goes (0 … 4 hours)."""
+    try:
+        if sm.get("delaySec") is not None:
+            return max(0, min(14400, int(sm.get("delaySec"))))
+        return max(0, min(240, int(sm.get("delayMin") if sm.get("delayMin") is not None else 1))) * 60
+    except (TypeError, ValueError):
+        return 60
+
+
+def lesson_end(s):
+    """When the lesson ends (epoch seconds, Bangkok time), or 0 when the time is not known."""
+    try:
+        d = datetime.strptime(str(s.get("date"))[:10] + " " + (str(s.get("start") or "") or "23:59")[:5], "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
+        return (d + timedelta(hours=float(s.get("hours") or 0))).timestamp()
+    except (TypeError, ValueError):
+        return 0
 DEFAULT_SETTINGS = {"events": {e: True for e in EVENTS}, "quota": 300, "reminderHour": 17, "summary": dict(SUMMARY_DEFAULT)}
 AUTO_TOPIC = "เรียนตามปกติ (บันทึกอัตโนมัติ) · Regular lesson (recorded automatically)"
 ACTIVITIES = {"review": ("ทบทวนบทเรียนเดิม", "Review last lesson"), "new": ("เรียนเนื้อหาใหม่", "New content"), "vocab": ("คำศัพท์", "Vocabulary"),
@@ -1159,8 +1181,9 @@ def summary_wanted(con, old, new):
 
 def plan_summary(con, sid, now=None):
     """Wait `delayMin` minutes; an edit inside the wait restarts it. Once sent, it is not sent again by itself."""
-    delay = max(0, min(240, int(settings(con)["summary"].get("delayMin") or 0))) * 60
-    due = (now or time.time()) + delay
+    delay = summary_wait(settings(con)["summary"])
+    s = _rec(con, "sessions", sid) or {}
+    due = max(now or time.time(), lesson_end(s) if s.get("status") == "done" else 0) + delay
     row = con.execute("SELECT state FROM lesson_summaries WHERE session_id=?", (sid,)).fetchone()
     if not row:
         con.execute("INSERT INTO lesson_summaries (session_id, due) VALUES (?,?)", (sid, due))
@@ -1221,6 +1244,7 @@ def summary_text(con, s, site=""):
             lines.append(T("คาบถัดไป: ", "Next lesson: ") + (_when(nxt[0])[0] if lang == "th" else _when(nxt[0])[1]))
         if site:
             lines.append(T("ดูรายละเอียด: ", "Details: ") + public_site() + "/admin/")
+        lines.append(T(*BETA_NOTE))
         out.append("\n".join(lines)[:1900])
     return out[0], out[1]
 
@@ -1288,6 +1312,7 @@ def summary_card(con, s, site="", lang="th"):
         {"type": "button", "style": "secondary", "height": "sm", "action": {"type": "message", "label": L("⏳ ชั่วโมง", "⏳ Hours"), "text": "ชั่วโมง"}}]})
     if site.startswith("https://"):
         foot.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": L("ดูรายละเอียดในระบบ", "Open DeepDistrict"), "uri": public_site() + "/admin/"}})
+    foot.append(T(L(*BETA_NOTE), size="xxs", color="#94A3B8", align="center"))
     bub["footer"] = {"type": "box", "layout": "vertical", "spacing": "sm", "paddingAll": "10px", "contents": foot}
     alt = (L("📘 สรุปการเรียน ", "📘 Lesson summary ") + who + " · " + (w[0] if th else w[1]))[:390]
     return {"type": "flex", "altText": alt, "contents": bub}

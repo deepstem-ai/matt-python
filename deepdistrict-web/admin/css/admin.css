@@ -2597,3 +2597,18 @@ body.nav-mini .side nav .nav-grp .nav-item { margin-left: 0; border-left: 0; }
 .lk-rm__b h3 small { font-weight: 500; font-size: .8rem; }
 .lk-rm__pic--own { display: grid; place-items: center; font-size: 2rem; background: var(--surface-2, #f1f5f9); }
 .lk-rm__st.is-bad { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+
+/* r77.029 — one stack for every small pop-up (toast, Google Calendar chip, LINE alert): one above the other, newest at the bottom */
+.ddstack { position: fixed; z-index: 9999; right: 16px; bottom: 16px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.ddstack:empty { display: none; }
+.ddstack > * { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; top: auto !important; transform: none !important;
+  max-width: 100% !important; pointer-events: auto; flex: none; }
+.ddstack > .alpop { width: 100%; }
+.ddstack > .toast { animation: none; }
+@media (max-width: 700px) {
+  .ddstack { left: 12px; right: 12px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); max-height: 55vh; align-items: stretch; }
+}
+/* a dialog taller than the screen scrolls inside itself (buttons stay reachable) */
+.modal[open] { overflow: auto; overscroll-behavior: contain; }
+.modal__box > :not(header):not(footer) { min-height: 0; }

@@ -324,12 +324,21 @@
   A.IDLE_MS = 30 * 60 * 1000;
 
   /* ------------------------------------------------------------ UI primitives */
+  /* r77.029: every small pop-up (messages, Google Calendar status, LINE alerts) sits in ONE stack in the corner,
+     one above the other — never on top of each other, never off the screen */
+  A.stack = function () {
+    var s = document.getElementById("ddstack");
+    if (!s) { s = document.createElement("div"); s.id = "ddstack"; s.className = "ddstack"; s.setAttribute("aria-live", "polite"); document.body.appendChild(s); }
+    return s;
+  };
   A.toast = function (msg, kind) {
     var t = document.createElement("div");
     t.className = "toast" + (kind ? " toast--" + kind : "");
     t.setAttribute("role", "status");
     t.textContent = msg;
-    document.body.appendChild(t);
+    var st = A.stack(), old = st.querySelectorAll(".toast");
+    for (var i = 0; i <= old.length - 3; i++) old[i].remove();          // at most 3 short messages at a time
+    st.appendChild(t);
     setTimeout(function () { t.classList.add("is-out"); setTimeout(function () { t.remove(); }, 400); }, 2600);
   };
   /* every text a learner or parent receives starts with the DeepDistrict name, as the logo does on PDFs and images */

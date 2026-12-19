@@ -206,7 +206,8 @@
       actions: '<details class="menu-dd cal-sync"><summary class="btn">📅 ' + L("Sync & export ▾", "ซิงก์ / ส่งออก ▾") + "</summary><div>" +
         (A.isAdmin() ? '<button data-act="cal-links">📅 ' + L("Google Calendar — auto-updating link", "Google Calendar — ลิงก์อัปเดตอัตโนมัติ") + "</button>" +
           '<button data-act="gcal">⚡ ' + L("Google Calendar — instant update", "Google Calendar — อัปเดตทันที") + "</button>" : "") +
-        '<button data-act="ics">⬇ ' + L("Download .ics file", "ดาวน์โหลดไฟล์ .ics") + "</button></div></details>" + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
+        '<button data-act="ics">⬇ ' + L("Download .ics file", "ดาวน์โหลดไฟล์ .ics") + "</button></div></details>" +
+        (A.isAdmin() ? '<button class="btn" data-act="gcal-now" title="' + A.esc(L("Send every lesson change to Google Calendar now", "ส่งการเปลี่ยนแปลงคาบเรียนทั้งหมดไป Google Calendar ตอนนี้")) + '">🔄 ' + L("Update calendar", "อัปเดตปฏิทิน") + "</button>" : "") + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
       html: (A.isAdmin() ? '<div data-gc-banner hidden></div>' : "") + bar + html
     };
   };
@@ -217,6 +218,7 @@
     if (act === "ics") return exportICS();
     if (act === "cal-links") return A.calLinks(b.getAttribute("data-scope") || "");
     if (act === "gcal") return A.gcalPanel();
+    if (act === "gcal-now") return A.gcalRunNow();
     if (prevAct) prevAct(act, b, ev);
   };
   document.addEventListener("click", function (ev) {
@@ -454,12 +456,13 @@
     clearTimeout(hideT);
     if (!chip) {
       chip = document.createElement("div"); chip.className = "gc-chip"; chip.setAttribute("role", "status"); chip.setAttribute("aria-live", "polite");
-      document.body.appendChild(chip);
+      A.stack().appendChild(chip);
       chip.addEventListener("click", function (ev) {
         var b = ev.target.closest("[data-gcchip]"); if (!b) return;
         var k = b.getAttribute("data-gcchip");
         if (k === "close") return hide();
         if (k === "run") return A.gcalRunNow();
+        if (k === "auto") return A.api("POST", "gcal", { auto: true }).then(function () { A.toast("✅ " + L("Google Calendar now updates by itself after every change", "ต่อไปนี้ Google Calendar จะอัปเดตเองทุกครั้งที่แก้คาบเรียน")); return A.gcalRunNow(); });
         if (k === "open") { hide(); return A.gcalPanel(); }
       });
     }
@@ -498,7 +501,7 @@
     if (mode === "ask") {
       if (poll) return;
       return show("ask", "📅 " + L("Lessons changed. Update Google Calendar now?", "มีการเปลี่ยนคาบเรียน อัปเดต Google Calendar ตอนนี้เลยไหม?") +
-        ' <button type="button" class="btn btn--primary btn--sm" data-gcchip="run">' + L("Update now", "อัปเดตเลย") + "</button>", true);
+        ' <button type="button" class="btn btn--primary btn--sm" data-gcchip="run">' + L("Update now", "อัปเดตเลย") + '</button> <button type="button" class="btn btn--sm" data-gcchip="auto">' + L("Always update by itself", "อัปเดตเองทุกครั้ง") + "</button>", true);
     }
     if (poll) return; // already watching; the server folds the new change into the same run
     A.api("GET", "gcal").then(function (g) { watch((g.last || {}).at || ""); }).catch(function () {});
@@ -507,8 +510,7 @@
     return A.api("GET", "gcal").then(function (g) {
       var prev = (g.last || {}).at || "";
       if (!g.connected) { hide(); return A.gcalPanel(); }
-      if (g.running) return watch(prev);
-      return A.api("POST", "gcal", { run: true }).then(function () { watch(prev); });
+      return A.api("POST", "gcal", { run: true }).then(function () { watch(prev); });   // during a run: it goes round once more
     }).catch(function (e) { show("err", "⚠ " + esc(e.message), true); });
   };
   /* banner on the calendar page: connected / last update / a clear message when Google refused */

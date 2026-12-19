@@ -282,20 +282,25 @@ def sync(key, cal, lessons, progress=None, today=None):
 
 # ------------------------------------------------------------------ background run (one at a time)
 _run_lock = threading.Lock()
-STATE = {"running": False, "done": 0, "total": 0}
+STATE = {"running": False, "done": 0, "total": 0, "again": False}
 
 
 def start(job):
-    """job() does the work; returns False when a run is already going."""
+    """job() does the work. When a run is already going, the change is not lost: that run goes round once more
+    when it ends (so lessons saved during an update always reach Google). -> False when it was folded in like that."""
+    STATE["again"] = True
     if not _run_lock.acquire(blocking=False):
         return False
-    STATE.update(running=True, done=0, total=0)
 
     def go():
-        try:
-            job()
-        finally:
-            STATE["running"] = False
-            _run_lock.release()
+        while True:
+            try:
+                STATE.update(running=True, done=0, total=0, again=False)
+                job()
+            finally:
+                STATE["running"] = False
+                _run_lock.release()
+            if not STATE.get("again") or not _run_lock.acquire(blocking=False):
+                return
     threading.Thread(target=go, daemon=True).start()
     return True

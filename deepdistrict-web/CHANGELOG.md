@@ -1,5 +1,20 @@
 # Changelog
 
+## 6.5 r77.029 — 19 Dec 2026, 09:00 (Bangkok)
+
+- **Calendar: 🔄 Update calendar button, and changes never get lost.**
+  - The Calendar page has an **🔄 Update calendar** button (admins). It sends every lesson change to Google Calendar now.
+  - Fixed: a lesson changed while an update was already running was skipped, so Google kept the old time. Now that run goes round once more and picks the change up.
+  - A safety net: if the host stops before the few-second wait ends, the timer link (or the local server) finishes the update within minutes.
+  - When automatic updates are off, the "Update now?" notice has an **Always update by itself** button.
+- **Lesson summary to parents by itself after each lesson (Beta).**
+  - The wait can be set in seconds or minutes (back office → LINE settings & main menu → Lesson summaries → Edit). Ready-made value for new set-ups: 1 minute.
+  - The wait starts when the lesson has ended and the teacher has logged it, whichever is later — so a summary never goes out before the lesson is over.
+  - It goes out on time on hosting too (a timer wakes up when the wait ends).
+  - Every summary in LINE ends with "🧪 Beta · sent automatically".
+- **Pop-ups no longer pile up.** Short messages, the Google Calendar status and LINE alerts sit in one stack in the corner, one above the other (at most 3 short messages). On phones they sit above the bottom bar. Dialogs taller than the screen scroll inside themselves.
+- **Website theme menu fits the screen.** On narrow screens (big phones, iPad split view) it opens as a full-width panel under the header; on short screens it scrolls inside. Tap outside or press Esc to close it.
+
 ## 6.5 r77.028 — 18 Dec 2026, 01:30 (Bangkok)
 
 - **Menu under the LINE chat: always clear which one is on.**

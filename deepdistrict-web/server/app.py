@@ -1386,6 +1386,28 @@ def kick():
 
 
 _last_kick = 0.0
+_sum_timer = [None]
+
+
+def summary_timer(con):
+    """A lesson summary is waiting: wake up just after its wait ends and send it (the cron link and any
+    request still send it too, if this process stops first). Called inside a request (holds _lock)."""
+    try:
+        r = con.execute("SELECT MIN(due) AS d FROM lesson_summaries WHERE state='waiting'").fetchone()
+    except sqlite3.Error:
+        return
+    d = r["d"] if r else None
+    if not d:
+        return
+    wait = max(1.0, float(d) - time.time() + 1.5)
+    if wait > 6 * 3600:
+        return
+    if _sum_timer[0]:
+        _sum_timer[0].cancel()
+    t = threading.Timer(wait, kick)
+    t.daemon = True
+    _sum_timer[0] = t
+    t.start()
 
 
 def kick_if_due():
@@ -1909,6 +1931,7 @@ def _cron_work():
             print("auto-complete error", repr(e), file=sys.stderr)
         run_notifications(with_reminders=True)
         learning.tick()
+        gcal_catch_up()
         try:                      # on a host the timer link is the only clock: checked copies of the data as well
             daily_backup()
             latest_backup()
@@ -2137,6 +2160,7 @@ def gcal_run(by="system"):
             with _lock, db() as con:
                 cfg = get_kv(con, "gcal", {}) or {}
                 lessons = lesson_events(con, "all", "")
+                set_kv(con, "gcalDirty", 0)             # this run carries every change saved before now
             key = gcal.load_key(DATA_DIR)
             if not key or not cfg.get("calendarId"):
                 raise gcal.GoogleError(0, "not connected")
@@ -2155,10 +2179,22 @@ def gcal_run(by="system"):
     return gcal.start(job)
 
 
+def gcal_catch_up():
+    """The timer's safety net: lessons changed but Google not updated yet (e.g. the host stopped the worker
+    before the few-second wait ended) -> update now."""
+    try:
+        with _lock, db() as con:
+            dirty, cfg = get_kv(con, "gcalDirty", 0) or 0, get_kv(con, "gcal", {}) or {}
+        if dirty and time.time() - float(dirty) > 30 and cfg.get("auto") and cfg.get("calendarId") and not gcal.STATE["running"]:
+            gcal_run("auto")
+    except Exception as e:  # noqa: BLE001
+        print("gcal catch-up error", repr(e), file=sys.stderr)
+
+
 GCAL_DELAY = 4  # seconds: changes saved together (one dialog = several saves) go to Google in one run
 
 
-def gcal_soon(cfg):
+def gcal_soon(cfg, con=None):
     """After lessons change: update Google Calendar a few seconds later (changes made together go in one run).
     Called inside a request (which already holds _lock), so it gets the settings from the caller.
     -> "soon" when an update is on its way, "ask" when connected but automatic updates are off, "" otherwise."""
@@ -2166,6 +2202,8 @@ def gcal_soon(cfg):
         return ""
     if not cfg.get("auto"):
         return "ask"
+    if con is not None:                            # a note for the timer (cron) in case this process stops first
+        set_kv(con, "gcalDirty", time.time())
     if _gcal_timer[0]:
         _gcal_timer[0].cancel()
     t = threading.Timer(GCAL_DELAY, lambda: gcal_run("auto"))
@@ -2396,9 +2434,10 @@ def api(environ, start, path):
                 con.rollback()
                 return respond(start, "403 Forbidden", {"error": str(e)})
             kick()
+            summary_timer(con)
             g = ""
             if n and any(body.get("upserts", {}).get(c) or body.get("deletes", {}).get(c) for c in ("sessions", "enrolments", "users", "customCourses")):
-                g = gcal_soon(get_kv(con, "gcal", {}) or {})
+                g = gcal_soon(get_kv(con, "gcal", {}) or {}, con)
             return respond(start, "200 OK", {"ok": True, "changed": n, "gcal": g if me["role"] == "admin" else "", "held": notify.held_list(con) if me["role"] == "admin" else None})
 
         if path == "invite" and method == "POST":
@@ -2867,9 +2906,15 @@ def api(environ, start, path):
                     st[k] = max(0, int(body[k]))
             if isinstance(body.get("summary"), dict):
                 b = body["summary"]
+                try:
+                    sec = max(0, min(14400, int(b.get("delaySec")))) if b.get("delaySec") is not None else None
+                except (TypeError, ValueError):
+                    sec = None
                 st["summary"] = {"on": bool(b.get("on", True)), "noshow": bool(b.get("noshow", True)),
-                                 "delayMin": max(0, min(240, int(b.get("delayMin") or 0))),
+                                 "delayMin": max(0, min(240, int(b.get("delayMin") or 0))) if sec is None else max(0, min(240, sec // 60)),
                                  "to": b.get("to") if b.get("to") in ("parent", "student", "both") else "parent"}
+                if sec is not None:
+                    st["summary"]["delaySec"] = sec
             set_kv(con, "notify", st); audit(con, me, "Updated notification settings")
             return respond(start, "200 OK", {"ok": True})
         if path == "line/config" and method == "POST":
@@ -3674,6 +3719,7 @@ def main():
             run_notifications(with_reminders=True)
             mail_backup_if_due()
             learning.tick()
+            gcal_catch_up()
             try:
                 season_tick()
             except Exception as e:  # noqa: BLE001

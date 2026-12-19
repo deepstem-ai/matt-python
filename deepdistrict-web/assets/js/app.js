@@ -174,6 +174,12 @@
     store.set("dd-look", l === "original" ? "" : l);
     applyLook(l);
   });
+  /* r77.029: the theme panel closes when you tap outside it or press Esc */
+  function closeThemes(keep) {
+    $$("details.hdr-theme[open]").forEach(function (d) { if (!keep || !d.contains(keep)) d.open = false; });
+  }
+  document.addEventListener("click", function (e) { closeThemes(e.target); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeThemes(null); });
   mq.addEventListener && mq.addEventListener("change", function () { if (doc.getAttribute("data-theme-pref") === "auto") applyTheme("auto"); });
   document.addEventListener("dd:lang", function () { applyTheme(doc.getAttribute("data-theme-pref") || "auto"); });
   document.addEventListener("click", function (e) {

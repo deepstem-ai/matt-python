@@ -78,7 +78,7 @@
       (a.text ? " · " + esc(a.text.slice(0, 80)) : "") + "</span>" + (n > 1 ? '<small>' + L(n + " waiting in total", "รอทั้งหมด " + n + " รายการ") + "</small>" : "") + "</div>" +
       '<a class="btn btn--primary btn--sm" href="' + (a.src ? "#/linechat?u=" + encodeURIComponent(a.src) : a.kind === "enquiry" ? "#/linekit" : "#/dashboard") + '">' + L("Reply", "ตอบ") + "</a>" +
       '<button type="button" class="alpop__x" aria-label="' + L("Close", "ปิด") + '">×</button>';
-    document.body.appendChild(el);
+    (A.stack ? A.stack() : document.body).appendChild(el);
     el.querySelector(".alpop__x").addEventListener("click", function () { el.remove(); });
     el.querySelector("a").addEventListener("click", function () { el.remove(); });
     setTimeout(function () { if (el.isConnected) el.classList.add("alpop--fade"); }, 60000);
