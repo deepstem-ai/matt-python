@@ -51,6 +51,7 @@ import signup  # noqa: E402  (self sign-up, approved by an admin)
 import linekit  # noqa: E402  (LINE course cards, quick replies, enrolment form)
 import example_data  # noqa: E402  (5 example learners, tagged)
 import pdpa  # noqa: E402  (r77.042: a person's own data, for a PDPA access request)
+import lineowner  # noqa: E402  (r77.046: Super User / owner LINE)
 
 VERSION = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip() if (Path(__file__).resolve().parent.parent / "VERSION").exists() else "dev"
 
@@ -177,6 +178,8 @@ def init_db():
         pdpa.init(con)
         linekit.init(con)
         staffalert.init(con)
+        lineowner.load(con)                               # r77.046: which LINEs keep the owner menu
+        lineowner.WRITE, lineowner.AUDIT = apply_sync, audit
         learning.init(con)
         history.init(con)          # last, so every table gets its keep-forever triggers
         if os.environ.get("DD_SEED", "1") != "0":
@@ -1592,8 +1595,17 @@ def line_webhook(environ, start):
         srcs = {(e.get("source") or {}).get("userId") for e in events}
         want = [x for x in srcs if x and notify.needs_profile(con, x)]
         menu_jobs = notify.take_menu_jobs()
-        season = get_kv(con, "lineSeason", None) if menu_jobs else None
-        msite = notify.public_site(get_kv(con, "siteUrl", "")) if menu_jobs else ""
+        owner_jobs = lineowner.take_jobs() + [(src, "link") for src, _ in menu_jobs if src in notify.OWNER_LINES]
+        owner_plan = lineowner.menu_plan(con, owner_jobs) if owner_jobs else None
+        owner_changed, lineowner.changed[0] = lineowner.changed[0], False
+        if owner_changed:                       # r77.046: a lesson was changed from an owner's LINE — same follow-up as the back office
+            summary_timer(con)
+            try:
+                gcal_soon(get_kv(con, "gcal", {}) or {}, con)
+            except Exception:
+                pass
+        season = get_kv(con, "lineSeason", None) if menu_jobs or owner_plan else None
+        msite = notify.public_site(get_kv(con, "siteUrl", "")) if menu_jobs or owner_plan else ""
     for job in alert_jobs:
         threading.Thread(target=_alert_send, args=(job, cfg.get("token"), alert_smtp, alert_site), daemon=True).start()
     failed = []
@@ -1620,6 +1632,10 @@ def line_webhook(environ, start):
             notify.relink_menus(cfg["token"], msite, season, menu_jobs)
         except Exception:
             pass
+    if owner_changed:
+        kick()
+    if owner_plan and cfg.get("token"):   # r77.046: the owner menu for owner LINEs (or the normal menu back)
+        _owner_menus(cfg["token"], msite, owner_plan)
     if want and cfg.get("token"):   # the person's LINE name and picture, so staff can recognise them (free)
         profs = notify.fetch_profiles(cfg["token"], want)
         with _lock, db() as con:
@@ -1635,6 +1651,16 @@ def line_webhook(environ, start):
             except Exception:
                 pass
     return respond(start, "200 OK", {"ok": True})
+
+
+def _owner_menus(token, site, plan):
+    try:
+        ids = lineowner.apply_menus(token, site, plan)
+        if ids:
+            with _lock, db() as con:
+                set_kv(con, lineowner.MENU_KEY, ids)
+    except Exception as ex:  # noqa: BLE001
+        print("owner menu error", repr(ex), file=sys.stderr)
 
 
 def L_(lang, en, th):
@@ -2700,6 +2726,39 @@ def api(environ, start, path):
                     return respond(start, "400 Bad Request", {"error": str(e)})
                 audit(con, me, "PDPA request " + r["id"] + " — " + r["state"] + " (" + (r.get("personName") or r.get("requester") or "") + ")")
             return respond(start, "200 OK", {"requests": pdpa.list_requests(con)}, extra=[("Cache-Control", "no-store")])
+        if path == "line/owners" and method in ("GET", "POST"):
+            # r77.046: Super User / owner LINE. Admins make the first Super User's code; after that Super Users add and
+            # change people from LINE, and admins here can only see the list and remove a LINE (e.g. a lost phone).
+            if me["role"] != "admin":
+                return respond(start, "403 Forbidden", {"error": "admins only"})
+            if method == "POST":
+                act = str(body.get("action") or "")
+                cur = lineowner.public(con)
+                try:
+                    if act == "code":
+                        lv = str(body.get("level") or "super")
+                        if cur["supers"]:
+                            return respond(start, "403 Forbidden", {"error": "A Super User adds people from LINE (🔐 LINE access)"})
+                        c = lineowner.new_code(con, me.get("nick") or me.get("name") or "admin", me["id"], lv)
+                        audit(con, me, "Owner LINE: one-time code made (" + lv + ")")
+                    elif act == "cancel":
+                        lineowner.cancel_code(con)
+                    elif act == "remove":
+                        lid = str(body.get("lineId") or "")
+                        o = next((x for x in cur["owners"] if x["lineId"] == lid), None)
+                        if not o:
+                            return respond(start, "404 Not Found", {"error": "not found"})
+                        lineowner.remove(con, lid)
+                        audit(con, me, "Owner LINE removed: " + (o.get("name") or "LINE") + " (" + o["level"] + ")")
+                        jobs = lineowner.take_jobs()
+                        lc = notify.line_config(con)
+                        if jobs and lc.get("token"):
+                            threading.Thread(target=_owner_menus, args=(lc["token"], notify.public_site(get_kv(con, "siteUrl", "")), lineowner.menu_plan(con, jobs)), daemon=True).start()
+                    else:
+                        return respond(start, "400 Bad Request", {"error": "unknown action"})
+                except ValueError as e:
+                    return respond(start, "400 Bad Request", {"error": str(e)})
+            return respond(start, "200 OK", lineowner.public(con), extra=[("Cache-Control", "no-store")])
         if path == "pdpa/export" and method == "POST":
             # r77.042 (PDPA): admin only — a person asked for their data. Read-only; who/why is noted in the log.
             if me["role"] != "admin":

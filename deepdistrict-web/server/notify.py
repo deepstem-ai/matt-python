@@ -9,6 +9,7 @@
 """
 
 import base64
+import sys
 import contextvars
 import hashlib
 import hmac
@@ -251,6 +252,7 @@ def everyone(con):
     return [(x, lang_of(con, x)) for x in dict.fromkeys(ids) if re.fullmatch(r"U[0-9a-f]{32}", x or "")]
 
 
+OWNER_LINES = set()      # r77.046: LINE users with the owner menu (kept by lineowner); language / season menus leave them alone
 _menu_jobs = []          # (LINE user, language): their menu at the bottom of the chat follows the language (done outside the lock)
 
 
@@ -594,6 +596,7 @@ def relink_menus(token, site, season, people):
     """people = [(LINE user, 'th' | 'en')]: give each the menu of their language.
     English: the English twin of what they would see (festival menu or the normal menu) — only for DeepDistrict's own
     menus; Thai: what the centre set (chosen people keep the festival menu, others the default)."""
+    people = [p for p in (people or []) if p[0] not in OWNER_LINES]      # r77.046: owner LINEs keep the owner menu
     if not people or not token:
         return 0
     names = _menu_names(token)
@@ -2280,6 +2283,15 @@ def webhook(con, events, cfg, site=""):
             return
         text = (ev["message"].get("text") or "").strip()
         low = text.lower()
+        try:                                         # r77.046: Super User / owner LINE — its own words first
+            import lineowner
+            own = lineowner.reply(con, src, text, site, (c["display_name"] if c else "") or "")
+        except Exception as ex:  # noqa: BLE001
+            print("owner LINE error", repr(ex), file=sys.stderr)
+            own = None
+        if own:
+            replies.append((token, own))
+            return
         rows = con.execute("SELECT user_id FROM line_users WHERE line_user_id=? ORDER BY linked_at", (src,)).fetchall()
         mine = [r["user_id"] for r in rows if consent(con, r["user_id"])]      # everyone this LINE follows (agreed)
         linked = next((r for r in rows if r["user_id"] in mine), rows[0] if rows else None)

@@ -2819,3 +2819,10 @@ dialog.lsum-pic { padding: 0; border: 0; border-radius: 16px; width: min(560px, 
 .scard__codes { font-weight: 600; color: var(--text-faint); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .scard__more[open] .scard__codes { display: none; }
 details:not([open]) > summary .m-hide, details[open] > summary .m-show { display: none; }
+
+/* r77.046: Owner LINE box */
+.ol-code { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; margin: 10px 0; border-radius: 14px;
+  background: color-mix(in srgb, #eab308 12%, var(--card, #fff)); border: 1px solid color-mix(in srgb, #eab308 45%, transparent); }
+.ol-code b { font-size: 1.9rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.ol-code .btn { margin-top: 6px; }
+.ol-steps { margin: 6px 0 12px 1.2em; line-height: 1.7; }

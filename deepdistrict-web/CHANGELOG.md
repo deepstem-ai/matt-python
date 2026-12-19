@@ -1,5 +1,23 @@
 # Changelog
 
+## 6.5 r77.046 — 20 Dec 2026, 21:00 (Bangkok)
+
+- New: **Super User on LINE** — run the centre from your own LINE. Settings → "👑 Owner LINE · Super User" → make a code →
+  type "เจ้าของ 123456" (or "owner 123456") in your LINE chat with DeepDistrict. That LINE gets its own navy-and-gold menu
+  at the bottom of the chat: Today · Calendar · Students · Attention · Waiting · Back office.
+- In LINE: today's / tomorrow's lessons, this week, a 14-day calendar (tap a day), every student in a course (tap for
+  courses, hours left, next lessons, last lesson, parent, contacts with a call button), "student <name>" to find someone,
+  courses with ≤ 2 hours left or nothing booked, LINE messages waiting for staff and requests waiting for approval.
+- Changes from LINE, one at a time, always with a confirm step: mark a lesson done or no-show (today or earlier), cancel a
+  lesson with a reason (its hours wait to be booked again), mark a waiting message as replied. They go through the same
+  checks, history and family notices as the back office and are saved as the admin who made the code. Nothing is deleted
+  from LINE; moving lessons, payments and people's records stay in the back office (each card has a button to the page).
+- Levels kept apart from back-office roles: 👑 Super User (everything + adds / changes / removes other LINE users from
+  LINE: 🔐 LINE access → ➕ Add a person sends a one-time code), 🛠 Manager (see all with contacts, change lessons, close
+  waiting items), 👀 View only. At least one Super User always stays. After the first Super User, back-office admins can
+  only see the list and remove a LINE (e.g. a lost phone). Codes last 10 minutes, one use, cancelled after 5 wrong tries.
+- Language and festival menus no longer replace the owner menu; switching to English gives the English owner menu.
+
 ## 6.5 r77.045 — 20 Dec 2026, 18:00 (Bangkok)
 
 - LINE check: the "An automatic answer was refused by LINE" note goes away by itself once a later automatic answer gets
