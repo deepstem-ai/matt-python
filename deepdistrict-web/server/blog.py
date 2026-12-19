@@ -493,6 +493,11 @@ REPLACED = {
     "school-guide-satit-prasarnmit": "school-guide-satit-prasarnmit-2570",
     "school-guide-mahidol-wittayanusorn-mwit": "school-guide-mahidol-wittayanusorn-mwit-2570",
     "school-guide-kamnoetvidya-kvis": "school-guide-kamnoetvidya-kvis-2570",
+    "ielts-holiday-plan-band-target-2027": "ielts-holiday-plan-band-target-2027-v2",      # r77.043 fact fixes
+    "ielts-techniques": "ielts-techniques-v2",
+    "cu-aat-cu-ats-guide": "cu-aat-cu-ats-guide-v2",
+    "admissions-timeline-2027-entry-december-to-may": "admissions-timeline-2027-entry-december-to-may-v2",
+    "learning-path-dentistry": "learning-path-dentistry-v2",
 }
 
 

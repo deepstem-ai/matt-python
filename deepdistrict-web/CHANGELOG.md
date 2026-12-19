@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r77.043 — 20 Dec 2026, 12:00 (Bangkok)
+
+- Blog fact check: five kept articles corrected with the latest official information (IELTS is computer-only since
+  mid-2026; BAScii CU-AAT Math minimum 650 for the Aug 2027 intake; UCAS 2027 deadline 13 Jan 2027, 18:00 UK time;
+  Mahidol international dentistry dates; BISTech/BBTech science score not confirmed for 2027). The corrected versions
+  replace the old ones on the website and in the LINE "Recommended" menu; staff edits are never overwritten.
+- Six new bilingual news posts (16–19 Dec 2026): ESA ministers' meeting, the FTC–Google settlement for schools,
+  the Education Ministry's "All-In for Education" budget plan, two first-stars discoveries, US early admission results.
+  A seventh (four US states suing AI developers) waits in Review for staff to check before it goes live.
+- LINE "Recommended" menu checked: every course code, free practice test and article group exists.
+
 ## 6.5 r77.042 — 20 Dec 2026, 03:00 (Bangkok)
 
 - Colour themes look clearly different: each palette now colours the back-office sidebar and top bar, and on the website
