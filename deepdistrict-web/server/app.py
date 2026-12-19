@@ -2161,19 +2161,32 @@ def calendar_feed(con, feed):
 _gcal_timer = [None]
 
 
-def gcal_run(by="system"):
-    """Make the connected Google Calendar match the lessons now (in the background). -> False if a run is going."""
+def gcal_run(by="system", enrolment=None):
+    """Make the connected Google Calendar match the lessons now (in the background). -> False if a run is going.
+    enrolment (r77.038): only that course — its events get the latest times and details, wrong / old ones are removed."""
     def job():
-        res, err = None, None
+        res, err, course = None, None, None
         try:
             with _lock, db() as con:
                 cfg = get_kv(con, "gcal", {}) or {}
                 lessons = lesson_events(con, "all", "")
-                set_kv(con, "gcalDirty", 0)             # this run carries every change saved before now
+                scope = None
+                if enrolment:
+                    all_s = load_col(con, "sessions")
+                    ids = {x.get("id") for x in all_s if x.get("enrolmentId") == enrolment}
+                    scope = {"ids": ids, "all": {x.get("id") for x in all_s}}
+                    lessons = [x for x in lessons if x["id"] in ids]
+                    e = get_rec(con, "enrolments", enrolment) or {}
+                    stu = get_rec(con, "users", e.get("studentId")) or {}
+                    course = {"id": enrolment, "label": ((stu.get("nick") or stu.get("name") or "") + " · " + str(e.get("courseCode") or "")).strip(" ·")}
+                else:
+                    set_kv(con, "gcalDirty", 0)             # this run carries every change saved before now
             key = gcal.load_key(DATA_DIR)
             if not key or not cfg.get("calendarId"):
                 raise gcal.GoogleError(0, "not connected")
-            res = gcal.sync(key, cfg["calendarId"], lessons, progress=lambda d, t: gcal.STATE.update(done=d, total=t))
+            res = gcal.sync(key, cfg["calendarId"], lessons, progress=lambda d, t: gcal.STATE.update(done=d, total=t), scope=scope)
+            if course:
+                res["course"] = course
         except gcal.GoogleError as e:
             err = str(e)
         except Exception as e:  # noqa: BLE001  (shown to the admin, never crashes the site)
@@ -2183,7 +2196,7 @@ def gcal_run(by="system"):
             cfg["last"] = {"at": now_iso(), "by": by, "result": res, "error": err}
             set_kv(con, "gcal", cfg)
             if err or (res and (res["added"] or res["updated"] or res["removed"] or res.get("cleaned"))):
-                audit(con, {"id": "system", "name": by}, "Google Calendar update: " + (err or
+                audit(con, {"id": "system", "name": by}, "Google Calendar update" + (" (" + course["label"] + ")" if course else "") + ": " + (err or
                       f"+{res['added']} added, {res['updated']} updated, {res['removed']} removed, {res.get('cleaned', 0)} old imported copies removed"))
     return gcal.start(job)
 
@@ -2795,7 +2808,10 @@ def api(environ, start, path):
             if body.get("run"):
                 if not (cfg.get("calendarId") and gcal.load_key(DATA_DIR)):
                     return respond(start, "400 Bad Request", {"error": "connect a calendar first"})
-                return respond(start, "200 OK", {"ok": True, "started": gcal_run(me.get("name") or "admin")})
+                enr = str(body.get("enrolment") or "")
+                if enr and not get_rec(con, "enrolments", enr):
+                    return respond(start, "404 Not Found", {"error": "course not found"})
+                return respond(start, "200 OK", {"ok": True, "started": gcal_run(me.get("name") or "admin", enr or None)})
             # connect: {key: "<service account .json text>" (optional when one is saved), calendarId}
             cal = str(body.get("calendarId") or "").strip()
             if not re.fullmatch(r"[A-Za-z0-9._@+-]{3,200}", cal):

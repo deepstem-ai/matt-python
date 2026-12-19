@@ -254,8 +254,10 @@ def check_calendar(key, cal):
     return r.get("summary") or cal
 
 
-def sync(key, cal, lessons, progress=None, today=None):
-    """Make the calendar match `lessons` (from app.lesson_events). -> counts."""
+def sync(key, cal, lessons, progress=None, today=None, scope=None):
+    """Make the calendar match `lessons` (from app.lesson_events). -> counts.
+    scope (r77.038, one course): {"ids": lesson ids of that course, "all": every lesson id in the back office} — only that
+    course's events are touched (plus events of lessons that no longer exist anywhere); other courses stay as they are."""
     tok = access_token(key)
     today = today or datetime.now(timezone.utc) + timedelta(hours=7)
     cutoff = (today - timedelta(days=KEEP_DAYS)).date()
@@ -264,6 +266,9 @@ def sync(key, cal, lessons, progress=None, today=None):
         if x["date"].date() >= cutoff:
             want[event_id(x["id"])] = x
     have = list_ours(tok, cal)
+    if scope:
+        lid = lambda ev: (ev.get("extendedProperties") or {}).get("private", {}).get("ddLesson") or ""
+        have = {k: v for k, v in have.items() if lid(v) in scope["ids"] or lid(v) not in scope["all"]}
     res = {"added": 0, "updated": 0, "same": 0, "removed": 0, "errors": [], "lessons": len(want), "kept": 0, "cleaned": 0}
     total = len(want) + len(have)
     done = 0
@@ -313,6 +318,8 @@ def sync(key, cal, lessons, progress=None, today=None):
     except GoogleError as e:
         old = {}
         res["errors"].append(f"imported copies: {e}")
+    if scope:
+        old = {k: v for k, v in old.items() if str(v.get("iCalUID") or "").rsplit("@", 1)[0] in scope["ids"]}
     for eid in old:
         try:
             _http("DELETE", _events_url(cal, eid), tok); res["cleaned"] += 1

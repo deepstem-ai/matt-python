@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.5 r77.038 — 19 Dec 2026, 22:30 (Bangkok)
+
+- **🔄 Google button on every course card** (Courses in progress) and on the course page: puts that course's latest timetable
+  in Google Calendar — changed times are corrected, cancelled / deleted lessons and old imported copies are removed, new lessons added.
+  Other courses and people's own events are not touched. The result shows the course and what changed.
+
 ## 6.5 r77.037 — 19 Dec 2026, 22:00 (Bangkok)
 
 - Lesson log (📝) of a finished lesson: **📲 Send the summary now** — sends the summary card + timeline picture to the parent

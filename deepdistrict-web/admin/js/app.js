@@ -944,7 +944,8 @@
         '<footer class="ecard__ft"><span class="ecard__flags">' + (flags.length ? flags.join("") : '<span class="eok">✓ ' + L("All good", "เรียบร้อย") + "</span>") + "</span>" +
           '<span class="ecard__acts">' + (A.canEditEnrolment(e) ? '<button type="button" class="btn btn--xs" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" : "") +
           (end && A.canEditEnrolment(e) ? '<button type="button" class="btn btn--xs btn--primary" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew", "ต่อคอร์ส") + "</button>" : "") +
-          (A.isAdmin() && st.balance > 0.009 && !e.feeTBD ? '<button type="button" class="btn btn--xs" data-act="new-payment" data-enr="' + e.id + '">💳 ' + L("Payment", "รับชำระ") + "</button>" : "") + "</span></footer></article>";
+          (A.isAdmin() && st.balance > 0.009 && !e.feeTBD ? '<button type="button" class="btn btn--xs" data-act="new-payment" data-enr="' + e.id + '">💳 ' + L("Payment", "รับชำระ") + "</button>" : "") +
+          (A.isAdmin() && !e.example ? '<button type="button" class="btn btn--xs" data-gccourse="' + e.id + '" title="' + esc(L("Put this course's latest timetable in Google Calendar (wrong / old events removed)", "อัปเดตตารางล่าสุดของคอร์สนี้ไปที่ Google Calendar (ลบนัดเก่าที่ผิด)")) + '">🔄 Google</button>' : "") + "</span></footer></article>";
     }
     function rowHtmlOld(e) {
       var st = A.stats(e), fi = A.fitIssue(e), d = daysLeft(e), end = ending(e, st), c = A.course(e.courseCode);
@@ -1066,7 +1067,7 @@
       (stu && (stu.phone || stu.email) ? '<p class="muted">' + L("Contact: ", "ติดต่อ: ") + esc([stu.phone, stu.email].filter(Boolean).join(" · ")) + "</p>" : "") +
       (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + (A.canEditEnrolment(e) ? A.mismatchNote(e) : "") +
       (A.isAdmin() && !e.example ? '<div class="gc-course"><p>📅 <b>Google Calendar</b> · ' + L("Google shows exactly this course's timetable: wrong or old events are removed, new and changed lessons are put in.", "ให้ Google แสดงตารางของคอร์สนี้ตรงกับหลังบ้าน: ลบนัดเก่าที่ผิด ใส่คาบใหม่และคาบที่เปลี่ยน") + "</p>" +
-        '<div class="gc-course__b"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="run">🔄 ' + L("Update Google Calendar now", "อัปเดต Google Calendar ตอนนี้") + '</button>' +
+        '<div class="gc-course__b"><button type="button" class="btn btn--primary btn--sm" data-gccourse="' + e.id + '">🔄 ' + L("Update this course in Google Calendar", "อัปเดตคอร์สนี้ใน Google Calendar") + '</button>' +
         '<button type="button" class="btn btn--sm" data-act="cal-links" data-scope="student:' + esc(e.studentId) + '">🔗 ' + L("Link for the parent", "ลิงก์ปฏิทินให้ผู้ปกครอง") + "</button></div></div>" : "") + "</div>" +
       '<div class="enr-card__act">' +
       (A.canEditEnrolment(e) ? '<button class="btn btn--primary" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" +

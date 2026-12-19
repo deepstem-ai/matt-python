@@ -544,7 +544,7 @@
         if (last.at && last.at !== prevAt) {
           clearInterval(poll); poll = null; A._gcal = g;
           if (last.error) show("err", "⚠ " + esc(A.gcalProblem(last.error)) + ' <button type="button" class="btn btn--sm" data-gcchip="run">' + L("Try again", "ลองอีกครั้ง") + '</button> <button type="button" class="btn btn--sm" data-gcchip="open">' + L("Settings", "ตั้งค่า") + "</button>", true);
-          else show("ok", "✅ " + L("Google Calendar updated", "อัปเดต Google Calendar แล้ว") + " · " + esc(summary(last.result)));
+          else show("ok", "✅ " + L("Google Calendar updated", "อัปเดต Google Calendar แล้ว") + ((last.result || {}).course ? " · <b>" + esc(last.result.course.label) + "</b>" : "") + " · " + esc(summary(last.result)), !!(last.result || {}).course);
           A.gcalBanner();
         } else if (Date.now() - t0 > 120000) {
           clearInterval(poll); poll = null;
@@ -564,11 +564,12 @@
     if (poll) return; // already watching; the server folds the new change into the same run
     A.api("GET", "gcal").then(function (g) { watch((g.last || {}).at || ""); }).catch(function () {});
   };
-  A.gcalRunNow = function () {
+  A.gcalRunNow = function (enrolment) {
     return A.api("GET", "gcal").then(function (g) {
       var prev = (g.last || {}).at || "";
       if (!g.connected) { hide(); return A.gcalPanel(); }
-      return A.api("POST", "gcal", { run: true }).then(function () { watch(prev); });   // during a run: it goes round once more
+      if (enrolment && g.running) return show("busy", "⏳ " + L("Google Calendar is being updated — press again in a moment.", "กำลังอัปเดต Google Calendar อยู่ — รอสักครู่แล้วกดอีกครั้ง"));
+      return A.api("POST", "gcal", enrolment ? { run: true, enrolment: enrolment } : { run: true }).then(function () { watch(prev); });   // during a run: it goes round once more
     }).catch(function (e) { show("err", "⚠ " + esc(e.message), true); });
   };
   /* banner on the calendar page: connected / last update / a clear message when Google refused */
@@ -589,6 +590,11 @@
         ' <button type="button" class="btn btn--sm" data-gcbanner="open">' + L("Settings", "ตั้งค่า") + "</button></span>";
     }).catch(function () {});
   };
+  document.addEventListener("click", function (ev) {      // r77.038: one course -> Google Calendar
+    var c = ev.target.closest("[data-gccourse]"); if (!c) return;
+    ev.preventDefault(); ev.stopPropagation();
+    A.gcalRunNow(c.getAttribute("data-gccourse"));
+  }, true);
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-gcbanner]"); if (!b) return;
     if (b.getAttribute("data-gcbanner") === "run") A.gcalRunNow(); else A.gcalPanel();
