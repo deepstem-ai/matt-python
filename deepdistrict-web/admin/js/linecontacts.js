@@ -57,10 +57,10 @@
           r.tokenOk && !r.richMenu ? '<button type="button" class="btn btn--xs btn--primary" data-act="line-richmenu">🧩 ' + L("Set it automatically", "ตั้งเมนูอัตโนมัติ") + "</button>" : ""],
         [r.used < r.quota, L("Messages this month", "ข้อความเดือนนี้"), r.used + " / " + r.quota, ""]
       ];
-      if (r.replyErr && r.replyErr.at > Date.now() / 1000 - 7 * 86400)   // r77.009: LINE refused an automatic answer (the person saw nothing)
+      if (r.replyErr && r.replyErr.at > Date.now() / 1000 - 7 * 86400 && !(r.replyOk > r.replyErr.at))   // r77.045: gone once a later answer got through   // r77.009: LINE refused an automatic answer (the person saw nothing)
         rows.push([false, L("An automatic answer was refused by LINE", "LINE ไม่รับคำตอบอัตโนมัติ"),
           "HTTP " + esc(String(r.replyErr.code)) + " · " + esc(new Date(r.replyErr.at * 1000).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" })),
-          '<small class="muted">' + esc(String(r.replyErr.body || "").slice(0, 160)) + "<br>" + L("Details are in that person's chat (LINE → Chats).", "ดูรายละเอียดในแชทของคนนั้น (LINE → แชท)") + "</small>"]);
+          '<small class="muted">' + esc(String(r.replyErr.body || "").slice(0, 160)) + "<br>" + L("Details are in that person's chat (LINE → Chats). If this happened before an update, it goes away by itself after the next automatic answer.", "ดูรายละเอียดในแชทของคนนั้น (LINE → แชท) ถ้าเกิดก่อนอัปเดต ข้อความนี้จะหายเองหลังมีคำตอบอัตโนมัติครั้งถัดไป") + "</small>"]);
       if (r.badSecretAt && r.badSecretAt > (r.lastWebhook || 0))   // LINE knocks but the saved channel secret is wrong: nothing gets in
         rows.splice(2, 0, [false, L("LINE messages are refused", "ข้อความจาก LINE ถูกปฏิเสธ"), L("the saved Channel secret does not match", "Channel secret ที่บันทึกไว้ไม่ตรง"),
           '<a class="btn btn--xs btn--primary" href="#/notify">' + L("Paste the Channel secret again", "วาง Channel secret ใหม่") + "</a>" +

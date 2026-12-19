@@ -193,6 +193,7 @@
       if (!t.closest) return;
       if (document.body.classList.contains("nav-open") && !t.closest(".side") && !t.closest('[data-act="menu"]') && !t.closest("dialog"))
         document.body.classList.remove("nav-open");
+      A.$$("details.look[open], details.dots[open], details.pmore[open]").forEach(function (d) { if (!d.contains(t)) d.removeAttribute("open"); });   // r77.045: pop-up menus close when you click elsewhere
       A.$$(".ex-navpop:not([hidden])").forEach(function (p) { if (!p.contains(t) && !t.closest("[data-nav-open]")) p.hidden = true; });
       A.$$("[data-gridbox]:not([hidden])").forEach(function (p) {
         if (!p.contains(t) && !t.closest("[data-grid]")) { p.hidden = true; var b = document.querySelector("[data-grid]"); if (b) b.setAttribute("aria-expanded", "false"); }

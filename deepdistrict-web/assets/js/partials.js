@@ -227,7 +227,7 @@
     "      </div>" +
     "    </div>" +
     '    <div class="footer-bottom">' +
-    '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("operated by " + LEGAL_EN, "ดำเนินการโดย " + LEGAL) + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
+    '      <p class="footer-copy">&copy; ' + years + " " + ORG + " · " + bi("Operated by " + LEGAL_EN + " · All rights reserved.", "ดำเนินงานโดย " + LEGAL + " · สงวนลิขสิทธิ์") + (VERSION ? ' <span class="footer-ver">v' + VERSION + "</span>" : "") + "</p>" +
     '      <div class="footer-legal">' +
     '        <a href="' + base + 'pages/legal.html#privacy">' + bi("Privacy (PDPA)", "ความเป็นส่วนตัว (PDPA)") + "</a>" +
     '        <button type="button" data-open-consent>' + bi("Cookies", "คุกกี้") + "</button>" +

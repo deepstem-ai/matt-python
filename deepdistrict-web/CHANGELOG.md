@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.5 r77.045 — 20 Dec 2026, 18:00 (Bangkok)
+
+- LINE check: the "An automatic answer was refused by LINE" note goes away by itself once a later automatic answer gets
+  through (it used to stay for 7 days, even after the fix in r77.044).
+- Back office: the look (◐) and text-size (Aa) buttons sit side by side; opening one closes the other, and both close when
+  you click anywhere else. The ⋯ menus close the same way.
+- Website footer: "© 2026 DeepDistrict.si · Operated by iMatthio Co., Ltd. · All rights reserved." (Thai: ดำเนินงานโดย
+  บริษัท ไอแมทธิโอ จำกัด · สงวนลิขสิทธิ์).
+
 ## 6.5 r77.044 — 20 Dec 2026, 16:00 (Bangkok)
 
 - LINE: fixed "not allowed to mix different bubble size in a carousel" (HTTP 400). Every card set now uses one card size,

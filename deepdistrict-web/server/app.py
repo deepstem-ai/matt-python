@@ -1601,6 +1601,12 @@ def line_webhook(environ, start):
         code, body = notify.line_request(cfg["token"], "/v2/bot/message/reply", {"replyToken": token, "messages": (msg[:5] if isinstance(msg, list) else [msg if isinstance(msg, dict) else {"type": "text", "text": msg[:4900]}])})
         if code != 200:
             failed.append((who.get(token), code, body))
+    if replies and len(failed) < len(replies):   # r77.045: an answer got through — an old refusal no longer shows on the LINE check
+        try:
+            with _lock, db() as con:
+                set_kv(con, "line_reply_ok", time.time())
+        except Exception:
+            pass
     if failed:   # r77.009: LINE refused the answer, so the person saw nothing; say so in their chat and on the LINE check
         try:
             with _lock, db() as con:
@@ -1716,7 +1722,7 @@ def line_admin_request(environ, start, path, body=None):
             out = {"configured": True, "tokenOk": code == 200, "tokenCode": code, "account": {"name": bot.get("displayName", ""), "basicId": bot.get("basicId", "")} if code == 200 else {},
                    "webhookUrl": wh.get("endpoint", ""), "webhookActive": bool(wh.get("active")),
                    "webhookOk": str(wh.get("endpoint", "")).startswith("https://") and str(wh.get("endpoint", "")).endswith("/api/line/webhook"),
-                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0), "badSecretAt": get_kv(con, "line_bad_sig", 0), "replyErr": get_kv(con, "line_reply_err", None),
+                   "hasSecret": bool(lc.get("secret")), "lastWebhook": get_kv(con, "line_last_webhook", 0), "badSecretAt": get_kv(con, "line_bad_sig", 0), "replyErr": get_kv(con, "line_reply_err", None), "replyOk": get_kv(con, "line_reply_ok", 0),
                    "used": notify.line_used(con), "quota": st.get("quota", 300), "toMatch": notify.to_match_count(con)}
         out["richMenu"] = notify.richmenu_status(lc["token"])[0] if code == 200 else False
         return respond(start, "200 OK", out)
