@@ -2173,9 +2173,9 @@ def gcal_run(by="system"):
             cfg = get_kv(con, "gcal", {}) or {}
             cfg["last"] = {"at": now_iso(), "by": by, "result": res, "error": err}
             set_kv(con, "gcal", cfg)
-            if err or (res and (res["added"] or res["updated"] or res["removed"])):
+            if err or (res and (res["added"] or res["updated"] or res["removed"] or res.get("cleaned"))):
                 audit(con, {"id": "system", "name": by}, "Google Calendar update: " + (err or
-                      f"+{res['added']} added, {res['updated']} updated, {res['removed']} removed"))
+                      f"+{res['added']} added, {res['updated']} updated, {res['removed']} removed, {res.get('cleaned', 0)} old imported copies removed"))
     return gcal.start(job)
 
 

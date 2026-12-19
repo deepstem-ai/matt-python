@@ -2697,3 +2697,8 @@ dialog .ddstack { top: 16px; bottom: auto; }
 .hs-list li { padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #f8fafc); }
 @media (max-width: 700px) { .sl-tbl thead { display: none; } .sl-tbl tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line, #e2e8f0); } .sl-tbl td { display: block; border: 0; padding: 3px 4px; } .sl-tbl td[data-l]::before { content: attr(data-l) ": "; color: var(--text-dim, #64748b); font-size: .8rem; } }
 .ecard__who > :not(b):not(.ecard__course) { align-self: flex-start; }
+
+/* r77.034: Google Calendar box on the course page */
+.gc-course { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #e2e8f0); background: var(--surface-2, #f8fafc); }
+.gc-course p { margin: 0 0 8px; font-size: .9rem; }
+.gc-course__b { display: flex; flex-wrap: wrap; gap: 6px; }

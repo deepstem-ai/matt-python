@@ -1064,7 +1064,10 @@
       esc(A.MODES().filter(function (m) { return m[0] === e.mode; }).map(function (m) { return m[1]; })[0] || "") + (e.location ? " · " + esc(e.location) : "") +
       (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + "</p>" +
       (stu && (stu.phone || stu.email) ? '<p class="muted">' + L("Contact: ", "ติดต่อ: ") + esc([stu.phone, stu.email].filter(Boolean).join(" · ")) + "</p>" : "") +
-      (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + (A.canEditEnrolment(e) ? A.mismatchNote(e) : "") + "</div>" +
+      (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + (A.canEditEnrolment(e) ? A.mismatchNote(e) : "") +
+      (A.isAdmin() && !e.example ? '<div class="gc-course"><p>📅 <b>Google Calendar</b> · ' + L("Google shows exactly this course's timetable: wrong or old events are removed, new and changed lessons are put in.", "ให้ Google แสดงตารางของคอร์สนี้ตรงกับหลังบ้าน: ลบนัดเก่าที่ผิด ใส่คาบใหม่และคาบที่เปลี่ยน") + "</p>" +
+        '<div class="gc-course__b"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="run">🔄 ' + L("Update Google Calendar now", "อัปเดต Google Calendar ตอนนี้") + '</button>' +
+        '<button type="button" class="btn btn--sm" data-act="cal-links" data-scope="student:' + esc(e.studentId) + '">🔗 ' + L("Link for the parent", "ลิงก์ปฏิทินให้ผู้ปกครอง") + "</button></div></div>" : "") + "</div>" +
       '<div class="enr-card__act">' +
       (A.canEditEnrolment(e) ? '<button class="btn btn--primary" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" +
         '<a class="btn" href="#/calendar?view=month&student=' + encodeURIComponent(e.studentId) + '&d=' + (A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && s.date >= A.today(); }).map(function (s) { return s.date; })[0] || A.today()) + '">📅 ' + L("See in calendar", "ดูในปฏิทิน") + "</a>" +

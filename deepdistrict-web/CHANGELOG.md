@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.5 r77.034 — 19 Dec 2026, 19:00 (Bangkok)
+
+- **Google Calendar follows the back office strictly.** Each update now also:
+  - removes old copies of DeepDistrict lessons that were imported into the calendar from a downloaded .ics file (they never update and show old, wrong times) — only events whose ID is DeepDistrict's; people's own events are never touched;
+  - checks every event's real title, start, end and place, so an event changed by hand in Google is put back to the back office's version.
+- Course page: **Google Calendar** box with "Update Google Calendar now" and "Link for the parent".
+- Calendar strip (not connected): explains that a calendar link refreshes only every 8–24 h and cannot remove old copies, and offers to connect for instant updates.
+
 ## 6.5 r77.033 — 19 Dec 2026, 18:00 (Bangkok)
 
 - Calendar: each lesson shows its start–end time on the first line, learner · course on the second.

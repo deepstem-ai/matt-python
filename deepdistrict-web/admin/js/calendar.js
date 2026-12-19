@@ -457,8 +457,8 @@
   };
   function summary(r) {
     r = r || {};
-    var n = (r.added || 0) + (r.updated || 0) + (r.removed || 0);
-    return n ? L("added ", "เพิ่ม ") + (r.added || 0) + " · " + L("changed ", "แก้ ") + (r.updated || 0) + " · " + L("removed ", "ลบ ") + (r.removed || 0)
+    var n = (r.added || 0) + (r.updated || 0) + (r.removed || 0) + (r.cleaned || 0);
+    return n ? L("added ", "เพิ่ม ") + (r.added || 0) + " · " + L("changed ", "แก้ ") + (r.updated || 0) + " · " + L("removed ", "ลบ ") + (r.removed || 0) + (r.cleaned ? " · " + L("old copies removed ", "ลบสำเนาเก่าที่ผิด ") + r.cleaned : "")
       : L("already up to date", "ตรงกันอยู่แล้ว");
   }
   function show(kind, html, keep) {
@@ -528,7 +528,7 @@
     A.api("GET", "gcal").then(function (g) {
       A._gcal = g;
       el = document.querySelector("[data-gc-banner]"); if (!el) return;
-      if (!g.connected) { el.hidden = false; el.className = "gc-banner"; el.innerHTML = "📅 <b>Google Calendar</b> · " + L("not connected for instant updates (Google only refreshes a calendar link every few hours)", "ยังไม่ได้เชื่อมแบบอัปเดตทันที (ถ้าใช้ลิงก์ Google จะดึงข้อมูลเองทุกไม่กี่ชั่วโมง)") + ' <span class="gc-banner__btns"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="open">⚡ ' + L("Connect for instant updates", "เชื่อมให้อัปเดตทันที") + "</button></span>"; return; }
+      if (!g.connected) { el.hidden = false; el.className = "gc-banner"; el.innerHTML = "📅 <b>Google Calendar</b> · " + L("not connected for instant updates. A calendar link is refreshed by Google only every 8–24 h and cannot remove old copies; connect once so every change (and every removal) goes to Google within seconds.", "ยังไม่ได้เชื่อมแบบอัปเดตทันที ถ้าใช้ลิงก์ Google จะดึงข้อมูลเองทุก 8–24 ชม. และลบนัดเก่าที่ผิดให้ไม่ได้ · เชื่อมครั้งเดียว แล้วทุกการแก้ไข (รวมการลบของเก่า) จะไปที่ Google ภายในไม่กี่วินาที") + ' <span class="gc-banner__btns"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="open">⚡ ' + L("Connect for instant updates", "เชื่อมให้อัปเดตทันที") + "</button></span>"; return; }
       var last = g.last || {}, when = last.at ? new Date(last.at).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
       el.hidden = false;
       el.className = "gc-banner" + (last.error ? " gc-banner--err" : "");

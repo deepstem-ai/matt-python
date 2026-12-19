@@ -218,6 +218,35 @@ def list_ours(token, cal):
             return out
 
 
+def list_imported(token, cal, time_min):
+    """r77.034: old copies of our lessons that were IMPORTED into this calendar from a downloaded .ics file
+    (their iCalUID is '<lesson id>@deepdistrict', they have no ddApp tag). They never update by themselves,
+    so they show old, wrong times. Only events whose iCalUID is ours are returned; people's own events never."""
+    out, page = {}, None
+    while True:
+        q = {"maxResults": "2500", "showDeleted": "false", "singleEvents": "true", "timeMin": time_min}
+        if page:
+            q["pageToken"] = page
+        r = _http("GET", _events_url(cal) + "?" + urllib.parse.urlencode(q), token)
+        for ev in r.get("items", []):
+            tagged = (ev.get("extendedProperties") or {}).get("private", {}).get("ddApp") == TAG
+            if not tagged and str(ev.get("iCalUID") or "").endswith("@deepdistrict"):
+                out[ev["id"]] = ev
+        page = r.get("nextPageToken")
+        if not page:
+            return out
+
+
+def _differs(cur, body):
+    """strict check: the event in Google is not exactly what the back office says (also catches edits made by hand
+    in Google, which keep our old fingerprint)."""
+    def t(x):
+        x = x or {}
+        return (x.get("dateTime") or "")[:16] or x.get("date") or ""
+    return (cur.get("status") == "cancelled" or (cur.get("summary") or "") != body["summary"] or t(cur.get("start")) != t(body["start"])
+            or t(cur.get("end")) != t(body["end"]) or (cur.get("location") or "") != (body["location"] or ""))
+
+
 def check_calendar(key, cal):
     """Sign in and read the calendar once: -> calendar name. Raises GoogleError with a clear cause."""
     tok = access_token(key)
@@ -235,7 +264,7 @@ def sync(key, cal, lessons, progress=None, today=None):
         if x["date"].date() >= cutoff:
             want[event_id(x["id"])] = x
     have = list_ours(tok, cal)
-    res = {"added": 0, "updated": 0, "same": 0, "removed": 0, "errors": [], "lessons": len(want), "kept": 0}
+    res = {"added": 0, "updated": 0, "same": 0, "removed": 0, "errors": [], "lessons": len(want), "kept": 0, "cleaned": 0}
     total = len(want) + len(have)
     done = 0
 
@@ -249,7 +278,7 @@ def sync(key, cal, lessons, progress=None, today=None):
         body, fp = event_body(x)
         cur = have.get(eid)
         try:
-            if cur and (cur.get("extendedProperties", {}).get("private", {}).get("ddHash") == fp) and cur.get("status") != "cancelled":
+            if cur and (cur.get("extendedProperties", {}).get("private", {}).get("ddHash") == fp) and not _differs(cur, body):
                 res["same"] += 1
             elif cur:
                 _http("PUT", _events_url(cal, eid), tok, body); res["updated"] += 1
@@ -277,6 +306,21 @@ def sync(key, cal, lessons, progress=None, today=None):
             else:
                 res["removed"] += 1
         step()
+    # r77.034: remove old imported copies of our lessons (from a downloaded .ics file) so only the live, correct
+    # events remain. People's own events are never touched.
+    try:
+        old = list_imported(tok, cal, cutoff.isoformat() + "T00:00:00Z")
+    except GoogleError as e:
+        old = {}
+        res["errors"].append(f"imported copies: {e}")
+    for eid in old:
+        try:
+            _http("DELETE", _events_url(cal, eid), tok); res["cleaned"] += 1
+        except GoogleError as e:
+            if e.status in (404, 410):
+                res["cleaned"] += 1
+            else:
+                res["errors"].append(f"{eid}: {e}")
     return res
 
 
