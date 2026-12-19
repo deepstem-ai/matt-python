@@ -83,7 +83,8 @@ def public(con):
     return {"owners": [{"lineId": o["lineId"], "name": o.get("name") or "", "level": o["level"], "perms": o["perms"], "at": o.get("at") or "",
                         "by": o.get("by") or ""} for o in d["owners"]],
             "code": {"code": c["code"], "exp": c["exp"], "level": c.get("level") or "super"} if live else None,
-            "supers": sum(1 for o in d["owners"] if o["level"] == "super"), "perms": list(PERMS), "levels": list(LEVELS), "max": MAX_OWNERS}
+            "supers": sum(1 for o in d["owners"] if o["level"] == "super"), "perms": list(PERMS), "levels": list(LEVELS), "max": MAX_OWNERS,
+            "menu": notify._kv(con, "lineOwnerMenuLast", None)}
 
 
 def new_code(con, by, by_uid, level="super"):
@@ -150,7 +151,7 @@ def menu_def(lang):
                else {"type": "uri", "label": labels[i], "uri": notify.public_site() + "/admin/"})
         areas.append({"bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": 843}, "action": act})
     return {"size": {"width": notify.RICH_W, "height": notify.RICH_H}, "selected": True, "name": MENU_NAME[lang],
-            "chatBarText": "เจ้าของ · Owner" if lang == "th" else "Owner menu", "areas": areas}
+            "chatBarText": "เมนูเจ้าของ" if lang == "th" else "Owner menu", "areas": areas}
 
 
 def menu_plan(con, jobs):
@@ -162,32 +163,42 @@ def menu_plan(con, jobs):
 
 def apply_menus(token, site, plan):
     """Give owner LINEs their menu; a LINE taken off the list gets the normal menu back.
-    Returns the menu ids to keep (kv lineOwnerMenu) when they changed, else None."""
+    Returns (menu ids to keep in kv lineOwnerMenu, or None when unchanged; report {ok, info, at})."""
     if not token or not plan or not plan["jobs"]:
-        return None
-    ids, made = dict(plan["ids"]), False
+        return None, None
+    ids, made, problems, linked = dict(plan["ids"]), False, [], 0
     names = None
     for src, what in plan["jobs"].items():
         lang = plan["lang"].get(src) or "th"
         if what == "link" and src in plan["owners"]:
             if names is None:
-                names = notify._menu_names(token) or {}
+                names = notify._menu_names(token)
+                if names is None:
+                    problems.append("LINE did not answer (menu list)")
+                    names = {}
             rid = ids.get(lang) if ids.get(lang) in names else None
             if not rid:
                 try:
                     with open(IMG[lang], "rb") as f:
-                        rid, _ = notify._make_menu(token, menu_def(lang), f.read())
+                        rid, steps = notify._make_menu(token, menu_def(lang), f.read())
                 except OSError:
-                    rid = None
+                    rid, steps = None, [{"step": "image", "ok": False, "info": "owner menu picture missing"}]
                 if rid:
                     ids[lang], names[rid], made = rid, MENU_NAME[lang], True
+                else:
+                    problems.append("make menu: " + "; ".join(f"{x['step']} {x.get('info') or ''}" for x in steps if not x["ok"])[:200])
             if rid:
-                notify.line_call(token, "POST", f"/v2/bot/user/{src}/richmenu/{rid}")
+                code, d = notify.line_call(token, "POST", f"/v2/bot/user/{src}/richmenu/{rid}")
+                if code == 200:
+                    linked += 1
+                else:
+                    problems.append("link: " + notify.line_err(code, d)[:160])
         elif src not in plan["owners"]:
             notify.line_call(token, "DELETE", f"/v2/bot/user/{src}/richmenu")
             notify.OWNER_LINES.discard(src)
             notify.relink_menus(token, site, plan["season"], [(src, lang)])
-    return ids if made else None
+    report = {"ok": not problems, "linked": linked, "info": " · ".join(problems)[:400], "at": time.time()}
+    return (ids if made else None), report
 
 
 # ---------------------------------------------------------------- reading the records (once per reply)
@@ -329,7 +340,7 @@ def _lesson_row(D, s):
             "contents": [{"type": "box", "layout": "vertical", "flex": 0, "width": "64px", "contents": [
                              T(s.get("start") or "–", size="sm", weight="bold", color=NAVY), T(notify._end(s) if s.get("start") else "", size="xxs", color="#64748B")]},
                          {"type": "box", "layout": "vertical", "flex": 1, "contents": [
-                             T(D.short(e.get("studentId")), size="sm", weight="bold", color="#0F172A"), T(sub or " ", size="xxs", color="#64748B")]},
+                             T(D.short(e.get("studentId")), size="sm", weight="bold", color="#0F172A"), T(sub or "–", size="xxs", color="#64748B")]},
                          T(mark, size="md", weight="bold", color=col, flex=0, gravity="center")]}
 
 
@@ -363,9 +374,67 @@ def calendar_card(D, start, days, perms):
     end = (date.fromisoformat(start) + timedelta(days=days - 1)).isoformat()
     sub = tr(f"{total} คาบ · แตะวันเพื่อดูรายละเอียด", f"{total} lessons · tap a day for details")
     nxt = (date.fromisoformat(start) + timedelta(days=days)).isoformat()
-    foot = [_btn("⏭ " + tr("ช่วงถัดไป", "Next days"), text=tr("ปฏิทิน ", "calendar ") + nxt),
+    foot = [_btn("⏭ " + tr("ช่วงถัดไป", "Next days"), text=tr("14 วัน ", "14 days ") + nxt),
             _btn("🗓 " + tr("เปิดปฏิทินในหลังบ้าน", "Open calendar"), uri=_admin("calendar"), primary=True)]
     return _bubble("🗓 " + _day_label(start).rsplit(" ", 1)[0] + " – " + _day_label(end), sub, rows, foot)
+
+
+TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
+
+
+def month_card(D, ym, perms):
+    """r77.047: the month like the back-office calendar — 7 columns, today marked, lessons per day; tap a day for its lessons."""
+    y, m = (int(x) for x in ym.split("-"))
+    first = date(y, m, 1)
+    nxt = date(y + (m == 12), m % 12 + 1, 1)
+    prev = date(y - (m == 1), (m - 2) % 12 + 1, 1)
+    count, hours = {}, {}
+    for s in D.sess:
+        dd = s.get("date") or ""
+        if dd[:7] == ym and s.get("status") not in ("cancelled", "rescheduled"):
+            count[dd] = count.get(dd, 0) + 1
+            hours[dd] = hours.get(dd, 0) + float(s.get("hours") or 0)
+    today = D.today()
+    heads = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"] if notify.cur_lang() != "en" else ["M", "T", "W", "T", "F", "S", "S"]
+    rows = [{"type": "box", "layout": "horizontal", "spacing": "xs", "contents": [
+        T(h, size="xxs", weight="bold", color="#DC2626" if i >= 5 else "#64748B", align="center", flex=1) for i, h in enumerate(heads)]}]
+    day = first - timedelta(days=first.weekday())
+    while day < nxt or day.weekday() != 0:
+        cells = []
+        for _ in range(7):
+            iso = day.isoformat()
+            if day.month != m:
+                cells.append({"type": "box", "layout": "vertical", "flex": 1, "height": "46px", "contents": [{"type": "filler"}]})
+            else:
+                n = count.get(iso, 0)
+                bg = "#F8FAFC" if not n else "#DBEAFE" if n <= 2 else "#BFDBFE" if n <= 4 else "#93C5FD"
+                cell = {"type": "box", "layout": "vertical", "flex": 1, "height": "46px", "cornerRadius": "8px", "backgroundColor": bg, "paddingTop": "4px",
+                        "action": {"type": "message", "label": str(day.day), "text": tr("วันที่ ", "day ") + iso},
+                        "contents": [T(str(day.day), size="xs", weight="bold", align="center", color="#FFFFFF" if iso == today else ("#DC2626" if day.weekday() >= 5 else "#0F172A")),
+                                     T(("● " + str(n)) if n else "·", size="xxs", align="center", color=NAVY if n else "#F8FAFC")]}
+                if iso == today:
+                    cell["backgroundColor"] = NAVY
+                    cell["contents"][1]["color"] = "#FDE68A" if n else NAVY
+                cells.append(cell)
+            day += timedelta(days=1)
+        rows.append({"type": "box", "layout": "horizontal", "spacing": "xs", "contents": cells})
+        if day >= nxt and day.weekday() == 0:
+            break
+    total = sum(count.values())
+    rows.append(T(tr(f"เดือนนี้ {total} คาบ · {notify._hours(sum(hours.values()))} ชม. · แตะวันที่เพื่อดูคาบ", f"{total} lessons · {notify._hours(sum(hours.values()))} h this month · tap a day"),
+                  size="xxs", color="#64748B", margin="md"))
+    title = (TH_MONTHS[m - 1] + " " + str(y + 543)) if notify.cur_lang() != "en" else first.strftime("%B %Y")
+    foot = [{"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+                _btn("◀ " + tr("เดือนก่อน", "Previous"), text=tr("เดือน ", "month ") + prev.isoformat()[:7]),
+                _btn(tr("เดือนถัดไป", "Next") + " ▶", text=tr("เดือน ", "month ") + nxt.isoformat()[:7])]},
+            {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+                _btn("📋 " + tr("รายการ 14 วัน", "14-day list"), text=tr("14 วัน", "14 days")),
+                _btn("📅 " + tr("วันนี้", "Today"), text=tr("วันนี้", "today"))]},
+            _btn("🗓 " + tr("เปิดปฏิทินเต็มของหลังบ้าน", "Full back-office calendar"), uri=_admin("calendar"), primary=True)]
+    b = _bubble("🗓 " + title, tr("ปฏิทินคาบเรียน", "Lesson calendar"), rows, foot)
+    b["body"]["spacing"] = "xs"
+    b["body"]["paddingAll"] = "10px"
+    return b
 
 
 def _course_line(D, e):
@@ -489,7 +558,7 @@ def waiting_cards(D, perms):
         e = D.enr.get(r.get("enrolmentId")) or {}
         rows.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#FFF7ED", "contents": [
             T("📨 " + kinds.get(r.get("type"), r.get("type") or tr("คำขอ", "Request")) + " · " + D.short(e.get("studentId")) + " · " + (e.get("courseCode") or ""), size="xs", weight="bold", color="#0F172A"),
-            T((r.get("note") or "")[:120] or " ", size="xxs", color="#475569")]})
+            T((r.get("note") or "")[:120] or "–", size="xxs", color="#475569")]})
     foot = [_btn("💬 " + tr("ตอบในหลังบ้าน", "Reply in back office"), uri=_admin("dashboard"), primary=True)]
     if reqs:
         foot.append(_btn("📨 " + tr("ดูคำขอทั้งหมด", "All requests"), uri=_admin("requests")))
@@ -527,10 +596,10 @@ def home_card(D, o, perms):
     if "inbox" in perms:
         rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
             tile("💬", waiting, tr("รอตอบ", "Waiting"), tr("รอตอบ", "waiting"), "#F3E8FF"),
-            tile("🗓", "14", tr("ปฏิทิน 14 วัน", "14-day calendar"), tr("ปฏิทิน", "calendar"), "#E0F2FE") if "lessons" in perms else
+            tile("🗓", sum(1 for x in D.sess if (x.get("date") or "")[:7] == today[:7] and x.get("status") not in ("cancelled", "rescheduled")), tr("ปฏิทินเดือนนี้", "This month"), tr("ปฏิทิน", "calendar"), "#E0F2FE") if "lessons" in perms else
             {"type": "box", "layout": "vertical", "flex": 1, "contents": []}]})
     elif "lessons" in perms:
-        rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [tile("🗓", "14", tr("ปฏิทิน 14 วัน", "14-day calendar"), tr("ปฏิทิน", "calendar"), "#E0F2FE")]})
+        rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [tile("🗓", sum(1 for x in D.sess if (x.get("date") or "")[:7] == today[:7] and x.get("status") not in ("cancelled", "rescheduled")), tr("ปฏิทินเดือนนี้", "This month"), tr("ปฏิทิน", "calendar"), "#E0F2FE")]})
     if "access" in perms:
         n = len(load(D.con)["owners"])
         rows.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
@@ -695,7 +764,8 @@ W = {
     "today": {"วันนี้", "today", "คาบวันนี้", "lessons today"},
     "tomorrow": {"พรุ่งนี้", "tomorrow"},
     "week": {"สัปดาห์นี้", "this week", "week", "7 วัน"},
-    "calendar": {"ปฏิทิน", "calendar"},
+    "calendar": {"ปฏิทิน", "calendar", "เดือนนี้", "this month"},
+    "list14": {"14 วัน", "14 days", "รายการ 14 วัน", "14-day list"},
     "students": {"นักเรียนทั้งหมด", "all students", "นักเรียน", "students"},
     "attention": {"ต้องดูแล", "needs attention", "attention"},
     "low": {"ใกล้หมด", "ชั่วโมงใกล้หมด", "low hours"},
@@ -704,7 +774,7 @@ W = {
     "access": {"สิทธิ์ผู้ใช้", "access", "จัดการสิทธิ์", "สิทธิ์"},
     "invite": {"เพิ่มผู้ใช้", "add user", "เชิญผู้ใช้"},
 }
-NEED = {"today": "lessons", "tomorrow": "lessons", "week": "lessons", "calendar": "lessons", "day": "lessons", "lesson": "lessons",
+NEED = {"month": "lessons", "list14": "lessons", "today": "lessons", "tomorrow": "lessons", "week": "lessons", "calendar": "lessons", "day": "lessons", "lesson": "lessons",
         "students": "students", "student": "students", "attention": "students", "low": "students", "nobook": "students", "waiting": "inbox",
         "act": "manage", "replied": "manage", "access": "access", "invite": "access", "invitelv": "access", "level": "access", "setlevel": "access",
         "remove": "access", "removeok": "access"}
@@ -715,7 +785,7 @@ def _what(low):
     for k, words in W.items():
         if low in words:
             return k, ""
-    pats = [(r"^(?:วันที่|day)\s+(\d{4}-\d{2}-\d{2})$", "day"), (r"^(?:ปฏิทิน|calendar)\s+(\d{4}-\d{2}-\d{2})$", "calendar"),
+    pats = [(r"^(?:วันที่|day)\s+(\d{4}-\d{2}-\d{2})$", "day"), (r"^(?:ปฏิทิน|calendar|14 วัน|14 days)\s+(\d{4}-\d{2}-\d{2})$", "list14"), (r"^(?:เดือน|month)\s+(\d{4}-\d{2})$", "month"),
             (r"^(?:คาบ|lesson)\s*#\s*(\S+)$", "lesson"), (r"^(?:ตอบแล้ว|replied)\s*#\s*(\S+)$", "replied"),
             (r"^(?:เชิญ|invite)\s+(super|manager|viewer)$", "invitelv"), (r"^(?:ระดับ|level)\s*#\s*(\w{6})$", "level"),
             (r"^(?:ระดับ|level)\s+(super|manager|viewer)\s*#\s*(\w{6})$", "setlevel"),
@@ -814,7 +884,14 @@ def reply(con, src, text, site="", display=""):
         return _msg(tr("คาบเรียน ", "Lessons ") + _day_label(day), [day_card(D, day, perms, title)], perms)
     if what == "week":
         return _msg(tr("สัปดาห์นี้", "This week"), [calendar_card(D, today, 7, perms)], perms)
-    if what == "calendar":
+    if what in ("calendar", "month"):
+        ym = arg if what == "month" else today[:7]
+        try:
+            date.fromisoformat(ym + "-01")
+        except ValueError:
+            ym = today[:7]
+        return _msg(tr("ปฏิทิน ", "Calendar ") + ym, [month_card(D, ym, perms)], perms)
+    if what == "list14":
         start = arg or today
         try:
             date.fromisoformat(start)

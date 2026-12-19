@@ -1654,13 +1654,19 @@ def line_webhook(environ, start):
 
 
 def _owner_menus(token, site, plan):
+    """r77.046: link the owner menu (outside the lock); what LINE said is kept for the back office (r77.047)."""
     try:
-        ids = lineowner.apply_menus(token, site, plan)
-        if ids:
-            with _lock, db() as con:
-                set_kv(con, lineowner.MENU_KEY, ids)
+        ids, report = lineowner.apply_menus(token, site, plan)
     except Exception as ex:  # noqa: BLE001
         print("owner menu error", repr(ex), file=sys.stderr)
+        ids, report = None, {"ok": False, "linked": 0, "info": repr(ex)[:300], "at": time.time()}
+    if ids or report:
+        with _lock, db() as con:
+            if ids:
+                set_kv(con, lineowner.MENU_KEY, ids)
+            if report:
+                set_kv(con, "lineOwnerMenuLast", report)
+    return report
 
 
 def L_(lang, en, th):
@@ -1740,6 +1746,19 @@ def line_admin_request(environ, start, path, body=None):
         if path == "line/check":
             return respond(start, "200 OK", {"configured": False})
         return respond(start, "400 Bad Request", {"error": "Save the Channel access token first"})
+    if path == "line/ownermenu":       # r77.047: give every owner LINE the owner menu again (the menu is remade if LINE lost it)
+        with _lock, db() as con:
+            jobs = [(o["lineId"], "link") for o in lineowner.load(con)["owners"]]
+            if body and body.get("remake"):
+                set_kv(con, lineowner.MENU_KEY, {})
+            plan = lineowner.menu_plan(con, jobs) if jobs else None
+            site = notify.public_site(get_kv(con, "siteUrl", ""))
+        if not plan:
+            return respond(start, "400 Bad Request", {"error": "no owner LINE yet"})
+        rep = _owner_menus(lc["token"], site, plan) or {}
+        with _lock, db() as con:
+            audit(con, me, "Owner LINE menu sent again: " + ("ok" if rep.get("ok") else "failed " + str(rep.get("info") or "")[:120]))
+        return respond(start, "200 OK", rep)
     if path == "line/check":           # opened the LINE page: is everything connected? (read-only)
         code, bot = notify.line_call(lc["token"], "GET", "/v2/bot/info")
         wcode, wh = notify.line_call(lc["token"], "GET", "/v2/bot/channel/webhook/endpoint") if code == 200 else (0, {})
@@ -2342,7 +2361,7 @@ def api(environ, start, path):
         return respond(start, "400 Bad Request", {"error": "file too large or not readable" if path == "restore" else "bad json"})
     if path == "login" and method == "POST":
         return login_request(environ, start, body)
-    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season", "line/kit/send", "enquiries/line") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
+    if (path in ("line/setup", "line/friends/load", "line/richmenu", "line/season", "line/kit/send", "enquiries/line", "line/ownermenu") and method == "POST") or (path in ("line/check", "line/season") and method == "GET"):
         return line_admin_request(environ, start, path, body)
     with _lock, db() as con:
         me = session_user(con, environ)

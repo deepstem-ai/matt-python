@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.5 r77.047 — 20 Dec 2026, 23:00 (Bangkok)
+
+- Fix: the owner menu did not appear in LINE. LINE allows at most 14 characters on the menu bar, and r77.046 used 15
+  ("เจ้าของ · Owner"), so LINE refused to make the menu. The bar now says "เมนูเจ้าของ" / "Owner menu".
+- Settings → Owner LINE now shows whether LINE took the owner menu (or what LINE said) and has
+  "🔄 Send the owner menu again". Typing เจ้าของ in LINE also brings the menu back.
+- New: the calendar in LINE looks like the back-office month view — 7 columns (Mon–Sun), today marked, the number of
+  lessons on each day, ◀ ▶ months; tap a day for its lessons. "📋 14-day list" keeps the list view, and
+  "🗓 Full back-office calendar" opens the real calendar inside LINE (sign in once).
+
 ## 6.5 r77.046 — 20 Dec 2026, 21:00 (Bangkok)
 
 - New: **Super User on LINE** — run the centre from your own LINE. Settings → "👑 Owner LINE · Super User" → make a code →

@@ -13,7 +13,7 @@ W, H = 2500, 1686
 NAVY, NAVY2, GOLD, CREAM = (15, 27, 76), (30, 27, 75), (234, 179, 8), (254, 243, 199)
 TILES = [  # icon, Thai, English small, English big, accent
     ("today", "วันนี้", "Today's lessons", "Today", (96, 165, 250)),
-    ("calendar", "ปฏิทิน", "14-day calendar", "Calendar", (129, 140, 248)),
+    ("calendar", "ปฏิทิน", "Month view", "Calendar", (129, 140, 248)),
     ("people", "นักเรียน", "All students", "Students", (52, 211, 153)),
     ("alert", "ต้องดูแล", "Hours low · no booking", "Attention", (251, 146, 60)),
     ("chat", "รอตอบ", "Messages · requests", "Waiting", (192, 132, 252)),
@@ -86,7 +86,7 @@ def draw(lang, out):
         icon(d, kind, cx, y0 + 245, acc)
         title = th if lang == "th" else en_big
         d.text((cx, y0 + 520), title, font=big, fill=(255, 255, 255), anchor="mm")
-        sub = en_small if lang == "th" else {"today": "Lessons, mark done", "calendar": "Next 14 days", "people": "Details · contacts",
+        sub = en_small if lang == "th" else {"today": "Lessons, mark done", "calendar": "Month view", "people": "Details · contacts",
                                             "alert": "Hours low · no booking", "chat": "Messages · requests", "home": "Edit everything"}[kind]
         tw = d.textlength(sub, font=small)
         pill = tuple(int(acc[i] * 0.28 + NAVY[i] * 0.72) for i in range(3))

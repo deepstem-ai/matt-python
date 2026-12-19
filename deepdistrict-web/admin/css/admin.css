@@ -2826,3 +2826,7 @@ details:not([open]) > summary .m-hide, details[open] > summary .m-show { display
 .ol-code b { font-size: 1.9rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .ol-code .btn { margin-top: 6px; }
 .ol-steps { margin: 6px 0 12px 1.2em; line-height: 1.7; }
+.ol-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; }
+.ol-menu small { flex-basis: 100%; }
+.ol-ok { color: var(--green, #047857); font-weight: 600; }
+.ol-bad { color: var(--red, #dc2626); font-weight: 600; }

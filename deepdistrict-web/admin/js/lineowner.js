@@ -29,6 +29,13 @@
             '<button class="btn" data-owner-rm="' + esc(o.lineId) + '" data-name="' + esc(o.name || "LINE") + '">' + L("Remove", "นำออก") + "</button>"] };
         }));
       }
+      if (rows.length) {
+        var m = r.menu, when = m && m.at ? new Date(m.at * 1000).toLocaleString() : "";
+        html += '<div class="ol-menu">' + (m ? (m.ok ? '<span class="ol-ok">✓ ' + L("Owner menu sent to LINE", "ส่งเมนูเจ้าของให้ LINE แล้ว") + "</span>" : '<span class="ol-bad">⚠ ' + L("LINE did not take the owner menu: ", "LINE ไม่รับเมนูเจ้าของ: ") + esc(m.info || "") + "</span>") + ' <small class="muted">' + esc(when) + "</small>"
+          : '<span class="muted">' + L("The owner menu has not been sent yet.", "ยังไม่ได้ส่งเมนูเจ้าของ") + "</span>") +
+          '<button class="btn" data-owner-menu>🔄 ' + L("Send the owner menu again", "ส่งเมนูเจ้าของอีกครั้ง") + "</button>" +
+          '<small class="muted">' + L("If the owner menu is missing in LINE, press this, then close and reopen the DeepDistrict chat. In LINE, typing เจ้าของ also brings it back.", "ถ้าใน LINE ไม่เห็นเมนูเจ้าของ กดปุ่มนี้ แล้วปิด-เปิดแชท DeepDistrict ใหม่ หรือพิมพ์ เจ้าของ ใน LINE ก็เรียกกลับมาได้") + "</small></div>";
+      }
       if (r.code) {
         var until = new Date(r.code.exp * 1000);
         CODE = '<div class="ol-code"><small>' + L("Type this in the owner's LINE chat with DeepDistrict (one use, until ", "พิมพ์ในแชท DeepDistrict บน LINE ของเจ้าของ (ใช้ได้ครั้งเดียว ถึง ") + esc(("0" + until.getHours()).slice(-2) + ":" + ("0" + until.getMinutes()).slice(-2)) + ")</small>" +
@@ -54,6 +61,13 @@
 
   document.addEventListener("click", function (ev) {
     if (ev.target.closest("[data-owner-code]")) { ev.preventDefault(); return post({ action: "code", level: "super" }); }
+    var mb = ev.target.closest("[data-owner-menu]");
+    if (mb) {
+      ev.preventDefault(); mb.disabled = true;
+      return A.api("POST", "line/ownermenu", { remake: !!(mb.closest(".ol-menu").querySelector(".ol-bad")) }).then(function (x) {
+        A.toast(x.ok ? "✅ " + L("Owner menu sent — reopen the LINE chat", "ส่งเมนูเจ้าของแล้ว — ปิด-เปิดแชท LINE ใหม่") : "⚠ " + (x.info || "LINE"), x.ok ? "" : "err"); redraw();
+      }).catch(function (e) { A.toast(e.message, "err"); mb.disabled = false; });
+    }
     if (ev.target.closest("[data-owner-cancel]")) { ev.preventDefault(); return post({ action: "cancel" }); }
     var rm = ev.target.closest("[data-owner-rm]");
     if (!rm) return;
