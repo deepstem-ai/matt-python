@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.5 r77.035 — 19 Dec 2026, 20:00 (Bangkok)
+
+- Calendar: point the mouse at any lesson (month, week or list) to see that course's whole timeline in a tooltip — every lesson from first to last in the same colours as the learning report (learned, coming, date changed, not updated), the pointed lesson outlined, hours learned / left and the first → last date. No window opens; a tap or click still opens the lesson.
+
 ## 6.5 r77.034 — 19 Dec 2026, 19:00 (Bangkok)
 
 - **Google Calendar follows the back office strictly.** Each update now also:

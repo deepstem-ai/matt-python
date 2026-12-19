@@ -78,10 +78,56 @@
   function chip(s, bad) {
     var e = A.byId("enrolments", s.enrolmentId), u = A.byId("users", e.studentId) || {};
     /* r77.014: calmer chips — start time + learner, course code after; one colour bar; the rest is in the tooltip */
-    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '" title="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
+    return '<button type="button" class="ev ev--' + s.status + A.markClass(s) + (bad && bad[s.id] ? " is-clash" : "") + (s.example ? " is-example" : "") + '" style="--tc:' + markOf(s)[1] + '" data-session="' + s.id + '" data-calq="' + esc(searchText(s)) + '" aria-label="' + esc(A.describe(s) + " · " + A.statusName(s.status) + (A.markText(s) ? " · " + A.markText(s) : "")) + '">' +
       (bad && bad[s.id] ? "⚠ " : "") + '<b class="ev__t">' + (A.markIcons(s) ? '<i class="ev-mk">' + esc(A.markIcons(s)) + "</i>" : "") + esc(s.start ? A.span(s) : L("time TBC", "รอระบุเวลา")) + '</b><span class="ev__w">' + esc(u.nick || (u.name || "").split(" ")[0]) + " · " + esc(e.courseCode) + "</span></button>";
   }
 
+  /* r77.035: hover a lesson in the calendar -> the course's whole timeline (first to last lesson, same colours as the
+     learning report) in a tooltip; no window opens. Mouse / pen only — a tap still opens the lesson. */
+  var tip = null, tipFor = "", tipT = 0;
+  function tipHide() { clearTimeout(tipT); tipFor = ""; if (tip) tip.hidden = true; }
+  function tipHtml(s) {
+    var e = A.byId("enrolments", s.enrolmentId); if (!e || !A.lessonSteps) return "";
+    var u = A.byId("users", e.studentId) || {}, st = A.stats(e), mk = A.classMark(e);
+    var pts = A.sessionsOf(e.id).filter(function (x) { return x.status !== "rescheduled"; }).map(function (x) {
+      return { date: x.date, start: x.start, hours: x.hours, status: x.status, tag: x.id === s.id ? "here" : x.movedFrom || x.makeUpFor || x.changedFrom ? "moved" : "" }; });
+    var first = pts.length ? pts[0].date : "", last = pts.length ? pts[pts.length - 1].date : "";
+    return '<div class="ctip__hd" style="--tc:' + mk[1] + '"><b>' + esc(u.nick || u.name || "") + "</b> · <code>" + esc(e.courseCode || "") + "</code> " + esc(A.courseName(e.courseCode)) + "</div>" +
+      '<div class="ctip__sub">' + L("This lesson: ", "คาบนี้: ") + "<b>" + esc(A.fmtDate(s.date, { weekday: "short", day: "numeric", month: "short" })) + " " + esc(s.start ? A.span(s) : "") + "</b> · " +
+        L("learned ", "เรียนแล้ว ") + A.num(st.used) + " / " + A.num(st.total) + L(" h", " ชม.") + " · " + L("left ", "เหลือ ") + A.num(st.remaining) + L(" h", " ชม.") +
+        (first ? " · " + esc(A.fmtDate(first, { day: "numeric", month: "short" })) + " → " + esc(A.fmtDate(last, { day: "numeric", month: "short", year: "numeric" })) : "") + "</div>" +
+      '<div class="ctip__tl">' + A.lessonSteps(pts, { legend: false }) + "</div>" +
+      '<div class="ctip__key"><span class="lsx lsx--done"><b></b></span>' + L("learned", "เรียนแล้ว") + '<span class="lsx lsx--scheduled"><b></b></span>' + L("coming", "ที่จะถึง") +
+        '<span class="lsx lsx--scheduled lsx--moved"><b></b></span>' + L("date changed", "เปลี่ยนวัน") + '<span class="lsx lsx--overdue"><b></b></span>' + L("not updated", "ยังไม่อัปเดต") +
+        '<span class="lsx lsx--scheduled lsx--here"><b></b></span>' + L("this lesson", "คาบนี้") + "</div>";
+  }
+  function tipPlace(x, y) {
+    var w = tip.offsetWidth, h = tip.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var left = x + 16, top = y + 18;
+    if (left + w > vw - 8) left = Math.max(8, x - w - 16);
+    if (top + h > vh - 8) top = Math.max(8, y - h - 14);
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }
+  document.addEventListener("pointerover", function (ev) {
+    if (ev.pointerType === "touch") return;
+    var b = ev.target.closest && ev.target.closest("#view [data-session]");
+    if (!b || !document.querySelector("#view .cal, #view .tgrid, #view .agenda")) return;
+    var id = b.getAttribute("data-session"); if (id === tipFor) return;
+    clearTimeout(tipT); tipFor = id;
+    var x = ev.clientX, y = ev.clientY;
+    tipT = setTimeout(function () {
+      var s = A.byId("sessions", id); if (!s || tipFor !== id) return;
+      if (!tip) { tip = document.createElement("div"); tip.className = "ctip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip); }
+      tip.innerHTML = tipHtml(s); if (!tip.innerHTML) return;
+      tip.hidden = false; tipPlace(x, y);
+    }, 250);
+  });
+  document.addEventListener("pointermove", function (ev) { if (tip && !tip.hidden && tipFor) tipPlace(ev.clientX, ev.clientY); });
+  document.addEventListener("pointerout", function (ev) {
+    var b = ev.target.closest && ev.target.closest("#view [data-session]");
+    if (b && !(ev.relatedTarget && b.contains(ev.relatedTarget))) tipHide();
+  });
+  ["scroll", "hashchange", "keydown", "pointerdown"].forEach(function (k) { window.addEventListener(k, tipHide, true); });
   function calTerm() { try { return sessionStorage.getItem("dd-calq") || ""; } catch (x) { return ""; } }
   function keyOpen() { try { return localStorage.getItem("dd-cal-key") === "1"; } catch (x) { return false; } }
   function applyCalSearch() {
@@ -165,7 +211,7 @@
           var style = "top:" + top + "px;height:" + h + "px;left:calc(" + (x._lane * 100 / x._n) + "% + 2px);width:calc(" + (100 / x._n) + "% - 4px);--tc:" + (x.busy ? A.teacherColor(teacherOf(x)) : markOf(x)[1]);
           var e = x.enrolmentId && A.byId("enrolments", x.enrolmentId), stu = e && A.byId("users", e.studentId);
           var where = A.modeName(x.mode) + (x.location ? " · " + x.location : "");
-          html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '" data-calq="' + esc(searchText(x)) + '"') + ' title="' + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
+          html += (x.busy ? '<div class="tev tev--busy' : '<button type="button" class="tev tev--' + x.status + A.markClass(x)) + (bad[x.id] ? " is-clash" : "") + '" style="' + style + '"' + (x.busy ? "" : ' data-session="' + x.id + '" data-calq="' + esc(searchText(x)) + '"') + (x.busy ? ' title="' : ' aria-label="') + esc(A.describe(x) + (x.busy || !A.markText(x) ? "" : " · " + A.markText(x))) + '">' +
             "<b>" + (bad[x.id] ? "⚠ " : "") + (x.busy || !A.markIcons(x) ? "" : '<i class="ev-mk">' + esc(A.markIcons(x)) + "</i>") + esc(A.span(x)) + "</b><span>" + esc((x.courseCode || (e && e.courseCode) || "") + (stu ? " · " + (stu.nick || stu.name) : "")) + "</span><span>" + esc(A.userName(teacherOf(x))) + "</span><small>" + esc(where) + "</small>" + (x.busy ? "</div>" : "</button>");
         });
         html += "</div></div>";
