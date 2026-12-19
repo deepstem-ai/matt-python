@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5 r77.032 — 19 Dec 2026, 17:00 (Bangkok)
+
+- **Course days & times and the calendar now always change together.** Saving new regular days & times on a course (Edit enrolment) moves the coming lessons to the new days in the same save: same total hours, lessons already taught stay, moved lessons show ✎ with the old date and "Regular days & times changed". Google Calendar is updated right after, as with any lesson change. A time clash still asks first.
+- Moving one lesson in the calendar stays a one-off change and does not change the course's regular days.
+
 ## 6.5 r77.031 — 19 Dec 2026, 16:00 (Bangkok)
 
 - **Messages now show on top of open windows.** In the timetable window, "Please choose a reason" appeared behind the window, so Save looked like it did nothing and the lessons were not moved. Messages now show inside the window (top right).

@@ -219,6 +219,41 @@
     var taught = A.sessionsOf(e.id).filter(function (s) { return A.counts(s); }).length;
     return { mov: mov, gen: gen, hours: hrs, taught: taught, started: taught > 0 };
   };
+  /* r77.032: the course's regular days & times changed -> the coming lessons follow them automatically
+     (lessons already taught, cancelled or moved one by one stay as they are; moved lessons keep ✎ and the old date). */
+  A.followPattern = function (e) {
+    var today = A.today(), pat = (e.pattern || []).filter(function (p) { return p.start && A.slotHours(p) > 0; });
+    var coming = A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && !A.counts(s) && s.date >= today; });
+    if (!pat.length || !coming.length) { A.toast(L("Saved", "บันทึกแล้ว")); return; }
+    var pl = A.shiftPlan(e, coming[0].date, pat);
+    pl.mov = pl.mov.filter(function (s) { return s.date >= today; });
+    if (!pl.gen.length) return A.toast(L("No dates found with these days & times — lessons were not moved.", "ไม่พบวันเรียนตามวันเวลาที่ตั้ง — ยังไม่ได้ย้ายคาบ"), "err");
+    var same = pl.mov.length === pl.gen.length && pl.mov.every(function (s, i) { return s.date === pl.gen[i].date && (s.start || "") === pl.gen[i].start; });
+    if (same) { A.toast(L("Saved · lessons already follow these days", "บันทึกแล้ว · คาบตรงกับวันเรียนอยู่แล้ว")); return; }
+    var reason = L("Regular days & times changed", "เปลี่ยนวันเวลาเรียนปกติ"), now = new Date().toISOString(), moved = 0;
+    var cands = pl.gen.map(function (x) { return Object.assign({}, x, { _stu: e.studentId }); });
+    return A.clashOK(cands, pl.mov.map(function (s) { return s.id; })).then(function (ok) {
+      if (!ok) { A.toast(L("Lessons were not moved — open 🗓 Timetable to choose other times.", "ยังไม่ได้ย้ายคาบ — เปิด 🗓 ตารางเรียน เพื่อเลือกเวลาอื่น"), "err"); A.route(); return; }
+      pl.mov.forEach(function (s, i) {
+        var g = pl.gen[i];
+        if (!g) { A.remove("sessions", s.id); return; }
+        if (s.date !== g.date || (s.start || "") !== g.start) {
+          moved++;
+          if (pl.started && !s.changedFrom) s.changedFrom = { date: s.date, start: s.start || "", hours: s.hours };
+          if (pl.started) s.changeReason = reason;
+        }
+        s.date = g.date; s.start = g.start; s.hours = g.hours; delete s.timeTBC; s.updatedAt = now;
+      });
+      pl.gen.slice(pl.mov.length).forEach(function (g) { A.db.sessions.push(g); });
+      if (!pl.started) e.start = pl.gen[0].date;
+      A.logAct("Days & times of " + A.enrolmentLabel(e) + " changed to " + A.patternText(pat) + ": " + moved + " coming lesson(s) moved");
+      return A.save().then(function (saved) {
+        if (!saved) return A.toast(L("Lessons not moved — please try again.", "ยังไม่ได้ย้ายคาบ — กรุณาลองอีกครั้ง"), "err");
+        A.toast("✅ " + L("Saved · " + moved + " coming lesson(s) moved to " + A.patternText(pat), "บันทึกแล้ว · ย้าย " + moved + " คาบที่จะถึงไปเป็น " + A.patternText(pat)));
+        A.route();
+      });
+    });
+  };
   A.changeStart = function (e) {
     if (!A.canEditEnrolment(e)) return A.toast(L("Only an admin or this learner's teacher can change the timetable.", "เฉพาะผู้ดูแลระบบหรือครูของนักเรียนคนนี้เท่านั้นที่เปลี่ยนตารางเรียนได้"), "err");
     var p0 = A.shiftPlan(e, A.today(), e.pattern || []);

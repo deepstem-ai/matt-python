@@ -448,7 +448,7 @@
             if (isNew) { location.hash = "#/enrolment/" + rec.id; setTimeout(function () { A.openPack(rec); }, 300); return; }
             A.route();
             if (+hoursWas !== +rec.hours && A.fitIssue(rec)) setTimeout(function () { A.planTimetable(rec, { fit: true }); }, 250);
-            else if (patWas !== A.patternKey(rec.pattern) && A.patternMismatch(rec)) setTimeout(function () { A.toast(L("New days & times saved — now move the coming lessons to them, then press Save.", "บันทึกวันเวลาเรียนใหม่แล้ว — ต่อไปย้ายคาบที่จะถึงให้ตรงกับวันใหม่ แล้วกดบันทึก")); A.planTimetable(rec); }, 250);   // package changed: show the fitted timetable to check and save
+            else if (patWas !== A.patternKey(rec.pattern)) setTimeout(function () { A.followPattern(rec); }, 150);   // package changed: show the fitted timetable to check and save
 
           });
         });
