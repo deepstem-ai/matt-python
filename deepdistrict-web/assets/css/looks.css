@@ -1,0 +1,169 @@
+/* ==========================================================================
+   DeepDistrict — design themes ("looks", since 6.5 r77.017)
+   A look changes the shape of the whole interface — type, corners, borders,
+   shadows and surfaces — for the website and the back office alike.
+   Colours stay with the palette (palettes.css), so any look works with any
+   palette, in light and dark. <html data-look="…">; "Original" = no attribute.
+   ========================================================================== */
+
+/* ---------- Clean: quiet, flat, hairline borders, small corners ---------- */
+html[data-look="clean"] {
+  --f-sans: "Inter", "IBM Plex Sans Thai", "Segoe UI", system-ui, sans-serif;
+  --f-display: "Inter", "Anuphan", "Segoe UI", system-ui, sans-serif;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px;
+  --ar-xs: 3px; --ar-s: 5px; --ar-m: 7px; --ar-l: 9px; --ar-xl: 12px;
+  --bw: 1px; --pop: none; --pop-lg: none; --edge: var(--line);
+  --ash: none;
+}
+html[data-look="clean"] :is(h1, h2, h3) { letter-spacing: -0.025em; font-weight: 650; }
+html[data-look="clean"] body { background: var(--bg); }
+html[data-look="clean"] .btn { box-shadow: none; }
+html[data-look="clean"] .side { background: var(--bg); }
+html[data-look="clean"] .box { border-color: var(--line); }
+
+/* ---------- Soft: round corners, gentle shadows, no hard lines ---------- */
+html[data-look="soft"] {
+  --f-sans: "IBM Plex Sans", "IBM Plex Sans Thai", "Segoe UI", system-ui, sans-serif;
+  --f-display: "Sora", "Anuphan", "Segoe UI", system-ui, sans-serif;
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px; --r-xl: 30px;
+  --ar-xs: 10px; --ar-s: 14px; --ar-m: 18px; --ar-l: 24px; --ar-xl: 30px;
+  --bw: 1px; --edge: transparent;
+  --pop: 0 6px 22px color-mix(in srgb, var(--accent) 14%, transparent);
+  --pop-lg: 0 14px 40px color-mix(in srgb, var(--accent) 18%, transparent);
+  --ash: 0 6px 24px color-mix(in srgb, var(--accent) 9%, rgba(15, 23, 42, .05));
+}
+html[data-look="soft"] body { background: color-mix(in srgb, var(--accent) 4%, var(--bg)); }
+html[data-look="soft"] .box { border-color: transparent; box-shadow: var(--ash); }
+html[data-look="soft"] .btn { border-radius: 999px; }
+html[data-look="soft"] .btn:not(.btn--primary) { border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+html[data-look="soft"] .side { border-right-color: transparent; box-shadow: 4px 0 24px rgba(15, 23, 42, .04); }
+html[data-look="soft"] :is(.input, input[type="text"], input[type="email"], input[type="search"], select, textarea) { border-radius: 14px; }
+html[data-look="soft"] dialog { border-radius: 28px; }
+
+/* ---------- Bold: thick ink outlines, hard offset shadows, heavy type (Gen Z) ---------- */
+html[data-look="bold"] {
+  --f-display: "Kanit", "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-display-th: "Kanit", "Anuphan", sans-serif;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 12px; --r-xl: 16px;
+  --ar-xs: 4px; --ar-s: 8px; --ar-m: 10px; --ar-l: 12px; --ar-xl: 16px;
+  --bw: 2.5px; --edge: var(--text);
+  --pop: 5px 5px 0 var(--text); --pop-lg: 7px 7px 0 var(--text);
+  --ash: 4px 4px 0 var(--text);
+}
+html[data-look="bold"] :is(h1, h2) { font-weight: 800; letter-spacing: -0.01em; }
+html[data-look="bold"] .box { border: 2px solid var(--text); box-shadow: var(--ash); }
+html[data-look="bold"] .btn { border: 2px solid var(--text); box-shadow: 3px 3px 0 var(--text); font-weight: 700; }
+html[data-look="bold"] .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--text); }
+html[data-look="bold"] .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--text); }
+html[data-look="bold"] .side { border-right: 2px solid var(--text); }
+html[data-look="bold"] .top { border-bottom: 2px solid var(--text); }
+html[data-look="bold"] .side nav a.is-on, html[data-look="bold"] .side nav .nav-tile.is-on { box-shadow: 3px 3px 0 var(--text); border: 2px solid var(--text); }
+html[data-look="bold"] dialog { border: 2.5px solid var(--text); box-shadow: 8px 8px 0 var(--text); }
+html[data-theme="dark"][data-look="bold"] { --pop: 5px 5px 0 var(--accent-2); --pop-lg: 7px 7px 0 var(--accent-2); --ash: 4px 4px 0 var(--accent-2); }
+
+/* ---------- Glass AI: frosted panels over a soft colour field ---------- */
+html[data-look="glass"] {
+  --f-display: "Sora", "Anuphan", "Segoe UI", system-ui, sans-serif;
+  --f-sans: "Inter", "IBM Plex Sans Thai", "Segoe UI", system-ui, sans-serif;
+  --r-sm: 12px; --r-md: 16px; --r-lg: 20px; --r-xl: 26px;
+  --ar-xs: 8px; --ar-s: 12px; --ar-m: 16px; --ar-l: 20px; --ar-xl: 26px;
+  --bw: 1px; --edge: color-mix(in srgb, var(--accent) 30%, transparent);
+  --pop: 0 10px 34px color-mix(in srgb, var(--accent) 22%, transparent);
+  --pop-lg: 0 18px 50px color-mix(in srgb, var(--accent) 26%, transparent);
+  --ash: 0 8px 30px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+html[data-look="glass"] body {
+  background:
+    radial-gradient(60vw 50vh at 8% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(50vw 50vh at 100% 20%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 70%),
+    radial-gradient(60vw 60vh at 50% 110%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html[data-look="glass"] :is(.box, .side, .top, .card, .course-card, .site-header, dialog, .look__pop, .pal-pick) {
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+}
+html[data-look="glass"] .box { box-shadow: var(--ash); }
+html[data-look="glass"] .btn--primary { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--accent-2))); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 35%, transparent); }
+html[data-look="glass"] .btn:not(.btn--primary) { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+/* ---------- Editorial: book-like serif headings, paper, thin rules ---------- */
+html[data-look="editorial"] {
+  --f-display: "Iowan Old Style", "Charter", "Georgia", "Anuphan", "Times New Roman", serif;
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px; --r-xl: 6px;
+  --ar-xs: 2px; --ar-s: 3px; --ar-m: 4px; --ar-l: 5px; --ar-xl: 6px;
+  --bw: 1px; --edge: var(--text); --pop: none; --pop-lg: none; --ash: none;
+}
+html[data-look="editorial"] :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.005em; }
+html[lang="th"][data-look="editorial"] :is(h1, h2, h3) { font-family: var(--f-display-th); }
+html[data-look="editorial"] .box { border: 0; border-top: 2px solid var(--text); border-radius: 0; background: transparent; padding-left: 2px; padding-right: 2px; }
+html[data-look="editorial"] .box > header h2 { font-size: 1.2rem; }
+html[data-look="editorial"] .btn { border-radius: 2px; }
+html[data-look="editorial"] .side { background: var(--bg); }
+
+/* ---------- the picker (website footer + back office "Look" menu) ---------- */
+.look-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.look-pick button { display: grid; gap: 6px; width: 100%; padding: 6px 6px 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; text-align: center; }
+.look-pick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.look-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-sw { position: relative; display: block; height: 46px; border-radius: 8px; background: var(--bg-2, #eef0f6); overflow: hidden; }
+.look-sw i, .look-sw b { position: absolute; display: block; }
+.look-sw i { left: 8px; right: 8px; top: 8px; height: 18px; background: var(--surface); }
+.look-sw b { left: 8px; bottom: 7px; width: 26px; height: 9px; background: var(--accent); }
+.look-sw--original i { border: 1.5px solid var(--text); border-radius: 6px; box-shadow: 2px 2px 0 var(--text); } .look-sw--original b { border-radius: 4px; }
+.look-sw--clean i { border: 1px solid var(--line); border-radius: 3px; } .look-sw--clean b { border-radius: 2px; }
+.look-sw--soft i { border-radius: 10px; box-shadow: 0 3px 10px rgba(30, 40, 90, .15); } .look-sw--soft b { border-radius: 99px; }
+.look-sw--bold i { border: 2px solid var(--text); border-radius: 4px; box-shadow: 3px 3px 0 var(--text); } .look-sw--bold b { border: 1.5px solid var(--text); border-radius: 3px; }
+.look-sw--glass { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, #fff), color-mix(in srgb, var(--accent-2) 40%, #fff)); }
+.look-sw--glass i { background: rgba(255, 255, 255, .55); border: 1px solid rgba(255, 255, 255, .7); border-radius: 8px; } .look-sw--glass b { border-radius: 6px; }
+.look-sw--editorial i { border-top: 2px solid var(--text); background: transparent; height: 14px; } .look-sw--editorial b { border-radius: 1px; background: var(--text); }
+.look-sw--editorial::after { content: "Aa"; position: absolute; right: 9px; bottom: 3px; font: 600 15px/1 Georgia, serif; color: var(--text); }
+
+/* ---------- back office: each look also reshapes the frame (sidebar, top bar, page) ---------- */
+/* Clean: a dark ink sidebar and a light grey page with white panels */
+html[data-look="clean"] #app .side { background: #0f172a; border-right: 0; color: #cbd5e1; }
+html[data-look="clean"] #app .side :is(.side__brand, .side__brand span, .nav-grp__t, .side nav .nav-h3) { color: #f1f5f9; }
+html[data-look="clean"] #app .side :is(small, .nav-grp__t small, .side__foot a) { color: #94a3b8; }
+html[data-look="clean"] #app .side nav a { color: #cbd5e1; }
+html[data-look="clean"] #app .side nav a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+html[data-look="clean"] #app .side nav a.is-on, html[data-look="clean"] #app .side nav .nav-grp a.is-on { background: rgba(255, 255, 255, .1); color: #fff; }
+html[data-look="clean"] #app .side .nav-tile { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); color: #e2e8f0; }
+html[data-look="clean"] #app .side .nav-tile.is-on { background: rgba(255, 255, 255, .12); border-color: var(--gc); }
+html[data-look="clean"] #app .side .nav-grp__ic { background: rgba(255, 255, 255, .08); }
+html[data-look="clean"] #app .side .nav-grp .nav-item { border-left-color: rgba(255, 255, 255, .1); }
+html[data-look="clean"] #app .side .nav-grp:has(a.is-on) { background: rgba(255, 255, 255, .03); }
+html[data-look="clean"] #app .side .nav-find input { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); color: #f1f5f9; }
+html[data-look="clean"] #app .side :is(.ibtn, .side__mini) { background: transparent; border-color: rgba(255, 255, 255, .15); color: #e2e8f0; }
+html[data-look="clean"][data-theme="light"] #app .main { background: #f4f5f7; }
+html[data-look="clean"] #app .top { background: transparent; }
+html[data-look="clean"] #app .box { border-color: transparent; box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 0 0 1px rgba(15, 23, 42, .04); }
+
+/* Soft: the page is tinted, the sidebar floats as a rounded panel, panels have no lines */
+html[data-look="soft"][data-theme="light"] #app .main { background: color-mix(in srgb, var(--accent) 5%, #f8f9fc); }
+@media (min-width: 901px) {
+  html[data-look="soft"] #app .side { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-radius: 26px; border: 0; box-shadow: 0 10px 40px rgba(30, 40, 90, .1); }
+}
+html[data-look="soft"] #app .top { background: transparent; border-bottom-color: transparent; }
+html[data-look="soft"] #app .side nav a { border-radius: 14px; }
+html[data-look="soft"] #app .side .nav-grp .nav-item { border-left-color: transparent; }
+
+/* Glass: a stronger colour field behind frosted panels */
+html[data-look="glass"] #app .main, html[data-look="glass"] #app { background: transparent; }
+html[data-look="glass"] body {
+  background:
+    radial-gradient(55vw 55vh at 0% 0%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(45vw 55vh at 100% 15%, color-mix(in srgb, var(--accent-2) 28%, transparent), transparent 70%),
+    radial-gradient(60vw 60vh at 60% 110%, color-mix(in srgb, #22d3ee 22%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html[data-look="glass"] #app .top { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+
+/* Editorial: paper page, ruled sidebar */
+html[data-look="editorial"] #app .side { border-right: 1px solid var(--text); }
+html[data-look="editorial"] #app .side .nav-grp__ic { background: none; }
+html[data-look="editorial"] #app .side .nav-tile { border-radius: 2px; background: transparent; border-color: var(--line); }
+html[data-look="editorial"] #app .top { border-bottom: 1px solid var(--text); }
+html[data-look="editorial"] #page-title { font-family: var(--f-display); font-weight: 600; }
