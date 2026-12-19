@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.5 r77.048 — 21 Dec 2026, 10:00 (Bangkok)
+
+- Fix (owner LINE): some courses were missing from the students list and a student's page in LINE. LINE now uses the
+  same rule as the back-office students page: every course that is not finished shows, with its status.
+- New (owner LINE): tap a course to see its whole timetable — every lesson numbered, ✓ done / ✗ no-show / • booked /
+  ✕ cancelled, hours done and left; tap a lesson to mark or cancel it. Finished courses can be opened too.
+- New (owner LINE): "📤 Send to family" sends the course timetable to the parent and the learner (each in their own
+  language; by LINE, or email / inbox for people without LINE), after a confirm card that shows who gets it and the
+  LINE messages used this month. Noted in the activity log. "Needs attention" also lists courses that ended in the last
+  30 days, so the final timetable can be checked and sent.
+- The calendar in LINE starts the week on Sunday. Shorter button words so LINE never cuts them.
+
 ## 6.5 r77.047 — 20 Dec 2026, 23:00 (Bangkok)
 
 - Fix: the owner menu did not appear in LINE. LINE allows at most 14 characters on the menu bar, and r77.046 used 15

@@ -255,8 +255,13 @@ class _Data:
         return has and not x["live"] and x["total"] > 0 and x["used"] + 0.001 >= x["total"]
 
     def current(self):
-        """Courses in progress (active or paused, not finished)."""
-        return [e for e in self.enrs if e.get("status") in ("active", "paused") and not self.finished(e)]
+        """Courses in progress — the same rule as the back-office students page: every course not finished
+        (r77.048: before, only "active" / "paused" were counted, so some courses were missing)."""
+        return [e for e in self.enrs if not self.finished(e)]
+
+    def running(self):
+        """Courses that are actually running (for "needs attention")."""
+        return [e for e in self.current() if e.get("status", "active") in ("active", "", None)]
 
     def lessons_on(self, day):
         return sorted((s for s in self.sess if s.get("date") == day and s.get("status") not in ("cancelled", "rescheduled")),
@@ -353,7 +358,7 @@ def day_card(D, day, perms, title=None):
     if not ls:
         rows = [T(tr("ไม่มีคาบเรียนวันนี้", "No lessons on this day"), size="sm", color="#94A3B8")]
     sub = tr(f"{len(ls)} คาบ · {notify._hours(hours)} ชม.", f"{len(ls)} lessons · {notify._hours(hours)} h") + " · " + _day_label(day)
-    foot = [_btn("🗓 " + tr("เปิดปฏิทินในหลังบ้าน", "Open calendar"), uri=_admin("calendar"), primary=True)]
+    foot = [_btn("🗓 " + tr("ปฏิทินหลังบ้าน", "Open calendar"), uri=_admin("calendar"), primary=True)]
     return _bubble(title or ("📅 " + _day_label(day)), sub, rows, foot)
 
 
@@ -375,7 +380,7 @@ def calendar_card(D, start, days, perms):
     sub = tr(f"{total} คาบ · แตะวันเพื่อดูรายละเอียด", f"{total} lessons · tap a day for details")
     nxt = (date.fromisoformat(start) + timedelta(days=days)).isoformat()
     foot = [_btn("⏭ " + tr("ช่วงถัดไป", "Next days"), text=tr("14 วัน ", "14 days ") + nxt),
-            _btn("🗓 " + tr("เปิดปฏิทินในหลังบ้าน", "Open calendar"), uri=_admin("calendar"), primary=True)]
+            _btn("🗓 " + tr("ปฏิทินหลังบ้าน", "Open calendar"), uri=_admin("calendar"), primary=True)]
     return _bubble("🗓 " + _day_label(start).rsplit(" ", 1)[0] + " – " + _day_label(end), sub, rows, foot)
 
 
@@ -395,11 +400,11 @@ def month_card(D, ym, perms):
             count[dd] = count.get(dd, 0) + 1
             hours[dd] = hours.get(dd, 0) + float(s.get("hours") or 0)
     today = D.today()
-    heads = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"] if notify.cur_lang() != "en" else ["M", "T", "W", "T", "F", "S", "S"]
+    heads = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"] if notify.cur_lang() != "en" else ["S", "M", "T", "W", "T", "F", "S"]   # r77.048: weeks start on Sunday
     rows = [{"type": "box", "layout": "horizontal", "spacing": "xs", "contents": [
-        T(h, size="xxs", weight="bold", color="#DC2626" if i >= 5 else "#64748B", align="center", flex=1) for i, h in enumerate(heads)]}]
-    day = first - timedelta(days=first.weekday())
-    while day < nxt or day.weekday() != 0:
+        T(h, size="xxs", weight="bold", color="#DC2626" if i in (0, 6) else "#64748B", align="center", flex=1) for i, h in enumerate(heads)]}]
+    day = first - timedelta(days=(first.weekday() + 1) % 7)
+    while True:
         cells = []
         for _ in range(7):
             iso = day.isoformat()
@@ -418,7 +423,7 @@ def month_card(D, ym, perms):
                 cells.append(cell)
             day += timedelta(days=1)
         rows.append({"type": "box", "layout": "horizontal", "spacing": "xs", "contents": cells})
-        if day >= nxt and day.weekday() == 0:
+        if day >= nxt:
             break
     total = sum(count.values())
     rows.append(T(tr(f"เดือนนี้ {total} คาบ · {notify._hours(sum(hours.values()))} ชม. · แตะวันที่เพื่อดูคาบ", f"{total} lessons · {notify._hours(sum(hours.values()))} h this month · tap a day"),
@@ -430,7 +435,7 @@ def month_card(D, ym, perms):
             {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
                 _btn("📋 " + tr("รายการ 14 วัน", "14-day list"), text=tr("14 วัน", "14 days")),
                 _btn("📅 " + tr("วันนี้", "Today"), text=tr("วันนี้", "today"))]},
-            _btn("🗓 " + tr("เปิดปฏิทินเต็มของหลังบ้าน", "Full back-office calendar"), uri=_admin("calendar"), primary=True)]
+            _btn("🗓 " + tr("ปฏิทินเต็มหลังบ้าน", "Full calendar"), uri=_admin("calendar"), primary=True)]
     b = _bubble("🗓 " + title, tr("ปฏิทินคาบเรียน", "Lesson calendar"), rows, foot)
     b["body"]["spacing"] = "xs"
     b["body"]["paddingAll"] = "10px"
@@ -442,11 +447,12 @@ def _course_line(D, e):
     nx = x["next"]
     when = notify._when(nx)[1 if notify.cur_lang() == "en" else 0] if nx else tr("ยังไม่มีนัด", "no lesson booked")
     left_col = "#DC2626" if x["left"] <= 2 else "#0F172A"
-    return {"type": "box", "layout": "vertical", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC", "contents": [
+    return {"type": "box", "layout": "vertical", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC",
+            "action": {"type": "message", "label": "course", "text": tr("คอร์ส #", "course #") + e["id"]}, "contents": [
         {"type": "box", "layout": "horizontal", "contents": [
-            T(e.get("courseCode") or "–", size="sm", weight="bold", color="#0F172A", flex=3),
+            T("📅 " + (e.get("courseCode") or "–"), size="sm", weight="bold", color="#0F172A", flex=3),
             T(tr(f"เหลือ {notify._hours(x['left'])}/{notify._hours(x['total'])} ชม.", f"{notify._hours(x['left'])}/{notify._hours(x['total'])} h left"), size="xs", color=left_col, align="end", flex=3)]},
-        T(("⏸ " + tr("พักเรียน · ", "paused · ") if e.get("status") == "paused" else "") + tr("ถัดไป: ", "Next: ") + when, size="xxs", color="#64748B")]}
+        T(({"paused": "⏸ " + tr("พักเรียน · ", "paused · "), "cancelled": "✕ " + tr("ยกเลิก · ", "cancelled · ")}.get(e.get("status"), "")) + tr("ถัดไป: ", "Next: ") + when + tr(" · แตะดูตาราง", " · tap for timetable"), size="xxs", color="#64748B")]}
 
 
 def students_cards(D, perms):
@@ -460,7 +466,7 @@ def students_cards(D, perms):
         rows = []
         for sid, es in people[i:i + 10]:
             left = sum(D.st[e["id"]]["left"] for e in es)
-            low = any(D.st[e["id"]]["left"] <= 2 for e in es)
+            low = any(D.st[e["id"]]["left"] <= 2 and e.get("status", "active") in ("active", "", None) for e in es)
             rows.append({"type": "box", "layout": "horizontal", "spacing": "md", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC",
                          "action": {"type": "message", "label": "student", "text": tr("นักเรียน #", "student #") + str(sid)},
                          "contents": [{"type": "box", "layout": "vertical", "flex": 1, "contents": [
@@ -469,7 +475,7 @@ def students_cards(D, perms):
                                       T(tr(f"{notify._hours(left)} ชม.", f"{notify._hours(left)} h"), size="xs", weight="bold", color="#DC2626" if low else NAVY, align="end", flex=0, gravity="center")]})
         bubbles.append(_bubble("👥 " + tr("นักเรียนที่กำลังเรียน", "Students in a course"),
                                tr(f"{len(people)} คน · {len(cur)} คอร์ส · แตะชื่อเพื่อดูรายละเอียด", f"{len(people)} students · {len(cur)} courses · tap a name") + (f" · {i // 10 + 1}/{(min(len(people), 50) + 9) // 10}" if len(people) > 10 else ""),
-                               rows, [_btn("🔎 " + tr("เปิดรายชื่อในหลังบ้าน", "Open the list"), uri=_admin("people?role=student"), primary=True)]))
+                               rows, [_btn("🔎 " + tr("เปิดในหลังบ้าน", "Open the list"), uri=_admin("people?role=student"), primary=True)]))
     if not bubbles:
         bubbles = [_bubble("👥 " + tr("นักเรียน", "Students"), "", [T(tr("ยังไม่มีนักเรียนที่กำลังเรียน", "No student in a course right now"), size="sm", color="#94A3B8")])]
     return bubbles
@@ -478,7 +484,7 @@ def students_cards(D, perms):
 def student_card(D, sid, perms):
     u = D.users.get(sid) or {}
     es = [e for e in D.enrs if e.get("studentId") == sid]
-    cur = [e for e in es if e.get("status") in ("active", "paused") and not D.finished(e)]
+    cur = [e for e in es if not D.finished(e)]
     done = [e for e in es if e not in cur]
     info = [x for x in ((tr("ชั้น ", "Grade ") + str(u["grade"])) if u.get("grade") else "", (tr("ผู้ปกครอง: ", "Parent: ") + D.name(u["guardianId"], False)) if u.get("guardianId") else "",
                         tr("เชื่อม LINE แล้ว", "LINE connected") if D.con.execute("SELECT 1 FROM line_users WHERE user_id IN (?,?) LIMIT 1", (sid, u.get("guardianId") or "")).fetchone() else tr("ยังไม่เชื่อม LINE", "LINE not connected")) if x]
@@ -503,13 +509,18 @@ def student_card(D, sid, perms):
             if len(ph) >= 9 and len(foot_extra) < 2:
                 foot_extra.append(_btn("📞 " + tr("โทร ", "Call ") + who[:12], uri="tel:" + ph))
     if done:
-        rows.append(T(tr(f"จบแล้ว {len(done)} คอร์ส: ", f"{len(done)} finished: ") + ", ".join(e.get("courseCode") or "–" for e in done[:6]), size="xxs", color="#94A3B8"))
+        rows.append(T(tr(f"จบแล้ว {len(done)} คอร์ส (แตะดูตาราง)", f"{len(done)} finished (tap for timetable)"), size="xxs", color="#64748B", margin="md"))
+        rows += [{"type": "box", "layout": "horizontal", "paddingAll": "6px", "cornerRadius": "8px", "backgroundColor": "#F1F5F9",
+                  "action": {"type": "message", "label": "course", "text": tr("คอร์ส #", "course #") + e["id"]},
+                  "contents": [T("🎓 " + (e.get("courseCode") or "–"), size="xs", color="#334155", flex=3),
+                               T(_short_date((D.st[e["id"]]["last"] or {}).get("date", "")) if D.st[e["id"]]["last"] else "–", size="xxs", color="#94A3B8", align="end", flex=2)]}
+                 for e in done[:6]]
     return _bubble("👤 " + D.name(sid), tr(f"{len(cur)} คอร์สที่กำลังเรียน", f"{len(cur)} course(s) in progress"), rows,
-                   foot_extra + [_btn("✏️ " + tr("เปิดในหลังบ้าน (แก้ไข/จองคาบ)", "Open to edit / book"), uri=_admin("student/" + sid), primary=True)])
+                   foot_extra + [_btn("✏️ " + tr("แก้ / จองในหลังบ้าน", "Edit / book"), uri=_admin("student/" + sid), primary=True)])
 
 
-def attention_cards(D, perms, which=("low", "nobook")):
-    cur = D.current()
+def attention_cards(D, perms, which=("low", "nobook", "ended")):
+    cur = D.running()
     out = []
     if "low" in which:
         low = sorted((e for e in cur if D.st[e["id"]]["left"] <= 2), key=lambda e: D.st[e["id"]]["left"])
@@ -521,7 +532,7 @@ def attention_cards(D, perms, which=("low", "nobook")):
         out.append(_bubble("⏳ " + tr("ชั่วโมงใกล้หมด (≤ 2 ชม.)", "Hours almost used (≤ 2 h)"), tr(f"{len(low)} คอร์ส · ควรคุยเรื่องต่อคอร์ส", f"{len(low)} courses · time to talk about renewing"),
                            rows or [T(tr("ไม่มี 👍", "None 👍"), size="sm", color="#059669")], [_btn("👥 " + tr("เปิดในหลังบ้าน", "Open in back office"), uri=_admin("people?role=student"), primary=True)], color="#9A3412"))
     if "nobook" in which:
-        nob = [e for e in cur if not D.st[e["id"]]["next"] and D.st[e["id"]]["left"] > 0 and e.get("status") == "active"]
+        nob = [e for e in cur if not D.st[e["id"]]["next"] and D.st[e["id"]]["left"] > 0]
         rows = [{"type": "box", "layout": "horizontal", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#FFFBEB",
                  "action": {"type": "message", "label": "student", "text": tr("นักเรียน #", "student #") + str(e.get("studentId"))},
                  "contents": [T(D.short(e.get("studentId")) + " · " + (e.get("courseCode") or "–"), size="sm", color="#0F172A", flex=4),
@@ -529,7 +540,141 @@ def attention_cards(D, perms, which=("low", "nobook")):
                 for e in nob[:20]]
         out.append(_bubble("📭 " + tr("ยังไม่มีนัดเรียน", "No lesson booked"), tr(f"{len(nob)} คอร์ส · ยังมีชั่วโมงแต่ไม่มีคาบถัดไป", f"{len(nob)} courses · hours left but nothing booked"),
                            rows or [T(tr("ไม่มี 👍", "None 👍"), size="sm", color="#059669")], [_btn("🗓 " + tr("จองคาบในหลังบ้าน", "Book in back office"), uri=_admin("calendar"), primary=True)], color="#92400E"))
+    if "ended" in which:      # r77.048: courses that ended in the last 30 days — check / send the timetable
+        since = (date.fromisoformat(D.today()) - timedelta(days=30)).isoformat()
+        ended = sorted((e for e in D.enrs if D.finished(e) and D.st[e["id"]]["last"] and D.st[e["id"]]["last"].get("date", "") >= since),
+                       key=lambda e: D.st[e["id"]]["last"].get("date", ""), reverse=True)
+        rows = [{"type": "box", "layout": "horizontal", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#ECFDF5",
+                 "action": {"type": "message", "label": "course", "text": tr("คอร์ส #", "course #") + e["id"]},
+                 "contents": [T(D.short(e.get("studentId")) + " · " + (e.get("courseCode") or "–"), size="sm", color="#0F172A", flex=4),
+                              T(tr("จบ ", "ended ") + _short_date(D.st[e["id"]]["last"].get("date", "")), size="xs", color="#047857", align="end", flex=2)]}
+                for e in ended[:20]]
+        out.append(_bubble("🎓 " + tr("เพิ่งเรียนจบ (30 วัน)", "Just finished (30 days)"), tr(f"{len(ended)} คอร์ส · แตะเพื่อดู / ส่งตารางเรียน", f"{len(ended)} courses · tap to check / send the timetable"),
+                           rows or [T(tr("ไม่มี", "None"), size="sm", color="#94A3B8")], None, color="#065F46"))
     return out
+
+
+def _short_date(iso):
+    try:
+        d = date.fromisoformat(iso)
+    except ValueError:
+        return iso or "–"
+    th_m = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+    return tr(f"{d.day} {th_m[d.month - 1]}", d.strftime("%d %b"))
+
+
+# ---------------------------------------------------------------- r77.048: one course's timetable — check it, send it to the family
+MARK = {"done": "✓", "noshow": "✗", "scheduled": "•", "cancelled": "✕", "rescheduled": "↪"}
+
+
+def _course_lessons(D, e):
+    return sorted((s for s in D.sess if s.get("enrolmentId") == e["id"]), key=lambda s: (s.get("date", ""), s.get("start", "")))
+
+
+def course_cards(D, e, perms):
+    ls = _course_lessons(D, e)
+    x = D.st[e["id"]]
+    live = [s for s in ls if s.get("status") not in ("cancelled", "rescheduled")]
+    head = tr(f"เรียนแล้ว {notify._hours(x['used'])}/{notify._hours(x['total'])} ชม. · เหลือ {notify._hours(x['left'])} ชม. · {len(live)} คาบ",
+              f"{notify._hours(x['used'])}/{notify._hours(x['total'])} h done · {notify._hours(x['left'])} h left · {len(live)} lessons")
+    status = {"active": tr("กำลังเรียน", "Active"), "paused": tr("พักการเรียน", "Paused"), "completed": tr("จบแล้ว", "Completed"),
+              "cancelled": tr("ยกเลิก", "Cancelled")}.get(e.get("status"), e.get("status") or "")
+    if D.finished(e):
+        status = tr("เรียนจบแล้ว", "Finished")
+    rows_all, n = [], 0
+    for s in ls:
+        off = s.get("status") in ("cancelled", "rescheduled")
+        if not off:
+            n += 1
+        w = notify._when(s)[1 if notify.cur_lang() == "en" else 0]
+        rows_all.append({"type": "box", "layout": "horizontal", "spacing": "sm", "paddingAll": "6px", "cornerRadius": "8px",
+                         "backgroundColor": "#F8FAFC" if not off else "#FEF2F2",
+                         "action": {"type": "message", "label": "lesson", "text": tr("คาบ #", "lesson #") + s["id"]},
+                         "contents": [T("–" if off else str(n), size="xxs", color="#94A3B8", flex=0, gravity="center"),
+                                      T(w, size="xs", color="#94A3B8" if off else "#0F172A", flex=1, decoration="line-through" if off else "none"),
+                                      T(MARK.get(s.get("status"), "•"), size="sm", weight="bold", flex=0, gravity="center",
+                                        color={"done": "#059669", "noshow": "#DC2626", "cancelled": "#DC2626"}.get(s.get("status"), "#2563EB"))]})
+    foot = []
+    if "manage" in perms:
+        foot.append(_btn("📤 " + tr("ส่งตารางให้ครอบครัว", "Send to family"), text=tr("ส่งตาราง #", "send timetable #") + e["id"], primary=True))
+    foot.append(_btn("✏️ " + tr("เปิดในหลังบ้าน", "Open in back office"), uri=_admin("enrolment/" + e["id"])))
+    if e.get("studentId"):
+        foot.append(_btn("👤 " + tr("ดูนักเรียน", "Student"), text=tr("นักเรียน #", "student #") + e["studentId"]))
+    title = "📅 " + (e.get("courseCode") or "–") + " · " + D.short(e.get("studentId"))
+    chunks = [rows_all[i:i + 16] for i in range(0, len(rows_all), 16)][:6] or [[T(tr("ยังไม่มีคาบเรียน", "No lessons yet"), size="sm", color="#94A3B8")]]
+    out = []
+    for k, rows in enumerate(chunks):
+        sub = (status + " · " + head) if k == 0 else tr(f"หน้า {k + 1}/{len(chunks)}", f"page {k + 1}/{len(chunks)}")
+        if k == 0:
+            rows = [T(tr("✓ เรียนแล้ว · ✗ ไม่มา · • นัดไว้ · ✕ ยกเลิก · แตะคาบเพื่อจัดการ", "✓ done · ✗ no-show · • booked · ✕ cancelled · tap a lesson"), size="xxs", color="#64748B")] + rows
+        out.append(_bubble(title, sub, rows, foot if k == len(chunks) - 1 else None))
+    return out
+
+
+def timetable_text(D, e, lang):
+    """The timetable as a chat message for the family (the same words in Thai or English)."""
+    th = lang != "en"
+    x = D.st[e["id"]]
+    who = D.short(e.get("studentId"))
+    lines = [("📅 ตารางเรียน " if th else "📅 Timetable ") + (e.get("courseCode") or "") + " · " + who,
+             (f"เรียนแล้ว {notify._hours(x['used'])} จาก {notify._hours(x['total'])} ชม. · คงเหลือ {notify._hours(x['left'])} ชม." if th
+              else f"{notify._hours(x['used'])} of {notify._hours(x['total'])} h done · {notify._hours(x['left'])} h left"), ""]
+    n = 0
+    for s in _course_lessons(D, e):
+        if s.get("status") == "rescheduled":
+            continue
+        w = notify._when(s)[0 if th else 1]
+        if s.get("status") == "cancelled":
+            lines.append(f"–  {w}  ✕ " + ("งดเรียน" if th else "no class") + ((" (" + s["reason"] + ")") if s.get("reason") and th else ""))
+            continue
+        n += 1
+        tag = {"done": "✓", "noshow": "✗ " + ("ขาด" if th else "absent"), "scheduled": ""}.get(s.get("status"), "")
+        lines.append(f"{n}. {w}  {tag}".rstrip())
+    lines += ["", "✓ = เรียนแล้ว · ✗ = ขาดเรียน · ✕ = งดเรียน" if th else "✓ = done · ✗ = absent · ✕ = no class",
+              "สอบถาม/ขอเปลี่ยนเวลา ตอบในแชทนี้ได้เลยค่ะ — DeepDistrict" if th else "Questions or changes? Just reply in this chat — DeepDistrict"]
+    return "\n".join(lines)[:4800]
+
+
+def _recipients(D, e):
+    out = []
+    stu = D.users.get(e.get("studentId")) or {}
+    for uid in [stu.get("guardianId"), stu.get("id")]:
+        u = D.users.get(uid) if uid else None
+        if u and u.get("active") is not False and uid not in [x["id"] for x in out]:
+            out.append({"id": uid, "name": u.get("nick") or u.get("name") or "–", "role": u.get("role"),
+                        "line": notify.line_ok(D.con, uid), "email": bool(u.get("email"))})
+    return out
+
+
+def send_confirm_card(D, e, perms):
+    rc = _recipients(D, e)
+    used = notify.line_used(D.con)
+    quota = int((notify.settings(D.con) or {}).get("quota") or 300)
+    rows = [T((e.get("courseCode") or "") + " · " + D.name(e.get("studentId")), size="sm", weight="bold", color="#0F172A"),
+            T(tr("จะส่งให้:", "Goes to:"), size="xs", color="#64748B", margin="md")]
+    for r in rc:
+        how = "LINE ✓" if r["line"] else (tr("อีเมล / กล่องข้อความ", "email / inbox") if r["email"] else tr("กล่องข้อความในระบบ", "inbox only"))
+        rows.append(T(("👪 " if r["role"] == "parent" else "🎓 ") + r["name"] + " — " + how, size="sm", color="#334155"))
+    if not rc:
+        rows.append(T(tr("ไม่มีผู้รับ (ยังไม่มีข้อมูลนักเรียน/ผู้ปกครอง)", "Nobody to send to"), size="sm", color="#DC2626"))
+    rows.append(T(tr(f"ใช้ข้อความ LINE เดือนนี้ {used}/{quota} · ส่ง {sum(1 for r in rc if r['line'])} ข้อความ",
+                     f"LINE messages this month {used}/{quota} · this sends {sum(1 for r in rc if r['line'])}"), size="xxs", color="#64748B", margin="md"))
+    foot = [_btn("📤 " + tr("ยืนยันส่ง", "Send now"), text=tr("ยืนยันส่งตาราง #", "confirm send timetable #") + e["id"], primary=True),
+            _btn(tr("ไม่ใช่ · กลับ", "No · back"), text=tr("คอร์ส #", "course #") + e["id"])] if rc else None
+    return _bubble("❓ " + tr("ส่งตารางเรียน?", "Send the timetable?"), tr("ข้อความตารางเรียนทั้งคอร์ส ภาษาตามที่ครอบครัวเลือก", "The whole course timetable, in the family's language"), rows, foot, color="#7C2D12")
+
+
+def send_timetable(con, o, D, e):
+    """Queue the timetable for the learner and the parent through the normal notification pipeline. Returns (sent, text)."""
+    rc = _recipients(D, e)
+    smtp = bool((notify._kv(con, "smtp", {}) or {}).get("host"))
+    th, en = timetable_text(D, e, "th"), timetable_text(D, e, "en")
+    for r in rc:
+        notify.queue(con, r["id"], "message", th, en, None, smtp)
+    if rc:
+        changed[0] = True
+        _log(con, o, f"LINE ({o.get('name') or 'no name'}): timetable {e.get('courseCode') or ''} of {D.short(e.get('studentId'))} sent to {len(rc)} people")
+    return len(rc), th
 
 
 def waiting_cards(D, perms):
@@ -570,8 +715,9 @@ def home_card(D, o, perms):
     today = D.today()
     tl = D.lessons_on(today)
     cur = D.current()
-    low = sum(1 for e in cur if D.st[e["id"]]["left"] <= 2)
-    nob = sum(1 for e in cur if not D.st[e["id"]]["next"] and D.st[e["id"]]["left"] > 0 and e.get("status") == "active")
+    run = D.running()
+    low = sum(1 for e in run if D.st[e["id"]]["left"] <= 2)
+    nob = sum(1 for e in run if not D.st[e["id"]]["next"] and D.st[e["id"]]["left"] > 0)
     try:
         import staffalert
         staffalert.init(D.con)
@@ -647,7 +793,7 @@ def lesson_card(D, s, perms):
         foot.append(_btn(tr(*ACT["cancel"]), text=_act_text("cancel", s["id"])))
     if "students" in perms and e.get("studentId"):
         foot.append(_btn("👤 " + tr("ดูนักเรียน", "Student"), text=tr("นักเรียน #", "student #") + e["studentId"]))
-    foot.append(_btn("🗓 " + tr("เลื่อน / แก้ในหลังบ้าน", "Move / edit in back office"), uri=_admin("calendar"), primary=True))
+    foot.append(_btn("🗓 " + tr("เลื่อน/แก้ในหลังบ้าน", "Move / edit"), uri=_admin("calendar"), primary=True))
     return _bubble("📘 " + D.short(e.get("studentId")), tr("คาบเรียน", "Lesson"), rows, foot)
 
 
@@ -773,11 +919,12 @@ W = {
     "waiting": {"รอตอบ", "waiting", "ข้อความรอตอบ"},
     "access": {"สิทธิ์ผู้ใช้", "access", "จัดการสิทธิ์", "สิทธิ์"},
     "invite": {"เพิ่มผู้ใช้", "add user", "เชิญผู้ใช้"},
+    "ended": {"เพิ่งจบ", "เรียนจบ", "just finished", "finished"},
 }
 NEED = {"month": "lessons", "list14": "lessons", "today": "lessons", "tomorrow": "lessons", "week": "lessons", "calendar": "lessons", "day": "lessons", "lesson": "lessons",
         "students": "students", "student": "students", "attention": "students", "low": "students", "nobook": "students", "waiting": "inbox",
         "act": "manage", "replied": "manage", "access": "access", "invite": "access", "invitelv": "access", "level": "access", "setlevel": "access",
-        "remove": "access", "removeok": "access"}
+        "remove": "access", "removeok": "access", "course": "lessons", "send": "manage", "sendok": "manage", "ended": "students"}
 GRANT = re.compile(r"^(?:👑\s*)?(?:เจ้าของ|owner)\s*[:#]?\s*(\d{6})$", re.I)
 
 
@@ -790,7 +937,8 @@ def _what(low):
             (r"^(?:เชิญ|invite)\s+(super|manager|viewer)$", "invitelv"), (r"^(?:ระดับ|level)\s*#\s*(\w{6})$", "level"),
             (r"^(?:ระดับ|level)\s+(super|manager|viewer)\s*#\s*(\w{6})$", "setlevel"),
             (r"^(?:นำออก|remove)\s*#\s*(\w{6})$", "remove"), (r"^(?:ยืนยันนำออก|confirm remove)\s*#\s*(\w{6})$", "removeok"),
-            (r"^(?:นักเรียน|student)\s*#\s*(\S+)$", "student#")]
+            (r"^(?:นักเรียน|student)\s*#\s*(\S+)$", "student#"), (r"^(?:คอร์ส|course)\s*#\s*(\S+)$", "course"),
+            (r"^(?:ส่งตาราง|send timetable)\s*#\s*(\S+)$", "send"), (r"^(?:ยืนยันส่งตาราง|confirm send timetable)\s*#\s*(\S+)$", "sendok")]
     for pat, k in pats:
         m = re.match(pat, low)
         if m:
@@ -904,8 +1052,21 @@ def reply(con, src, text, site="", display=""):
         if arg.startswith("#"):
             sid = next((k for k in D.users if k.lower() == arg[1:].lower()), None)
             return _msg(D.name(sid), [student_card(D, sid, perms)], perms) if sid else _note(tr("ไม่พบนักเรียนนี้", "Student not found"), perms, "🔎")
-    if what in ("attention", "low", "nobook"):
-        which = ("low", "nobook") if what == "attention" else (what,)
+    if what in ("course", "send", "sendok"):
+        e = next((x for x in D.enrs if x["id"].lower() == arg.lower()), None)
+        if not e:
+            return _note(tr("ไม่พบคอร์สนี้", "Course not found"), perms, "🔎")
+        if what == "course":
+            return _msg(tr("ตารางเรียน ", "Timetable ") + (e.get("courseCode") or ""), course_cards(D, e, perms), perms)
+        if what == "send":
+            return _msg(tr("ส่งตารางเรียน?", "Send the timetable?"), [send_confirm_card(D, e, perms)], perms)
+        n, _ = send_timetable(con, o, D, e)
+        return _msg(tr("ส่งตารางแล้ว", "Timetable sent"), [_bubble("✅ " + tr("ส่งตารางเรียนแล้ว", "Timetable sent"), "",
+                    [T(tr(f"ส่งถึง {n} คน (LINE / อีเมล / กล่องข้อความ ตามที่แต่ละคนตั้งไว้) ภายใน 1 นาที",
+                          f"Sent to {n} people (LINE / email / inbox, as each person chose) within a minute"), size="sm", color="#334155")],
+                    [_btn(tr("ดูตาราง", "Timetable"), text=tr("คอร์ส #", "course #") + e["id"])], color="#047857")], perms)
+    if what in ("attention", "low", "nobook", "ended"):
+        which = ("low", "nobook", "ended") if what == "attention" else (what,)
         return _msg(tr("ต้องดูแล", "Needs attention"), attention_cards(D, perms, which), perms)
     if what == "waiting":
         return _msg(tr("รอตอบ", "Waiting"), waiting_cards(D, perms), perms)
