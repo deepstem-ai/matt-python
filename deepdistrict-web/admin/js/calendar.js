@@ -207,11 +207,18 @@
         (A.isAdmin() ? '<button data-act="cal-links">📅 ' + L("Google Calendar — auto-updating link", "Google Calendar — ลิงก์อัปเดตอัตโนมัติ") + "</button>" +
           '<button data-act="gcal">⚡ ' + L("Google Calendar — instant update", "Google Calendar — อัปเดตทันที") + "</button>" : "") +
         '<button data-act="ics">⬇ ' + L("Download .ics file", "ดาวน์โหลดไฟล์ .ics") + "</button></div></details>" +
-        (A.isAdmin() ? '<button class="btn" data-act="gcal-now" title="' + A.esc(L("Send every lesson change to Google Calendar now", "ส่งการเปลี่ยนแปลงคาบเรียนทั้งหมดไป Google Calendar ตอนนี้")) + '">🔄 ' + L("Update calendar", "อัปเดตปฏิทิน") + "</button>" : "") + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
-      html: (A.isAdmin() ? '<div data-gc-banner hidden></div>' : "") + bar + html
+        (A.isAdmin() ? '<button class="btn" data-act="gcal-now" title="' + A.esc(L("Send every lesson change to Google Calendar now", "ส่งการเปลี่ยนแปลงคาบเรียนทั้งหมดไป Google Calendar ตอนนี้")) + '">🔄 ' + L("Update Google Calendar", "อัปเดต Google Calendar") + "</button>" : "") + (A.isStaff() ? '<button class="btn btn--primary" data-act="new-session">+ ' + L("Add lesson", "เพิ่มคาบเรียน") + "</button>" : '<button class="btn btn--primary" data-act="req-new">' + L("Request a change", "ขอเปลี่ยนแปลง") + "</button>"),
+      html: (A.isAdmin() ? '<div data-gc-banner class="gc-banner"><span>📅 Google Calendar …</span></div>' : "") + (A.isStaff() ? mmList() : "") + bar + html
     };
   };
 
+  function mmList() {
+    var list = A.db.enrolments.filter(function (e) { return A.canEditEnrolment(e) && A.patternMismatch(e); });
+    if (!list.length) return "";
+    return '<section class="mm-list"><p>⚠ <b>' + A.esc(L("Days were changed but the lessons were not moved", "มีคอร์สที่แก้วันเรียนแล้ว แต่คาบในปฏิทินยังไม่ย้าย")) + "</b></p>" +
+      list.map(function (e) { var u = A.byId("users", e.studentId) || {};
+        return '<div class="mm-list__row"><span>' + A.esc(u.nick || u.name || "") + " · " + A.esc(e.courseCode) + ' <small class="muted">' + A.esc(L("set: ", "ตั้งไว้: ") + A.patternText(e.pattern)) + '</small></span><button class="btn btn--primary btn--sm" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + A.esc(L("Move lessons to these days", "ย้ายคาบให้ตรงวันเรียน")) + "</button></div>"; }).join("") + "</section>";
+  }
   /* day click -> new lesson on that date; .ics export */
   var prevAct = A.onAct;
   A.onAct = function (act, b, ev) {
@@ -519,7 +526,7 @@
     A.api("GET", "gcal").then(function (g) {
       A._gcal = g;
       el = document.querySelector("[data-gc-banner]"); if (!el) return;
-      if (!g.connected) { el.innerHTML = ""; el.hidden = true; return; }
+      if (!g.connected) { el.hidden = false; el.className = "gc-banner"; el.innerHTML = "📅 <b>Google Calendar</b> · " + L("not connected for instant updates (Google only refreshes a calendar link every few hours)", "ยังไม่ได้เชื่อมแบบอัปเดตทันที (ถ้าใช้ลิงก์ Google จะดึงข้อมูลเองทุกไม่กี่ชั่วโมง)") + ' <span class="gc-banner__btns"><button type="button" class="btn btn--primary btn--sm" data-gcbanner="open">⚡ ' + L("Connect for instant updates", "เชื่อมให้อัปเดตทันที") + "</button></span>"; return; }
       var last = g.last || {}, when = last.at ? new Date(last.at).toLocaleString(A.lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
       el.hidden = false;
       el.className = "gc-banner" + (last.error ? " gc-banner--err" : "");

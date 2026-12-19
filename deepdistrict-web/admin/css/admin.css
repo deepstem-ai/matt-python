@@ -2612,3 +2612,21 @@ body.nav-mini .side nav .nav-grp .nav-item { margin-left: 0; border-left: 0; }
 /* a dialog taller than the screen scrolls inside itself (buttons stay reachable) */
 .modal[open] { overflow: auto; overscroll-behavior: contain; }
 .modal__box > :not(header):not(footer) { min-height: 0; }
+
+/* r77.030: lessons that do not follow the saved days; lesson-summary page */
+.mm-note { margin: 10px 0 0; padding: 10px 12px; border: 1px solid #e8b04b; background: #fff7e6; border-radius: 10px; color: #5a3b00; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.mm-note p { margin: 0; }
+.mm-list { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #e8b04b; background: #fff7e6; border-radius: var(--ar-m, 12px); color: #5a3b00; }
+.mm-list > p { margin: 0 0 6px; }
+.mm-list__row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px dashed rgba(90, 59, 0, .2); }
+:root[data-theme="dark"] .mm-note, :root[data-theme="dark"] .mm-list { background: rgba(232, 176, 75, .12); border-color: rgba(232, 176, 75, .45); color: #ffe2a8; }
+.lsum form { display: grid; gap: 14px; }
+.lsum__on { display: flex; gap: 10px; align-items: flex-start; font-size: 1.02rem; }
+.lsum__on input, .lsum__chk input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.lsum__on small { display: block; color: var(--muted, #667); font-size: .88rem; margin-top: 2px; }
+.lsum__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lsum__row > span { min-width: 110px; font-weight: 600; }
+.lsum__row input[type=number] { width: 90px; }
+.lsum__chk { display: flex; gap: 10px; align-items: center; }
+.lsum__save { display: flex; gap: 10px; align-items: center; }
+.lsum__row select { width: auto; max-width: 100%; flex: 0 1 auto; }

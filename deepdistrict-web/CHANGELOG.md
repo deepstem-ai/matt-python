@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r77.030 — 19 Dec 2026, 14:00 (Bangkok)
+
+- **Changing a course's days now moves its lessons.** Editing an enrolment's days & times used to save only the days; the lessons in the calendar stayed where they were. After saving new days, the timetable planner now opens with the coming lessons on the new days — check and press Save.
+- Courses whose coming lessons do not follow their saved days are listed at the top of the calendar (and on the course page) with one button: **Move the coming lessons to these days**. Nothing is moved until staff press Save.
+- Google Calendar strip always shows on top of the calendar: connected → **Update Google Calendar now**; not connected → **Connect for instant updates**. Header button renamed "Update Google Calendar".
+- **Lesson summaries to LINE** has its own page in the menu (Today's work, right under Calendar): on/off, wait (seconds/minutes, "1 minute" button), who gets it, absences, Save — all on one screen.
+
 ## 6.5 r77.029 — 19 Dec 2026, 09:00 (Bangkok)
 
 - **Calendar: 🔄 Update calendar button, and changes never get lost.**

@@ -37,6 +37,7 @@
     ["home", "My learning", "การเรียนของฉัน", "learner", "dashboard"],
     ["dashboard", "Home", "หน้าแรก", "staff"],
     ["calendar", "Calendar", "ปฏิทิน", "all"],
+    ["lessonsum", "Lesson summaries to LINE", "สรุปการเรียนส่ง LINE", "admin", "bell"],
     ["requests", "Requests", "คำขอ", "all", "sessions"],
     ["inbox", "Notifications", "การแจ้งเตือน", "all", "bell"],
     ["tests", "Online tests", "ข้อสอบออนไลน์", "all", "tests"],
@@ -424,7 +425,7 @@
         var nw = { name: (v.newName || "").trim(), nick: (v.newNick || "").trim(), grade: (v.newGrade || "").trim(), pName: (v.parentName || "").trim(), pPhone: (v.parentPhone || "").trim() };
         ["auto", "payNow", "payMethod", "firstFrom", "newName", "newNick", "newGrade", "parentName", "parentPhone"].forEach(function (k) { delete v[k]; });
 
-        var draft = Object.assign({}, e, v), hoursWas = e.hours;
+        var draft = Object.assign({}, e, v), hoursWas = e.hours, patWas = A.patternKey(e.pattern);
         draft.id = draft.id || A.uid("e");
         var lessons = isNew && auto ? A.generateLessons(draft, { pattern: v.pattern, from: from, hours: v.hours }) : [];
         lessons.forEach(function (x) { x._stu = draft.studentId; });
@@ -446,7 +447,8 @@
             A.toast(L("Saved", "บันทึกแล้ว") + (lessons.length ? L(" · " + lessons.length + " lessons added to the calendar", " · เพิ่ม " + lessons.length + " คาบในปฏิทินแล้ว") : ""));
             if (isNew) { location.hash = "#/enrolment/" + rec.id; setTimeout(function () { A.openPack(rec); }, 300); return; }
             A.route();
-            if (+hoursWas !== +rec.hours && A.fitIssue(rec)) setTimeout(function () { A.planTimetable(rec, { fit: true }); }, 250);   // package changed: show the fitted timetable to check and save
+            if (+hoursWas !== +rec.hours && A.fitIssue(rec)) setTimeout(function () { A.planTimetable(rec, { fit: true }); }, 250);
+            else if (patWas !== A.patternKey(rec.pattern) && A.patternMismatch(rec)) setTimeout(function () { A.toast(L("New days & times saved — now move the coming lessons to them, then press Save.", "บันทึกวันเวลาเรียนใหม่แล้ว — ต่อไปย้ายคาบที่จะถึงให้ตรงกับวันใหม่ แล้วกดบันทึก")); A.planTimetable(rec); }, 250);   // package changed: show the fitted timetable to check and save
 
           });
         });
@@ -1027,7 +1029,7 @@
       esc(A.MODES().filter(function (m) { return m[0] === e.mode; }).map(function (m) { return m[1]; })[0] || "") + (e.location ? " · " + esc(e.location) : "") +
       (e.pattern && e.pattern.length ? " · " + esc(A.patternText(e.pattern)) : "") + "</p>" +
       (stu && (stu.phone || stu.email) ? '<p class="muted">' + L("Contact: ", "ติดต่อ: ") + esc([stu.phone, stu.email].filter(Boolean).join(" · ")) + "</p>" : "") +
-      (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + "</div>" +
+      (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + (A.canEditEnrolment(e) ? A.mismatchNote(e) : "") + "</div>" +
       '<div class="enr-card__act">' +
       (A.canEditEnrolment(e) ? '<button class="btn btn--primary" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" +
         '<button class="btn" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew — next round", "ต่อคอร์ส (รอบใหม่)") + "</button>" : "") +
@@ -1516,7 +1518,7 @@
   }
 
   // everyday pages shown first for each role; everything else sits under "More menus"
-  var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "payments", "requests", "history", "aitest"],   // the everyday jobs only; the rest is under "More menus"
+  var MAIN = { admin: ["dashboard", "people", "enrolments", "calendar", "lessonsum", "payments", "requests", "history", "aitest"],   // the everyday jobs only; the rest is under "More menus"
     teacher: ["dashboard", "calendar", "people", "sessions", "history", "requests", "tests", "aitest", "live", "marking", "settings"],
     student: ["home", "calendar", "tests", "requests", "inbox", "reports", "settings"], parent: ["home", "calendar", "requests", "inbox", "reports", "settings"] };
   function badgeOf(id) {
@@ -1545,7 +1547,7 @@
   var CATS = [   // r77.006: LINE right under Home; one group open at a time (the one you are in) so the menu stays short
     ["start", "", "", "", ["dashboard", "search"], true],
     ["comms", "💬", "LINE & customers", "LINE และลูกค้า", ["linechat", "line", "linekit", "notify", "linetest"], true, "#06a54a", "Chat, forms, who is connected", "แชท ใบสมัคร ผู้ที่เชื่อมแล้ว"],
-    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "sessions", "requests"], false, "#2563eb", "Lessons, log, requests", "คาบเรียน บันทึก คำขอ"],
+    ["today", "📅", "Today's work", "งานวันนี้", ["calendar", "lessonsum", "sessions", "requests"], false, "#2563eb", "Lessons, log, requests", "คาบเรียน บันทึก คำขอ"],
     ["people", "👪", "Students & courses", "นักเรียนและคอร์ส", ["people", "signups", "enrolments", "history", "courses"], false, "#7c3aed", "People, enrolments, course list", "รายชื่อ การลงทะเบียน รายวิชา"],
     ["money", "💳", "Money & documents", "การเงินและเอกสาร", ["payments", "reports", "company"], false, "#d97706", "Payments, reports, bank, signature", "รับชำระ รายงาน บัญชีธนาคาร ลายเซ็น"],
     ["tests", "📝", "Tests & online classes", "ข้อสอบและเรียนออนไลน์", ["tests", "bank", "sets", "aitest", "live", "marking", "docs"], false, "#0d9488", "Exams, question bank, live class", "ข้อสอบ คลังข้อสอบ ห้องเรียนสด"],

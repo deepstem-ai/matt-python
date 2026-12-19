@@ -274,6 +274,42 @@
       A.db.held = r.held || []; A.toast(send ? L("Sent", "ส่งแล้ว") : L("Not sent", "ไม่ส่งแล้ว")); A.route();
     }).catch(function (er) { b.disabled = false; A.toast(er.message, "err"); });
   });
+  /* r77.030: own page in the menu — Today's work → Lesson summaries to LINE */
+  A.pages.lessonsum = function () {
+    if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
+    return {
+      title: L("Lesson summaries to LINE", "สรุปการเรียนส่ง LINE"),
+      html: '<div data-lsum><p class="muted">' + L("Loading…", "กำลังโหลด…") + "</p></div>",
+      after: function () { A.api("GET", "notify").then(drawSum).catch(function (e) { A.toast(e.message, "err"); }); }
+    };
+  };
+  function drawSum(d) {
+    last = d;
+    var el = $("[data-lsum]"); if (!el) return;
+    var sm = d.settings.summary || {}, w = waitNow();
+    el.innerHTML = '<section class="box lsum"><form data-lsumf>' +
+      '<label class="lsum__on"><input type="checkbox" name="on"' + (sm.on ? " checked" : "") + '> <span><b>' + L("Send a LINE summary to the parent after each lesson", "ส่งสรุปการเรียนทาง LINE ให้ผู้ปกครองหลังเรียนจบทุกครั้ง") + "</b><small>" +
+        L("Starts when the lesson has ended and the teacher has saved the lesson log (📝).", "เริ่มนับเมื่อเรียนจบ และครูบันทึกการสอน (📝) แล้ว") + "</small></span></label>" +
+      '<div class="lsum__row"><span>' + L("Send after", "ส่งหลังเรียนจบ") + '</span><input type="number" name="n" min="0" max="14400" step="1" value="' + w.n + '" inputmode="numeric">' +
+        '<select name="u"><option value="sec"' + (w.u === "sec" ? " selected" : "") + ">" + L("seconds", "วินาที") + '</option><option value="min"' + (w.u === "min" ? " selected" : "") + ">" + L("minutes", "นาที") + "</option></select>" +
+        '<button type="button" class="btn btn--sm" data-lsum1>' + L("1 minute (suggested)", "1 นาที (แนะนำ)") + "</button></div>" +
+      '<div class="lsum__row"><span>' + L("Send to", "ส่งถึง") + '</span><select name="to">' + Object.keys(TO).map(function (k) { return '<option value="' + k + '"' + ((sm.to || "parent") === k ? " selected" : "") + ">" + esc(L.apply(null, TO[k])) + "</option>"; }).join("") + "</select></div>" +
+      '<label class="lsum__chk"><input type="checkbox" name="noshow"' + (sm.noshow !== false ? " checked" : "") + "> " + L("Also tell the parent when the learner did not come", "แจ้งผู้ปกครองเมื่อนักเรียนไม่มาเรียนด้วย") + "</label>" +
+      '<p class="muted small">🧪 ' + L("Each message ends with “Beta · sent automatically”.", "ท้ายข้อความทุกครั้งมี “🧪 เบต้า · ส่งโดยระบบอัตโนมัติ”") + "</p>" +
+      '<div class="lsum__save"><button class="btn btn--primary" type="submit">' + L("Save", "บันทึก") + '</button><span data-lsumst class="muted"></span></div></form></section>' +
+      summariesHtml(d).replace(/<button class="btn" data-act="notify-settings">[^<]*<\/button>/, "");
+    var f = el.querySelector("[data-lsumf]");
+    el.querySelector("[data-lsum1]").addEventListener("click", function () { f.elements.n.value = 1; f.elements.u.value = "min"; });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var sec = Math.round((+f.elements.n.value || 0) * (f.elements.u.value === "sec" ? 1 : 60));
+      if (sec > 14400) return A.toast(L("Wait at most 240 minutes.", "รอได้ไม่เกิน 240 นาที"), "err");
+      var st = last.settings, body = { events: Object.assign({}, st.events), reminderHour: st.reminderHour, quota: st.quota,
+        summary: { on: f.elements.on.checked, to: f.elements.to.value, delaySec: sec, noshow: f.elements.noshow.checked } };
+      Object.keys(EVENTS).forEach(function (k) { body.events[k] = st.events[k] !== false; });
+      A.api("POST", "notify", body).then(function () { A.toast("✅ " + L("Saved", "บันทึกแล้ว")); return A.api("GET", "notify").then(drawSum); }).catch(function (e) { A.toast(e.message, "err"); });
+    });
+  }
   A.pages.notify = function () {
     if (!A.isAdmin()) return A.pages.inbox(new URLSearchParams());
     return {

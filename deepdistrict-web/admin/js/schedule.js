@@ -18,6 +18,29 @@
   // a lesson can be on the timetable before its time is known: it shows "time to be confirmed"
   A.span = function (s) { return s.start ? s.start + "–" + A.endOf(s) : A.L("time TBC", "รอระบุเวลา"); };
   A.slotHours = function (sl) { return Math.max(0, (A.toMin(sl.end) - A.toMin(sl.start)) / 60); };
+  /* r77.030: do the coming lessons follow the saved days & times? (editing the days does not move lessons by itself) */
+  A.patternKey = function (p) { return (p || []).filter(function (x) { return x && x.start; }).map(function (x) { return x.day + "@" + x.start + "-" + (x.end || ""); }).sort().join(","); };
+  A.patternMismatch = function (e) {
+    if (!e || e.status !== "active") return null;
+    var pat = (e.pattern || []).filter(function (p) { return p.start && A.slotHours(p) > 0; });
+    if (!pat.length) return null;
+    var today = A.today(), days = {};
+    pat.forEach(function (p) { days[+p.day] = 1; });
+    var coming = A.db.sessions.filter(function (s) { return s.enrolmentId === e.id && s.status === "scheduled" && s.date >= today; });
+    if (!coming.length) return null;
+    var off = coming.filter(function (s) { return !days[A.parse(s.date).getDay()] && !s.changedFrom && !s.makeUpFor && !s.addedReason; });
+    var seen = {}; coming.forEach(function (s) { seen[A.parse(s.date).getDay()] = 1; });
+    var missing = Object.keys(days).filter(function (d) { return !seen[d]; });
+    var bad = (off.length && off.length * 2 >= coming.length) || (missing.length && coming.length >= 2 * Object.keys(days).length);
+    return bad ? { off: off.length, missing: missing.map(Number), coming: coming.length } : null;
+  };
+  A.mismatchNote = function (e) {
+    var m = A.patternMismatch(e); if (!m) return "";
+    var DN = A.lang === "th" ? ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return '<div class="mm-note"><p>⚠ <b>' + A.esc(L("The calendar does not follow the days you set", "ปฏิทินยังไม่ตรงกับวันเรียนที่ตั้งไว้")) + "</b> · " + A.esc(A.patternText(e.pattern)) +
+      (m.missing.length ? "<br>" + A.esc(L("No coming lessons on: ", "ยังไม่มีคาบในวัน: ") + m.missing.map(function (d) { return DN[d]; }).join(", ")) : "") + "</p>" +
+      '<button class="btn btn--primary btn--sm" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + A.esc(L("Move the coming lessons to these days", "ย้ายคาบที่จะถึงให้ตรงวันเรียน")) + "</button></div>";
+  };
   A.patternText = function (pattern) {
     return (pattern || []).slice().sort(function (a, b) { return ((a.day + 6) % 7) - ((b.day + 6) % 7) || A.toMin(a.start) - A.toMin(b.start); })
       .map(function (sl) { return A.dayName(sl.day) + " " + sl.start + "–" + sl.end; }).join(", ");
