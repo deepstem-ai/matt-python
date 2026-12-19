@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.5 r77.037 — 19 Dec 2026, 22:00 (Bangkok)
+
+- Lesson log (📝) of a finished lesson: **📲 Send the summary now** — sends the summary card + timeline picture to the parent
+  right away (for lessons that ended before this update, or to send again). Only when LINE is connected.
+
 ## 6.5 r77.036 — 19 Dec 2026, 21:30 (Bangkok)
 
 - **Lesson summary to parents now goes out by itself after every lesson** — also for lessons the system records automatically

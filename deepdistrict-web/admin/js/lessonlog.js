@@ -109,7 +109,8 @@
       return '<p class="ll-sum">' + (ok.length
         ? "📲 " + L("Summary goes to ", "สรุปจะส่งถึง ") + esc(ok.map(nm).join(", ")) + L(" on LINE", " ทาง LINE") + (t.wait ? (t.wait % 60 ? L(" " + t.wait + " s after the lesson ends", " " + t.wait + " วินาทีหลังเรียนจบ") : L(" " + t.wait / 60 + " min after the lesson ends", " " + t.wait / 60 + " นาทีหลังเรียนจบ")) : "")
         : '<span class="muted">📲 ' + L("Not on LINE yet — the summary waits in their inbox.", "ยังไม่ได้เชื่อม LINE — สรุปจะอยู่ในกล่องแจ้งเตือนในระบบ") + "</span>") +
-        (ok.length && no.length ? ' <span class="muted">· ' + esc(no.map(nm).join(", ")) + L(": inbox", ": ในระบบ") + "</span>" : "") + "</p>";
+        (ok.length && no.length ? ' <span class="muted">· ' + esc(no.map(nm).join(", ")) + L(": inbox", ": ในระบบ") + "</span>" : "") +
+        ((s.status === "done" || s.status === "noshow") && s.id && !s.example ? ' <button type="button" class="btn btn--sm" data-llsend>📲 ' + L("Send the summary now", "ส่งสรุปให้ผู้ปกครองตอนนี้") + "</button>" : "") + "</p>";
     }
     function close() { dlg.close(); dlg.remove(); }
     if (A.attachBind) A.attachBind(dlg, files, function () { var a = dlg.querySelector("[data-att]"); if (a) a.outerHTML = attach(); });
@@ -126,6 +127,13 @@
     dlg.addEventListener("click", function (ev) {
       var b;
       if (ev.target.closest("[data-llx]")) return close();
+      if ((b = ev.target.closest("[data-llsend]"))) {        // r77.037: a lesson that already ended (e.g. recorded by the system) — send its summary + timeline picture now
+        b.disabled = true;
+        A.api("POST", "line/summary/resend", { sessionId: s.id }).then(function () {
+          b.textContent = "✓ " + L("Sending — check the log in a minute", "กำลังส่ง — ดูผลได้ที่ สรุปการเรียนส่ง LINE"); A.toast("📲 " + L("Summary is on its way", "กำลังส่งสรุปให้ผู้ปกครอง"));
+        }).catch(function (er) { b.disabled = false; A.toast(er.message, "err"); });
+        return;
+      }
       if ((b = ev.target.closest("[data-ll]"))) {
         var id = b.getAttribute("data-ll"), i = sel.indexOf(id);
         if (i === -1) sel.push(id); else sel.splice(i, 1);
