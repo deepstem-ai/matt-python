@@ -1444,9 +1444,68 @@ def summary_timer(con):
 
 def kick_if_due():
     """Lesson summaries wait a few minutes before they go: on hosting with no background loop (PythonAnywhere),
-    any request after the wait sends them — at most one check a minute, in the background."""
+    any request after the wait sends them — at most one check a minute, in the background.
+    r77.050: the whole timer job (past lessons recorded, summaries, reminders) — not only sending."""
+    global _last_kick
     if time.time() - _last_kick > 60:
-        kick()
+        _last_kick = time.time()
+        run_timer_now()
+
+
+def run_timer_now():
+    """Start the timer's work in the background unless it is already running."""
+    if _cron_run.acquire(blocking=False):
+        threading.Thread(target=_cron_work, daemon=True).start()
+
+
+_wake = [None, 0.0]
+
+
+def wake_at_next_lesson_end():
+    """r77.050: the server sets its own alarm for the moment the next lesson ends (+ the summary wait), so the
+    summary goes out by itself even when nobody opens anything. The every-minute timer (/api/tick) is the backup."""
+    try:
+        with _lock, db() as con:
+            now = time.time()
+            wait = notify.summary_wait(notify.settings(con)["summary"])
+            ends = [notify.lesson_end(s) for s in load_col(con, "sessions") if s.get("status") == "scheduled" and s.get("start")]
+            due = [e + 5 for e in ends if e and now < e + 5 < now + 6 * 3600]
+            r = con.execute("SELECT MIN(due) AS d FROM lesson_summaries WHERE state='waiting'").fetchone()
+            if r and r["d"]:
+                due.append(float(r["d"]) + 2)
+            if wait:
+                due += [e + wait + 5 for e in ends if e and now < e + wait + 5 < now + 6 * 3600]
+    except Exception as e:  # noqa: BLE001
+        print("wake error", repr(e), file=sys.stderr)
+        return
+    nxt = min((d for d in due if d > time.time()), default=None)
+    if not nxt or (_wake[0] and abs(_wake[1] - nxt) < 1):
+        return
+    if _wake[0]:
+        _wake[0].cancel()
+    t = threading.Timer(max(1.0, nxt - time.time()), run_timer_now)
+    t.daemon = True
+    _wake[0], _wake[1] = t, nxt
+    t.start()
+
+
+_last_tick = [0.0]
+
+
+def tick(environ, start):
+    """r77.050: the every-minute timer without a key (Cloudflare's timer calls it). It only starts the same work any
+    visit already starts, at most once every 50 seconds, so calling it more often does nothing."""
+    now = time.time()
+    if now - _last_tick[0] < 50:
+        return respond(start, "200 OK", {"ok": True, "skipped": True}, extra=[("Cache-Control", "no-store")])
+    _last_tick[0] = now
+    try:
+        with _lock, db() as con:
+            set_kv(con, "cron_last", {"at": now, "by": "tick"})
+    except Exception:  # noqa: BLE001
+        pass
+    run_timer_now()
+    return respond(start, "200 OK", {"ok": True, "started": True}, extra=[("Cache-Control", "no-store")])
 
 
 def site_url(environ):
@@ -2026,6 +2085,7 @@ def _cron_work():
         print("cron error", repr(e), file=sys.stderr)
     finally:
         _cron_run.release()
+    wake_at_next_lesson_end()
 
 # ---------------------------------------------------------------- calendar feeds (Google / Apple / Outlook subscribe)
 # A secret link per feed: everything, one teacher or one learner. Calendar apps fetch it on their own and keep
@@ -2342,6 +2402,8 @@ def api(environ, start, path):
         return line_webhook(environ, start)
     if path == "cron":
         return cron(environ, start)
+    if path == "tick" and environ["REQUEST_METHOD"] in ("GET", "POST", "HEAD"):
+        return tick(environ, start)
     if path.startswith("cal/") and path.endswith(".ics") and environ["REQUEST_METHOD"] in ("GET", "HEAD"):
         return feed_request(environ, start, path[4:-4])
     if method == "POST" and environ.get("HTTP_X_DD") != "1":       # blocks cross-site form posts (CSRF)

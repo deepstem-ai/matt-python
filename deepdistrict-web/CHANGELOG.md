@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r77.050 — 21 Dec 2026, 18:00 (Bangkok)
+
+- Fix: lesson summaries did not go to LINE after a lesson unless someone opened the back office (the free server has
+  no clock of its own). Now it runs by itself, three ways:
+  - the server sets its own alarm for the moment the next lesson ends (and for the summary's wait), records the lesson
+    and sends the summary — no visit needed;
+  - a small Cloudflare timer ("deepdistrict-timer", tools/cloudflare/timer.js) calls /api/tick every minute;
+  - any visit to the site or back office also runs the whole timer job (before, it only sent what was already waiting).
+- /api/tick needs no key: it starts the same work any visit starts, at most once every 50 seconds, and returns no data.
+  The lesson-summary page shows "✅ Timer is running" when it is called.
+
 ## 6.5 r77.049 — 21 Dec 2026, 14:00 (Bangkok)
 
 - New (owner LINE): move a booked lesson to another date and time. Tap a lesson → "🕒 Move" → LINE's own date and time
