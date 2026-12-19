@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.5 r77.049 — 21 Dec 2026, 14:00 (Bangkok)
+
+- New (owner LINE): move a booked lesson to another date and time. Tap a lesson → "🕒 Move" → LINE's own date and time
+  picker → pick a reason → saved. The same fields as the back office (the first time and the reason are kept and shown
+  on the lesson, the family is told as set up, noted in the activity log). It refuses a time in the past and a time that
+  overlaps another lesson of the same learner or teacher, and shows which lesson.
+- Owner LINE: when two student records have the same name or nickname, a student's page shows "Another record, same
+  name" with its courses (tap to open), and the list and search show the full name and every course — a child entered
+  twice is easy to spot. Nothing is merged by itself: move the course to the right learner in the back office.
+- Owner LINE: the students list shows everyone (15 per card, up to 150), not only the first 50.
+
 ## 6.5 r77.048 — 21 Dec 2026, 10:00 (Bangkok)
 
 - Fix (owner LINE): some courses were missing from the students list and a student's page in LINE. LINE now uses the

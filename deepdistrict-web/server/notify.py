@@ -2279,6 +2279,19 @@ def webhook(con, events, cfg, site=""):
                 UNANSWERED.add(token)
                 replies.append((token, m))
             return
+        pb = ev.get("postback") or {}
+        if ev.get("type") == "postback" and token and str(pb.get("data") or "").startswith("own "):
+            pp = pb.get("params") or {}               # r77.049: the owner's date-and-time picker (move a lesson)
+            when = str(pp.get("datetime") or "").replace("T", " ")
+            try:
+                import lineowner
+                own = lineowner.reply(con, src, str(pb["data"])[4:] + " " + when, site, (c["display_name"] if c else "") or "") if when else None
+            except Exception as ex:  # noqa: BLE001
+                print("owner LINE error", repr(ex), file=sys.stderr)
+                own = None
+            if own:
+                replies.append((token, own))
+            return
         if ev.get("type") != "message" or (ev.get("message") or {}).get("type") != "text" or not token or not src:
             return
         text = (ev["message"].get("text") or "").strip()

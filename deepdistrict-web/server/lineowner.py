@@ -241,6 +241,13 @@ class _Data:
         n = u.get("name") or "–"
         return (u.get("nick") + " · " + n) if nick and u.get("nick") and u.get("nick") != n else n
 
+    def twin(self, uid):
+        """Other student records with the same nickname or name (often the same child entered twice)."""
+        u = self.users.get(uid) or {}
+        keys = {str(u.get(f) or "").strip().lower() for f in ("nick", "name")} - {""}
+        return [o for o in self.users.values() if o.get("id") != uid and o.get("role") == "student"
+                and keys & ({str(o.get(f) or "").strip().lower() for f in ("nick", "name")} - {""})]
+
     def short(self, uid):
         u = self.users.get(uid) or {}
         return u.get("nick") or u.get("name") or "–"
@@ -280,6 +287,12 @@ def _admin(path=""):
 def _btn(label, text=None, uri=None, primary=False):
     act = {"type": "uri", "label": _lab(label), "uri": uri} if uri else {"type": "message", "label": _lab(label), "text": text}
     return {"type": "button", "height": "sm", "style": "primary" if primary else "secondary", **({"color": NAVY} if primary else {}), "action": act}
+
+
+def _pick_btn(label, data, initial, minimum):
+    """A LINE date-and-time picker button; the choice comes back as a postback (see notify._event)."""
+    return {"type": "button", "height": "sm", "style": "secondary",
+            "action": {"type": "datetimepicker", "label": _lab(label), "data": data, "mode": "datetime", "initial": max(initial, minimum), "min": minimum}}
 
 
 def _bubble(title, sub, rows, foot=None, color=NAVY):
@@ -461,20 +474,21 @@ def students_cards(D, perms):
     for e in cur:
         by.setdefault(e.get("studentId"), []).append(e)
     people = sorted(by.items(), key=lambda kv: D.short(kv[0]).lower())
+    per, cap = 15, 150
     bubbles = []
-    for i in range(0, min(len(people), 50), 10):
+    for i in range(0, min(len(people), cap), per):
         rows = []
-        for sid, es in people[i:i + 10]:
+        for sid, es in people[i:i + per]:
             left = sum(D.st[e["id"]]["left"] for e in es)
             low = any(D.st[e["id"]]["left"] <= 2 and e.get("status", "active") in ("active", "", None) for e in es)
             rows.append({"type": "box", "layout": "horizontal", "spacing": "md", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC",
                          "action": {"type": "message", "label": "student", "text": tr("นักเรียน #", "student #") + str(sid)},
                          "contents": [{"type": "box", "layout": "vertical", "flex": 1, "contents": [
-                                          T(D.short(sid), size="sm", weight="bold", color="#0F172A"),
-                                          T(" · ".join(e.get("courseCode") or "–" for e in es)[:80], size="xxs", color="#64748B")]},
+                                          T(D.name(sid) if D.twin(sid) else D.short(sid), size="sm", weight="bold", color="#0F172A"),
+                                          T(f"{len(es)} " + tr("คอร์ส: ", "course(s): ") + " · ".join(e.get("courseCode") or "–" for e in es)[:80], size="xxs", color="#64748B")]},
                                       T(tr(f"{notify._hours(left)} ชม.", f"{notify._hours(left)} h"), size="xs", weight="bold", color="#DC2626" if low else NAVY, align="end", flex=0, gravity="center")]})
         bubbles.append(_bubble("👥 " + tr("นักเรียนที่กำลังเรียน", "Students in a course"),
-                               tr(f"{len(people)} คน · {len(cur)} คอร์ส · แตะชื่อเพื่อดูรายละเอียด", f"{len(people)} students · {len(cur)} courses · tap a name") + (f" · {i // 10 + 1}/{(min(len(people), 50) + 9) // 10}" if len(people) > 10 else ""),
+                               tr(f"{len(people)} คน · {len(cur)} คอร์ส · แตะชื่อเพื่อดูรายละเอียด", f"{len(people)} students · {len(cur)} courses · tap a name") + (f" · {i // per + 1}/{(min(len(people), cap) + per - 1) // per}" if len(people) > per else ""),
                                rows, [_btn("🔎 " + tr("เปิดในหลังบ้าน", "Open the list"), uri=_admin("people?role=student"), primary=True)]))
     if not bubbles:
         bubbles = [_bubble("👥 " + tr("นักเรียน", "Students"), "", [T(tr("ยังไม่มีนักเรียนที่กำลังเรียน", "No student in a course right now"), size="sm", color="#94A3B8")])]
@@ -508,6 +522,12 @@ def student_card(D, sid, perms):
             ph = re.sub(r"[^\d+]", "", str(p.get("phone") or ""))
             if len(ph) >= 9 and len(foot_extra) < 2:
                 foot_extra.append(_btn("📞 " + tr("โทร ", "Call ") + who[:12], uri="tel:" + ph))
+    for o in D.twin(sid)[:3]:
+        oc = [e.get("courseCode") or "–" for e in D.enrs if e.get("studentId") == o["id"] and not D.finished(e)]
+        rows.append({"type": "box", "layout": "vertical", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#FEF3C7", "margin": "md",
+                     "action": {"type": "message", "label": "student", "text": tr("นักเรียน #", "student #") + o["id"]},
+                     "contents": [T("⚠️ " + tr("มีอีกระเบียนชื่อเดียวกัน: ", "Another record, same name: ") + D.name(o["id"]), size="xs", weight="bold", color="#92400E"),
+                                  T((" · ".join(oc) if oc else tr("ไม่มีคอร์สที่กำลังเรียน", "no course in progress")) + tr(" · แตะดู", " · tap to open"), size="xxs", color="#92400E")]})
     if done:
         rows.append(T(tr(f"จบแล้ว {len(done)} คอร์ส (แตะดูตาราง)", f"{len(done)} finished (tap for timetable)"), size="xxs", color="#64748B", margin="md"))
         rows += [{"type": "box", "layout": "horizontal", "paddingAll": "6px", "cornerRadius": "8px", "backgroundColor": "#F1F5F9",
@@ -790,11 +810,107 @@ def lesson_card(D, s, perms):
         if s.get("date", "") <= D.today():
             foot.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
                 _btn(tr(*ACT["done"]), text=_act_text("done", s["id"])), _btn(tr(*ACT["noshow"]), text=_act_text("noshow", s["id"]))]})
-        foot.append(_btn(tr(*ACT["cancel"]), text=_act_text("cancel", s["id"])))
+        foot.append({"type": "box", "layout": "horizontal", "spacing": "sm", "contents": [
+            _pick_btn("🕒 " + tr("เลื่อนวัน/เวลา", "Move"), "own move #" + s["id"], (s.get("date") or D.today()) + "T" + (s.get("start") or "09:00")[:5], D.today() + "T00:00"),
+            _btn(tr(*ACT["cancel"]), text=_act_text("cancel", s["id"]))]})
     if "students" in perms and e.get("studentId"):
         foot.append(_btn("👤 " + tr("ดูนักเรียน", "Student"), text=tr("นักเรียน #", "student #") + e["studentId"]))
-    foot.append(_btn("🗓 " + tr("เลื่อน/แก้ในหลังบ้าน", "Move / edit"), uri=_admin("calendar"), primary=True))
+    foot.append(_btn("✏️ " + tr("แก้ในหลังบ้าน", "Back office"), uri=_admin("calendar"), primary=True))
     return _bubble("📘 " + D.short(e.get("studentId")), tr("คาบเรียน", "Lesson"), rows, foot)
+
+
+MOVE_REASONS = [("parent_ask", "🙋", "ผู้ปกครองขอเลื่อน", "Family asked to move")] + [r for r in REASONS if r[0] != "parent_cancel"]
+
+
+def _mins(hhmm):
+    try:
+        h, m = str(hhmm or "")[:5].split(":")
+        return int(h) * 60 + int(m)
+    except ValueError:
+        return None
+
+
+def _clashes(D, s, day, start):
+    """Lessons of the same learner or the same teacher that overlap the new time."""
+    e = D.enr.get(s.get("enrolmentId")) or {}
+    a = _mins(start)
+    if a is None:
+        return []
+    b = a + int(round(float(s.get("hours") or 1) * 60))
+    tid = s.get("teacherId") or e.get("teacherId")
+    out = []
+    for x in D.sess:
+        if x["id"] == s["id"] or x.get("date") != day or x.get("status") not in ("scheduled", "done", "noshow"):
+            continue
+        xe = D.enr.get(x.get("enrolmentId")) or {}
+        same = xe.get("studentId") == e.get("studentId") or (tid and (x.get("teacherId") or xe.get("teacherId")) == tid)
+        xa = _mins(x.get("start"))
+        if not same or xa is None:
+            continue
+        xb = xa + int(round(float(x.get("hours") or 1) * 60))
+        if a < xb and xa < b:
+            out.append(x)
+    return out
+
+
+def _move_text(sid, day, start, reason="", confirm=False):
+    return (tr("ยืนยันเลื่อนคาบ #", "confirm move #") if confirm else tr("เลื่อนคาบ #", "move #")) + sid + " " + day + " " + start + ((" " + reason) if reason else "")
+
+
+def _move_card(D, s, day, start, perms):
+    e = D.enr.get(s.get("enrolmentId")) or {}
+    new = dict(s, date=day, start=start)
+    rows = [T(D.name(e.get("studentId")) + " · " + (e.get("courseCode") or ""), size="sm", weight="bold", color="#0F172A"),
+            T(tr("เดิม: ", "From: ") + notify._when(s)[1 if notify.cur_lang() == "en" else 0], size="xs", color="#64748B"),
+            T(tr("ใหม่: ", "To: ") + notify._when(new)[1 if notify.cur_lang() == "en" else 0], size="sm", weight="bold", color=NAVY)]
+    cl = _clashes(D, s, day, start)
+    if cl:
+        rows.append(T("⚠️ " + tr("ชนกับคาบอื่น: ", "Clashes with: ") + ", ".join(
+            (x.get("start") or "")[:5] + " " + D.short((D.enr.get(x.get("enrolmentId")) or {}).get("studentId")) + " · " + ((D.enr.get(x.get("enrolmentId")) or {}).get("courseCode") or "")
+            for x in cl[:3]) + tr(" — เลือกเวลาอื่น", " — pick another time"), size="xs", color="#DC2626", margin="md"))
+        foot = [_pick_btn("🕒 " + tr("เลือกเวลาใหม่", "Pick another time"), "own move #" + s["id"], day + "T" + start, D.today() + "T00:00"),
+                _btn(tr("กลับ", "Back"), text=tr("คาบ #", "lesson #") + s["id"])]
+        return _bubble("🕒 " + tr("เลื่อนคาบ", "Move lesson"), tr("ยังเลื่อนไม่ได้", "Can't move yet"), rows, foot, color="#991B1B")
+    rows.append(T(tr("เลือกเหตุผลเพื่อบันทึก (แสดงบนคาบ และแจ้งครอบครัวตามที่ตั้งไว้)", "Pick a reason to save (shown on the lesson; the family is told as set up)"), size="xs", color="#64748B", margin="md"))
+    for k, ic, th, en in MOVE_REASONS:
+        rows.append({"type": "box", "layout": "horizontal", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC",
+                     "action": {"type": "message", "label": "reason", "text": _move_text(s["id"], day, start, k, True)},
+                     "contents": [T(ic + " " + tr(th, en), size="sm", color="#0F172A")]})
+    foot = [_pick_btn("🕒 " + tr("เลือกเวลาใหม่", "Pick another time"), "own move #" + s["id"], day + "T" + start, D.today() + "T00:00"),
+            _btn(tr("กลับ", "Back"), text=tr("คาบ #", "lesson #") + s["id"])]
+    return _bubble("🕒 " + tr("เลื่อนคาบ", "Move lesson"), tr("แตะเหตุผลเพื่อยืนยัน", "Tap a reason to confirm"), rows, foot)
+
+
+def do_move(con, o, D, s, day, start, reason):
+    """Move one booked lesson to a new date / time — the same fields the back office writes. Returns an error text or ''."""
+    me = _me(con, o)
+    if not me or not WRITE:
+        return tr("LINE นี้ยังไม่ได้ผูกกับบัญชีแอดมินในหลังบ้าน จึงแก้ไขไม่ได้", "This LINE is not tied to an active back-office admin, so it can only view.")
+    if s.get("status") != "scheduled":
+        return tr("คาบนี้ถูกเปลี่ยนไปแล้ว ดูสถานะล่าสุดด้านล่าง", "This lesson was already changed — see its latest state below.")
+    if day < D.today():
+        return tr("เลื่อนไปวันที่ผ่านมาแล้วไม่ได้", "Can't move a lesson into the past.")
+    r = next((x for x in MOVE_REASONS if x[0] == reason), None)
+    if not r:
+        return tr("เลือกเหตุผลก่อน", "Pick a reason first.")
+    if _clashes(D, s, day, start):
+        return tr("เวลานี้ชนกับคาบอื่น เลือกเวลาใหม่", "That time clashes with another lesson — pick another.")
+    if day == s.get("date") and start == (s.get("start") or "")[:5]:
+        return tr("วันและเวลาเหมือนเดิม", "Same date and time as now.")
+    rec = dict(s)
+    if not rec.get("changedFrom"):
+        rec["changedFrom"] = {"date": s.get("date"), "start": s.get("start") or "", "hours": s.get("hours")}
+    rec.update({"date": day, "start": start, "changeReason": r[2] if notify.cur_lang() != "en" else r[3],
+                "updatedAt": datetime.now(TZ).isoformat(timespec="seconds")})
+    rec.pop("timeTBC", None)
+    e = D.enr.get(s.get("enrolmentId")) or {}
+    try:
+        WRITE(con, me, {"upserts": {"sessions": [rec]},
+                        "log": [f"LINE ({o.get('name') or 'no name'}): moved lesson {s.get('date')} {s.get('start') or ''} → {day} {start} · {e.get('courseCode') or ''} · {r[3]}"]})
+    except Exception as ex:          # the same checks as the back office said no
+        return tr("บันทึกไม่ได้: ", "Not saved: ") + str(ex)[:120]
+    changed[0] = True
+    return ""
 
 
 def _reason_card(D, s, perms):
@@ -879,7 +995,7 @@ def access_card(con, o, perms):
     if c.get("code") and float(c.get("exp") or 0) > time.time():
         rows.append(T(tr(f"รหัสเชิญที่ยังใช้ได้: {c['code']} ({tr(*LEVEL_NAME[c.get('level') or 'super'])}) หมดอายุ {datetime.fromtimestamp(c['exp'], TZ).strftime('%H:%M')}",
                          f"Invite code waiting: {c['code']} ({tr(*LEVEL_NAME[c.get('level') or 'super'])}) until {datetime.fromtimestamp(c['exp'], TZ).strftime('%H:%M')}"), size="xs", color="#92400E", margin="md"))
-    rows.append(T(tr("👑 Super User: ทุกอย่าง + เพิ่ม/ลบผู้ใช้ · 🛠 ผู้จัดการ: ดู + แก้คาบ + ข้อมูลติดต่อ · 👀 ดูอย่างเดียว: ตาราง นักเรียน รอตอบ",
+    rows.append(T(tr("👑 Super User: ทุกอย่าง + เพิ่ม/ลบผู้ใช้ · 🛠 ผู้จัดการ: ดู + แก้/เลื่อนคาบ + ข้อมูลติดต่อ · 👀 ดูอย่างเดียว: ตาราง นักเรียน รอตอบ",
                      "👑 Super User: everything + add/remove people · 🛠 Manager: view + change lessons + contacts · 👀 View only: lessons, students, waiting"), size="xxs", color="#64748B", margin="md"))
     foot = [_btn("➕ " + tr("เพิ่มผู้ใช้", "Add a person"), text=tr("เพิ่มผู้ใช้", "add user"), primary=True)]
     return _bubble("🔐 " + tr("สิทธิ์ผู้ใช้ LINE", "LINE access"), tr(f"{len(d['owners'])} คน", f"{len(d['owners'])} people"), rows, foot, color="#1E1B4B")
@@ -923,7 +1039,7 @@ W = {
 }
 NEED = {"month": "lessons", "list14": "lessons", "today": "lessons", "tomorrow": "lessons", "week": "lessons", "calendar": "lessons", "day": "lessons", "lesson": "lessons",
         "students": "students", "student": "students", "attention": "students", "low": "students", "nobook": "students", "waiting": "inbox",
-        "act": "manage", "replied": "manage", "access": "access", "invite": "access", "invitelv": "access", "level": "access", "setlevel": "access",
+        "act": "manage", "move": "manage", "replied": "manage", "access": "access", "invite": "access", "invitelv": "access", "level": "access", "setlevel": "access",
         "remove": "access", "removeok": "access", "course": "lessons", "send": "manage", "sendok": "manage", "ended": "students"}
 GRANT = re.compile(r"^(?:👑\s*)?(?:เจ้าของ|owner)\s*[:#]?\s*(\d{6})$", re.I)
 
@@ -943,6 +1059,9 @@ def _what(low):
         m = re.match(pat, low)
         if m:
             return (k, m.groups()) if k in ("setlevel",) else ("student", "#" + m.group(1)) if k == "student#" else (k, m.group(1))
+    m = re.match(r"^(ยืนยัน\s*|confirm\s+)?(?:เลื่อนคาบ|move)\s*#\s*(\S+)\s+(\d{4}-\d{2}-\d{2})[ t](\d{1,2}:\d{2})(?:\s+(\w+))?$", low)
+    if m:
+        return "move", (bool(m.group(1)), m.group(2), m.group(3), m.group(4).zfill(5), m.group(5) or "")
     m = re.match(r"^(ยืนยัน\s*|confirm\s+)?(เรียนแล้ว|done|ไม่มาเรียน|no-show|noshow|ยกเลิกคาบ|cancel)\s*#\s*(\S+)(?:\s+(\w+))?$", low)
     if m:
         return "act", (bool(m.group(1)), ACT_WORDS[m.group(2)], m.group(3), m.group(4) or "")
@@ -1001,10 +1120,10 @@ def reply(con, src, text, site="", display=""):
             return _msg(tr("เปิดสิทธิ์แล้ว", "Access on"), [
                 _bubble("✅ " + tr("เปิดสิทธิ์แล้ว: ", "Access on: ") + tr(*LEVEL_NAME[o["level"]]), tr("เมนูด้านล่างเปลี่ยนเป็นเมนูเจ้าของ", "The menu below is now the owner menu"),
                         [T(tr("ทำงานผ่าน LINE ได้เลย: ตารางวันนี้ ปฏิทิน นักเรียนทั้งหมด ข้อมูลติดต่อ งานรอตอบ"
-                              + (" · แก้คาบ (เรียนแล้ว / ไม่มา / ยกเลิก) ต้องยืนยันทุกครั้ง และบันทึกในประวัติ" if "manage" in o["perms"] else "")
+                              + (" · แก้คาบ (เรียนแล้ว / ไม่มา / เลื่อน / ยกเลิก) ต้องยืนยันทุกครั้ง และบันทึกในประวัติ" if "manage" in o["perms"] else "")
                               + (" · เพิ่ม/ลบผู้ใช้อื่นที่ 🔐 สิทธิ์ผู้ใช้" if "access" in o["perms"] else ""),
                               "Work from LINE: today's lessons, calendar, all students, contacts, waiting items"
-                              + (" · change lessons (done / no-show / cancel), always confirmed and kept in the history" if "manage" in o["perms"] else "")
+                              + (" · change lessons (done / no-show / move / cancel), always confirmed and kept in the history" if "manage" in o["perms"] else "")
                               + (" · add/remove people in 🔐 LINE access" if "access" in o["perms"] else "")), size="sm", color="#334155")]),
                 home_card(D, o, o["perms"])], o["perms"])
         return _note(msg, o["perms"] if o else None, "✅" if ok else "⚠️")
@@ -1099,6 +1218,24 @@ def reply(con, src, text, site="", display=""):
                        [T(err or tr("เปลี่ยนแล้ว และบันทึกในประวัติ แก้กลับได้ในหลังบ้าน", "Changed and kept in the history — undo in the back office if needed."), size="sm", color="#334155")],
                        color="#991B1B" if err else "#047857")
         return _msg(tr("บันทึกแล้ว", "Saved") if not err else tr("ยังไม่ได้บันทึก", "Not saved"), [head, lesson_card(D, s2, perms)], perms)
+    if what == "move":
+        sure, sid, day, start, reason = arg
+        s = next((x for x in D.sess if x["id"].lower() == sid.lower()), None)
+        if not s:
+            return _note(tr("ไม่พบคาบนี้", "Lesson not found"), perms, "🔎")
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            return _note(tr("วันที่ไม่ถูกต้อง", "Not a valid date"), perms, "⚠️")
+        if not sure or not reason:
+            return _msg(tr("เลื่อนคาบ", "Move lesson"), [_move_card(D, s, day, start, perms)], perms)
+        err = do_move(con, o, D, s, day, start, reason)
+        D = _Data(con)
+        s2 = next((x for x in D.sess if x["id"] == s["id"]), s)
+        head = _bubble(("⚠️ " + tr("ยังไม่ได้บันทึก", "Not saved")) if err else ("✅ " + tr("เลื่อนแล้ว", "Moved")), "",
+                       [T(err or tr("บันทึกวันเวลาใหม่แล้ว เก็บเวลาเดิมและเหตุผลไว้ในประวัติ", "New time saved; the old time and the reason are kept in the history."), size="sm", color="#334155")],
+                       color="#991B1B" if err else "#047857")
+        return _msg(tr("เลื่อนแล้ว", "Moved") if not err else tr("ยังไม่ได้บันทึก", "Not saved"), [head, lesson_card(D, s2, perms)], perms)
     if what == "access":
         return _msg(tr("สิทธิ์ผู้ใช้ LINE", "LINE access"), [access_card(con, o, perms)], perms)
     if what == "invite":
@@ -1154,6 +1291,9 @@ def reply(con, src, text, site="", display=""):
             return _msg(D.name(hits[0]["id"]), [student_card(D, hits[0]["id"], perms)], perms)
         rows = [{"type": "box", "layout": "horizontal", "paddingAll": "8px", "cornerRadius": "10px", "backgroundColor": "#F8FAFC",
                  "action": {"type": "message", "label": "student", "text": tr("นักเรียน #", "student #") + u["id"]},
-                 "contents": [T(D.name(u["id"]), size="sm", color="#0F172A")]} for u in sorted(hits, key=lambda u: D.short(u["id"]))[:15]]
+                 "contents": [{"type": "box", "layout": "vertical", "contents": [
+                     T(D.name(u["id"]), size="sm", weight="bold", color="#0F172A"),
+                     T(" · ".join(e.get("courseCode") or "–" for e in D.enrs if e.get("studentId") == u["id"] and not D.finished(e)) or tr("ไม่มีคอร์สที่กำลังเรียน", "no course in progress"), size="xxs", color="#64748B")]}]}
+                for u in sorted(hits, key=lambda u: D.short(u["id"]))[:15]]
         return _msg(tr("เลือกนักเรียน", "Pick a student"), [_bubble("🔎 " + tr(f"พบ {len(hits)} คน", f"{len(hits)} found"), tr("แตะชื่อที่ต้องการ", "Tap a name"), rows)], perms)
     return None
