@@ -31,7 +31,7 @@ PATHS = {
         ("ม.1 ปูพื้นคณิต วิทย์ อังกฤษให้แน่น เรียนให้เข้าใจ ไม่ใช่จำ", "M.1: solid maths, science and English — understand, don't memorise"),
         ("ม.2 ต่อยอดโจทย์ยากขึ้น ลองโครงงาน STEM หรือค่ายโอลิมปิก (สอวน.)", "M.2: harder problems; try a STEM project or an olympiad camp (POSN)"),
         ("ม.3 เตรียมสอบเข้า ม.4 ห้องเรียนพิเศษ เตรียมอุดม สวนกุหลาบ", "M.3: get ready for M.4 entrance — special programmes, Triam Udom, Suankularb")],
-        ["สอบเข้า ม.4", "สอวน.", "TOEFL Junior"],
+        [("สอบเข้า ม.4", "M.4 entrance"), ("สอวน.", "POSN olympiad"), "TOEFL Junior"],
         ["MTH130", "SCI130", "ENG130", "MTH145", "SKT140", "STM120"],
         ("M.4 entrance", "Triam Udom", "M.1–M.3", "Suankularb", "POSN")),
     "upper": ("📘", "#1C3FAE", "ม.ปลาย · ม.4–ม.6", "Upper secondary · M.4–M.6", "แนะนำ ม.ปลาย", "path upper", [
@@ -44,8 +44,8 @@ PATHS = {
     "med": ("🩺", "#0F766E", "สายหมอ · แพทย์ ทันตะ เภสัช", "Medicine · health", "แนะนำ สายหมอ", "path medicine", [
         ("ม.4 ชีวะ เคมี ฟิสิกส์ คณิตให้แน่น เริ่มอ่านอังกฤษวิชาการ", "M.4: strong biology, chemistry, physics and maths; start academic English"),
         ("ม.5 ฝึก TPAT1 และ A-Level 7 วิชา เก็บกิจกรรมจิตอาสา ค่ายแพทย์", "M.5: practise TPAT1 and the 7 A-Level subjects; volunteering, medical camps"),
-        ("ม.6 รอบ Portfolio (TBAT · CU-AAT · UCAT) หรือรอบ กสพท. (TPAT1 + A-Level) แล้วสัมภาษณ์ MMI", "M.6: Portfolio (TBAT · CU-AAT · UCAT) or the กสพท round (TPAT1 + A-Level), then MMI interviews")],
-        ["TPAT1 (กสพท.)", "A-Level ×7", "TBAT", "UCAT", "MMI"],
+        ("ม.6 รอบ Portfolio (TBAT · CU-AAT · UCAT) หรือรอบ กสพท. (TPAT1 + A-Level) แล้วสัมภาษณ์ MMI", "M.6: Portfolio (TBAT · CU-AAT · UCAT) or the COTMES round (TPAT1 + A-Level), then MMI interviews")],
+        [("TPAT1 (กสพท.)", "TPAT1 (COTMES)"), "A-Level ×7", "TBAT", "UCAT", "MMI"],
         ["TPT310", "ALV240", "BIO230", "CHM230", "TBT300", "MMI310", "UCT300", "MEN210"],
         ("Medicine", "Dentistry", "Pharmacy", "Nursing", "TPAT1", "กสพท", "MMI")),
     "eng": ("⚙️", "#EA580C", "สายวิศวะ · วิศวะ คอม AI", "Engineering · computing & AI", "แนะนำ สายวิศวะ", "path engineering", [
@@ -67,7 +67,7 @@ EXAMS = [
     ("tcas", "🎯", "TGAT · TPAT · A-Level", "TGAT · TPAT · A-Level", "สอบเข้ามหาวิทยาลัยไทย (TCAS): ความถนัดทั่วไป ความถนัดเฉพาะสาย และวิชาเนื้อหา",
      "Thai university admission (TCAS): general aptitude, field aptitude and subject tests", ["TGT220", "ALV240", "ENG230"], "alevel", ("TCAS70", "TCAS", "A-Level", "Portfolio")),
     ("med", "🩺", "TPAT1 · TBAT · UCAT", "TPAT1 · TBAT · UCAT", "สายแพทย์: ความถนัดแพทย์ กสพท. ข้อสอบวิทย์ภาษาอังกฤษ และ UCAT + สัมภาษณ์ MMI",
-     "Medicine: กสพท aptitude, science in English and UCAT, plus MMI interviews", ["TPT310", "TBT300", "UCT300", "MMI310"], "", ("Medicine", "TPAT1", "TBAT", "UCAT", "MMI")),
+     "Medicine: COTMES aptitude (TPAT1), science in English and UCAT, plus MMI interviews", ["TPT310", "TBT300", "UCT300", "MMI310"], "", ("Medicine", "TPAT1", "TBAT", "UCAT", "MMI")),
     ("cu", "🏛️", "CU-AAT · CU-ATS", "CU-AAT · CU-ATS", "ข้อสอบของจุฬาฯ สำหรับหลักสูตรนานาชาติ วิศวะ วิทย์ และแพทย์บางโครงการ",
      "Chula's tests for international programmes, engineering, science and some medicine routes", ["AAT210", "AAT220", "ATS300"], "", ("CU-AAT", "CU-ATS")),
     ("sat", "✍️", "SAT", "SAT", "Digital SAT: Reading & Writing และ Math คะแนนเต็ม 1600 ใช้ยื่นนานาชาติในไทยและต่างประเทศ",
@@ -157,14 +157,19 @@ def _has(p, tags):
     return bool(_tags(p) & want)
 
 
+def _en(x):
+    """English replies carry no Thai words: the consortium of Thai medical schools is COTMES."""
+    return re.sub(r"\s*กสพท\.?", " COTMES", x).replace("  ", " ") if notify.cur_lang() == "en" else x
+
+
 def _title(p):
     t = p.get("title") or {}
-    return (tr(t.get("th") or t.get("en") or "", t.get("en") or t.get("th") or "") if isinstance(t, dict) else str(t)).strip()
+    return _en((tr(t.get("th") or t.get("en") or "", t.get("en") or t.get("th") or "") if isinstance(t, dict) else str(t)).strip())
 
 
 def _summary(p):
     s = p.get("summary") or {}
-    return (tr(s.get("th") or s.get("en") or "", s.get("en") or s.get("th") or "") if isinstance(s, dict) else str(s)).strip()
+    return _en((tr(s.get("th") or s.get("en") or "", s.get("en") or s.get("th") or "") if isinstance(s, dict) else str(s)).strip())
 
 
 def _colour(p, default):
@@ -287,7 +292,7 @@ def _course_rows(site, codes, colour):
 
 def _chips(words, colour):
     boxes = [{"type": "box", "layout": "vertical", "flex": 0, "cornerRadius": "999px", "paddingStart": "8px", "paddingEnd": "8px", "paddingTop": "3px", "paddingBottom": "3px",
-              "backgroundColor": colour + "1A", "contents": [T(w, size="xxs", color=colour, weight="bold", wrap=False)]} for w in words]
+              "backgroundColor": colour + "1A", "contents": [T(tr(*w) if isinstance(w, tuple) else w, size="xxs", color=colour, weight="bold", wrap=False)]} for w in words]
     return [{"type": "box", "layout": "horizontal", "spacing": "xs", "contents": boxes[i:i + 3]} for i in range(0, len(boxes), 3)]
 
 
@@ -578,4 +583,54 @@ def reply(con, text, site):
     sid = _school_by_name(low)
     if sid:
         return school_card(con, site, sid)
+    return None
+
+
+# ------------------------------------------------------------------ r77.044: words of the ready-made special menus
+# The "📚 หมวดคอร์ส" special menu sends "top", "test", "coach" and "course". When no course set in the LINE library
+# uses that word, these cards answer, so a button never leads to nothing.
+SHORTLISTS = {
+    "top": ("🔥", "#DC2626", "#F97316", ("คอร์สยอดนิยม", "Popular courses"), ("คอร์สที่ผู้ปกครองถามบ่อย แตะดูรายละเอียด", "The courses parents ask about most · tap for details"),
+            ["SKT140", "SKB110", "IEL200", "SAT210", "TGT220", "AAT210"]),
+    "coach": ("🎓", "#1C3FAE", "#7C3AED", ("Coaching เข้ามหาลัย", "University coaching"), ("วางแผน พอร์ต สัมภาษณ์ ไทยและต่างประเทศ", "Planning, portfolio and interviews · Thailand and abroad"),
+              ["MEN200", "MEN210", "MEN220", "MMI310", "TGT220", "ALV240"]),
+    "course": ("📚", "#0F766E", "#1C3FAE", ("คอร์สของเรา", "Our courses"), ("ตัวอย่างคอร์สยอดนิยม · ดูทุกคอร์สบนเว็บไซต์", "A few popular courses · see them all on our website"),
+               ["MTH130", "ENG130", "SKT140", "MTH230", "IEL200", "STM120"]),
+}
+FALLBACK_WORDS = {
+    "top": ("top", "popular", "คอร์สยอดนิยม", "ยอดนิยม", "คอร์สฮิต"),
+    "coach": ("coach", "coaching", "mentoring", "โค้ช", "coaching เข้ามหาลัย"),
+    "course": ("course", "courses", "class", "คอร์ส", "คอร์สทั้งหมด", "ดูทุกหมวด", "เลือกคอร์ส", "หมวดคอร์ส", "categories", "category", "all courses", "ดูคอร์สทั้งหมด"),
+    "test": ("test", "tests", "สอบ", "สอบอินเตอร์", "ielts toefl sat", "สนามสอบ"),
+    "hub": ("ช่วยเลือกคอร์ส", "ช่วยเลือก", "guide", "suggest", "เรียนอะไรดี", "ไม่แน่ใจ"),
+}
+
+
+def shortlist_card(con, site, key):
+    e, c1, c2, title, sub, codes = SHORTLISTS[key]
+    web = _web(site)
+    foot = []
+    if web:
+        foot.append({"type": "button", "style": "primary", "color": c1, "height": "sm",
+                     "action": {"type": "uri", "label": notify._lab(tr("🌐 ดูทุกคอร์ส", "🌐 All courses")), "uri": web + "/pages/programs.html#catalog"}})
+    foot.append({"type": "button", "style": "link", "height": "sm", "action": _msg(tr("🧭 ช่วยเลือกเส้นทาง", "🧭 Help me choose"), _w(HUB_TH, HUB_EN))})
+    bub = {"type": "bubble", "size": "mega",
+           "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",
+                      "background": {"type": "linearGradient", "angle": "135deg", "startColor": c1, "endColor": c2},
+                      "contents": [T(e + " " + tr(*title), size="xl", weight="bold", color="#FFFFFF"), T(tr(*sub), size="xs", color="#FFFFFFDD")]},
+           "body": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "14px", "contents": _course_rows(site, codes, c1)},
+           "footer": {"type": "box", "layout": "vertical", "spacing": "xs", "paddingAll": "10px", "contents": foot}}
+    return _done(con, site, bub, e + " " + tr(*title) + ": " + " · ".join(tr(*COURSES.get(c, (c, c))) for c in codes))
+
+
+def fallback(con, text, site):
+    """A built-in card for a menu word no course set answered (see FALLBACK_WORDS); None otherwise."""
+    low = _norm(text)
+    for key, words in FALLBACK_WORDS.items():
+        if low in {_norm(w) for w in words}:
+            if key == "test":
+                return exams_card(con, site)
+            if key == "hub":
+                return hub(con, site)
+            return shortlist_card(con, site, key)
     return None

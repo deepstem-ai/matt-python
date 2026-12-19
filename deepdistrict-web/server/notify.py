@@ -1548,8 +1548,28 @@ def reminders(con, smtp_ready, force=False):
 
 
 # ---------------------------------------------------------------- sending
+def even_carousels(node):
+    """LINE refuses a carousel whose bubbles have different sizes (HTTP 400 "not allowed to mix different bubble
+    size in a carousel"): every bubble takes the first bubble's size (LINE's default is "mega")."""
+    if isinstance(node, list):
+        for x in node:
+            even_carousels(x)
+    elif isinstance(node, dict):
+        if node.get("type") == "carousel" and isinstance(node.get("contents"), list):
+            bubbles = [b for b in node["contents"] if isinstance(b, dict)]
+            if bubbles:
+                size = bubbles[0].get("size") or "mega"
+                if any((b.get("size") or "mega") != size for b in bubbles):
+                    for b in bubbles:
+                        b["size"] = size
+        for v in node.values():
+            if isinstance(v, (dict, list)):
+                even_carousels(v)
+    return node
+
+
 def line_request(token, path, payload):
-    payload = own_links(payload)
+    payload = even_carousels(own_links(payload))
     req = urllib.request.Request(LINE_API + path, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": "Bearer " + token})
     try:
@@ -2190,6 +2210,14 @@ def _guide_reply(con, text, site):
         return None
 
 
+def _guide_fallback(con, text, site):
+    try:
+        import lineguide
+        return lineguide.fallback(con, text, site)
+    except ImportError:
+        return None
+
+
 def _lib_reply(con, text, site):
     try:
         import linelib
@@ -2342,6 +2370,8 @@ def webhook(con, events, cfg, site=""):
             replies.append((token, linekit.personalize(con, linekit.interest_reply(con, text, site) or note_card(con, bool(linked), site, "🙏", tr("ขอบคุณที่สนใจค่ะ", "Thank you for your interest"), tr(*COURSE), "#059669", (tr("📝 สมัครเรียน", "📝 Enrol"), wd("สมัครเรียน"))), src)))
         elif (kit := linekit.chat_reply(con, text, site)):   # course cards and quick replies (free replies)
             replies.append((token, linekit.personalize(con, kit, src)))
+        elif (fb := _guide_fallback(con, text, site)):                        # r77.044: a special-menu word no course set answers
+            replies.append((token, linekit.personalize(con, fb, src)))
         elif not linked and (low in SCHED_WORDS or low in HOURS_WORDS or low in SUM_WORDS):
             replies.append((token, note_card(con, False, site, "🔗", tr("ยังไม่ได้เชื่อมข้อมูลนักเรียน", "Not connected yet"), tr(*NOT_LINKED), "#D97706", (tr("🔗 วิธีเชื่อม", "🔗 How to connect"), wd("เชื่อมต่อ")))))
         elif linked and not consent(con, linked["user_id"]):

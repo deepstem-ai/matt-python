@@ -466,7 +466,7 @@ def picker(con, site, lib=None, only=None, title=None, sub=None):
     if only is not None:
         fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "message", "label": tr("📚 ดูหมวดอื่น", "📚 Other categories"), "text": notify.wd(PICK_TEXT)}})
     elif web:
-        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": tr("🌐 ดูคอร์สทั้งหมดบนเว็บไซต์", "🌐 All courses on our website"), "uri": web + "/pages/programs.html#catalog"}})
+        fbox.append({"type": "button", "style": "link", "height": "sm", "action": {"type": "uri", "label": notify._lab(tr("🌐 คอร์สทั้งหมดบนเว็บ", "🌐 All courses online")), "uri": web + "/pages/programs.html#catalog"}})
     hint = (tr("⌨️ หรือพิมพ์สั้น ๆ ไทย/อังกฤษก็ได้ เช่น ", "⌨️ Or type a short word, e.g. ") + " · ".join(it["keyword"] + (f" / {ALIASES[fold(it['keyword'])][0]}" if fold(it["keyword"]) in ALIASES and notify.cur_lang() != "en" else "") for it in sets[:3]))
     bub = {"type": "bubble", "size": "giga",
            "header": {"type": "box", "layout": "vertical", "paddingAll": "18px", "spacing": "xs",

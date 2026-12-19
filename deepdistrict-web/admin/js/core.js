@@ -139,6 +139,67 @@
   };
   window.alert = function (msg) { A.alertBox(msg); };
 
+  /* r77.044: a click outside a pop-up closes it, like on any app. Kept open (a short note says why):
+     confirmations that need an answer, time-clash warnings, the signature pad, and forms with changes not saved yet. */
+  (function () {
+    var KEEP = ".confirm-card, .modal--warn, .sigd, [data-keep]";
+    function snap(dlg) {
+      return A.$$("input, select, textarea", dlg).map(function (i) { return i.type === "checkbox" || i.type === "radio" ? (i.checked ? "1" : "0") : i.value; }).join("\u0001") +
+        "\u0002" + A.$$(".slot", dlg).length;
+    }
+    function remember(e) {                     // the dialog as it was before the person touched it
+      var dlg = e.target.closest && e.target.closest("dialog");
+      if (dlg && dlg.open && dlg.__ddSnap == null) dlg.__ddSnap = snap(dlg);
+    }
+    document.addEventListener("focusin", remember, true);
+    document.addEventListener("pointerdown", remember, true);
+    document.addEventListener("keydown", remember, true);
+    function outside(e, dlg) {
+      var r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    }
+    var downOn = null;
+    document.addEventListener("pointerdown", function (e) {
+      downOn = e.target && e.target.tagName === "DIALOG" && e.target.open && outside(e, e.target) ? e.target : null;
+    }, true);
+    A.closeDialog = function (dlg) {
+      var x = dlg.querySelector("[data-x], [data-gc=close], [data-close], [data-promo-close], header .ibtn");
+      if (x) { x.click(); if (!dlg.open) return; }
+      var ev = new Event("cancel", { cancelable: true });
+      dlg.dispatchEvent(ev);
+      if (dlg.open && !ev.defaultPrevented) dlg.close();
+    };
+    function nudge(dlg, msg) {
+      var box = dlg.querySelector(".modal__box") || dlg;
+      box.classList.remove("dd-nudge"); void box.offsetWidth; box.classList.add("dd-nudge");
+      A.toast(msg, "warn");
+    }
+    document.addEventListener("click", function (e) {
+      var dlg = e.target;
+      if (!dlg || dlg.tagName !== "DIALOG" || !dlg.open || !outside(e, dlg)) return;
+      if (downOn !== dlg) { e.stopImmediatePropagation(); return; }     // a drag that started inside (selecting text) never closes it
+      downOn = null;
+      if (dlg.matches(KEEP)) { e.stopImmediatePropagation(); return nudge(dlg, A.L("Please choose one of the buttons first.", "กรุณาเลือกปุ่มใดปุ่มหนึ่งก่อน")); }
+      if (dlg.__ddSnap != null && snap(dlg) !== dlg.__ddSnap) {
+        e.stopImmediatePropagation();
+        return nudge(dlg, A.L("You have changes that are not saved — press Save, or Cancel to leave without saving.", "มีข้อมูลที่ยังไม่ได้บันทึก — กด บันทึก หรือกด ยกเลิก ถ้าไม่ต้องการเก็บ"));
+      }
+      e.stopImmediatePropagation();
+      A.closeDialog(dlg);
+    }, true);
+    /* small drop-down panels and the side menu on iPad / phone close when you tap elsewhere */
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t.closest) return;
+      if (document.body.classList.contains("nav-open") && !t.closest(".side") && !t.closest('[data-act="menu"]') && !t.closest("dialog"))
+        document.body.classList.remove("nav-open");
+      A.$$(".ex-navpop:not([hidden])").forEach(function (p) { if (!p.contains(t) && !t.closest("[data-nav-open]")) p.hidden = true; });
+      A.$$("[data-gridbox]:not([hidden])").forEach(function (p) {
+        if (!p.contains(t) && !t.closest("[data-grid]")) { p.hidden = true; var b = document.querySelector("[data-grid]"); if (b) b.setAttribute("aria-expanded", "false"); }
+      });
+    });
+  })();
+
   /* ------------------------------------------------------------ data store
      A.db holds what the server sent for this person. Pages change A.db and call
      A.save(); save() sends only what changed since the last sync.            */

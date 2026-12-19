@@ -728,7 +728,9 @@
   /* r77.012: a clearer students list — avatar, parent and LINE under the name, a progress bar per course, total hours left, and sorting */
   function studyCell(u, enrs, nowN, rem, finN) {
     var mine = enrs.filter(function (e) { return e.studentId === u.id; }), html = "";
-    mine.filter(function (e) { return !A.isFinished(e); }).forEach(function (e) {
+    var live = mine.filter(function (e) { return !A.isFinished(e); }).sort(function (x, y) { return (x.status === "active" ? A.stats(x).remaining : 1e9) - (y.status === "active" ? A.stats(y).remaining : 1e9); }), extra = live.length > 3 ? live.length - 2 : 0;
+    live.forEach(function (e, k) {
+      if (extra && k === 2) html += '<details class="pmorec"><summary><span class="m-show">' + L("+ " + extra + " more courses", "+ อีก " + extra + " คอร์ส") + '</span><span class="m-hide">' + L("− Show fewer", "− ย่อ") + "</span></summary>";
       var c = A.course(e.courseCode), st = A.stats(e), left = e.status === "active" ? st.remaining : null;
       var pct = st.total > 0 ? Math.max(0, Math.min(100, Math.round(st.used * 100 / st.total))) : 0;
       var lvl = left == null ? "" : left <= 2 ? " is-low" : left <= 5 ? " is-mid" : "";
@@ -736,6 +738,7 @@
         (left != null ? '<span class="pcourse__left">' + L("", "เหลือ ") + "<b>" + A.hrs(left) + "</b>" + L(" left", "") + "</span>" : '<span class="pcourse__left muted">' + esc(A.statusName ? A.statusName(e.status) : e.status || "") + "</span>") + "</span>" +
         '<span class="pcourse__bar" title="' + esc(A.hrs(st.used) + " / " + A.hrs(st.total)) + '"><i style="width:' + pct + '%"></i></span></a>';
     });
+    if (extra) html += "</details>";
     if (!nowN) html += '<span class="muted small">' + L("No course in progress", "ไม่มีคอร์สที่กำลังเรียน") + "</span>";
     var fin = mine.filter(function (e) { return A.isFinished(e); });
     if (fin.length) html += '<div class="pcourse__done muted">🎓 ' + L("Finished: ", "จบแล้ว: ") + fin.map(function (e) { var c = A.course(e.courseCode); return esc(c ? A.tx(c.title) : e.courseCode); }).join(" · ") + "</div>";
@@ -743,6 +746,12 @@
   }
   function courseWords(u) { return A.db.enrolments.filter(function (e) { return e.studentId === u.id; }).map(function (e) { var c = A.course(e.courseCode); return (e.courseCode || "") + " " + (c ? A.tx(c.title) : ""); }).join(" "); }
   function initials(u) { var n = (u.nick || u.name || "?").replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง|น้อง)\s*/, "").trim(); n = n.replace(/^[เแโใไ]/, ""); return esc((n[0] || "?").toUpperCase()); }   // Thai: the first consonant, not a leading vowel
+  /* r77.044: the learner's photo when there is one, otherwise their first letter on a soft colour */
+  A.avatar = function (u, cls) {
+    u = u || {};
+    return u.photo && /^data:image\/(png|jpe?g|webp);base64,/.test(u.photo) ? '<img class="pava pava--img' + (cls ? " " + cls : "") + '" src="' + esc(u.photo) + '" alt="" loading="lazy">'
+      : '<span class="pava' + (cls ? " " + cls : "") + '" style="--h:' + avatarHue(u.id || "") + '" aria-hidden="true">' + initials(u) + "</span>";
+  };
   function avatarHue(id) { var h = 0; String(id).split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; }); return h; }
   /* r77.014: students list — group by (grade, course, LINE, hours left, family), sort by any field A→Z or Z→A,
      quieter rows: phone under the name, one light line per course, compact LINE / report actions */
@@ -750,12 +759,14 @@
     var saved = {}; try { saved = JSON.parse(localStorage.getItem("dd-ppl") || "{}") || {}; } catch (x) {}
     var old = ""; try { old = localStorage.getItem("dd-ppl-sort") || ""; } catch (x) {}       // r77.012 setting, e.g. "hours-asc"
     var o = old.split("-");
-    return { sort: q.get("sort") || saved.sort || o[0] || "name", dir: q.get("dir") || saved.dir || o[1] || "asc", group: q.get("group") || saved.group || "none" };
+    return { sort: q.get("sort") || saved.sort || o[0] || "name", dir: q.get("dir") || saved.dir || o[1] || "asc", group: q.get("group") || saved.group || "none",
+      view: q.get("view") || saved.view || "cards", f: q.get("f") || "all" };
   }
   function pplGo(change) {
     var h = location.hash.split("?"), qs = new URLSearchParams(h[1] || ""), cur = pplPrefs(qs);
     Object.keys(change).forEach(function (k) { cur[k] = change[k]; qs.set(k, change[k]); });
-    try { localStorage.setItem("dd-ppl", JSON.stringify(cur)); } catch (x) {}
+    var keep = { sort: cur.sort, dir: cur.dir, group: cur.group, view: cur.view };        // the filter is for this visit only
+    try { localStorage.setItem("dd-ppl", JSON.stringify(keep)); } catch (x) {}
     location.hash = h[0] + "?" + qs.toString();
   }
   document.addEventListener("change", function (e) {
@@ -765,6 +776,10 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ppldir]");
     if (b) { pplGo({ dir: b.getAttribute("data-ppldir") === "asc" ? "desc" : "asc" }); return; }
+    var v = e.target.closest && e.target.closest("[data-pplview]");
+    if (v) { pplGo({ view: v.getAttribute("data-pplview") }); return; }
+    var fl = e.target.closest && e.target.closest("[data-pplf]");
+    if (fl) { pplGo({ f: fl.getAttribute("data-pplf") }); return; }
     var g = e.target.closest && e.target.closest("[data-pgrp]");
     if (g) {
       var open = g.classList.toggle("is-closed"), tr = g.nextElementSibling;
@@ -799,7 +814,7 @@
       var g = u.guardianId && A.byId("users", u.guardianId), ls = A.lineState ? A.lineState(u.id) : "", gls = g && A.lineState ? A.lineState(g.id) : "";
       return { g: g, ls: ls, gls: gls, ok: ls === "ok" || gls === "ok", wait: ls === "wait" || gls === "wait" };
     }
-    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.role === "student" ? courseWords(u) : "")).toLowerCase().indexOf(term) !== -1; });
+    var list = A.people(role === "all" ? "" : role).filter(function (u) { return !term || (u.name + " " + (u.nick || "") + " " + (u.email || "") + " " + (u.phone || "") + " " + (u.school || "") + " " + (u.grade || "") + " " + (u.role === "student" ? courseWords(u) + " " + ((A.byId("users", u.guardianId) || {}).name || "") + " " + ((A.byId("users", u.guardianId) || {}).nick || "") : "")).toLowerCase().indexOf(term) !== -1; });
     var coll = A.lang === "th" ? "th" : "en";
     var KEY = {
       name: function (u) { return (u.name || "").toLowerCase(); },
@@ -813,6 +828,18 @@
     if (!KEY[pr.sort] || (!stu && ["hours", "next", "enrol", "courses", "grade"].indexOf(pr.sort) !== -1)) pr.sort = "name";
     var key = KEY[pr.sort], dir = pr.dir === "desc" ? -1 : 1;
     list.sort(function (a, b) { var x = key(a), y = key(b); var c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), coll); return c * dir || (a.name || "").localeCompare(b.name || "", coll); });
+    /* r77.044: quick filters (students) — the tiles at the top show how many and filter with one tap */
+    var FILTERS = stu ? [
+      ["all", "👥", L("All students", "นักเรียนทั้งหมด"), function () { return true; }],
+      ["now", "📚", L("Studying now", "กำลังเรียน"), function (u) { return infoOf(u).nowN > 0; }],
+      ["low", "⏳", L("Almost out of hours", "ชั่วโมงใกล้หมด"), function (u) { var i = infoOf(u); return i.nowN > 0 && i.rem <= 2.001; }],
+      ["nobook", "📅", L("No lesson booked", "ยังไม่มีนัด"), function (u) { var i = infoOf(u); return i.nowN > 0 && !i.next; }],
+      ["done", "🎓", L("Finished only", "เรียนจบแล้ว"), function (u) { var i = infoOf(u); return !i.nowN && i.finN > 0; }]
+    ].concat(lineOn ? [["noline", "📲", L("LINE not connected", "ยังไม่เชื่อม LINE"), function (u) { return !lineOf(u).ok; }]] : []) : [];
+    var fNow = FILTERS.filter(function (x) { return x[0] === pr.f; })[0] || FILTERS[0];
+    var counts = FILTERS.map(function (x) { return list.filter(x[3]).length; });
+    if (fNow) list = list.filter(fNow[3]);
+    var cardsView = stu && pr.view !== "list";
 
     /* groups */
     var GROUPS = [["none", L("No grouping", "ไม่จัดกลุ่ม")]].concat(stu ? [["grade", L("Grade", "ระดับชั้น")], ["course", L("Course", "คอร์ส")], ["hours", L("Hours left", "ชั่วโมงเหลือ")], ["family", L("Family", "ครอบครัว")]] : []).concat(lineOn && role !== "teacher" && role !== "admin" ? [["line", "LINE"]] : []);
@@ -837,7 +864,7 @@
       var tel = u.phone || (g && g.phone);
       if (tel) sub.push('<a href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '" class="ptel">' + esc(tel) + "</a>");
       else if (!stu && u.email) sub.push(esc(u.email));
-      var who = '<div class="pwho"><span class="pava" style="--h:' + avatarHue(u.id) + '">' + initials(u) + '</span><span class="pwho__t"><span class="pwho__n"><b>' + esc(u.nick || u.name) + "</b>" + (u.nick ? '<span class="pwho__full">' + esc(u.name) + "</span>" : "") + A.exTag(u) +
+      var who = '<div class="pwho">' + A.avatar(u) + '<span class="pwho__t"><span class="pwho__n"><b>' + esc(u.nick || u.name) + "</b>" + (u.nick ? '<span class="pwho__full">' + esc(u.name) + "</span>" : "") + A.exTag(u) +
         (u.active === false ? ' <span class="badge">' + L("inactive", "ปิดใช้งาน") + "</span>" : "") + "</span>" + (sub.length ? '<small class="pwho__sub">' + sub.join('<i aria-hidden="true">·</i>') + "</small>" : "") + "</span></div>";
       var cells = [who];
       if (role === "all") cells.push('<span class="muted">' + esc(A.roleName(u.role)) + "</span>");
@@ -854,8 +881,52 @@
       cells.push('<div class="pacts">' + acts + "</div>");
       return "<tr data-person=\"" + u.id + '">' + cells.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>";
     }
+    function cardHtml(u) {
+      var i = infoOf(u), ln = lineOf(u), g = ln.g, tel = u.phone || (g && g.phone);
+      var lvl = !i.nowN ? " is-none" : i.rem <= 2.001 ? " is-low" : i.rem <= 5.001 ? " is-mid" : "";
+      var chips = [];
+      if (u.grade) chips.push('<span class="scard__chip">' + esc(u.grade) + "</span>");
+      if (u.school) chips.push('<span class="scard__chip scard__chip--soft">' + esc(u.school) + "</span>");
+      var nowSorted = i.now.slice().sort(function (x, y) { return (x.status === "active" ? A.stats(x).remaining : 1e9) - (y.status === "active" ? A.stats(y).remaining : 1e9); });   // the most urgent first
+      var courses = nowSorted.map(function (e, k) {
+        var c = A.course(e.courseCode), st = A.stats(e), pct = st.total > 0 ? Math.max(0, Math.min(100, Math.round(st.used * 100 / st.total))) : 0;
+        var left = e.status === "active" ? st.remaining : null, lv = left == null ? "" : left <= 2 ? " is-low" : left <= 5 ? " is-mid" : "";
+        return '<a class="pcourse scard__course' + lv + '" href="#/enrolment/' + esc(e.id) + '" title="' + esc(c ? A.tx(c.title) : e.courseCode || "") + '"><span class="pcourse__top"><span class="pcourse__code">' + esc(e.courseCode || "–") + '</span><span class="pcourse__name">' + esc(c ? A.tx(c.title) : (e.courseCode || "")) + "</span>" +
+          (left != null ? '<span class="pcourse__left"><b>' + A.hrs(left) + "</b></span>" : '<span class="pcourse__left muted">' + esc(A.enrStatusName ? A.enrStatusName(e.status) : e.status || "") + "</span>") +
+          '</span><span class="pcourse__bar"><i style="width:' + pct + '%"></i></span></a>';
+      });
+      /* r77.044: many courses stay tidy — the 2 most urgent show, the rest open inside the card */
+      courses = courses.length > 3 ? courses.slice(0, 2).join("") + '<details class="scard__more"><summary><span class="m-show">' + L("+ " + (courses.length - 2) + " more courses", "+ อีก " + (courses.length - 2) + " คอร์ส") + '</span><span class="m-hide">' + L("− Show fewer", "− ย่อ") + "</span>" +
+        '<span class="scard__codes">' + nowSorted.slice(2).map(function (e) { return esc(e.courseCode || ""); }).join(" · ") + "</span></summary>" + courses.slice(2).join("") + "</details>" : courses.join("");
+      if (!courses) courses = '<p class="scard__none">' + (i.finN ? "🎓 " + L("Finished all courses", "เรียนจบทุกคอร์สแล้ว") : L("No course yet", "ยังไม่มีคอร์ส")) + "</p>";
+      var foot = '<span class="scard__next">' + (i.next ? "📅 " + L("Next ", "ถัดไป ") + "<b>" + esc(A.fmtDate(i.next, { weekday: "short", day: "numeric", month: "short" })) + "</b>" : i.nowN ? '<span class="scard__warn">📅 ' + L("No lesson booked", "ยังไม่มีนัด") + "</span>" : "") + "</span>";
+      if (lineOn) {
+        var tgt = g || u;
+        foot += ln.ok ? '<span class="pline" title="' + esc(L("LINE connected", "เชื่อม LINE แล้ว")) + '"><i></i>LINE</span>'
+          : '<button type="button" class="pline pline--add" data-act="line-code-for" data-id="' + esc(tgt.id) + '" title="' + esc(L("Make a LINE code", "สร้างรหัส LINE")) + '">+ LINE</button>';
+      }
+      foot += '<a class="picon" href="#/reports?student=' + esc(u.id) + '" title="' + esc(L("Report", "รายงาน")) + '" aria-label="' + esc(L("Report", "รายงาน")) + '">📄</a>';
+      return '<article class="scard' + lvl + (u.active === false ? " is-off" : "") + '" data-person="' + esc(u.id) + '" tabindex="0">' +
+        '<header class="scard__hd">' + A.avatar(u, "pava--lg") + '<div class="scard__who"><b class="scard__nick">' + esc(u.nick || u.name) + "</b>" + A.exTag(u) +
+          (u.nick ? '<span class="scard__name">' + esc(u.name) + "</span>" : "") +
+          (chips.length ? '<span class="scard__chips">' + chips.join("") + "</span>" : "") + "</div>" +
+          (i.nowN ? '<div class="scard__hrs"><b>' + A.hrs(i.rem) + "</b><small>" + (i.nowN > 1 ? L("left · " + i.nowN + " courses", "เหลือรวม · " + i.nowN + " คอร์ส") : L("hours left", "ชม. เหลือ")) + "</small></div>" : "") + "</header>" +
+        '<div class="scard__courses">' + courses + "</div>" +
+        '<p class="scard__meta">' + (g ? "👪 " + esc(g.nick || g.name) : '<span class="muted">' + L("No parent on record", "ยังไม่มีข้อมูลผู้ปกครอง") + "</span>") +
+          (tel ? ' · <a href="tel:' + esc(tel.replace(/[^\d+]/g, "")) + '" class="ptel">' + esc(tel) + "</a>" : "") + "</p>" +
+        '<footer class="scard__ft">' + foot + "</footer></article>";
+    }
     var body = "";
-    if (pr.group === "none") body = list.map(rowHtml).join("");
+    if (cardsView) {
+      if (pr.group === "none") body = '<div class="sgrid">' + list.map(cardHtml).join("") + "</div>";
+      else {
+        var cb = {}, co = [];
+        list.forEach(function (u) { groupsOf(u).forEach(function (gk) { var k = String(gk[0]) + "|" + gk[1]; if (!cb[k]) { cb[k] = { rank: gk[0], label: gk[1], items: [] }; co.push(k); } cb[k].items.push(u); }); });
+        co.sort(function (a, b) { var x = cb[a].rank, y = cb[b].rank; var c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), coll); return cb[a].rank === 9999 ? 1 : cb[b].rank === 9999 ? -1 : c * (pr.group === "grade" ? dir : 1); });
+        body = co.map(function (k) { var b = cb[k]; return '<section class="sgrp"><h3 class="sgrp__t">' + esc(b.label) + '<span class="pgrp__n">' + b.items.length + '</span></h3><div class="sgrid">' + b.items.map(cardHtml).join("") + "</div></section>"; }).join("");
+      }
+    }
+    else if (pr.group === "none") body = list.map(rowHtml).join("");
     else {
       var buckets = {}, order = [];
       list.forEach(function (u) { groupsOf(u).forEach(function (gk) { var k = String(gk[0]) + "|" + gk[1]; if (!buckets[k]) { buckets[k] = { rank: gk[0], label: gk[1], items: [] }; order.push(k); } buckets[k].items.push(u); }); });
@@ -877,11 +948,18 @@
     var tools = '<div class="ptools">' +
       '<label class="pfield"><span>' + L("Group", "จัดกลุ่ม") + '</span><select data-pplgroup>' + GROUPS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === pr.group ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       '<label class="pfield"><span>' + L("Sort", "เรียงตาม") + '</span><select data-pplsort>' + SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === pr.sort ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
-      '<button type="button" class="pdir" data-ppldir="' + (asc ? "asc" : "desc") + '" title="' + esc(L("Switch order", "สลับลำดับ")) + '"><span aria-hidden="true">' + (asc ? "↑" : "↓") + "</span>" + L(dirLabel[asc ? 0 : 2], dirLabel[asc ? 1 : 3]) + "</button></div>";
+      '<button type="button" class="pdir" data-ppldir="' + (asc ? "asc" : "desc") + '" title="' + esc(L("Switch order", "สลับลำดับ")) + '"><span aria-hidden="true">' + (asc ? "↑" : "↓") + "</span>" + L(dirLabel[asc ? 0 : 2], dirLabel[asc ? 1 : 3]) + "</button>" +
+      (stu ? '<span class="pview" role="group" aria-label="' + esc(L("View", "มุมมอง")) + '"><button type="button" data-pplview="cards" aria-pressed="' + cardsView + '">▦ ' + L("Cards", "การ์ด") + '</button><button type="button" data-pplview="list" aria-pressed="' + !cardsView + '">☰ ' + L("List", "รายการ") + "</button></span>" : "") + "</div>";
+    var tiles = stu ? '<div class="stiles">' + FILTERS.map(function (x, k) {
+      return '<button type="button" class="stile stile--' + x[0] + (x === fNow ? " is-on" : "") + '" data-pplf="' + x[0] + '" aria-pressed="' + (x === fNow) + '"><span class="stile__ic" aria-hidden="true">' + x[1] + '</span><b>' + counts[k] + "</b><small>" + esc(x[2]) + "</small></button>";
+    }).join("") + "</div>" : "";
     var head = [L("Name", "ชื่อ")].concat(role === "all" ? [L("Role", "บทบาท")] : []).concat([role === "parent" ? L("Children", "ลูก") : stu ? L("Courses in progress", "คอร์สที่กำลังเรียน") : L("Courses", "คอร์ส")]).concat(stu ? [L("Hours left", "ชม. เหลือ")] : []).concat([""]);
-    var html = '<div class="pbar"><nav class="ptabs">' + tabs + '</nav><input type="search" class="search psearch" data-search placeholder="' + esc(L("Search name, phone, course…", "ค้นหาชื่อ เบอร์โทร คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '"></div>' + tools +
-      (list.length ? '<div class="tbl-wrap"><table class="tbl tbl--click tbl--people"><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
+    var html = '<div class="pbar"><nav class="ptabs">' + tabs + '</nav><input type="search" class="search psearch" data-search placeholder="' + esc(L("Search name, nickname, phone, school, course…", "ค้นหาชื่อ ชื่อเล่น เบอร์โทร โรงเรียน คอร์ส…")) + '" value="' + esc(q.get("q") || "") + '"></div>' + tiles + tools +
+      (list.length && cardsView ? body + '<p class="pcount muted">' + L(list.length + " students", list.length + " คน") + "</p>"
+        : list.length ? '<div class="tbl-wrap"><table class="tbl tbl--click tbl--people"><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
         '<p class="pcount muted">' + L(list.length + " people", list.length + " คน") + "</p>"
+        : term || (fNow && fNow[0] !== "all") ? '<div class="pnone"><p>🔍 ' + L("Nobody matches", "ไม่พบผู้ที่ตรงกับ") + (term ? " “" + esc(q.get("q")) + "”" : "") + (fNow && fNow[0] !== "all" ? " · " + esc(fNow[2]) : "") + "</p>" +
+            '<button type="button" class="btn" data-pplf="all">' + L("Show everyone", "แสดงทั้งหมด") + "</button></div>"
         : A.empty("No one here yet.", "ยังไม่มีข้อมูล", '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + L("Add", "เพิ่ม") + "</button>"));
     var addLabel = { student: L("Add a student", "เพิ่มนักเรียน"), parent: L("Add a parent", "เพิ่มผู้ปกครอง"), teacher: L("Add a teacher", "เพิ่มครู"), admin: L("Add an admin", "เพิ่มผู้ดูแลระบบ") }[role] || L("Add a student", "เพิ่มนักเรียน");
     return { title: L("Students & parents", "นักเรียนและผู้ปกครอง"), actions: '<button class="btn btn--primary" data-act="new-person" data-role="' + (role === "all" ? "student" : role) + '">+ ' + addLabel + "</button>", html: html };
@@ -1931,7 +2009,7 @@
       else if (A.onAct) A.onAct(act, b, ev);
       return;
     }
-    if (t.closest(".pcourse")) return;                      // a course link in the people list opens that course
+    if (t.closest(".pcourse") || t.closest("[data-person] a[href]") || t.closest(".scard__more > summary, .pmorec > summary")) return;   // a course, phone or report link in the people list does its own thing
     if (t.closest(".pmore, .eact")) return;                 // r77.014: the ⋯ menu and row buttons do not open the row
     if ((b = t.closest("[data-person]"))) {
       var pu = A.byId("users", b.getAttribute("data-person"));

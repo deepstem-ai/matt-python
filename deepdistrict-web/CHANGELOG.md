@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.5 r77.044 — 20 Dec 2026, 16:00 (Bangkok)
+
+- LINE: fixed "not allowed to mix different bubble size in a carousel" (HTTP 400). Every card set now uses one card size,
+  so the recommended-path, test and article cards are delivered again.
+- LINE: every button was tested in Thai and English (122 / 128 buttons). The special-menu buttons "🔥 Popular courses",
+  "IELTS · TOEFL · SAT", "Coaching" and "All categories" now always answer with real content, even when no course set
+  uses that word. English cards no longer show Thai words. Button labels fit LINE's 20-character limit.
+- Pop-ups close when you click outside them. They stay open (with a short note) for confirmations, time-clash
+  warnings, the signature pad and forms with unsaved changes. Selecting text by dragging never closes a pop-up. On
+  iPad and phone, the side menu and small drop-downs close when you tap elsewhere.
+- Students page redesigned: tiles that count and filter with one tap (studying now, almost out of hours, no lesson
+  booked, finished, LINE not connected); a card view with the learner's photo (or a coloured first letter), grade,
+  school, courses with progress, total hours left and next lesson; a list view to switch to; and search by name,
+  nickname, phone, school, grade, course or parent's name. A learner with many courses shows the 2 most urgent and
+  "+ N more courses", which opens inside the card.
+
 ## 6.5 r77.043 — 20 Dec 2026, 12:00 (Bangkok)
 
 - Blog fact check: five kept articles corrected with the latest official information (IELTS is computer-only since
