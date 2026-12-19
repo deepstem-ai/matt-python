@@ -2630,3 +2630,11 @@ body.nav-mini .side nav .nav-grp .nav-item { margin-left: 0; border-left: 0; }
 .lsum__chk { display: flex; gap: 10px; align-items: center; }
 .lsum__save { display: flex; gap: 10px; align-items: center; }
 .lsum__row select { width: auto; max-width: 100%; flex: 0 1 auto; }
+
+/* r77.031: changed and added dates are easy to read (solid, high contrast), in the planner and in documents */
+.lsx.lsx--moved, :is(.report, .doc-tl, .s2-tl) .lsx.lsx--moved { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.lsx.lsx--new, :is(.report, .doc-tl, .s2-tl) .lsx.lsx--new { background: #fff; border: 2px solid #15803d; color: #14532d; box-shadow: inset 0 0 0 1px #15803d; }
+.lsx.lsx--new .lsx__n::before { content: "+ "; }
+:root[data-theme="dark"] .lsx.lsx--new { background: #0f2a1a; color: #bbf7d0; border-color: #22c55e; box-shadow: inset 0 0 0 1px #22c55e; }
+.lsx-leg .lsx--moved { background: #1d4ed8; border-color: #1d4ed8; }
+dialog .ddstack { top: 16px; bottom: auto; }

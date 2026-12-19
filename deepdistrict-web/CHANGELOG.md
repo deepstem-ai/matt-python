@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.5 r77.031 — 19 Dec 2026, 16:00 (Bangkok)
+
+- **Messages now show on top of open windows.** In the timetable window, "Please choose a reason" appeared behind the window, so Save looked like it did nothing and the lessons were not moved. Messages now show inside the window (top right).
+- Timetable boxes: changed dates are solid blue with white text, added dates have a green outline with "+"; learned stays solid green. Easy to read in the planner and in documents.
+- Calendar month view shows up to 6 lessons a day (was 4) and "+N … see all"; the searched or chosen learner comes first in each day.
+- Course page: **📅 See in calendar** opens the calendar on that learner, at the month of the next lesson.
+
 ## 6.5 r77.030 — 19 Dec 2026, 14:00 (Bangkok)
 
 - **Changing a course's days now moves its lessons.** Editing an enrolment's days & times used to save only the days; the lessons in the calendar stayed where they were. After saving new days, the timetable planner now opens with the coming lessons on the new days — check and press Save.

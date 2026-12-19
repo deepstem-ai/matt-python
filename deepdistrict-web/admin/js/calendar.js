@@ -103,8 +103,9 @@
     var all = visibleSessions(q), byDate = {};
     var busy = A.isStaff() && !q.get("student") ? (A.db.busy || []).filter(function (b) { return !q.get("teacher") || b.teacherId === q.get("teacher"); }) : [];
     var bad = clashIds(all.concat(busy));
-    all.forEach(function (s) { (byDate[s.date] = byDate[s.date] || []).push(s); });
-    Object.keys(byDate).forEach(function (k) { byDate[k].sort(function (a, b) { return (a.start || "").localeCompare(b.start || ""); }); });
+    all.forEach(function (s) { var k = String(s.date || "").slice(0, 10); (byDate[k] = byDate[k] || []).push(s); });
+    var term = calTerm().trim().toLowerCase(), hit = function (s) { return term && searchText(s).indexOf(term) !== -1 ? 0 : 1; };
+    Object.keys(byDate).forEach(function (k) { byDate[k].sort(function (a, b) { return hit(a) - hit(b) || (a.start || "").localeCompare(b.start || ""); }); });
     var payDates = {};
     if (A.isAdmin()) A.db.payments.forEach(function (p) { payDates[p.date] = (payDates[p.date] || 0) + (+p.amount || 0); });
     var today = A.today(), html = "", label = "", prev, next;
@@ -121,7 +122,7 @@
         var ds = A.iso(d), list = byDate[ds] || [], out = d.getMonth() !== cur.getMonth();
         html += '<div class="cal__day' + (out ? " is-out" : "") + (ds === today ? " is-today" : "") + '" data-day="' + ds + '"><span class="cal__n">' + d.getDate() + "</span>" +
           (payDates[ds] ? '<span class="cal__pay" title="' + esc(L("Payments", "การชำระเงิน")) + '">฿ ' + A.num(payDates[ds], 0) + "</span>" : "") +
-          list.slice(0, 4).map(function (x) { return chip(x, bad); }).join("") + (list.length > 4 ? '<a class="cal__more" href="#/calendar?view=list&d=' + ds + '">+' + (list.length - 4) + "</a>" : "") + "</div>";
+          list.slice(0, 6).map(function (x) { return chip(x, bad); }).join("") + (list.length > 6 ? '<a class="cal__more" href="#/calendar?view=list&d=' + ds + '">+' + (list.length - 6) + " " + L("more", "คาบ — ดูทั้งหมด") + "</a>" : "") + "</div>";
         if (i === 34 && new Date(start.getTime() + 35 * 864e5).getMonth() !== cur.getMonth()) break;
       }
       html += "</div></div>";
@@ -175,6 +176,7 @@
       label = A.fmtDate(from) + " – " + A.fmtDate(to);
       prev = A.addDays(from, -30); next = A.addDays(from, 30);
       var days = Object.keys(byDate).filter(function (k) { return k >= from && k <= to; }).sort();
+      days.forEach(function (k) { byDate[k].sort(function (a, b) { return (a.start || "").localeCompare(b.start || ""); }); });
       html += days.length ? '<div class="agenda">' + days.map(function (k) {
         return '<section><h3' + (k === today ? ' class="is-today"' : "") + ">" + esc(A.fmtDate(k, { weekday: "long", day: "numeric", month: "long" })) + "</h3>" + byDate[k].map(function (s) {
           var e = A.byId("enrolments", s.enrolmentId);

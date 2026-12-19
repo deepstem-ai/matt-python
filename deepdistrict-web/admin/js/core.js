@@ -328,7 +328,9 @@
      one above the other — never on top of each other, never off the screen */
   A.stack = function () {
     var s = document.getElementById("ddstack");
-    if (!s) { s = document.createElement("div"); s.id = "ddstack"; s.className = "ddstack"; s.setAttribute("aria-live", "polite"); document.body.appendChild(s); }
+    if (!s) { s = document.createElement("div"); s.id = "ddstack"; s.className = "ddstack"; s.setAttribute("aria-live", "polite"); }
+    var open = document.querySelectorAll("dialog[open]"), host = open.length ? open[open.length - 1] : document.body;   // r77.031: inside the open window, else it sits behind it
+    if (s.parentNode !== host) host.appendChild(s);
     return s;
   };
   A.toast = function (msg, kind) {

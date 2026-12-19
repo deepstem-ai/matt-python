@@ -1032,6 +1032,7 @@
       (e.goal ? '<p class="note">🎯 ' + esc(e.goal) + "</p>" : "") + (A.canEditEnrolment(e) ? A.mismatchNote(e) : "") + "</div>" +
       '<div class="enr-card__act">' +
       (A.canEditEnrolment(e) ? '<button class="btn btn--primary" data-act="edit-timetable" data-enr="' + e.id + '">🗓 ' + L("Timetable", "ตารางเรียน") + "</button>" +
+        '<a class="btn" href="#/calendar?view=month&student=' + encodeURIComponent(e.studentId) + '&d=' + (A.sessionsOf(e.id).filter(function (s) { return s.status === "scheduled" && s.date >= A.today(); }).map(function (s) { return s.date; })[0] || A.today()) + '">📅 ' + L("See in calendar", "ดูในปฏิทิน") + "</a>" +
         '<button class="btn" data-act="renew" data-enr="' + e.id + '">↻ ' + L("Renew — next round", "ต่อคอร์ส (รอบใหม่)") + "</button>" : "") +
       (A.isAdmin() ? '<button class="btn" data-act="new-payment" data-enr="' + e.id + '">💳 ' + L("Record payment", "รับชำระเงิน") + "</button>" : "") +
       '<details class="menu-dd"><summary class="btn">' + L("Documents ▾", "เอกสาร ▾") + "</summary><div>" +
